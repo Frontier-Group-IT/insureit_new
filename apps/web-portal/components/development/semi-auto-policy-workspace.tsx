@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { IntakeStatusBucket } from "@/lib/policy-intake-status-buckets";
 import { hasVerifiedN8nParserEvidence } from "@/lib/ai-policy-onboarding-eligibility";
 import { AlertCircle, ArrowUpRight, CheckCircle2, ClipboardCheck, FileSearch, Loader2, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Eye, RotateCcw, ArrowRight, X } from "lucide-react";
-import { applySemiAutoN8nIntake, bookSemiAutoIntake, convertVerifiedAiIntake, checkSemiAutoIntake, continueVerifiedN8nIntakeToOnboarding, editSemiAutoIntake, previewSemiAutoN8nIntake, reprocessAiPolicyIntake, reparseAndReplaceAiPolicyIntakeDraft, sendAiIntakeForManualReview, reviewAiIntakeCustomerCandidates, reviewIciciVerifiedDraftRepair, applyReviewedIciciDraftRepair, type ReviewedIciciDraftComparison, type AiCustomerCandidateReview, type SemiAutoActionResult, type SemiAutoN8nResult } from "@/app/development/ai-policy-onboarding/actions";
+import { applySemiAutoN8nIntake, bookSemiAutoIntake, convertVerifiedAiIntake, reassessVerifiedUiicHaryanaReview, checkSemiAutoIntake, continueVerifiedN8nIntakeToOnboarding, editSemiAutoIntake, previewSemiAutoN8nIntake, reprocessAiPolicyIntake, reparseAndReplaceAiPolicyIntakeDraft, sendAiIntakeForManualReview, reviewAiIntakeCustomerCandidates, reviewIciciVerifiedDraftRepair, applyReviewedIciciDraftRepair, type ReviewedIciciDraftComparison, type AiCustomerCandidateReview, type SemiAutoActionResult, type SemiAutoN8nResult } from "@/app/development/ai-policy-onboarding/actions";
 
 export type SemiAutoIntakeRow = {
   id: string;
@@ -25,6 +25,7 @@ export type SemiAutoIntakeRow = {
   is_duplicate?: boolean;
   intake_bucket?: Exclude<IntakeStatusBucket, "all">;
   ai_state?: "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | null;
+  ai_parser_id?: string | null;
   /** Immutable auto-booking ledger is separate from extraction success. */
   ai_booking_state?:string|null;
   ai_booking_failure_code?:string|null;
@@ -92,6 +93,21 @@ function commercialBookingIssue(row:SemiAutoIntakeRow,code:string):
 // Only a confirmed single-intake retry is offered for booking-review or
 // provisional-RTO holds. The server checks actual trained parser identity,
 // source PDF/fingerprint, and insurer eligibility before any booking.
+/** Explicit one-intake reassessment for a historically held, already verified Haryana policy.
+ * Never unlock unknown, claimed, uncertain, duplicate, or booked ledgers. */
+function canReassessVerifiedUiicHaryana(row:SemiAutoIntakeRow):boolean {
+  return !row.is_duplicate
+    &&row.policy_type==="motor"
+    &&["processing","ready_for_review","in_review","needs_attention"].includes(row.status)
+    &&row.ocr_status==="pending"
+    &&row.ai_state==="verified"
+    &&row.ai_source_verified===true
+    &&row.ai_parser_id==="united_india_gcv_haryana_mahindra_split_gst_native_pdf"
+    &&row.ai_booking_state==="review_required"
+    &&row.ai_booking_failure_code==="commercial_evidence_review"
+    &&(row.ai_exceptions?.length??0)===0;
+}
+
 function canRetryReviewHeldPolicy(row:SemiAutoIntakeRow):boolean {
   return !row.is_duplicate
     &&["in_review","ready_for_review","needs_attention"].includes(row.status)
@@ -620,10 +636,12 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
   async function convertOneVerified() {
     const row=autoConvertRow;
     if(!row||isWaiting||row.is_duplicate||
-      !((row.ai_state==="verified"&&!row.ai_exceptions?.length)||canRetryReviewHeldPolicy(row)||canAttemptFailedSourceRecovery(row)))return;
+      !((row.ai_state==="verified"&&!row.ai_exceptions?.length)||canRetryReviewHeldPolicy(row)||canAttemptFailedSourceRecovery(row)||canReassessVerifiedUiicHaryana(row)))return;
     setBusy("booking");setAutoConvertMessage(null);
     try{
-      const result=await convertVerifiedAiIntake(row.id,true);
+      const result=await (canReassessVerifiedUiicHaryana(row)
+        ?reassessVerifiedUiicHaryanaReview(row.id,true)
+        :convertVerifiedAiIntake(row.id,true));
       if(result.ok&&result.policyCode&&result.policyId){
         setDone({policyCode:result.policyCode,policyId:result.policyId});
         setAutoConvertMessage("Policy "+result.policyCode+" registered successfully through canonical onboarding.");
@@ -847,7 +865,7 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
                       </button>
                       <div className="flex shrink-0 items-center gap-0.5">
                         <button type="button" aria-label={"Inspect "+row.intake_number} title="Inspect" onClick={()=>{setExceptionRow(row);setCustomerReview(null);}} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Eye className="h-4 w-4"/></button>
-                        {((!row.is_duplicate&&row.ai_state==="verified"&&!["uncertain","claimed","review_required"].includes(row.ai_booking_state??"")&&!row.ai_exceptions?.length&&row.ocr_status==="completed"&&["in_review","ready_for_review","needs_attention"].includes(row.status))||canRetryReviewHeldPolicy(row))?<button type="button" aria-label={"Convert "+row.intake_number} title="Convert" disabled={isWaiting} onClick={()=>setAutoConvertRow(row)} className="rounded-lg p-2 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"><ArrowRight className="h-4 w-4"/></button>:null}
+                        {((!row.is_duplicate&&row.ai_state==="verified"&&!["uncertain","claimed","review_required"].includes(row.ai_booking_state??"")&&!row.ai_exceptions?.length&&row.ocr_status==="completed"&&["in_review","ready_for_review","needs_attention"].includes(row.status))||canRetryReviewHeldPolicy(row)||canReassessVerifiedUiicHaryana(row))?<button type="button" aria-label={(canReassessVerifiedUiicHaryana(row)?"Reassess booking ":"Convert ")+row.intake_number} title={canReassessVerifiedUiicHaryana(row)?"Reassess verified Haryana booking":"Convert"} disabled={isWaiting} onClick={()=>setAutoConvertRow(row)} className="rounded-lg p-2 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"><ArrowRight className="h-4 w-4"/></button>:null}
                         {canPrepareVerifiedOnboarding(row)?<button type="button"
                           aria-label={"Prepare onboarding "+row.intake_number}
                           title="Prepare verified PDF onboarding (no booking)"
@@ -1172,9 +1190,10 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
         <div className="fixed inset-0 z-[180] flex items-center justify-center bg-[#101d37]/65 px-4 py-6" role="presentation">
           <div role="alertdialog" aria-modal="true" aria-labelledby="auto-convert-title"
             className="w-full max-w-[450px] rounded-2xl border border-[#d6e2f1] bg-white p-5 shadow-[0_24px_80px_rgba(12,28,52,.3)]">
-            <h3 id="auto-convert-title" className="text-[15px] font-bold text-[#17365d]">Convert verified Intake to Policy?</h3>
+            <h3 id="auto-convert-title" className="text-[15px] font-bold text-[#17365d]">{canReassessVerifiedUiicHaryana(autoConvertRow)?"Reassess previously held Haryana policy?":"Convert verified Intake to Policy?"}</h3>
             <p className="mt-2 text-[11px] font-semibold text-[#315376]">{autoConvertRow.intake_number}</p>
-            <p className="mt-3 text-[11px] leading-5 text-[#4f627c]">
+            {canReassessVerifiedUiicHaryana(autoConvertRow)?<p className="mt-2 text-[11px] font-semibold text-amber-900">This reassesses only the previous commercial-evidence review. The system will re-verify the current signed PDF, original fingerprint, identity, duplicates and premiums before any canonical booking. The previous ledger is not erased.</p>:null}
+             <p className="mt-3 text-[11px] leading-5 text-[#4f627c]">
               This registers a real policy using the current independently validated PDF.
               If the mobile is already used by a different insured name, the existing
               canonical transaction will create a separate customer with the verified
