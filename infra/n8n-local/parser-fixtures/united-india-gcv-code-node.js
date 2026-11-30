@@ -1,6 +1,6 @@
-// Versioned source snapshot of United India GCV n8n Code node CANDIDATE.
-// Source: local n8n draft 842f08ed-ffb2-42cb-84f1-f4833bd31c14 plus guarded issuer check. Unpublished.
-// Contains code only; no customer PDF text or credentials.
+// Exact source snapshot of unpublished United India GCV n8n Code node.
+// Workflow draft 6569f2d9-3873-47c9-bb35-e1bd85c41a75; not deployed.
+// Synthetic regression tests only; no customer data.
 /* INSUREIT isolated NIA / IFFCO Tokio / Go Digit CV native-text parser.
  * Read-only. Never handles Tata AIG. Never creates or modifies policy data.
  * Dynamic regex source evidence, independent premium checks and manual review.
@@ -521,8 +521,7 @@ function unitedIndiaHaryanaMahindra(t){
 }
 
 function unitedIndia(t){ 
- // Certify the insurer from the current PDF, not a hardcoded output label.
- // The outer workflow route is not sufficient authorization evidence.
+ // The PDF itself must prove the insurer; hardcoded output labels do not.
  if(!/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(t)){
   return {contract_version:'1',parser_id:'united_india_gcv_native_pdf',parser_version:'non-tata-cv-v2',
    extraction_method:'native_pdf_text',ok:false,validation_passed:false,review_required:true,auto_finalize_allowed:false,
