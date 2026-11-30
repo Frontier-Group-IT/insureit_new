@@ -73,3 +73,14 @@ assert.ok(compactHeader.indexOf("Search make or model")<compactHeader.indexOf('a
 assert.ok(compactHeader.includes("{counts[f]})</button>)}</div></div>"));
 assert.ok(compactHeader.includes("Unmatched vehicle records: {unmatched}"));
 console.log("Compact vehicle image register header contracts passed.");
+
+for(const [description,expected] of [["ALTO LXI","alto"],["ALTO 800(2012 - 2019) LXI","alto 800"],["MARUTI/ALTO 800/LXI-Hatch Back","alto 800"],["Maruti Suzuki,Alto & K10 Vxi","alto k10"],["MARUTI / ALTO K10 / L XI","alto k10"],["WAGON R VXI","wagon r"],["LMV SWIFT VXI","swift"]]) assert.equal(vehicleFamily(description,"Maruti Suzuki")?.model,expected);
+assert.equal(vehicleFamily("ALTO LXI","Honda"),null);
+assert.equal(resolveFamilyArtwork("ALTO LXI",[{model:"alto",active:true,path:"alto.webp"}],"Maruti Suzuki"),"alto.webp");
+assert.equal(resolveFamilyArtwork("ALTO K10 LXI",[{model:"alto",active:true,path:"alto.webp"}],"Maruti Suzuki"),null);
+assert.equal(resolveFamilyArtwork("ALTO 800 LXI",[{model:"alto",active:true,path:"alto.webp"}],"Maruti Suzuki"),null);
+const altoMapping={...mapping,model_key:"alto"};
+const altoRows=buildVehicleImageRegister([model("alto"),model("alto 800"),model("alto k10")],[altoMapping],{a:"Make"},vehicleFamily,familyKey);
+assert.equal(altoRows.find(r=>r.model==="alto").status,"uploaded");
+assert.equal(altoRows.find(r=>r.model==="alto 800").status,"pending");
+assert.equal(altoRows.find(r=>r.model==="alto k10").status,"pending");

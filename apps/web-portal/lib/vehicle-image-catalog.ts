@@ -27,7 +27,7 @@ export async function loadObservedVehicleModels(){
   const {data,error}=await admin.from("vehicles").select("make,model,vehicle_type,year").order("id").range(offset,offset+499);
   if(error)throw new Error("Unable to load observed vehicle models.");
   for(const v of data??[]){
-   const family=vehicleFamily(v.model);
+   const family=vehicleFamily(v.model,v.make);
    const id=family?manufacturerId(family.make):manufacturerId(v.make),model=family?.model??key(v.model);
    if(!id||!model){unmatched++;continue;}
    const k=id+"|"+model;
