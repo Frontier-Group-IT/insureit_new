@@ -3,7 +3,7 @@
 // Review-only commercial-motor response. No policy/customer/vehicle writes.
 const result = $input.first()?.json ?? {};
 const request = $('Validate Policy Intake Request').first().json;
-const recognized = new Set(['new_india_cv_native_pdf','iffco_tokio_cv_native_pdf','go_digit_cv_native_pdf','united_india_gcv_native_pdf','united_india_gcv_punjab_split_gst_native_pdf','united_india_gcv_haryana_mahindra_split_gst_native_pdf','magma_private_car_package_native_pdf','national_private_car_liability_only_native_pdf','national_gcv_package_native_pdf','go_digit_jcb_new_unregistered_native_pdf','shriram_private_car_package_review_native_pdf','oriental_private_car_standalone_od_native_pdf','oriental_gccv_package_native_pdf','united_india_private_car_package_native_pdf','oriental_gccv_native_pdf']);
+const recognized = new Set(['new_india_cv_native_pdf','iffco_tokio_cv_native_pdf','go_digit_cv_native_pdf','united_india_gcv_native_pdf','united_india_gcv_punjab_split_gst_native_pdf','united_india_gcv_haryana_mahindra_split_gst_native_pdf','magma_private_car_package_native_pdf','national_private_car_liability_only_native_pdf','national_gcv_package_native_pdf','go_digit_jcb_new_unregistered_native_pdf','shriram_private_car_package_review_native_pdf','oriental_private_car_standalone_od_native_pdf','oriental_gccv_package_native_pdf','united_india_private_car_package_native_pdf','oriental_gccv_native_pdf','oriental_two_wheeler_package_native_pdf','oriental_bharat_sookshma_udyam_suraksha_native_pdf']);
 // Mirror the named evidence contract enforced by policy-nontata-commercial-n8n.ts.
 const uiicBaseChecks = [
   'insurer_verified','policy_identity_verified','insured_name_verified',
@@ -21,7 +21,8 @@ const uiicExpectedChecks = uiicExtraByParser.has(result.parser_id)
   ? [...uiicBaseChecks,...uiicExtraByParser.get(result.parser_id)] : null;
 const checks = result.checks && typeof result.checks === 'object' && !Array.isArray(result.checks) ? result.checks : {};
 const failedChecks = Object.entries(checks).filter(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed !== true).map(([key]) => key).slice(0,25);
-const ok = recognized.has(result.parser_id) && result.ok === true && result.validation_passed === true
+const orientalReviewOnly = new Set(['oriental_two_wheeler_package_native_pdf','oriental_bharat_sookshma_udyam_suraksha_native_pdf']);
+const ok = recognized.has(result.parser_id) && !orientalReviewOnly.has(result.parser_id) && result.ok === true && result.validation_passed === true
   && result.review_required === true && result.auto_finalize_allowed === false
   && Object.keys(checks).length > 0
   && (!uiicExpectedChecks || (Object.keys(checks).length === uiicExpectedChecks.length
@@ -46,7 +47,11 @@ const droppedReviewWarnings = sourceWarnings.length > 30;
   'oriental_gccv_product_layout_mismatch',
   'oriental_issuer_not_verified',
  ]);
- const responseError=result.parser_id==='oriental_gccv_native_pdf'
+ const responseError=orientalReviewOnly.has(result.parser_id)&&result.ok===false
+  ?(result.parser_id==='oriental_two_wheeler_package_native_pdf'
+     ?'n8n_layout_untrained_oriental_two_wheeler_package'
+     :'n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha')
+  :result.parser_id==='oriental_gccv_native_pdf'
   &&knownOrientalLayoutErrors.has(result.error_code)&&result.ok===false&&fields.length===0
   ?result.error_code
   :result.parser_id==='shriram_private_car_package_review_native_pdf'
