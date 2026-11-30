@@ -85,6 +85,10 @@ begin
       and a.operator_profile_id=p_operator_profile_id
       and a.state='uncertain' and a.failure_code='conversion_outcome_unknown'
       and a.finished_at is not null and a.policy_id is null
+      -- Execution 2587 ran DURING the first booking attempt, not from a
+      -- later source sample or a different policy transaction.
+      and a.claimed_at <= '2026-11-26 10:12:32.776+00'::timestamptz
+      and a.finished_at > '2026-11-26 10:12:32.776+00'::timestamptz
       and not exists (select 1 from public.policies p
         where regexp_replace(upper(coalesce(p.policy_no,'')),'[^A-Z0-9]','','g')
           =e.policy_number)
