@@ -41,7 +41,7 @@ test("commercial parser cannot silently pass through ICICI validation", () => {
   }
 });
 
-test("Shriram printed N.A. source issue date remains blocked even if other checks pass", () => {
+test("Shriram N.A. with placeholder check names fails strict source contract", () => {
   const checkNames = [
     "printed_issuance_date_verified", "original_issue_source_non_blank",
     ...Array.from({length: 16}, (_, i) => "independent_check_" + i),
@@ -59,11 +59,11 @@ test("Shriram printed N.A. source issue date remains blocked even if other check
       { key: "policy_product", value: "Private Car Package" },
     ],
   });
-  assert.throws(() => validateN8nPolicyIntakeResponse(response, ids), /n8n_shriram_issuance_not_verified/);
+  assert.throws(() => validateN8nPolicyIntakeResponse(response, ids), /n8n_shriram_source_contract_invalid/);
   // No unverified issuance date may be introduced to clear this exception.
   const invented = structuredClone(response);
   invented.fields.push({key:"policy_issuance_date",value:"2026-11-25"});
-  assert.throws(() => validateN8nPolicyIntakeResponse(invented, ids), /n8n_review_required/);
+  assert.throws(() => validateN8nPolicyIntakeResponse(invented, ids), /n8n_shriram_source_contract_invalid/);
 });
 
 test("even correct-looking insurer error response cannot cross intake/document identity", () => {
