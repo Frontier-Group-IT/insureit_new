@@ -4,11 +4,13 @@
 const result = $input.first()?.json ?? {};
 const request = $('Validate Policy Intake Request').first().json;
 const recognized = new Set(['new_india_cv_native_pdf','iffco_tokio_cv_native_pdf','go_digit_cv_native_pdf','united_india_gcv_native_pdf','united_india_gcv_punjab_split_gst_native_pdf','united_india_gcv_haryana_mahindra_split_gst_native_pdf','magma_private_car_package_native_pdf','national_private_car_liability_only_native_pdf','national_gcv_package_native_pdf','go_digit_jcb_new_unregistered_native_pdf','shriram_private_car_package_review_native_pdf','oriental_private_car_standalone_od_native_pdf','oriental_gccv_package_native_pdf','united_india_private_car_package_native_pdf','oriental_gccv_native_pdf']);
+const uiic18CheckProfiles = new Set(['united_india_gcv_native_pdf','united_india_gcv_punjab_split_gst_native_pdf','united_india_gcv_haryana_mahindra_split_gst_native_pdf']);
 const checks = result.checks && typeof result.checks === 'object' && !Array.isArray(result.checks) ? result.checks : {};
 const failedChecks = Object.entries(checks).filter(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed !== true).map(([key]) => key).slice(0,25);
 const ok = recognized.has(result.parser_id) && result.ok === true && result.validation_passed === true
   && result.review_required === true && result.auto_finalize_allowed === false
   && Object.keys(checks).length > 0
+  && (!uiic18CheckProfiles.has(result.parser_id) || Object.keys(checks).length === 18)
   && Object.entries(checks).every(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed === true)
   && failedChecks.length === 0;
 const fields = Array.isArray(result.fields) ? result.fields : [];
