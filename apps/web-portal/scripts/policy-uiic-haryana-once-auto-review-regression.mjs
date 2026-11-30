@@ -30,7 +30,7 @@ test("old transaction and other policy histories cannot be reset or replayed",()
  assert.match(sql,/current_user <> 'service_role'/);
  assert.match(sql,/not exists \(select 1 from public\.policy_intake_ai_reconciled_recovery_attempts/);
  assert.match(sql,/not exists \(select 1 from public\.policy_intake_ai_canonical_recovery_attempts/);
- assert.match(sql,/not exists \(select 1 from public\.policy_documents/);
+ assert.match(sql,/not exists\s*\(\s*select 1 from public\.policy_documents/);
  assert.doesNotMatch(sql,/update\s+public\.policy_intake_ai_auto_booking_attempts/i);
  assert.doesNotMatch(sql,/delete\s+from\s+public\./i);
 });
