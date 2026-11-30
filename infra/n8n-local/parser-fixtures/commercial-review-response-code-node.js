@@ -1,5 +1,5 @@
-// Versioned snapshot of draft commercial response contract. No customer data.
-// Workflow draft 67a20fd6-7a2c-4735-b3f8-7fcbbcbe571f; intentionally unpublished.
+// Exact source snapshot of unpublished Commercial Review Response n8n Code node.
+// Workflow draft 6569f2d9-3873-47c9-bb35-e1bd85c41a75; not deployed.
 // Review-only commercial-motor response. No policy/customer/vehicle writes.
 const result = $input.first()?.json ?? {};
 const request = $('Validate Policy Intake Request').first().json;
@@ -11,9 +11,7 @@ const ok = recognized.has(result.parser_id) && result.ok === true && result.vali
   && Object.keys(checks).length > 0 && failedChecks.length === 0;
 const fields = Array.isArray(result.fields) ? result.fields : [];
 const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => typeof x === 'string').slice(0,30) : [];
- // Supplementary source-evidence blockers must not vanish merely because
- // the primary 18 checks passed. Only exact 'Review required: snake_case'
- // warnings become blocking diagnostics; informational warnings stay warnings.
+ // Exact supplemental source blockers become machine-readable failures.
  const warningFailures=warnings.map(w=>/^Review required:\s*([a-z][a-z0-9_]{0,64})$/.exec(w)?.[1]).filter(Boolean);
  const finalFailedChecks=[...new Set([...failedChecks,...warningFailures])].slice(0,25);
  const finalOk=ok&&finalFailedChecks.length===0;
