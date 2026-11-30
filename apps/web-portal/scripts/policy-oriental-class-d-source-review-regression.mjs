@@ -45,8 +45,15 @@ test("website independently validates Class D source evidence but never authoriz
  const ids={intakeId:"11111111-1111-4111-8111-111111111111",
    documentId:"22222222-2222-4222-8222-222222222222",
    requestId:"33333333-3333-4333-8333-333333333333"};
- const payload={...parse(header+inline),intake_id:ids.intakeId,
-   document_id:ids.documentId,request_id:ids.requestId};
+ const parsed=parse(header+inline);
+ // Published n8n response wrapper projects both named review warnings
+ // into failed_checks, in addition to the source signature hold.
+ const payload={...parsed,intake_id:ids.intakeId,
+   document_id:ids.documentId,request_id:ids.requestId,
+   error_code:"n8n_layout_untrained_oriental_misc_class_d_package",
+   failed_checks:["signature_cryptography_verified",
+     "canonical_class_d_motor_handoff_not_certified",
+     "signed_issuance_date_must_be_verified_from_original_pdf"]};
  const hold="n8n_oriental_class_d_canonical_handoff_required";
  const invalid="n8n_oriental_class_d_source_contract_invalid";
  assert.equal(classify(payload,ids),hold);
