@@ -1,5 +1,5 @@
 // Exact source snapshot of unpublished Commercial Review Response n8n Code node.
-// Workflow draft 6569f2d9-3873-47c9-bb35-e1bd85c41a75; not deployed.
+// Workflow draft 8d3df87f-0da0-48c2-be8a-9801903c854e; not deployed.
 // Review-only commercial-motor response. No policy/customer/vehicle writes.
 const result = $input.first()?.json ?? {};
 const request = $('Validate Policy Intake Request').first().json;
@@ -15,12 +15,22 @@ const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => ty
  const warningFailures=warnings.map(w=>/^Review required:\s*([a-z][a-z0-9_]{0,64})$/.exec(w)?.[1]).filter(Boolean);
  const finalFailedChecks=[...new Set([...failedChecks,...warningFailures])].slice(0,25);
  const finalOk=ok&&finalFailedChecks.length===0;
+ const knownOrientalLayoutErrors=new Set([
+  'n8n_layout_untrained_oriental_misc_class_d_package',
+  'n8n_layout_untrained_oriental_two_wheeler_package',
+  'oriental_gccv_product_layout_mismatch',
+  'oriental_issuer_not_verified',
+ ]);
+ const responseError=result.parser_id==='oriental_gccv_native_pdf'
+  &&knownOrientalLayoutErrors.has(result.error_code)&&result.ok===false&&fields.length===0
+  ?result.error_code
+  :result.parser_id==='shriram_private_car_package_review_native_pdf'
+   ?'source_issuance_date_unverified':'commercial_verification_failed';
 return [{json:{
  contract_version:'1', intake_id:request.intake_id, document_id:request.document_id, request_id:request.request_id,
  ok:finalOk, validation_passed:finalOk, review_required:true, auto_finalize_allowed:false, extraction_method:'native_pdf_text',
  parser_id:recognized.has(result.parser_id) ? result.parser_id : 'non_tata_unrecognized_native_pdf',
  parser_version:result.parser_version, checks, failed_checks:finalFailedChecks,
  fields, warnings, premium_components:result.premium_components ?? {},
- ...(!finalOk ? {error_code:result.parser_id==='shriram_private_car_package_review_native_pdf'
-  ?'source_issuance_date_unverified':'commercial_verification_failed'} : {}),
+ ...(!finalOk ? {error_code:responseError} : {}),
 }}];
