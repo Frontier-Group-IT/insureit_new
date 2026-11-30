@@ -6,6 +6,7 @@ Signature date is evidence, not independent authorization to book a policy.
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import subprocess
@@ -27,10 +28,13 @@ def pdf_m_date(value):
     if m.group(7)=="-":offset=-offset
     return dt.datetime(year,month,day,hour,minute,second,tzinfo=dt.timezone(offset)).astimezone(IST).date()
 
-def verified_insurer_signing_date(path,organization):
+def verified_insurer_signing_date(path,organization,expected_sha256=None):
     file=Path(path)
     original=file.read_bytes()
     if len(original)>30_000_000:raise ValueError("oversized input PDF")
+    original_hash=hashlib.sha256(original).hexdigest()
+    if expected_sha256 is not None and original_hash!=expected_sha256.lower():
+        raise ValueError("source PDF hash mismatch")
     fields=PdfReader(path,strict=False).get_fields() or {}
     evidence=[]
     for name,field in fields.items():
@@ -46,9 +50,15 @@ def verified_insurer_signing_date(path,organization):
         body=cms_obj["content"]
         infos=body["signer_infos"]
         if len(infos)!=1:continue
-        issuer=infos[0]["sid"].chosen["serial_number"].native
+        signer_sid=infos[0]["sid"]
+        if signer_sid.name!="issuer_and_serial_number":continue
+        signer_serial=signer_sid.chosen["serial_number"].native
+        signer_issuer=signer_sid.chosen["issuer"].dump()
         certs=[x.chosen for x in body["certificates"] if x.name=="certificate"]
-        expected=[c for c in certs if c.serial_number==issuer and str(c.subject.native.get("organization_name","")).strip().casefold()==organization.casefold()]
+        expected=[c for c in certs
+                  if c.serial_number==signer_serial
+                  and c.issuer.dump()==signer_issuer
+                  and str(c.subject.native.get("organization_name","")).strip().casefold()==organization.casefold()]
         if len(expected)!=1:continue
         times=[v for a in infos[0]["signed_attrs"] if a["type"].native=="signing_time" for v in a["values"].native]
         if len(times)!=1 or times[0].tzinfo is None:continue
@@ -72,20 +82,24 @@ def verified_insurer_signing_date(path,organization):
         evidence.append({"date_ist":signed_date.isoformat(),"insurer_organization":organization,
                          "signed_pdf_revision_verified":True,"cms_signature_valid":True,
                          "certificate_chain_trust":"not_established",
-                         "signed_revision_end":c+d,"uploaded_file_length":len(original)})
+                         "signed_revision_end":c+d,"uploaded_file_length":len(original),
+                         "signed_revision_sha256":hashlib.sha256(original[:c+d]).hexdigest()})
     if not evidence or len({e["date_ist"] for e in evidence})!=1:
         raise ValueError("no consistent cryptographically verified insurer signature date")
     return {"issuance_date":evidence[0]["date_ist"],
             "evidence_code":"verified_insurer_pdf_cms_signing_date",
-            "booking_authorized":False,"signatures":evidence}
+            "booking_authorized":False,"source_sha256":original_hash,"signatures":evidence}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("pdf")
     p.add_argument("--insurer-organization",required=True)
+    p.add_argument("--expected-sha256",help="Expected SHA-256 of the current stored original PDF")
     args=p.parse_args()
     try:
-        print(json.dumps(verified_insurer_signing_date(args.pdf,args.insurer_organization)))
+        if args.expected_sha256 and not re.fullmatch(r"[0-9a-fA-F]{64}",args.expected_sha256):
+            raise ValueError("invalid expected source checksum")
+        print(json.dumps(verified_insurer_signing_date(args.pdf,args.insurer_organization,args.expected_sha256)))
     except Exception as err:
         print(json.dumps({"error_code":"cms_source_not_verified","booking_authorized":False,"message":str(err)[:160]}))
         raise SystemExit(2)
