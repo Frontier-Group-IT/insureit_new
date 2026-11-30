@@ -32,7 +32,10 @@ export async function loadCustomerHomeArtwork(vehicles: readonly {id:string;make
    const canonical=v.family?.model??v.model;
    const exact=scoped.filter(m=>normalizeVehicleImageKey(m.model_key)===canonical);
    const path=exact.length===1?exact[0].storage_path:exact.length===0&&v.family?resolveFamilyArtwork(v.model,scoped.map(m=>({model:m.model_key,active:true,path:m.storage_path})),v.family.make):null;
-   if(!path||!path.startsWith(v.manufacturer+"/")||!(/^[0-9a-f-]{36}/[0-9a-f-]{36}\.webp$/i.test(path)))return;
+   if(!path||!path.startsWith(v.manufacturer+"/"))return;
+   const parts=path.split("/");
+   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+   if(parts.length!==2||!uuid.test(parts[0])||!parts[1].endsWith(".webp")||!uuid.test(parts[1].slice(0,-5)))return;
    const {data,error}=await admin.storage.from("vehicle-images").createSignedUrl(path,300);
    if(!error&&data?.signedUrl)result[v.id]=data.signedUrl;
   }));
