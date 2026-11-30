@@ -121,7 +121,7 @@ const additionalFamilies = [
   "make": "Honda",
   "model": "shine",
   "aliases": [
-   "shine"
+   "shine", "cb shine"
   ]
  },
  {
