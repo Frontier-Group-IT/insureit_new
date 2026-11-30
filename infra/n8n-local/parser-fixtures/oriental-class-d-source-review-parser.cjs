@@ -64,7 +64,7 @@ function parseOrientalClassDSource(raw){
    net_premium_evidenced:net!==null,
    gross_tax_reconciled:close(net+tax,gross)&&close(od+tp,net),
    stamp_separately_printed:stamp!==null,
-   signature_cryptography_requires_pdf_bytes:true,
+   signature_cryptography_verified:false,
  };
  const fields={insurer_name:"The Oriental Insurance Company Limited",
    policy_product:"Miscellaneous Class D Vehicles Package",policy_number:num,
