@@ -187,8 +187,15 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_liberty_two_wheeler_tp",
       "n8n_layout_untrained_oriental_two_wheeler_package",
       "n8n_layout_untrained_oriental_misc_class_d_package",
+      "n8n_oriental_class_d_canonical_handoff_required",
+      "n8n_oriental_class_d_cms_verified_motor_handoff_required",
+      "n8n_oriental_class_d_source_contract_invalid",
+      "n8n_oriental_two_wheeler_canonical_handoff_required",
+      "n8n_oriental_two_wheeler_source_contract_invalid",
+      "n8n_oriental_property_canonical_handoff_required",
+      "n8n_oriental_property_source_contract_invalid",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
-      "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
+      "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_shriram_cms_verified_canonical_handoff_required","n8n_shriram_source_contract_invalid","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
       // never retry as an unavailable n8n webhook.
       "n8n_nia_intra_source_model_variant_conflict",
@@ -233,8 +240,26 @@ export async function previewSemiAutoN8nExtraction(
           ? "Liberty General Two-Wheeler Liability Only policy detected. The Liberty TP/CPA parser is not trained; do not route to ICICI or retry the same version."
           : code==="n8n_layout_untrained_oriental_two_wheeler_package"
           ? "Oriental Motorised Two-Wheeler Package policy detected. The commercial GCCV parser is the wrong product family; this requires a dedicated two-wheeler OD/TP/CPA parser."
+          : code==="n8n_oriental_property_canonical_handoff_required"
+          ? "Oriental property source and premium were validated for review, but a non-motor property mapper, risk schedule and signed issuance evidence are not yet certified. No policy was booked."
+          : code==="n8n_oriental_property_source_contract_invalid"
+          ? "Oriental property source review failed independent website checks for policy identity, insured premises, stock sum insured or printed tax totals. No booking occurred."
+          : code==="n8n_oriental_two_wheeler_canonical_handoff_required"
+          ? "Oriental two-wheeler source fields and premium were validated for review, but signed issuance evidence and canonical OD/TP/CPA motor handoff are not certified. No booking was attempted."
+          : code==="n8n_oriental_two_wheeler_source_contract_invalid"
+          ? "Oriental two-wheeler source-review response failed website verification. Check original PDF identity, source fields and separate premium/tax labels. Nothing was booked."
+          : code==="n8n_oriental_class_d_cms_verified_motor_handoff_required"
+          ? "Oriental Class D original PDF passed detached CMS integrity, but certificate-chain trust and the Class D motor canonical mapper are not certified. Booking remains blocked."
+          : code==="n8n_oriental_class_d_canonical_handoff_required"
+          ? "Oriental Class D source layout and premium values were verified for review, but original-PDF CMS issuance evidence and the canonical motor mapper are not yet certified. No policy was booked."
+          : code==="n8n_oriental_class_d_source_contract_invalid"
+          ? "Oriental Class D source-review response did not match the independent website evidence contract. Check identity, original fields and premium reconciliation; do not book."
           : code==="n8n_uiic_printed_zero_cubic_capacity_review"
           ? "United India GCV policy prints 0cc for engine capacity. This is a source-verification exception, not an n8n outage. Obtain the insurer-corrected certificate or other accepted insurer evidence; do not substitute GVW or auto-book."
+          : code==="n8n_shriram_source_contract_invalid"
+          ? "Shriram source fields or premium checks failed the independent website contract. Inspect the signed PDF and n8n source extraction; no policy was booked."
+          : code==="n8n_shriram_cms_verified_canonical_handoff_required"
+          ? "Shriram's current PDF passed detached CMS integrity, signed-revision page checks and signer-organization matching. Issuer certificate-chain trust and canonical booking handoff are not established, so no issuance date was used to book a policy."
           : code==="n8n_shriram_issuance_not_verified"
           ? "Shriram PDF does not establish an independently verified issuance date. Obtain the signed original or insurer-issued date confirmation before automatic booking; do not substitute policy start date."
           : code.startsWith("n8n_failed_checks__")

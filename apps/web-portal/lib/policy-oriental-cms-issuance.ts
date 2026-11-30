@@ -6,7 +6,7 @@
  */
 import {createHash} from "node:crypto";
 import {fromBER} from "asn1js";
-import {ContentInfo,SignedData} from "pkijs";
+import {Certificate,ContentInfo,IssuerAndSerialNumber,SignedData} from "pkijs";
 export type OrientalSignedIssuanceEvidence={
   date:string; documentSha256:string;
   verification:"detached_signature_integrity_verified";
@@ -67,6 +67,7 @@ export function cmsSigningTimeIndiaDay(
  */
 export async function verifyOrientalCmsSigningDate(
   bytes:Uint8Array,
+  expectedSignerOrganization?:string,
 ):Promise<OrientalSignedIssuanceEvidence|null>{
  const hold=(stage:string):null=>{
    console.warn("[oriental-cms] verification hold",{stage});
@@ -114,6 +115,23 @@ export async function verifyOrientalCmsSigningDate(
    if(envelope.contentType!==ContentInfo.SIGNED_DATA)return hold("cms_content_type");
    const cms=new SignedData({schema:envelope.content});
    if(cms.signerInfos.length!==1||cms.encapContentInfo.eContent)return hold("cms_signer_shape");
+   // Optional insurer-specific signing identity: the PDF's printed issuer is
+   // NOT proof that the CMS signer belongs to that insurer. Preserve existing
+   // verifier behavior for old callers; require the exact signer certificate
+   // organization and SID issuer/serial when specified by a new adapter.
+   if(expectedSignerOrganization){
+     const sid=cms.signerInfos[0].sid;
+     if(!(sid instanceof IssuerAndSerialNumber))return hold("signer_sid_missing");
+     const certs=(cms.certificates??[]).filter((cert):cert is Certificate=>
+       cert instanceof Certificate
+       &&cert.serialNumber.isEqual(sid.serialNumber)
+       &&cert.issuer.isEqual(sid.issuer)
+       &&cert.subject.typesAndValues.some(attr=>
+         attr.type==="2.5.4.10"
+         &&String((attr.value.valueBlock as {value?:unknown}).value??"")
+           .trim().toLowerCase()===expectedSignerOrganization.trim().toLowerCase()));
+     if(certs.length!==1)return hold("signer_organization_mismatch");
+   }
    const attrs=cms.signerInfos[0].signedAttrs?.attributes||[];
    const signedTime=attrs.filter(a=>a.type==="1.2.840.113549.1.9.5");
    if(signedTime.length!==1||signedTime[0].values.length!==1)return hold("cms_signing_time_missing");

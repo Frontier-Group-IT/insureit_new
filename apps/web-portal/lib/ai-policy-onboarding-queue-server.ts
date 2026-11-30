@@ -240,9 +240,33 @@ async function processClaim(item: Claimed, parserRevision: string) {
     }
   }
 
-  // Only Motor PDFs proceed to the strict independent n8n bridge.
-  // The subsequent assessment recognizes trained ICICI and Tata AIG formats;
-  // Non-Motor documents remain outside this workflow.
+  // Source-review-only Oriental property lane. The normal AI worker is MOTOR
+  // specific and must not run its vehicle/customer/premium booking assessment
+  // on a non-motor policy. Limit the new lane to explicitly permitted Intake
+  // UUIDs; all other non-motor insurers retain their existing unsupported state.
+  if(intake.policy_type==="non_motor") {
+    const allowed=new Set((process.env.INSUREIT_AI_NON_MOTOR_SOURCE_REVIEW_INTAKE_IDS??"")
+      .split(",").map(id=>id.trim()).filter(id=>UUID.test(id)));
+    if(allowed.has(item.intake_id)) {
+      const review=await previewSemiAutoN8nExtraction(item.intake_id);
+      const code=!review.ok?review.diagnosticCode:null;
+      if(code==="n8n_oriental_property_canonical_handoff_required"
+         ||code==="n8n_oriental_property_source_contract_invalid"){
+        // Never mark non-motor as source_verified or bookable. No verified OCR
+        // is persisted and no motor master/customer assignment is attempted.
+        await finishClaim(item,{
+          state:"exception",exception_codes:["unsupported_layout"],field_keys:[],
+          parser_id:code==="n8n_oriental_property_canonical_handoff_required"
+            ?"oriental_bharat_sookshma_udyam_suraksha_native_pdf":null,
+          checks_passed:0,extraction_fingerprint:null,last_error_code:code,
+          processed_at:new Date().toISOString(),retry_after:retryAfter(1440),
+        });
+        return;
+      }
+    }
+  }
+  // Only Motor PDFs proceed to the strict independent booking assessment.
+  // In particular, no non-motor source review may reach the motor mapper.
   if (intake.policy_type!==null && intake.policy_type!=="motor") {
     await finishClaim(item,{
       state:"unsupported",exception_codes:["unsupported_layout"],field_keys:[],
