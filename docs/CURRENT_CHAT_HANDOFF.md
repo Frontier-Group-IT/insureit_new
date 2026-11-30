@@ -1,3 +1,7 @@
+## 2026-11-30 — Exchange Sell uniform artwork
+
+- **2026-11-30 — Customer Exchange Sell uniform artwork:** use responsive full-width 16:9 white image frames, centered uncropped model and fallback artwork, equal grid card heights and bottom-aligned actions; retain existing status, search, filtering, scoped artwork API and selling behavior. No image storage/data/backend changes. **IMPLEMENTED ON BRANCH; CI/merge/deploy/visual QA pending.**
+
 ## 2026-11-30 — Vehicle Image Master family coverage
 
 - **2026-11-30 — Vehicle Image Master family coverage:** expand explicit observed-model aliases, including separate Alto, Alto 800, Alto K10 and Wagon R; preserve uploads, exact fallback and ambiguous-image review. Use shared family matching for register and Exchange Sell; no vehicle data edits or migrations. **IMPLEMENTED ON BRANCH; CI/merge/deploy/live QA pending.**

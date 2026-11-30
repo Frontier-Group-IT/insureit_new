@@ -38,3 +38,11 @@ assert.ok(artwork.includes('onError={()=>setFailed(src)}'), "Unavailable artwork
 assert.ok(imageRoute.includes('.eq("customer_id",account.id).eq("id",vehicleId)'), "Artwork lookup must remain scoped to the authorized account and vehicle");
 assert.ok(imageRoute.includes("resolveFamilyArtwork(vehicle.model"), "Reuse existing model-family resolution");
 console.log("Customer Exchange recovery and model artwork regression passed.");
+
+// Uniform responsive Sell card artwork, without cropping or stretching the vehicle.
+assert.ok(sell.includes("aspect-video w-full shrink-0"), "Every Sell image uses the same full-width 16:9 frame");
+assert.equal((sell.match(/block h-full w-full object-contain/g)||[]).length,2,"Model and fallback artwork share the same uncropped dimensions");
+assert.ok(!sell.includes("h-[88px]")&&!sell.includes("object-cover"),"Do not restore small thumbnails or crop vehicles");
+assert.ok(sell.includes("auto-rows-fr grid-cols-1 items-stretch"),"Cards retain equal row heights");
+assert.equal((sell.match(/mt-auto flex min-h-8/g)||[]).length,2,"Both selling actions align to the card bottom");
+assert.ok(sell.includes("absolute right-2 top-2"),"Status stays top right");

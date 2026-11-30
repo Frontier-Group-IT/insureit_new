@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-11-30 — Customer Exchange Sell uniform artwork:** use responsive full-width 16:9 white image frames, centered uncropped model and fallback artwork, equal grid card heights and bottom-aligned actions; retain existing status, search, filtering, scoped artwork API and selling behavior. No image storage/data/backend changes. **IMPLEMENTED ON BRANCH; CI/merge/deploy/visual QA pending.**
+
 - **2026-11-30 — Vehicle Image Master family coverage:** expand explicit observed-model aliases, including separate Alto, Alto 800, Alto K10 and Wagon R; preserve uploads, exact fallback and ambiguous-image review. Use shared family matching for register and Exchange Sell; no vehicle data edits or migrations. **IMPLEMENTED ON BRANCH; CI/merge/deploy/live QA pending.**
 
 - **2026-11-30 — Customer web manufacturer-only identification:** Home My Vehicles, Vehicle Register Make column and Vehicle Details header render the existing manufacturer mark directly, with initials fallback; preserve vehicle image catalog/API/storage, exchange photos and functional artwork. Exchange Sell is now the explicitly approved model-image location: reuse the customer-scoped artwork API and existing family mapping with category illustration fallback; Buy, Activity and listing details unchanged. Other model images return only at explicitly approved redesigned locations. **IMPLEMENTED ON BRANCH; CI, merge, deployment and authenticated visual verification pending.**
