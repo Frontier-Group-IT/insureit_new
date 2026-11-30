@@ -37,7 +37,7 @@ function parseOrientalClassDSource(raw){
  const vals=grouped?[...grouped[1].matchAll(/\d[\d,]*\.\d{2}/g)].map(m=>cash(m[0])):[];
  if(vals.length===9){[basic,,pa,,tp,net,tax,stamp,gross]=vals;}
  // The OD column may also be rendered as a separate numeric block.
- const odLabel=text.match(/\bOD TOTAL\s+([\d,]+\.\d{2})/i);
+ const odLabel=text.match(/(?:^|\n)\s*OD TOTAL\s+([\d,]+\.\d{2})/im);
  let od=cash(odLabel?.[1]??null);
  if(od===null){
    const odBlock=text.match(/BASIC OD COVER\s+BASIC OD TOTAL[\s\S]{0,250}?OD TOTAL\s+MOTOR TOTAL OD\s+((?:[\d,]+\.\d{2}\s+){5}[\d,]+\.\d{2})/i);
