@@ -84,3 +84,27 @@ export function classifyOrientalTwoWheelerReview(value,ids){
     return invalid;
   return "n8n_oriental_two_wheeler_canonical_handoff_required";
 }
+
+/** Review-only canonical premium allocation from an exactly validated
+ * Oriental Two Wheeler source. Source RSA belongs to OD add-ons, not TP;
+ * owner-driver CPA is already included inside the printed TP total.
+ * Passenger liability remains inside TP. No booking is performed.
+ */
+export function mapOrientalTwoWheelerReviewPremium(value,ids){
+ if(classifyOrientalTwoWheelerReview(value,ids)
+   !=="n8n_oriental_two_wheeler_canonical_handoff_required")
+   throw new Error("oriental_two_wheeler_source_not_certified");
+ const p=value.premium_components;
+ const cents=v=>Math.round(v*100);
+ const baseOd=cents(p.od)-cents(p.rsa);
+ const tpWithoutCpa=cents(p.tp)-cents(p.cpa);
+ if(baseOd<0||tpWithoutCpa<0
+   ||baseOd+cents(p.rsa)+tpWithoutCpa+cents(p.cpa)!==cents(p.net))
+   throw new Error("oriental_two_wheeler_premium_allocation_invalid");
+ const money=v=>String(v/100);
+ return {
+   od:money(baseOd),addOnPremium:money(cents(p.rsa)),
+   tp:money(tpWithoutCpa),cpa:money(cents(p.cpa)),
+   cpaOpted:p.cpa>0?"Yes":"No",
+ };
+}
