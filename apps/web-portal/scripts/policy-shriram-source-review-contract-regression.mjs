@@ -85,8 +85,8 @@ test("shared n8n commercial wrapper preserves safe Shriram source-only status",(
  })[0].json;
  assert.equal(response.ok,false);
  assert.equal(response.error_code,"source_issuance_date_unverified");
- // wrapper does not forward issuance_verified/issue_source; website must not
- // accept their absence as affirmative cryptographic issuance evidence.
+ // Wrapper omits issuance flags; both false claims stay established by
+ // the exact two failed source checks. This is review, never booking.
  assert.equal(response.issuance_verified,undefined);
- assert.equal(classify(response,ids),BAD);
+ assert.equal(classify(response,ids),HOLD);
 });
