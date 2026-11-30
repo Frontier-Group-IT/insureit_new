@@ -17,8 +17,8 @@ function parseOrientalClassDSource(raw){
  const insured=read(/Insured['’]s\s+Name\s*:\s*([A-Z][A-Z .'-]{3,70})\s*\(GSTIN/i);
  const start=date(read(/FROM\s+\d{2}:\d{2}\s+ON\s+(\d{2}\/\d{2}\/\d{4})/i));
  const end=date(read(/TO\s+MIDNIGHT\s+OF\s+(\d{2}\/\d{2}\/\d{4})/i));
- const plate=(()=>{const m=flat.match(/\b([A-Z]{2})\s*(\d{2})\s*([A-Z]{1,3})\s*(\d{3,4})\s+RTO\b/);return m?m.slice(1).join(""):null;})();
- const cc=read(/\bCowl Chassis\s+(\d{3,5})\s+20\d{2}\s+0\s*\+\s*1\s+(\d{2,4})\b/i);
+ const plate=(()=>{const m=flat.match(/\b([A-Z]{2})\s+(\d{2})\s+([A-Z]{1,3})\s+(\d{3,4})\b/);return m?m.slice(1).join(""):null;})();
+ const cc=(()=>{const m=flat.match(/\bCowl Chassis\s+\d{3,5}\s+20\d{2}\s+0\s*\+\s*1\s+(\d{2,4})\b/i);return m?m[1]:null;})();
  const year=read(/\bCowl Chassis\s+\d{3,5}\s+(20\d{2})\s+0\s*\+\s*1\b/i);
  const gvw=read(/\bCowl Chassis\s+(\d{3,5})\s+20\d{2}\b/i);
  const fuel=/\bDIESEL\b/i.test(flat)?"Diesel":null;
