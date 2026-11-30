@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, CheckCircle2, ChevronDown, MapPin, Search, Tag, Truck } from "lucide-react";
 import { CustomerAnimatedSearchInput } from "./customer-animated-search-input";
 import { customerExchangeVehicleArt } from "@/lib/customer-exchange-vehicle-art";
+import { CustomerVehicleArtwork } from "./customer-vehicle-artwork";
 
 type SellVehicle = {
   vehicle_id: string;
@@ -78,7 +79,7 @@ export function CustomerExchangeSellWorkspace({ vehicles, accountId }: { vehicle
             const location = [vehicle.city, vehicle.state].filter(Boolean).join(", ") || "Location on request";
             return <article key={vehicle.vehicle_id} className="flex min-w-0 flex-col rounded-xl border border-[#DDE7F2] bg-white p-2 shadow-[0_4px_16px_rgba(25,66,119,.06)]">
               <div className="relative flex h-[88px] items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#EAF3FD] to-[#D3E4F5]">
-                <img src={customerExchangeVehicleArt(vehicle.vehicle_type, vehicle.vehicle_category)} alt={`${name} vehicle illustration`} className="h-full w-full object-contain p-1" />
+                <CustomerVehicleArtwork accountId={accountId} vehicleId={vehicle.vehicle_id} model={name + " reference image"} className="h-full w-full object-contain p-1" fallback={<img src={customerExchangeVehicleArt(vehicle.vehicle_type, vehicle.vehicle_category)} alt="Generic vehicle-category illustration" className="h-full w-full object-contain p-1" />} />
                 <span className={`absolute right-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold ${vehicle.has_active_listing ? "bg-[#FFF0D9] text-[#98641E]" : "bg-[#E2F8EB] text-[#167B51]"}`}><CheckCircle2 className="h-3 w-3" />{vehicle.has_active_listing ? "Already listed" : "Ready to list"}</span>
               </div>
               <div className="flex min-w-0 flex-1 flex-col px-1 pb-1 pt-2">

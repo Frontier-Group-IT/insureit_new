@@ -7,7 +7,7 @@ const read = (path) => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
 const page = read("app/customer/(protected)/vehicles/[id]/page.tsx");
 const row = read("app/customer/(protected)/vehicles/[id]/vehicle-insurance-history-row.tsx");
 const src = [
-  "my_vehicles.png", "vehicle_register.png",
+  "vehicle_register.png",
   "brand_new_vehicle.png", "e_challan.png", "policy_related.png",
 ];
 for (const name of src) {
@@ -39,6 +39,13 @@ assert(!row.includes('>View →</'), "Old Action link must be removed");
 // Customer Vehicle Register: 8 distinct columns, accessible logos, aligned policy rows.
 const register = read("app/customer/(protected)/vehicles/customer-vehicles-register.tsx");
 const vehiclesPage = read("app/customer/(protected)/vehicles/page.tsx");
+const home = read("app/customer/(protected)/home/page.tsx");
+for (const source of [home, register, page]) {
+  assert(!source.includes("CustomerVehicleArtwork"), "Customer vehicle identification must not request model artwork");
+}
+assert(home.includes('<ManufacturerMark make={vehicle.make??""}/>'), "Home must display the manufacturer mark directly");
+assert(page.includes('<ManufacturerMark make={vehicle.make??""}/>'), "Vehicle details header must display the manufacturer mark directly");
+assert(!page.includes("/assets/customer-3d-icons/my_vehicles.png"), "Vehicle details must not fall back to generic vehicle artwork");
 assert.match(register, /\["Vehicle", "Make", "Model", "Type", "Chassis No\.", "Engine No\.", "Policy No\.", "Insurer"\]/, "Separate Make/Model and Policy Number/Insurer columns");
 assert.doesNotMatch(register, /"Make \/ Model"|"Policy"\]\.map\(heading/, "Old combined headings must not return");
 assert.match(register, /<td colSpan=\{8\}/, "Empty state spans all eight columns");
