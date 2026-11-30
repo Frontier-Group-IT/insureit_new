@@ -4,6 +4,8 @@ import "./customer-theme.css";
 import { CustomerThemeScope } from "@/components/customer-portal/customer-theme";
 import "./customer-full-height.css";
 import "./customer-workflow-motion.css";
+import "./customer-global-motion.css";
+import { CustomerRouteMotion } from "@/components/customer-portal/customer-route-motion";
 import { CustomerSidebarShell } from "@/components/customer-portal/customer-sidebar-shell";
 import { CustomerHeaderActions } from "@/components/customer-portal/customer-header-actions";
 import { CustomerRouteBreadcrumbs } from "@/components/customer-portal/customer-route-breadcrumbs";
@@ -19,7 +21,7 @@ export default async function CustomerProtectedLayout({ children }: { children: 
         headerActions={<CustomerHeaderActions name={profile.full_name || "Customer"} userId={user.id} />}
       >
         <main className="customer-motion-page-enter customer-viewport-main min-h-[calc(100vh-66px)] px-3 pb-24 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-6 lg:pt-3">
-          <div className="customer-content-container customer-viewport-content mx-auto w-full max-w-[1480px]">{children}</div>
+          <CustomerRouteMotion>{children}</CustomerRouteMotion>
         </main>
       </CustomerSidebarShell>
     </CustomerThemeScope>

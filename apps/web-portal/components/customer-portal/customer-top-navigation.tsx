@@ -109,7 +109,7 @@ export function CustomerTopNavigation({ onSwitchToSidebar }: { onSwitchToSidebar
             const Icon = item?.Icon;
             const isMore = name === "More";
             return <button key={name} type="button" ref={node => { triggerRefs.current[name] = node; }}
-              aria-haspopup="true" aria-controls="customer-top-mega-menu" aria-expanded={openMenu === name}
+              aria-haspopup="true" aria-controls="customer-top-mega-menu" aria-expanded={openMenu === name} data-customer-nav-active={menuActive(name) ? "true" : undefined}
               onMouseEnter={() => open(name)} onFocus={() => open(name)}
               onClick={() => setOpenMenu(current => current === name ? null : name)}
               onKeyDown={event => {
@@ -122,7 +122,7 @@ export function CustomerTopNavigation({ onSwitchToSidebar }: { onSwitchToSidebar
           })}
         </nav>
         {openMenu ? (
-          <div id="customer-top-mega-menu" ref={menuRef} onMouseEnter={() => open(openMenu)}
+          <div key={openMenu} id="customer-top-mega-menu" ref={menuRef} onMouseEnter={() => open(openMenu)}
             className="customer-motion-menu absolute right-0 top-full z-[80] w-[min(740px,calc(100vw-24px))] pt-2 text-[#1B2C4F]">
             <div className="overflow-hidden rounded-[22px] border border-[#E6DFF7] bg-white p-4 shadow-[0_20px_55px_rgba(22,15,66,.22)] sm:p-5">
               <div className="mb-3 flex items-center justify-between border-b border-[#EEEAF7] pb-3">

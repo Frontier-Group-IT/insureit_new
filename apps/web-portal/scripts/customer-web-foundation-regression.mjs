@@ -334,3 +334,15 @@ assert(darkEditor.includes("<CustomerThemeScope portal>"), "Profile edit modal i
 if (!process.exitCode) {
   console.log("Customer Web foundation and Settings responsive appearance regression passed.");
 }
+
+// Shared global motion must stay scoped to the protected Customer layout, without remounting forms.
+const globalMotion = read("app/customer/(protected)/customer-global-motion.css");
+const routeMotion = read("components/customer-portal/customer-route-motion.tsx");
+assert(protectedLayout.includes('import "./customer-global-motion.css"') && protectedLayout.includes("<CustomerRouteMotion>{children}</CustomerRouteMotion>"), "Every protected Customer route must share the motion layer");
+assert(routeMotion.includes("usePathname()") && routeMotion.includes("}, [pathname]);"), "Route motion must follow pathname changes rather than form/query changes");
+assert(!routeMotion.includes("key={pathname}") && routeMotion.includes("animation.cancel()"), "Route motion must preserve mounted state and cancel old animations");
+assert(routeMotion.includes("prefers-reduced-motion: reduce") && globalMotion.includes("prefers-reduced-motion: reduce"), "Global motion must respect reduced motion");
+assert(globalMotion.includes(".customer-viewport-main.customer-motion-page-enter { animation: none; }"), "Persistent main must not retain transformed containing block");
+assert(navigation.includes("customer-motion-sidebar-indicator") && navigation.includes("ResizeObserver") && navigation.includes('aria-current={homeActive ? "page" : undefined}'), "Sidebar must animate the measured active marker and expose selected route");
+assert(navigation.includes("customer-motion-mobile-link") && globalMotion.includes("customer-motion-mobile-link[aria-current"), "Mobile navigation must retain selected-route feedback");
+assert(globalMotion.includes("customer-motion-vehicle-art") && globalMotion.includes("(hover: hover) and (pointer: fine)"), "Vehicle motion must be lightweight and pointer-aware");

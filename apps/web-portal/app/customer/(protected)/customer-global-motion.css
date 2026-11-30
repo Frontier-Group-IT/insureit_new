@@ -1,0 +1,91 @@
+/* Customer-only enhancement of the existing motion tokens. No layout or data changes. */
+.customer-compact {
+  --customer-motion-route: 260ms;
+  --customer-motion-sidebar: 280ms;
+  --customer-motion-reveal: 360ms;
+  --customer-motion-hero: 560ms;
+}
+/* The pathname-aware component owns page motion. Never leave a transform on main:
+   fixed-position claim/document dialogs must stay relative to the viewport. */
+.customer-compact .customer-viewport-main.customer-motion-page-enter { animation: none; }
+.customer-compact .customer-motion-sidebar,
+.customer-compact .customer-navigation-content {
+  transition-duration: var(--customer-motion-sidebar);
+  transition-timing-function: var(--customer-motion-ease);
+}
+.customer-compact .customer-motion-sidebar-track > .customer-motion-sidebar-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 0;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--customer-motion-focus);
+  opacity: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: transform var(--customer-motion-sidebar) var(--customer-motion-ease),
+    height var(--customer-motion-sidebar) var(--customer-motion-ease),
+    opacity var(--customer-motion-fast) ease;
+}
+.customer-compact .customer-motion-sidebar-track .customer-motion-sidebar-link[aria-current="page"] { box-shadow: none; }
+.customer-compact .customer-motion-sidebar-link > span:first-child,
+.customer-compact .customer-motion-mobile-link > svg,
+.customer-compact .customer-motion-vehicle-art :is(img,canvas) {
+  transition: transform var(--customer-motion-normal) var(--customer-motion-ease);
+}
+.customer-compact .customer-motion-sidebar-link > span:not(:first-child) {
+  white-space: nowrap;
+  animation: customer-global-label 180ms ease-out;
+}
+.customer-compact .customer-motion-tooltip { animation: customer-global-tooltip 140ms ease-out; }
+.customer-compact .customer-motion-nav-link[data-customer-nav-active="true"]::after {
+  content: ""; position: absolute; bottom: 2px; left: 14px; right: 14px;
+  height: 2px; border-radius: 999px; background: currentColor; opacity: .9;
+}
+.customer-compact .customer-motion-mobile-link[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--customer-motion-focus); }
+.customer-compact .customer-motion-mobile-link:active > svg { transform: scale(.94); }
+.customer-compact .customer-motion-header :is(button,a):active:not(:disabled) { opacity: .86; }
+.customer-compact [data-customer-home] > :is(section,div):nth-child(-n+5) {
+  animation: customer-global-reveal var(--customer-motion-reveal) var(--customer-motion-ease);
+}
+.customer-compact [data-customer-home] > :nth-child(2) { animation-delay: 30ms; }
+.customer-compact [data-customer-home] > :nth-child(3) { animation-delay: 60ms; }
+.customer-compact [data-customer-home] > :nth-child(4) { animation-delay: 90ms; }
+.customer-compact [data-customer-home] > :nth-child(5) { animation-delay: 120ms; }
+.customer-compact [data-customer-home] .customer-motion-home-hero .customer-motion-hero-art {
+  animation: customer-global-art var(--customer-motion-hero) var(--customer-motion-ease);
+}
+.customer-compact .customer-motion-vehicle-art :is(img,canvas) { animation: customer-global-art 460ms var(--customer-motion-ease); }
+.customer-compact main tbody tr { transition: background-color var(--customer-motion-fast) ease; }
+.customer-compact main :is([role="progressbar"],progress) { transition: opacity var(--customer-motion-fast) ease; }
+.customer-compact main [role="status"]:not(:empty) { animation: customer-global-status 220ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .customer-compact .customer-motion-sidebar-link:hover > span:first-child { transform: translateX(2px) scale(1.04); }
+  .customer-compact .customer-motion-vehicle-card:hover .customer-motion-vehicle-art :is(img,canvas) { transform: scale(1.03); }
+  .customer-compact [data-customer-home] a[class*="rounded-xl"]:hover { box-shadow: 0 4px 14px rgb(30 60 90 / .09); }
+}
+@keyframes customer-global-label { from { opacity: .4; } to { opacity: 1; } }
+@keyframes customer-global-tooltip { from { opacity: .5; } to { opacity: 1; } }
+@keyframes customer-global-reveal { from { opacity: .78; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes customer-global-art { from { opacity: .6; transform: translateX(9px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes customer-global-status { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .customer-compact .customer-motion-sidebar,
+  .customer-compact .customer-navigation-content,
+  .customer-compact .customer-motion-sidebar-indicator,
+  .customer-compact .customer-motion-sidebar-link > span,
+  .customer-compact .customer-motion-mobile-link > svg,
+  .customer-compact .customer-motion-tooltip,
+  .customer-compact [data-customer-home] > :is(section,div),
+  .customer-compact .customer-motion-hero-art,
+  .customer-compact .customer-motion-vehicle-art :is(img,canvas),
+  .customer-compact main [role="status"] {
+    animation: none !important;
+    transition: none !important;
+  }
+  .customer-compact .customer-motion-sidebar-link:hover > span:first-child,
+  .customer-compact .customer-motion-mobile-link:active > svg,
+  .customer-compact .customer-motion-vehicle-card:hover .customer-motion-vehicle-art :is(img,canvas) { transform: none; }
+}
