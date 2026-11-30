@@ -116,6 +116,38 @@ export function validateN8nPolicyIntakeResponse(
       &&field.key==="policy_issuance_date")){
     throw new Error("n8n_shriram_issuance_not_verified");
   }
+  // A Shriram review-only policy may have an independently PRINTED issue
+  // date without being eligible to book. Separate source-review and conflicting
+  // printed-date holds rather than collapsing them into generic n8n_review_required.
+  // Keep the existing identity check and disallow automatic finalization.
+  if (value.parser_id === "shriram_private_car_package_review_native_pdf"
+      && value.parser_version === "source-review-1"
+      && value.ok === false && value.validation_passed === false
+      && value.review_required === true && value.auto_finalize_allowed === false
+      && plainObject(value.checks) && Object.keys(value.checks).length === 18
+      && Array.isArray(value.fields)
+      && value.fields.some((field:unknown) => plainObject(field)
+        && field.key === "insurer_name"
+        && field.value === "Shriram General Insurance Company Limited")
+      && value.fields.some((field:unknown) => plainObject(field)
+        && field.key === "policy_product" && field.value === "Private Car Package")) {
+    const hasIssue = value.fields.some((field:unknown) => plainObject(field)
+      && field.key === "policy_issuance_date"
+      && typeof field.value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(field.value));
+    if (value.error_code === "source_issuance_date_conflict"
+        && value.checks.printed_issuance_date_verified === false
+        && value.checks.original_issue_source_non_blank === false
+        && !hasIssue)
+      throw new Error("n8n_shriram_issuance_date_conflict");
+    if (value.error_code === "source_review_required"
+        && value.checks.printed_issuance_date_verified === true
+        && value.checks.original_issue_source_non_blank === true
+        && Object.values(value.checks).every(check => check === true)
+        && value.issuance_verified === true
+        && value.issue_source === "printed_policy_issue_date"
+        && hasIssue)
+      throw new Error("n8n_shriram_source_review_required");
+  }
   const isOd = value.parser_id === "icici_3005_od_n8n_native_pdf"
     && value.parser_version === "bridge-od-v1";
   const isBundled = value.parser_id === "icici_3005_n8n_native_pdf"
