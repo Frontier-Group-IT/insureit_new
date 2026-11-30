@@ -111,3 +111,21 @@ test("rejects malformed or nonboolean source-check keys even if success flags ar
   assert.equal(result.error_code,"commercial_verification_failed");
  }
 });
+
+test("rejects malformed, nonstring, or truncated review warnings without upgrading them to success",()=>{
+ const knownGood=fixture(known[2]);
+ for(const warnings of [
+  ["Review required: BAD-CODE"],
+  ["Review required: "],
+  ["Review required: unresolved PDF source"],
+  [null],
+  Array.from({length:31},(_,i)=>"Informational line "+i),
+  [...Array.from({length:30},(_,i)=>"Informational line "+i),"Review required: missing_source"],
+ ]) {
+  const response=respond({...knownGood,warnings});
+  assert.equal(response.ok,false);
+  assert.equal(response.validation_passed,false);
+  assert.equal(response.auto_finalize_allowed,false);
+  assert.equal(response.error_code,"commercial_verification_failed");
+ }
+});
