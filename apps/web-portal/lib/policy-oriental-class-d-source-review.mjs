@@ -93,3 +93,28 @@ export function classifyOrientalClassDReview(value, ids) {
     return bad;
   return "n8n_oriental_class_d_canonical_handoff_required";
 }
+
+/** Read-only canonical premium candidate. The source validator must pass, and
+ * independent current-PDF CMS verification and vehicle master preflight still
+ * gate any eventual policy creation. This function makes NO writes.
+ *
+ * Printed TP INCLUDES owner-driver CPA and paid-driver liability.
+ * Split only independently printed CPA, retain paid-driver liability in TP;
+ * do not include stamp duty inside net or GST.
+ */
+export function mapOrientalClassDReviewPremium(value, ids) {
+  const hold=classifyOrientalClassDReview(value,ids);
+  if(hold!=="n8n_oriental_class_d_canonical_handoff_required")
+    throw new Error("oriental_class_d_source_not_certified");
+  const p=value.premium_components;
+  const amount=v=>String(Math.round(v*100)/100);
+  const tpWithoutCpa=(Math.round(p.tp*100)-Math.round(p.cpa*100))/100;
+  if(tpWithoutCpa<0
+    ||Math.round(p.od*100)+Math.round(tpWithoutCpa*100)+Math.round(p.cpa*100)
+      !==Math.round(p.net*100))
+    throw new Error("oriental_class_d_cpa_split_unreconciled");
+  return {
+    od:amount(p.od),addOnPremium:"0",tp:amount(tpWithoutCpa),
+    cpa:amount(p.cpa),cpaOpted:p.cpa>0?"Yes":"No",
+  };
+}
