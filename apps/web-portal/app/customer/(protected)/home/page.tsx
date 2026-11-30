@@ -57,7 +57,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
               {title:"My Vehicles",href:"/customer/vehicles",Icon:CarFront},
               {title:"Vehicle Exchange",href:"/customer/exchange",Icon:ArrowLeftRight},
               {title:"Support",href:"/customer/support",Icon:Headset},
-            ].map(({title,href,Icon})=><Link key={href} href={{pathname:href,query:accountQuery}} className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] px-1 py-3 text-center shadow-sm hover:bg-[#E5F6FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"><Icon className="h-7 w-7 text-[#008F9C]" strokeWidth={1.8}/><span className="text-xs font-semibold">{title}</span></Link>)}
+            ].map(({title,href,Icon})=><Link key={href} href={href === "/customer/start-claim" ? { pathname: "/customer/start-claim", query: accountQuery } : { pathname: href, query: accountQuery }} className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] px-1 py-3 text-center shadow-sm hover:bg-[#E5F6FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"><Icon className="h-7 w-7 text-[#008F9C]" strokeWidth={1.8}/><span className="text-xs font-semibold">{title}</span></Link>)}
           </nav>
         </div>
       </section>
