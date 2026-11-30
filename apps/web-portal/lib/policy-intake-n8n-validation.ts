@@ -1,5 +1,5 @@
 import type { PolicyIssuanceDateEvidence } from "@/lib/policy-issuance-signature-evidence";
-import { classifyOrientalClassDReview } from "@/lib/policy-oriental-class-d-source-review.mjs";
+import { classifyOrientalClassDReview } from "./policy-oriental-class-d-source-review.mjs";
 const KEYS = new Set([
   "policy_number", "insurer_name", "policy_product", "policy_issuance_date", "policy_start_date", "policy_end_date",
   "third_party_start_date", "third_party_end_date", "third_party_policy_number", "third_party_insurer_name",
