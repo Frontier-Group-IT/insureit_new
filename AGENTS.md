@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-11-30 — Customer Renewals selected category clarity:** selected card uses light purple fill, strong inset purple outline, subtle shadow and bold purple title; unselected cards remain white. No checkmark or added text, no dimension change; retain existing category toggling, icons, badge counts, search, filters and table. Reduced-motion-aware selection transition. CI/merge/deploy/visual QA pending.
+
 - **2026-11-30 — Customer welcome banner:** use supplied `public/assets/customerdash.jpeg` as full-cover responsive Home hero background; preserve greeting, subtitle, existing minimum height and rounded corners; remove prior separate art and cyan decorative shape. Added subtle left-side white readability overlay; source JPEG visual content could not be inspected via connector. CI/merge/deploy/visual QA pending.
 
 - **2026-11-30 — Customer Home attention and artwork containment:** fixed-size clipped Home artwork slot with absolute contain fit, shared image/canvas max dimensions, conditional light amber attention card with white rows and count badge, CSS bell ringing every 3 seconds only for nonzero alerts and disabled for reduced motion. Existing card alignment, data and navigation retained. CI/merge/deploy/visual QA pending.
