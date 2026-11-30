@@ -1,3 +1,7 @@
+## 2026-11-30 — Home attention and artwork containment
+
+- **2026-11-30 — Customer Home attention and artwork containment:** fixed-size clipped Home artwork slot with absolute contain fit, shared image/canvas max dimensions, conditional light amber attention card with white rows and count badge, CSS bell ringing every 3 seconds only for nonzero alerts and disabled for reduced motion. Existing card alignment, data and navigation retained. CI/merge/deploy/visual QA pending.
+
 ## 2026-11-30 — Customer Home polish
 
 - **2026-11-30 — Customer Home polish and Maxx pickup alias:** policy rows reuse static insurer logos with accessible fallback and no visible insurer name; white stretch-aligned attention panel and centered claims empty state. Explicit BOL MAXX PUP alias resolves to existing active Mahindra bolero pickup artwork, not standalone Maxx. Read-only production catalogue verified; no database edits. CI/merge/deploy/visual QA pending.

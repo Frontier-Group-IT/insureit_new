@@ -40,3 +40,12 @@ console.log("Customer action-first Home regression passed");
 assert.ok(home.includes("getStaticInsurerLogo(policy.insurer_name)")&&!home.includes("customerHomeInsurerName"),"Policy rows use logos, not visible insurer names");
 assert.ok(home.includes("grid items-stretch gap-4 xl:grid-cols-")&&home.includes('panel+" flex-1"'),"Vehicle and attention sections stretch equally");
 assert.ok(home.includes("flex min-h-36 flex-1 flex-col items-center justify-center"),"Empty claims fills and centers in the available space");
+
+const attentionCss=fs.readFileSync("app/customer/(protected)/home/customer-home-attention.css","utf8");
+const fitted=fs.readFileSync("components/customer-portal/fitted-vehicle-artwork.tsx","utf8");
+assert.ok(home.includes("relative flex h-20 w-[40%] min-w-0 shrink-0 items-center justify-center overflow-hidden"));
+assert.ok(home.includes("absolute inset-0 h-full w-full min-h-0 min-w-0 object-contain"));
+assert.equal((fitted.match(/maxWidth:"100%",maxHeight:"100%"/g)||[]).length,2);
+assert.ok(home.includes('attentionCount>0?" customer-home-attention-active":""'));
+assert.ok(home.includes('attentionCount>0?"customer-home-attention-bell"'));
+assert.ok(attentionCss.includes("3s")&&attentionCss.includes("prefers-reduced-motion: reduce"));
