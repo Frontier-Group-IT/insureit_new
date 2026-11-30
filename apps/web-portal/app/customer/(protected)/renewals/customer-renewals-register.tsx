@@ -82,15 +82,15 @@ export function CustomerRenewalsRegister({accountId,items,categories}:{
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" role="group" aria-label="Renewal categories">
         {groups.groupList.slice(0, 6).map(cat => {
           const selected = activeCategory === cat.key;
-          // Due/expired indicators belong in their badges, not the category card background.
+          // Selection uses purple; due/expired indicators remain independent in their badges.
           const cardTone = selected
-            ? "border-[#6050E5] bg-white shadow-sm hover:bg-[#F8FAFF]"
+            ? "border-[#6754DF] bg-[#F0EDFF] ring-1 ring-inset ring-[#6754DF] shadow-[0_2px_8px_rgba(103,84,223,.12)] hover:bg-[#EAE5FF]"
             : "border-[#E2E9F5] bg-white hover:bg-[#F7F8FF]";
           return <button key={cat.key} type="button" aria-pressed={selected} aria-expanded={selected} onClick={() => setActiveCategory(selected ? null : cat.key)}
-            className={`grid min-h-[76px] min-w-0 grid-cols-2 items-start gap-1.5 overflow-hidden rounded-xl border px-2 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6050E5] ${cardTone}`}>
+            className={`grid min-h-[76px] min-w-0 grid-cols-2 items-start gap-1.5 overflow-hidden rounded-xl border px-2 py-2 text-left transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6050E5] ${cardTone}`}>
             <span className="flex min-w-0 flex-col items-start gap-1">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"><CategoryIcon title={cat.title}/></span>
-              <strong className="min-w-0 break-words text-[10px] font-semibold leading-4 text-[#28346A]" title={cat.title}>{cat.title}</strong>
+              <strong className={`min-w-0 break-words text-[10px] leading-4 ${selected ? "font-bold text-[#5741CA]" : "font-semibold text-[#28346A]"}`} title={cat.title}>{cat.title}</strong>
             </span>
             <span className="flex min-w-0 flex-col items-end gap-1" aria-label={`Due ${cat.due}, expired ${cat.expired}`}>
               {cat.due > 0 ? <span title={`${cat.due} due renewals`} className={`${motion.countPulseDue} inline-flex h-5 w-full max-w-[56px] items-center justify-center rounded-full border border-[#F29C26] bg-[#FFAF36] px-1.5 text-[10px] font-extrabold tabular-nums text-[#572D00]`}>{cat.due}</span> : null}
