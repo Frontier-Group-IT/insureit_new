@@ -12,11 +12,17 @@ const ok = recognized.has(result.parser_id) && result.ok === true && result.vali
   && Object.entries(checks).every(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed === true)
   && failedChecks.length === 0;
 const fields = Array.isArray(result.fields) ? result.fields : [];
-const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => typeof x === 'string').slice(0,30) : [];
+const sourceWarnings = Array.isArray(result.warnings) ? result.warnings : [];
+const warnings = sourceWarnings.filter(x => typeof x === 'string').slice(0,30);
+// Even a malformed or truncated review warning is a hold, never a clean result.
+const malformedReviewWarnings = sourceWarnings.some(w => typeof w !== 'string'
+  || (/^Review required:/i.test(w) && !/^Review required:\s*([a-z][a-z0-9_]{0,64})$/.test(w)));
+const droppedReviewWarnings = sourceWarnings.length > 30;
  // Exact supplemental source blockers become machine-readable failures.
  const warningFailures=warnings.map(w=>/^Review required:\s*([a-z][a-z0-9_]{0,64})$/.exec(w)?.[1]).filter(Boolean);
  const finalFailedChecks=[...new Set([...failedChecks,...warningFailures])].slice(0,25);
- const finalOk=ok&&finalFailedChecks.length===0;
+ const finalOk=ok&&finalFailedChecks.length===0
+  && !malformedReviewWarnings && !droppedReviewWarnings;
  const knownOrientalLayoutErrors=new Set([
   'n8n_layout_untrained_oriental_misc_class_d_package',
   'n8n_layout_untrained_oriental_two_wheeler_package',
