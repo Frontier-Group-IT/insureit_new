@@ -102,3 +102,18 @@ test("n8n response wrapper and website independently agree on review-only respon
  assert.equal(forged.ok,false);
  assert.equal(classify(forged,ids),BAD);
 });
+
+test("two-wheeler canonical candidate separates OD RSA add-on and CPA once",async()=>{
+ const {mapOrientalTwoWheelerReviewPremium:map}=await import("../lib/policy-oriental-two-wheeler-source-review.mjs");
+ const x=fixture();
+ const allocation=map(x,ids);
+ assert.deepEqual(allocation,{
+   od:"950",addOnPremium:"50",tp:"1700",cpa:"300",cpaOpted:"Yes",
+ });
+ assert.equal(Object.values(allocation).slice(0,4).reduce((sum,v)=>sum+Number(v),0),3000);
+ assert.throws(()=>map({...x,request_id:"spoof"},ids),/oriental_two_wheeler_source_not_certified/);
+ assert.throws(()=>map({...x,premium_components:{...x.premium_components,gross:3500}},ids),
+   /oriental_two_wheeler_source_not_certified/);
+ assert.throws(()=>map({...x,auto_finalize_allowed:true},ids),
+   /oriental_two_wheeler_source_not_certified/);
+});
