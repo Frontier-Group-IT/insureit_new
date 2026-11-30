@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Bell, CarFront, ClipboardList, ShieldPlus, ShieldCheck, FileText, ArrowLeftRight, CalendarDays, Headset, ChevronRight } from "lucide-react";
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
+import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
 import { ManufacturerMark } from "../vehicles/customer-vehicles-register";
 import { customerPolicyTone, loadCustomerWebPolicies, loadCustomerWebVehicles, resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { loadCustomerClaimListContext } from "@/lib/customer-web-phase2-data";
@@ -25,6 +26,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
     loadCustomerWebPolicies(account.id),
     loadCustomerClaimListContext(account.id),
   ]);
+  const artwork = await loadCustomerHomeArtwork(vehicles.slice(0, 3));
   const { claims } = claimContext;
   const currentPolicies = policies.filter((policy) => customerPolicyTone(policy.end_date).tone !== "expired");
   const coveredIds = new Set(currentPolicies.map((policy) => policy.vehicle_id).filter(Boolean));
@@ -64,7 +66,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
         <div className="min-w-0 space-y-4">
           <section className={panel}>
             <div className="mb-3 flex items-center justify-between gap-2"><h2 className={heading}><CarFront className="h-6 w-6 text-[#009B9C]"/>My Vehicles</h2><Link href={{pathname:"/customer/vehicles",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
-            {vehicles.length===0?<p className="text-sm text-[#526783]">No vehicles found.</p>:<div className="grid gap-3 md:grid-cols-3">{vehicles.slice(0, 3).map(vehicle=><Link key={vehicle.id} href={{pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E0EDF3] bg-[#F8FBFD] p-3 shadow-sm hover:bg-[#E5F6FA]"><span className="grid h-20 w-[40%] shrink-0 place-items-center"><ManufacturerMark make={vehicle.make??""}/></span><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{vehicle.vehicle_no || (vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered")}</strong><span className="mt-1 block break-words text-xs text-[#526783]">{vehicle.model||"—"}</span><span className="mt-2 flex items-center justify-between gap-1"><span className={badge(coveredIds.has(vehicle.id))}>{coveredIds.has(vehicle.id)?"Insured":"Not insured"}</span><ChevronRight size={16} className="shrink-0 text-[#0077C8]"/></span></span></Link>)}</div>}
+            {vehicles.length===0?<p className="text-sm text-[#526783]">No vehicles found.</p>:<div className="grid gap-3 md:grid-cols-3">{vehicles.slice(0, 3).map(vehicle=><Link key={vehicle.id} href={{pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E0EDF3] bg-[#F8FBFD] p-3 shadow-sm hover:bg-[#E5F6FA]"><span className="grid h-20 w-[40%] shrink-0 place-items-center">{artwork[vehicle.id]?<img src={artwork[vehicle.id]} alt={vehicle.model||"Vehicle"} className="h-full w-full object-contain" loading="lazy"/>:<ManufacturerMark make={vehicle.make??""}/>}</span><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{vehicle.vehicle_no || (vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered")}</strong><span className="mt-1 block break-words text-xs text-[#526783]">{vehicle.model||"—"}</span><span className="mt-2 flex items-center justify-between gap-1"><span className={badge(coveredIds.has(vehicle.id))}>{coveredIds.has(vehicle.id)?"Insured":"Not insured"}</span><ChevronRight size={16} className="shrink-0 text-[#0077C8]"/></span></span></Link>)}</div>}
           </section>
         </div>
         <section className="rounded-2xl border border-[#DCEFF5] bg-[#E5F4FD] p-3">
