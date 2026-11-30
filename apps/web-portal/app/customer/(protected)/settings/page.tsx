@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Loader2, LogOut, ShieldCheck, PanelLeft, PanelTop, Sun, Moon, Monitor } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { useEffect, useState } from "react";
+import { CustomerExperienceSettings } from "@/components/customer-portal/customer-experience";
 import { customerNavigationPreferenceEvent, customerNavigationPreferenceKey } from "@/components/customer-portal/customer-sidebar-shell";
 
 import { customerThemeKey, customerThemeEvent, readCustomerTheme, type CustomerTheme } from "@/components/customer-portal/customer-theme";
@@ -99,6 +100,8 @@ export default function CustomerSettingsPage() {
           </div>
         </div>
       </section>
+
+      <CustomerExperienceSettings />
 
       <section className="overflow-hidden rounded-xl border border-[#EAE5F4] bg-white p-3 shadow-[0_4px_20px_rgba(91,62,143,.035)]" aria-labelledby="settings-account-title">
         <div className="flex items-center gap-3 px-1 pb-3 pt-1">

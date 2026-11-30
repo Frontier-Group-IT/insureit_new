@@ -346,3 +346,11 @@ assert(globalMotion.includes(".customer-viewport-main.customer-motion-page-enter
 assert(navigation.includes("customer-motion-sidebar-indicator") && navigation.includes("ResizeObserver") && navigation.includes('aria-current={homeActive ? "page" : undefined}'), "Sidebar must animate the measured active marker and expose selected route");
 assert(navigation.includes("customer-motion-mobile-link") && globalMotion.includes("customer-motion-mobile-link[aria-current"), "Mobile navigation must retain selected-route feedback");
 assert(globalMotion.includes("customer-motion-vehicle-art") && globalMotion.includes("(hover: hover) and (pointer: fine)"), "Vehicle motion must be lightweight and pointer-aware");
+
+// Customer experience controls must remain isolated from account data and permissions.
+const experience = read("components/customer-portal/customer-experience.tsx");
+const experienceSearch = read("app/api/customer/experience-search/route.ts");
+assert(protectedLayout.includes("<CustomerExperienceProvider userId={user.id}>"), "Preferences must be scoped to the authenticated customer");
+assert(experience.includes("allowedPaths.has(pathname)") && experience.includes("cleanPaths"), "Only allowlisted page paths may be persisted");
+assert(experienceSearch.includes("await getCustomerWebSession()") && experienceSearch.includes("session.accounts.find") && experienceSearch.includes("loadCustomerWebVehicles(account.id)") && experienceSearch.includes("private, no-store"), "Search must authenticate and scope records, never cache private results");
+assert(experience.includes('controller.abort()') && experience.includes('cache:"no-store"'), "Search cancels stale requests and does not cache responses");
