@@ -186,6 +186,8 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_untrained_layout",
       "n8n_layout_untrained_liberty_two_wheeler_tp",
       "n8n_layout_untrained_oriental_two_wheeler_package",
+      "n8n_layout_untrained_oriental_misc_class_d_package",
+      "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
       "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
       // never retry as an unavailable n8n webhook.
