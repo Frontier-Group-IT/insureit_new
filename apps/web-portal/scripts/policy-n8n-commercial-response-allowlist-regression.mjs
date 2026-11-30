@@ -54,3 +54,32 @@ test("nonblocking informational warnings do not invalidate source-verified polic
  assert.equal(response.ok,true);
  assert.deepEqual(response.failed_checks,[]);
 });
+
+test("preserves exact rejected Oriental layout diagnostics, never fields or booking success",()=>{
+ for(const code of [
+  "n8n_layout_untrained_oriental_misc_class_d_package",
+  "n8n_layout_untrained_oriental_two_wheeler_package",
+  "oriental_gccv_product_layout_mismatch",
+ ]) {
+  const candidate={
+   ...fixture("oriental_gccv_native_pdf"),
+   ok:false,validation_passed:false,
+   checks:{insurer_verified:true,trained_gccv_product_verified:false},
+   fields:[],error_code:code,
+  };
+  const result=respond(candidate);
+  assert.equal(result.ok,false);
+  assert.equal(result.auto_finalize_allowed,false);
+  assert.equal(result.error_code,code);
+  assert.deepEqual(result.fields,[]);
+ }
+});
+test("never trusts an Oriental error code when output contains policy fields",()=>{
+ const candidate={...fixture("oriental_gccv_native_pdf"),ok:false,validation_passed:false,
+  error_code:"n8n_layout_untrained_oriental_misc_class_d_package",
+  fields:[{key:"policy_number",value:"UNTRUSTED"}],
+ };
+ const result=respond(candidate);
+ assert.equal(result.ok,false);
+ assert.equal(result.error_code,"commercial_verification_failed");
+});
