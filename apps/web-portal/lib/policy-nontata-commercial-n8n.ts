@@ -1,6 +1,7 @@
 import "server-only";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
+import { certifyUiicHaryanaVariant } from "@/lib/policy-uiic-haryana-variant.mjs";
 import { classifyKnownUntrainedPolicyLayout } from "@/lib/policy-known-layout-classification";
 import { classifyUiicPrintedZeroCcHold } from "@/lib/policy-uiic-printed-zero-cc-hold.mjs";
 import { enrichIffcoCertifiedMachineFamily } from "@/lib/policy-iffco-machine-family";
@@ -825,6 +826,9 @@ export async function tryReadNonTataCommercialPolicy(
     const payload: unknown = await response.json();
     if(insurer==="united_india_gcv_native_pdf"){
       insurer=resolveUiicPunjabCertifiedN8nVariant(insurer,payload) as Insurer;
+      // Exact-source fallback is only for the trained Haryana split-GST
+      // GCV profile; validate() still checks immutable IDs and full schema.
+      insurer=certifyUiicHaryanaVariant(insurer,payload,requestIds) as Insurer;
     }
     // The original PDF must ALREADY be independently classified Go Digit
     // Commercial Vehicle. Promotion never relies on a parser ID alone:
