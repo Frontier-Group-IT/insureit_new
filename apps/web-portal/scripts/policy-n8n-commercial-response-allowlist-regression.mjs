@@ -167,3 +167,24 @@ test("United India 18/18 means exact named checks, not arbitrary green checks",(
   assert.equal(respond({...valid,checks:wrongTax}).ok,false);
  }
 });
+
+test("Oriental original-source 2W/property candidates remain review-only even with forged green flags",()=>{
+ const ids=["oriental_two_wheeler_package_native_pdf","oriental_bharat_sookshma_udyam_suraksha_native_pdf"];
+ for(const id of ids){
+   const x={parser_id:id,parser_version:"original-source-review-v1",ok:false,validation_passed:false,
+     review_required:true,auto_finalize_allowed:false,checks:{issuer_evidenced:true,product_evidenced:true},
+     fields:[],warnings:["Review required: canonical_product_handoff_not_enabled"],premium_components:{}};
+   const response=respond(x);
+   assert.equal(response.parser_id,id);
+   assert.equal(response.ok,false);
+   assert.equal(response.validation_passed,false);
+   assert.equal(response.auto_finalize_allowed,false);
+   assert.equal(response.error_code,id===ids[0]
+     ?"n8n_layout_untrained_oriental_two_wheeler_package"
+     :"n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha");
+   // Corrupt downstream flags must not create a bookable response.
+   const forged=respond({...x,ok:true,validation_passed:true,warnings:[]});
+   assert.equal(forged.ok,false);
+   assert.equal(forged.auto_finalize_allowed,false);
+ }
+});
