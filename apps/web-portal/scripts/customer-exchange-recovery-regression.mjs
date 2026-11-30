@@ -28,4 +28,13 @@ assert.match(loader, /catch\s*\{[\s\S]*return null;/, "Media signing failure mus
 assert.match(globalError, /onClick=\{reset\}/, "Existing generic reset must not be removed");
 assert.match(globalError, /window\.location\.reload\(\)/, "Existing generic full reload must not be removed");
 assert.doesNotMatch(page, /createSupabaseAdminClient|SUPABASE_SERVICE_ROLE_KEY/, "Never bypass Customer authorization");
-console.log("Customer Exchange recovery regression passed.");
+const sell = read("components/customer-portal/customer-exchange-sell-workspace.tsx");
+const artwork = read("components/customer-portal/customer-vehicle-artwork.tsx");
+const imageRoute = read("app/api/customer/vehicle-image/route.ts");
+assert.match(sell, /<CustomerVehicleArtwork accountId=\{accountId\} vehicleId=\{vehicle\.vehicle_id\}/, "Sell cards must use customer-scoped model artwork");
+assert.ok(sell.includes('fallback={<img src={customerExchangeVehicleArt(vehicle.vehicle_type, vehicle.vehicle_category)}'), "Missing model artwork retains category illustration");
+assert.ok(sell.includes('model={name + " reference image"}'), "Reference artwork must not be represented as seller photography");
+assert.ok(artwork.includes('onError={()=>setFailed(src)}'), "Unavailable artwork must show the fallback");
+assert.ok(imageRoute.includes('.eq("customer_id",account.id).eq("id",vehicleId)'), "Artwork lookup must remain scoped to the authorized account and vehicle");
+assert.ok(imageRoute.includes("resolveFamilyArtwork(vehicle.model"), "Reuse existing model-family resolution");
+console.log("Customer Exchange recovery and model artwork regression passed.");
