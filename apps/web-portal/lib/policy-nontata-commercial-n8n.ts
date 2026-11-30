@@ -2,6 +2,7 @@ import "server-only";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { certifyUiicHaryanaVariant } from "@/lib/policy-uiic-haryana-variant.mjs";
+import { isVerifiedHdfcHpNoSeriesRegistration } from "@/lib/policy-hdfc-hp-no-series-registration.mjs";
 import { classifyKnownUntrainedPolicyLayout } from "@/lib/policy-known-layout-classification";
 import { classifyUiicPrintedZeroCcHold } from "@/lib/policy-uiic-printed-zero-cc-hold.mjs";
 import { enrichIffcoCertifiedMachineFamily } from "@/lib/policy-iffco-machine-family";
@@ -399,7 +400,9 @@ function validateNewVariant(
  "idv","od_premium","tp_premium","cpa_premium"];
  if(required.some(k=>!byKey.get(k))
    ||byKey.get("vehicle_registration_status")!=="registered"
-   ||!completePlate(byKey.get("vehicle_registration_number")||""))
+   ||!(completePlate(byKey.get("vehicle_registration_number")||"")
+     ||isVerifiedHdfcHpNoSeriesRegistration(insurer,
+       byKey.get("vehicle_registration_number")||"",fields,payload.checks)))
    throw new Error("n8n_extension_identity_or_vehicle_invalid");
  for(const key of ["policy_issuance_date","policy_start_date","policy_end_date"]){
    const value=byKey.get(key)||"";
