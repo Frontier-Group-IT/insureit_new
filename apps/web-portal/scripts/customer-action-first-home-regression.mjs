@@ -25,7 +25,9 @@ assert.doesNotMatch(home, /Every vehicle\. Every policy\. Every journey/, "Remov
 assert.ok(home.indexOf("Good morning,") < home.indexOf('aria-label="Customer quick actions"'), "Greeting stays above Quick Actions");
 for (const label of ["My Vehicles","My Policies","My Claims","Needs Your Attention"]) assert.ok(home.includes(label), `Reference section missing: ${label}`);
 assert.ok(home.includes("bg-gradient-to-br") && home.includes("#A8EAF1"), "Approved cyan hero is present");
-assert.ok(home.includes("vehicles.length") && home.includes("currentPolicies.length") && home.includes("openClaims.length"), "Summary counts are derived from customer data");
+assert.ok(!home.includes("Vehicles added") && !home.includes("Active claims"), "Approved removal of summary cards");
+assert.ok(home.includes("loadCustomerHomeArtwork(vehicles.slice(0, 3))") && home.includes("artwork[vehicle.id]"), "Home uses uploaded artwork for scoped vehicles");
+assert.ok(home.includes("aria-label=\"Quick actions\"") && home.includes("{attentionCount} items"), "Compact quick actions and attention count retained");
 assert.ok(!home.includes("Your next steps"), "Removed Customer Home shortcut card must stay absent: Your next steps");
 assert.ok(!home.includes("Everyday services"), "Removed Customer Home shortcut card must stay absent: Everyday services");
 assert.ok(!home.includes("Claims progress"), "Removed Customer Home shortcut card must stay absent: Claims progress");
