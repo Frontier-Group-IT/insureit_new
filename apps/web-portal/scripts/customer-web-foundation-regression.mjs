@@ -357,3 +357,5 @@ assert(experience.includes('controller.abort()') && experience.includes('cache:"
 
 assert(experience.includes('role="alertdialog"') && experience.includes('aria-describedby="customer-experience-error-message"') && experience.includes('errorDialog.current.showModal()') && experience.includes('onClick={()=>errorDialog.current?.close()}>OK'), "Experience errors must use an accessible dismissible modal");
 assert(!experience.includes('{error&&<span') && !experience.includes('setSearchError('), "Fullscreen and record-search errors must not be rendered inline");
+
+assert(!read("app/customer/(protected)/home/page.tsx").includes("CustomerHomePreferences"), "Remove the complete dashboard customization and recent pages panel from Home");
