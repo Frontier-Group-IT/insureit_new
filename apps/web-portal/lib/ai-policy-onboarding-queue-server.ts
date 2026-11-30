@@ -11,6 +11,7 @@ import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-comm
 import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { isPolicyN8nHealthy } from "@/lib/policy-n8n-health-guard.mjs";
 
 export type AiQueueState =
   | "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | "duplicate";
@@ -110,6 +111,16 @@ export async function processAiQueueBatch(options?: {preferredIntakeId?:string;m
   enabled:boolean; claimed:number; processed:number; failed:number;
 }> {
   if (!aiQueueEnabled()) return {enabled:false,claimed:0,processed:0,failed:0};
+  // The per-minute cron must not consume finite retry attempts during a
+  // Cloudflare tunnel outage. Enabled only after the proxy health route is
+  // deployed; when unavailable, the queue remains untouched for the next run.
+  if(process.env.INSUREIT_AI_N8N_HEALTH_GUARD==="true"){
+    const healthy=await isPolicyN8nHealthy(process.env.INSUREIT_N8N_OCR_WEBHOOK_URL);
+    if(!healthy) {
+      console.warn("[ai-policy] n8n health preflight unavailable; queue claims deferred");
+      return {enabled:true,claimed:0,processed:0,failed:0};
+    }
+  }
   const admin = createSupabaseAdminClient();
   // One coordinated parser revision bumps old exception rows into the bounded
   // recovery worker after deployment, without rewriting OCR/drafts or booking.
