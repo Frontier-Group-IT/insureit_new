@@ -95,3 +95,19 @@ test("preserves Shriram policy issuance conflict, missing evidence, and residual
   assert.equal(response.error_code,reason);
  }
 });
+
+
+test("rejects malformed or nonboolean source-check keys even if success flags are forged",()=>{
+ for(const checks of [
+  {"MALFORMED CHECK":false},
+  {"source_check_ok":true,"MALFORMED CHECK":false},
+  {source_check_ok:true,["x".repeat(66)]:false},
+  {"source_check_ok":true,"non_boolean_check":"true"},
+ ]) {
+  const result=respond({...fixture(known[2]),checks});
+  assert.equal(result.ok,false);
+  assert.equal(result.validation_passed,false);
+  assert.equal(result.auto_finalize_allowed,false);
+  assert.equal(result.error_code,"commercial_verification_failed");
+ }
+});
