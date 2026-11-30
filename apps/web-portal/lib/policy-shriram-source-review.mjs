@@ -41,7 +41,11 @@ export function classifyShriramSourceReview(payload,ids){
     ||payload.ok!==false||payload.validation_passed!==false
     ||payload.review_required!==true||payload.auto_finalize_allowed!==false
     ||payload.error_code!=="source_issuance_date_unverified"
-    ||payload.issuance_verified!==false||payload.issue_source!==null
+    // Shared n8n review wrapper omits these two optional source metadata
+    // flags. Missing is acceptable only for an explicit two-check date hold;
+    // asserted "verified" or any issuance source is always rejected.
+    ||(payload.issuance_verified!==undefined&&payload.issuance_verified!==false)
+    ||(payload.issue_source!==undefined&&payload.issue_source!==null)
     ||!object(payload.checks)||Object.keys(payload.checks).length!==CHECKS.length
     ||CHECKS.some(k=>typeof payload.checks[k]!=="boolean")
     ||CHECKS.some(k=>payload.checks[k]!==(
