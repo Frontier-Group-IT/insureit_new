@@ -188,7 +188,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_oriental_two_wheeler_package",
       "n8n_layout_untrained_oriental_misc_class_d_package",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
-      "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_financial_validation_failed",
+      "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
       // never retry as an unavailable n8n webhook.
       "n8n_nia_intra_source_model_variant_conflict",
@@ -233,6 +233,10 @@ export async function previewSemiAutoN8nExtraction(
           ? "Liberty General Two-Wheeler Liability Only policy detected. The Liberty TP/CPA parser is not trained; do not route to ICICI or retry the same version."
           : code==="n8n_layout_untrained_oriental_two_wheeler_package"
           ? "Oriental Motorised Two-Wheeler Package policy detected. The commercial GCCV parser is the wrong product family; this requires a dedicated two-wheeler OD/TP/CPA parser."
+          : code==="n8n_uiic_printed_zero_cubic_capacity_review"
+          ? "United India GCV policy prints 0cc for engine capacity. This is a source-verification exception, not an n8n outage. Obtain the insurer-corrected certificate or other accepted insurer evidence; do not substitute GVW or auto-book."
+          : code==="n8n_shriram_issuance_not_verified"
+          ? "Shriram PDF does not establish an independently verified issuance date. Obtain the signed original or insurer-issued date confirmation before automatic booking; do not substitute policy start date."
           : code.startsWith("n8n_failed_checks__")
           ? "n8n rejected the PDF. Failed checks: "+code.slice("n8n_failed_checks__".length).split("__").join(", ")+". No booking or OCR replacement occurred."
           : code==="n8n_nia_intra_source_model_variant_conflict"
