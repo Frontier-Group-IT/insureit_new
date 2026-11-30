@@ -275,8 +275,12 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   // That bridge returns a canonical-handoff hold, never a verified policy.
   if (knownUntrained==="n8n_layout_untrained_oriental_misc_class_d_package")
     return null;
-  if(knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
-     || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha")
+  // Oriental 2W and Class D are dedicated n8n SOURCE-REVIEW products.
+  // Returning null here delegates to the strict n8n bridge, not the
+  // commercial GCCV booking adapter; neither becomes bookable.
+  if (knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package")
+    return null;
+  if(knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha")
     throw new Error(knownUntrained);
   const initial=insurerForText(text);
   // RECORD-KEEPING rule: insurer-issued policy source fields are preserved.
