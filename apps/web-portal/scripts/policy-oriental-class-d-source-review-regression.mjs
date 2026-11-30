@@ -47,3 +47,14 @@ test("website validator preserves independent Class D canonical-handoff hold",()
  assert.match(source,/n8n_oriental_class_d_source_contract_invalid/);
  assert.match(source,/value\.auto_finalize_allowed !== false/);
 });
+
+test("Class D enters n8n source-review path but never the commercial booking adapter",()=>{
+ const fs=require("node:fs");
+ const adapter=fs.readFileSync(new URL("../lib/policy-nontata-commercial-n8n.ts",import.meta.url),"utf8");
+ const workbench=fs.readFileSync(new URL("../lib/policy-intake-semi-auto-n8n.ts",import.meta.url),"utf8");
+ assert.match(adapter,/knownUntrained==="n8n_layout_untrained_oriental_misc_class_d_package"\)\s*return null/);
+ assert.match(adapter,/knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"/);
+ assert.match(adapter,/knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"/);
+ assert.match(workbench,/n8n_oriental_class_d_canonical_handoff_required/);
+ assert.match(workbench,/n8n_oriental_class_d_source_contract_invalid/);
+});
