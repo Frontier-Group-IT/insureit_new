@@ -9,8 +9,8 @@ for(const snippet of [
   "CustomerAccountTabs accounts={accounts}",
   "uncoveredVehicles.slice(0, 3)",
   "duePolicies.slice(0, 2)",
-  "attentionCount === 0",
-  "Needs your attention",
+  "attentionCount===0",
+  "Needs Your Attention",
   "/customer/support",
   "/customer/insurance-quote",
   "/customer/renewals",
@@ -19,10 +19,13 @@ for(const snippet of [
   "/customer/policies/",
 ]) assert.ok(home.includes(snippet), `Customer Home regression: missing ${snippet}`);
 assert.ok(home.includes('Good morning, {account.contact_name?.split(" ")[0] || "Customer"}!'), "Personalized greeting remains at the top of Customer Home");
-assert.match(home, /<h1 className="customer-home-enter text-\[clamp\(22px,2\.4vw,30px\)\] font-bold/, "Greeting is presented as simple compact text");
+assert.match(home, /<h1 className="text-\[clamp\(24px,2\.5vw,34px\)\] font-bold/, "Reference hero retains responsive personalized greeting");
 assert.doesNotMatch(home, /customer-modern-hero|customer-home-hero-image|customer-modern-hero-orb/, "Customer Home must not render the old banner, picture, or gradient overlays");
 assert.doesNotMatch(home, /Every vehicle\. Every policy\. Every journey/, "Remove the redundant hero subtitle");
-assert.ok(home.indexOf("Good morning,") < home.indexOf('aria-label="Quick actions"'), "Greeting stays directly above Quick Actions");
+assert.ok(home.indexOf("Good morning,") < home.indexOf('aria-label="Customer quick actions"'), "Greeting stays above Quick Actions");
+for (const label of ["My Vehicles","My Policies","My Claims","Needs Your Attention"]) assert.ok(home.includes(label), `Reference section missing: ${label}`);
+assert.ok(home.includes("bg-gradient-to-br") && home.includes("#A8EAF1"), "Approved cyan hero is present");
+assert.ok(home.includes("vehicles.length") && home.includes("currentPolicies.length") && home.includes("openClaims.length"), "Summary counts are derived from customer data");
 assert.ok(!home.includes("Your next steps"), "Removed Customer Home shortcut card must stay absent: Your next steps");
 assert.ok(!home.includes("Everyday services"), "Removed Customer Home shortcut card must stay absent: Everyday services");
 assert.ok(!home.includes("Claims progress"), "Removed Customer Home shortcut card must stay absent: Claims progress");
