@@ -87,3 +87,42 @@ test("never accepts a good routed item over an invalid current PDF", () => {
   assert.equal(x.ok,false);
   assert.equal(x.error_code,"insurer_source_mismatch");
 });
+
+const zeroCcVehicle = `UNITED INDIA INSURANCE COMPANY LIMITED
+GCV PUBLIC CARRIER OTHER THAN 3 WHEELER
+Policy No. 12345678P123456789
+Certificate Number 12345678P123456789
+VEHICLE NO.: HR - 55 - AA - 8213
+Name of the Insured
+MR TEST CUSTOMER
+Address of the Insured
+From 00:00 Hrs of 26/11/2026
+To Midnight of 25/11/2027
+Date of Issue: 25/11/2026
+Particulars of Vehicle Insured
+Registration No. Obsolete Vehicle Engine No. Chassis No. Make/Model Year of Mfg Vehicle Trailer (if any)
+HR - 55 - AA - 8213 No ABCDEFGHIJKLMNOP12 MATTESTCHASSIS123 TATA MOTORS LTD / LPT 3118 2016
+Type of Body / Fuel Type HP/Cubic Capacity GVW Seating Capacity Public/Private
+TRUCK (OPEN BODY) / Diesel 0 31000 3 Public
+Insured's Declared Value 500000
+Gross OD(A) 1000.00
+Gross TP(B) 1000.00
+Gross OD & TP: (A) + (B) 2000.00
+IGST-Others(18%): 180.00
+IGST-Basic TP(5%): 50.00
+Total (Rounded Off): 2230.00
+Stamp Duty: 0.50
+B. Basic - T P 1000.00
+Compulsory Personal Accident (CPA) cover is removed`;
+
+test("extracts source-labelled alphanumeric engine row but never invents CC from printed 0", () => {
+  const parsed = parse(zeroCcVehicle);
+  assert.equal(parsed.fields.find(f=>f.key==="vehicle_engine_number")?.value,"ABCDEFGHIJKLMNOP12");
+  assert.equal(parsed.fields.find(f=>f.key==="vehicle_fuel_type")?.value,"Diesel");
+  assert.equal(parsed.fields.find(f=>f.key==="vehicle_capacity"),undefined);
+  assert.equal(parsed.ok,false);
+  assert.ok(parsed.warnings.includes("Review required: year_and_capacity_certified"));
+  const badHeader=parse(zeroCcVehicle.replace("Engine No. Chassis No.","Unverified ID Chassis No."));
+  assert.equal(badHeader.ok,false);
+  assert.equal(badHeader.fields.find(f=>f.key==="vehicle_engine_number"),undefined);
+});
