@@ -9,7 +9,9 @@ const js=readFileSync(path.resolve(root,"../../../infra/n8n-local/parser-fixture
 const execute=new Function("$input","$",js);
 const ids={intake_id:"00000000-0000-4000-8000-000000000001",document_id:"00000000-0000-4000-8000-000000000002",request_id:"00000000-0000-4000-8000-000000000003"};
 const known=["united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf"];
-function fixture(parser_id){return{parser_id,parser_version:"non-tata-cv-v2",ok:true,validation_passed:true,review_required:true,auto_finalize_allowed:false,checks:Object.fromEntries(Array.from({length:18},(_,i)=>["source_check_"+i,true])),fields:[],warnings:[],premium_components:{}};}
+const requiredBase=["insurer_verified","policy_identity_verified","insured_name_verified","policy_start_end_verified","issuance_date_evidenced","vehicle_identification_verified","vehicle_make_model_verified","vehicle_class_verified","vehicle_registration_printed","vehicle_idv_verified","od_tp_components_printed","net_od_tp_reconciled","gst_independently_evidenced","gross_net_tax_reconciled"];
+const requiredExtra=parser_id=>["uiic_layout",parser_id==="united_india_gcv_native_pdf"?"igst_components_printed":"split_cgst_sgst_components_printed","stamp_accounting_disclosed","stamp_charge_reconciled"];
+function fixture(parser_id){return{parser_id,parser_version:"non-tata-cv-v2",ok:true,validation_passed:true,review_required:true,auto_finalize_allowed:false,checks:Object.fromEntries([...requiredBase,...requiredExtra(parser_id)].map(key=>[key,true])),fields:[],warnings:[],premium_components:{}};}
 function respond(result){
  const data=execute({first:()=>({json:result})},name=>{assert.equal(name,"Validate Policy Intake Request");return{first:()=>({json:ids})};});
  return data[0].json;
@@ -23,10 +25,10 @@ test("do not promote unknown, falsely verified or partially validated parsers",(
  assert.equal(unknown.parser_id,"non_tata_unrecognized_native_pdf");
  const badFlag=fixture(known[2]);badFlag.auto_finalize_allowed=true;
  assert.equal(respond(badFlag).ok,false);
- const partial=fixture(known[2]);partial.checks.source_check_5=false;
+ const partial=fixture(known[2]);partial.checks.insured_name_verified=false;
  const check=respond(partial);
  assert.equal(check.ok,false);
- assert.ok(check.failed_checks.includes("source_check_5"));
+ assert.ok(check.failed_checks.includes("insured_name_verified"));
 });
 
 test("surfaces source-specific review blockers even when all 18 primary checks pass",()=>{
@@ -140,5 +142,28 @@ test("United India trained GCV layouts require exactly 18 primary checks",()=>{
    assert.equal(x.error_code,"commercial_verification_failed");
   }
   assert.equal(respond(fixture(parser)).ok,true);
+ }
+});
+
+test("United India 18/18 means exact named checks, not arbitrary green checks",()=>{
+ for(const parser of known){
+  const valid=fixture(parser);
+  const altered={...valid.checks};
+  delete altered.insurer_verified;
+  altered.fake_check=true;
+  assert.equal(Object.keys(altered).length,18);
+  const failed=respond({...valid,checks:altered});
+  assert.equal(failed.ok,false);
+  assert.equal(failed.validation_passed,false);
+  assert.equal(failed.auto_finalize_allowed,false);
+  const wrongTax={...valid.checks};
+  if(parser==="united_india_gcv_native_pdf"){
+   delete wrongTax.igst_components_printed;
+   wrongTax.split_cgst_sgst_components_printed=true;
+  } else {
+   delete wrongTax.split_cgst_sgst_components_printed;
+   wrongTax.igst_components_printed=true;
+  }
+  assert.equal(respond({...valid,checks:wrongTax}).ok,false);
  }
 });
