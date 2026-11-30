@@ -188,6 +188,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_oriental_two_wheeler_package",
       "n8n_layout_untrained_oriental_misc_class_d_package",
       "n8n_oriental_class_d_canonical_handoff_required",
+      "n8n_oriental_class_d_cms_verified_motor_handoff_required",
       "n8n_oriental_class_d_source_contract_invalid",
       "n8n_oriental_two_wheeler_canonical_handoff_required",
       "n8n_oriental_two_wheeler_source_contract_invalid",
@@ -247,6 +248,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "Oriental two-wheeler source fields and premium were validated for review, but signed issuance evidence and canonical OD/TP/CPA motor handoff are not certified. No booking was attempted."
           : code==="n8n_oriental_two_wheeler_source_contract_invalid"
           ? "Oriental two-wheeler source-review response failed website verification. Check original PDF identity, source fields and separate premium/tax labels. Nothing was booked."
+          : code==="n8n_oriental_class_d_cms_verified_motor_handoff_required"
+          ? "Oriental Class D original PDF passed detached CMS integrity, but certificate-chain trust and the Class D motor canonical mapper are not certified. Booking remains blocked."
           : code==="n8n_oriental_class_d_canonical_handoff_required"
           ? "Oriental Class D source layout and premium values were verified for review, but original-PDF CMS issuance evidence and the canonical motor mapper are not yet certified. No policy was booked."
           : code==="n8n_oriental_class_d_source_contract_invalid"
