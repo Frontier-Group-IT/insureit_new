@@ -1,7 +1,7 @@
 // Explicit family aliases only. Unknown descriptions remain exact, never fuzzy matched for artwork.
 export const families = [
  {make:"Maruti Suzuki",model:"ertiga",aliases:["ertiga","ertica"]},
- {make:"Mahindra",model:"bolero pickup",aliases:["bolero pickup","bolero pick up","bolero pik up","bolero pikup","bolero camper","bolero maxi truck","bolero maxitruck"]},
+ {make:"Mahindra",model:"bolero pickup",aliases:["bolero pickup","bolero pick up","bolero pik up","bolero pikup","bolero camper","bolero maxi truck","bolero maxitruck","bolero maxx pickup","bolero maxx pik up","bolero maxx pick up","bol maxx pup","bolero maxx pup"]},
  {make:"Mahindra",model:"bolero neo",aliases:["bolero neo"]},
  {make:"Mahindra",model:"bolero",aliases:["bolero"]},
  {make:"Suzuki Motorcycle India",model:"access 125",aliases:["access 125","access125"]},

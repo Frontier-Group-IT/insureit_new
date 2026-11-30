@@ -36,3 +36,7 @@ assert.ok(!home.includes("label: \"WhatsApp\""), "Do not advertise a WhatsApp ac
 assert.ok(!home.includes("label: \"Call\""), "Do not advertise a Call action that only opens Support");
 assert.ok(!home.includes("createSupabaseAdminClient"), "No service-role bypass allowed");
 console.log("Customer action-first Home regression passed");
+
+assert.ok(home.includes("getStaticInsurerLogo(policy.insurer_name)")&&!home.includes("customerHomeInsurerName"),"Policy rows use logos, not visible insurer names");
+assert.ok(home.includes("grid items-stretch gap-4 xl:grid-cols-")&&home.includes('panel+" flex-1"'),"Vehicle and attention sections stretch equally");
+assert.ok(home.includes("flex min-h-36 flex-1 flex-col items-center justify-center"),"Empty claims fills and centers in the available space");
