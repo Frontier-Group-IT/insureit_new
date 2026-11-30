@@ -102,6 +102,7 @@ export function CustomerExperienceTools(){
   const account=useSearchParams().get("account");
   const dialog=useRef<HTMLDialogElement>(null);
   const search=useRef<HTMLInputElement>(null);
+  const errorDialog=useRef<HTMLDialogElement>(null);
   const [query,setQuery]=useState("");
   const [online,setOnline]=useState(true);
   const [full,setFull]=useState(false);
@@ -111,21 +112,21 @@ export function CustomerExperienceTools(){
   const [error,setError]=useState("");
   const [matches,setMatches]=useState<SearchResult[]>([]);
   const [loading,setLoading]=useState(false);
-  const [searchError,setSearchError]=useState("");
   const [open,setOpen]=useState(false);
   const [selected,setSelected]=useState(0);
   const pathname=usePathname();
   type SearchResult={label:string;detail:string;href:string};
   const local=pages.filter(p=>p.label.toLowerCase().includes(query.trim().toLowerCase()));
   const visible=[...local.map(p=>({label:p.label,detail:"Go to page",href:p.path})),...matches];
-  function show(){setQuery("");setMatches([]);setSelected(0);setPreview(false);setOpen(true);dialog.current?.showModal();search.current?.focus();}
+  function show(){if(errorDialog.current?.open||dialog.current?.open)return;setQuery("");setMatches([]);setSelected(0);setPreview(false);setOpen(true);dialog.current?.showModal();search.current?.focus();}
   function close(){dialog.current?.close();setOpen(false);setQuery("");setMatches([]);}
   useEffect(()=>{
     if(!prefs.shortcuts)return;
     const listener=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!e.repeat&&!e.isComposing){e.preventDefault();show();}};
     window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener);
   },[prefs.shortcuts]);
-  useEffect(()=>{close();},[pathname,account]);
+  useEffect(()=>{close();errorDialog.current?.close();setError("");},[pathname,account]);
+  useEffect(()=>{if(error && errorDialog.current && !errorDialog.current.open)errorDialog.current.showModal();},[error]);
   useEffect(()=>{
     const sync=()=>{setOnline(navigator.onLine);setFull(Boolean(document.fullscreenElement));setShowTop(window.scrollY>500);};
     setFullscreenAvailable(Boolean(document.fullscreenEnabled));sync();
@@ -134,7 +135,7 @@ export function CustomerExperienceTools(){
   },[]);
   useEffect(()=>{
     const q=query.trim();
-    setMatches([]);setSearchError("");setSelected(0);setLoading(false);
+    setMatches([]);setSelected(0);setLoading(false);
     if(!open||q.length<3)return;
     const controller=new AbortController();
     const timer=window.setTimeout(async()=>{
@@ -145,7 +146,7 @@ export function CustomerExperienceTools(){
         if(!response.ok)throw Error("Search unavailable");
         const data=await response.json() as {results:SearchResult[]};
         if(!controller.signal.aborted)setMatches(data.results);
-      }catch{if(!controller.signal.aborted)setSearchError("Record search is temporarily unavailable.");}
+      }catch{if(!controller.signal.aborted)setError("Record search is temporarily unavailable. Please try again.");}
       finally{if(!controller.signal.aborted)setLoading(false);}
     },350);
     return()=>{clearTimeout(timer);controller.abort();};
@@ -156,17 +157,22 @@ export function CustomerExperienceTools(){
     <button type="button" className="customer-experience-button" onClick={show} aria-label="Search customer portal">Search <kbd className="hidden md:inline">Ctrl K</kbd></button>
     {fullscreenAvailable&&<button type="button" className="customer-experience-button hidden xl:inline-flex" onClick={()=>void fullscreen()}>{full?"Exit fullscreen":"Fullscreen"}</button>}
     {!online&&<div role="status" className="customer-experience-offline">Offline — changes may not save. Reconnect before submitting.</div>}
-    {error&&<span role="status" className="text-xs">{error}</span>}
+
     {showTop&&<button type="button" className="customer-experience-top" onClick={()=>window.scrollTo({top:0,behavior:prefs.motion==="standard"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches?"smooth":"auto"})}>Back to top ↑</button>}
     <dialog ref={dialog} className="customer-experience-dialog" onClose={()=>{setOpen(false);setQuery("");setMatches([]);}} onCancel={()=>setOpen(false)} aria-labelledby="customer-command-title">
       <div className="flex items-center justify-between gap-3"><h2 id="customer-command-title" className="font-bold">Command center</h2><button type="button" className="customer-experience-button" onClick={close}>Close</button></div>
       <input ref={search} className="customer-experience-search" value={query} placeholder="Find a page or search vehicle, policy, claim..." aria-label="Search pages and records" onChange={e=>{setQuery(e.target.value);setSelected(0);}} onKeyDown={e=>{if(e.key==="ArrowDown"){e.preventDefault();setSelected(i=>Math.min(i+1,Math.max(0,visible.length-1)));}if(e.key==="ArrowUp"){e.preventDefault();setSelected(i=>Math.max(0,i-1));}if(e.key==="Enter"&&visible[selected]){e.preventDefault();go(visible[selected].href);}}}/>
-      {loading&&<p role="status" className="text-xs">Searching records…</p>}{searchError&&<p role="status" className="text-xs">{searchError}</p>}
+      {loading&&<p role="status" className="text-xs">Searching records…</p>}
       <div className="customer-experience-results">{visible.map((item,i)=><div key={item.href} className="flex items-center gap-2"><button type="button" className="customer-experience-result flex-1" data-selected={selected===i} onClick={()=>go(item.href)}><strong>{item.label}</strong><span>{item.detail}</span></button>{allowedPaths.has(item.href)&&<button type="button" className="customer-experience-button" aria-pressed={prefs.pinned.includes(item.href)} onClick={()=>update({pinned:prefs.pinned.includes(item.href)?prefs.pinned.filter(p=>p!==item.href):[item.href,...prefs.pinned].slice(0,8)})}>{prefs.pinned.includes(item.href)?"Unpin":"Pin"}</button>}</div>)}</div>
       {!loading&&!visible.length&&<p className="text-sm">No matches. Try a different search.</p>}
       <p className="mt-3 text-xs opacity-80">↑ ↓ Navigate · Enter Open · Esc Close. Record search uses the selected customer account.</p>
       <button type="button" className="customer-experience-button mt-2" onClick={()=>setPreview(!preview)}>{preview?"Hide tips":"How to use INSUREIT"}</button>
       {preview&&<p className="mt-2 text-sm">Find policies under Policies, view expiry dates in Renewals, and use Start New Claim to report an incident. Pin frequently used pages for faster access.</p>}
+    </dialog>
+    <dialog ref={errorDialog} role="alertdialog" aria-modal="true" aria-labelledby="customer-experience-error-title" aria-describedby="customer-experience-error-message" className="customer-experience-dialog" onClose={()=>setError("")}>
+      <h2 id="customer-experience-error-title" className="font-bold">Unable to complete action</h2>
+      <p id="customer-experience-error-message" className="mt-2 text-sm">{error}</p>
+      <div className="mt-4 flex justify-end"><button type="button" autoFocus className="customer-experience-button" onClick={()=>errorDialog.current?.close()}>OK</button></div>
     </dialog>
   </>;
 }

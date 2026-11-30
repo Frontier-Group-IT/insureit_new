@@ -354,3 +354,6 @@ assert(protectedLayout.includes("<CustomerExperienceProvider userId={user.id}>")
 assert(experience.includes("allowedPaths.has(pathname)") && experience.includes("cleanPaths"), "Only allowlisted page paths may be persisted");
 assert(experienceSearch.includes("await getCustomerWebSession()") && experienceSearch.includes("session.accounts.find") && experienceSearch.includes("loadCustomerWebVehicles(account.id)") && experienceSearch.includes("private, no-store"), "Search must authenticate and scope records, never cache private results");
 assert(experience.includes('controller.abort()') && experience.includes('cache:"no-store"'), "Search cancels stale requests and does not cache responses");
+
+assert(experience.includes('role="alertdialog"') && experience.includes('aria-describedby="customer-experience-error-message"') && experience.includes('errorDialog.current.showModal()') && experience.includes('onClick={()=>errorDialog.current?.close()}>OK'), "Experience errors must use an accessible dismissible modal");
+assert(!experience.includes('{error&&<span') && !experience.includes('setSearchError('), "Fullscreen and record-search errors must not be rendered inline");

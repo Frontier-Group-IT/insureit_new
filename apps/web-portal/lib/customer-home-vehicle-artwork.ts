@@ -1,22 +1,19 @@
 import "server-only";
 import { loadVehicleImageCatalog } from "@/lib/vehicle-image-catalog";
 import { normalizeVehicleImageKey } from "@/lib/vehicle-image-match";
-import { vehicleFamily, resolveFamilyArtwork } from "@/lib/vehicle-image-family";
+import { resolveFamilyArtwork } from "@/lib/vehicle-image-family";
 
 // Called only with vehicles already returned by the account-scoped customer loader.
 // Read only active general artwork, never customer records using the service role.
-export async function loadCustomerHomeArtwork(vehicles: readonly {id:string;make:string|null;model:string|null}[]):Promise<Record<string,string>> {
+export async function loadCustomerHomeArtwork(vehicles: readonly {id:string;make:string|null;model:string|null;vehicle_type?:string|null}[]):Promise<Record<string,string>> {
  const result:Record<string,string>={};
  if(!vehicles.length)return result;
  try {
-  const {admin,manufacturerId}=await loadVehicleImageCatalog();
+  const {admin,resolve}=await loadVehicleImageCatalog();
   const identities=vehicles.flatMap(v=>{
-   const id=manufacturerId(v.make),model=normalizeVehicleImageKey(v.model);
-   if(!id||!model)return [];
-   const family=vehicleFamily(v.model,v.make);
-   // Do not let a model description override a conflicting manufacturer.
-   const verifiedFamily=family&&manufacturerId(family.make)===id?family:null;
-   return [{id:v.id,manufacturer:id,model,family:verifiedFamily,make:v.make}];
+   const identity=resolve(v);
+   if(!identity)return [];
+   return [{id:v.id,manufacturer:identity.manufacturerId,model:identity.model,family:identity.family,make:v.make}];
   });
   const ids=[...new Set(identities.map(v=>v.manufacturer))];
   if(!ids.length)return result;
