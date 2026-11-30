@@ -83,3 +83,15 @@ test("never trusts an Oriental error code when output contains policy fields",()
  assert.equal(result.ok,false);
  assert.equal(result.error_code,"commercial_verification_failed");
 });
+
+test("preserves Shriram policy issuance conflict, missing evidence, and residual review",()=>{
+ for (const reason of ["source_issuance_date_unverified","source_issuance_date_conflict","source_review_required"]) {
+  const x={...fixture("shriram_private_car_package_review_native_pdf"),
+   ok:false,validation_passed:false,error_code:reason,fields:[],
+   checks:{printed_issuance_date_verified:false}};
+  const response=respond(x);
+  assert.equal(response.ok,false);
+  assert.equal(response.auto_finalize_allowed,false);
+  assert.equal(response.error_code,reason);
+ }
+});
