@@ -1,0 +1,112 @@
+-- Narrow, exactly-once recovery for original UIIC Haryana Mahindra 18/18
+-- deterministic pre-commit commercial_evidence_review. No other policy is
+-- eligible. The original attempt ledger remains immutable. Production replay
+-- is performed by the existing credentialed auto-booking worker only after
+-- the source PDF, duplicate and customer/vehicle preflights run again.
+create table if not exists public.policy_intake_ai_uiic_haryana_review_attempts (
+  intake_id uuid primary key references public.policy_intake_requests(id),
+  operator_profile_id uuid not null,
+  document_id uuid not null references public.policy_intake_documents(id),
+  extraction_fingerprint text not null,
+  state text not null default 'claimed'
+    check (state in ('claimed','booked','review_required','uncertain')),
+  claimed_at timestamptz not null default now(),
+  finished_at timestamptz,
+  policy_id uuid,
+  failure_code text,
+  constraint uiic_haryana_fingerprint_format check (
+    extraction_fingerprint ~ '^[a-fA-F0-9]{64}$'
+  )
+);
+alter table public.policy_intake_ai_uiic_haryana_review_attempts enable row level security;
+revoke all on public.policy_intake_ai_uiic_haryana_review_attempts from public, anon, authenticated;
+grant select, insert, update on public.policy_intake_ai_uiic_haryana_review_attempts to service_role;
+
+create or replace function public.claim_ai_auto_booking_uiic_haryana_review_v1(
+  p_operator_profile_id uuid, p_limit integer default 1
+) returns table (intake_id uuid,document_id uuid,extraction_fingerprint text)
+language plpgsql
+set search_path to 'public','pg_catalog'
+as $function$
+begin
+ if current_user <> 'service_role' then raise exception 'service_role_required'; end if;
+ if p_operator_profile_id is null or p_limit <> 1
+ then raise exception 'invalid_claim_parameters'; end if;
+ return query
+ with eligible as (
+  select q.intake_id,q.document_id,q.extraction_fingerprint
+  from public.policy_intake_requests i
+  join public.policy_intake_ai_processing_queue q on q.intake_id=i.id
+  join public.policy_intake_documents d on d.id=q.document_id
+    and d.intake_id=i.id and d.is_current=true
+    and d.storage_bucket=i.storage_bucket and d.storage_path=i.storage_path
+  join public.policy_intake_ai_auto_booking_attempts a on a.intake_id=i.id
+    and a.document_id=q.document_id and a.extraction_fingerprint=q.extraction_fingerprint
+  where i.id='697a4714-d32e-44a4-ba6d-66d84e64449b'::uuid
+    and i.intake_number='PIR-261127-50714A'
+    and i.policy_type='motor' and i.status='processing'
+    and i.assigned_to_profile_id is null and i.final_policy_id is null
+    and q.state='verified' and cardinality(q.exception_codes)=0
+    and q.parser_id='united_india_gcv_haryana_mahindra_split_gst_native_pdf'
+    and q.checks_passed=18 and q.extraction_fingerprint ~ '^[a-fA-F0-9]{64}$'
+    and a.operator_profile_id=p_operator_profile_id
+    and a.state='review_required' and a.failure_code='commercial_evidence_review'
+    and a.finished_at is not null and a.policy_id is null
+    and not exists (
+      select 1 from public.policy_documents pd
+      where pd.source_intake_id=i.id or pd.source_intake_document_id=q.document_id
+    )
+    and not exists (
+      select 1 from public.policy_intake_ai_uiic_haryana_review_attempts prev
+      where prev.intake_id=i.id
+    )
+    and not exists (select 1 from public.policy_intake_ai_canonical_recovery_attempts prev where prev.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_reconciled_recovery_attempts prev where prev.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_auto_booking_recovery_attempts prev where prev.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_stranded_claim_recovery prev where prev.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_icici_recovery_attempts prev where prev.intake_id=i.id)
+  limit 1 for update of i skip locked
+ ), inserted as (
+  insert into public.policy_intake_ai_uiic_haryana_review_attempts as r
+    (intake_id,operator_profile_id,document_id,extraction_fingerprint)
+  select e.intake_id,p_operator_profile_id,e.document_id,e.extraction_fingerprint
+  from eligible e
+  on conflict on constraint policy_intake_ai_uiic_haryana_review_attempts_pkey do nothing
+  returning r.intake_id,r.document_id,r.extraction_fingerprint
+ )
+ select inserted.intake_id,inserted.document_id,inserted.extraction_fingerprint from inserted;
+end $function$;
+
+create or replace function public.finish_ai_auto_booking_uiic_haryana_review_v1(
+  p_intake_id uuid,p_document_id uuid,p_fingerprint text,p_state text,
+  p_policy_id uuid default null,p_failure_code text default null
+) returns boolean
+language plpgsql
+set search_path to 'public','pg_catalog'
+as $function$
+declare changed integer;
+begin
+ if current_user <> 'service_role' then raise exception 'service_role_required'; end if;
+ if p_state not in ('booked','review_required','uncertain')
+ then raise exception 'invalid_attempt_result'; end if;
+ if p_state='booked' then
+   if p_policy_id is null or p_failure_code is not null
+     or not exists(select 1 from public.policies p where p.id=p_policy_id)
+   then raise exception 'invalid_booked_result'; end if;
+ elsif p_policy_id is not null or p_failure_code is null
+   or p_failure_code !~ '^[a-z0-9_]{1,80}$'
+ then raise exception 'invalid_review_result'; end if;
+ update public.policy_intake_ai_uiic_haryana_review_attempts r
+  set state=p_state,policy_id=p_policy_id,failure_code=p_failure_code,finished_at=now()
+  where r.intake_id=p_intake_id and r.document_id=p_document_id
+    and r.extraction_fingerprint=p_fingerprint and r.state='claimed';
+ get diagnostics changed=row_count;
+ return changed=1;
+end $function$;
+
+revoke all on function public.claim_ai_auto_booking_uiic_haryana_review_v1(uuid,integer)
+ from public, anon, authenticated;
+revoke all on function public.finish_ai_auto_booking_uiic_haryana_review_v1(uuid,uuid,text,text,uuid,text)
+ from public, anon, authenticated;
+grant execute on function public.claim_ai_auto_booking_uiic_haryana_review_v1(uuid,integer) to service_role;
+grant execute on function public.finish_ai_auto_booking_uiic_haryana_review_v1(uuid,uuid,text,text,uuid,text) to service_role;
