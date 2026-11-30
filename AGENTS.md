@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-11-30 — Customer Home polish and Maxx pickup alias:** policy rows reuse static insurer logos with accessible fallback and no visible insurer name; white stretch-aligned attention panel and centered claims empty state. Explicit BOL MAXX PUP alias resolves to existing active Mahindra bolero pickup artwork, not standalone Maxx. Read-only production catalogue verified; no database edits. CI/merge/deploy/visual QA pending.
+
 - **2026-11-30 — Shared model artwork auto-fit:** Customer Exchange Sell, redesigned Home model artwork and Operations Vehicle Image Master preview use a shared display-only canvas renderer to trim near-white/transparent outer margins with protective padding and preserve aspect ratio; uncertain backgrounds/CORS failures keep original. Logos, listing photos, model mappings, uploads and authorization unchanged. **IMPLEMENTED ON BRANCH; CI/merge/deploy/visual QA pending.**
 
 - **2026-11-30 — Customer Exchange Sell uniform artwork:** use responsive full-width 16:9 white image frames, centered uncropped model and fallback artwork, equal grid card heights and bottom-aligned actions; retain existing status, search, filtering, scoped artwork API and selling behavior. No image storage/data/backend changes. **IMPLEMENTED ON BRANCH; CI/merge/deploy/visual QA pending.**

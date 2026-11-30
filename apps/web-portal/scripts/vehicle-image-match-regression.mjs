@@ -92,3 +92,5 @@ assert.equal(vehicleArtworkBounds(pixels(100,100,null),100,100),null);
 assert.equal(vehicleArtworkBounds(pixels(100,100,[0,0,100,100]),100,100),null);
 assert.ok(source("../app/customer/(protected)/home/page.tsx").includes("<FittedVehicleArtwork src={artwork[vehicle.id]}"));
 assert.ok(registerSource.includes("<FittedVehicleArtwork"));
+
+for(const make of ["Mahindra","MAHINDRA & MAHINDRA LIMITED"]) { assert.equal(vehicleFamily("BOL MAXX PUP CITY 3000 LX D",make)?.model,"bolero pickup"); assert.equal(resolveFamilyArtwork("BOL MAXX PUP CITY 3000 LX D",[{model:"bolero pickup",active:true,path:"pickup.webp"},{model:"maxx",active:true,path:"maxx.webp"}],make),"pickup.webp"); }
