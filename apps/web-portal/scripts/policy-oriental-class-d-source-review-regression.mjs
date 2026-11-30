@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import test from "node:test";
+const require=createRequire(import.meta.url);
+const {parseOrientalClassDSource:parse}=require("../../../infra/n8n-local/parser-fixtures/oriental-class-d-source-review-parser.cjs");
+const header="The Oriental Insurance Company Limited\nMOTOR INSURANCE CERTIFICATE CUM POLICY SCHEDULE\nMISCELANEOUS CLASS D VEHICLES PACKAGE POLICY - ZONE C\nPolicy No : 123456/31/2027/9999\nInsured's Name : TEST CUSTOMER (GSTIN: 0)\nPeriod of Insurance : FROM 17:57 ON 28/11/2026 TO MIDNIGHT OF 27/11/2027\nHR 30 W 3773 RTO Palwal 3105NH04K984538F DI-50 S1 Cowl Chassis 2760 2020 0+1 55 DIESEL\n3,65,000\n";
+const inline="B. LIABILITY\nA. OWN DAMAGE\nADD :BASIC TP COVER 7,267.00\nBASIC TP TOTAL 7,267.00\nADD :PA FOR OWNER DRIVER-GR36A 320.00\nADD :LL-PAID DRIVER 50.00\nTP TOTAL 7,637.00\nTOTAL PREMIUM 8,661.00\nADD :IGST 1,559.00\nSTAMP DUTY 0.50\nTOTAL AMOUNT 10,220.00\nAttached to and forming part of policy number\nOD TOTAL 1,024.00";
+const grouped="B. LIABILITY\nA. OWN DAMAGE\nADD :BASIC TP COVER\nBASIC TP TOTAL\nADD :PA FOR OWNER DRIVER-GR36A\nADD :LL-PAID DRIVER\nCONDUCTOR,CLEANER-IMT-28\nTP TOTAL\nTOTAL PREMIUM\nADD :IGST\nSTAMP DUTY\nTOTAL AMOUNT\n7,267.00\n7,267.00\n320.00\n50.00\n7,637.00\n8,661.00\n1,559.00\n0.50\n10,220.00\nAttached to and forming part of policy number\nBASIC OD COVER\nBASIC OD TOTAL\nADD :IMT23-COVERAGE FOR IMT 21\nLESS :SIP DISCOUNT\nOD TOTAL\nMOTOR TOTAL OD\n4,453.00\n4,453.00\n667.95\n4,097.00\n1,024.00\n1,024.00";
+test("source layout and grouped PDF text agree on all source-value checks",()=>{
+ const a=parse(header+inline),b=parse(header+grouped);
+ for(const p of [a,b]){
+  assert.equal(p.parser_id,"oriental_misc_class_d_package_native_pdf");
+  assert.equal(Object.values(p.checks).filter(Boolean).length,16);
+  assert.equal(p.failed_checks.length,0);
+  assert.equal(p.premium_components.od,1024);
+  assert.equal(p.premium_components.tp,7637);
+  assert.equal(p.premium_components.net,8661);
+  assert.equal(p.premium_components.gst,1559);
+  assert.equal(p.premium_components.gross,10220);
+  assert.equal(p.premium_components.stampDuty,0.5);
+  assert.equal(p.ok,false);
+  assert.equal(p.review_required,true);
+  assert.equal(p.auto_finalize_allowed,false);
+  assert.equal(p.fields.some(f=>f.key==="policy_issuance_date"),false);
+ }
+});
+test("tax label removed or amount changed blocks source verification",()=>{
+ for(const text of [header+inline.replace("ADD :IGST","MISSING TAX LABEL"),header+inline.replace("10,220.00","11,220.00"),header+inline.replace("7,637.00","7,000.00"),header+inline.replace("BASIC TP TOTAL","MISSING TP LABEL")]){
+  const p=parse(text);
+  assert.ok(p.failed_checks.length>=1);
+  assert.equal(p.auto_finalize_allowed,false);
+ }
+});
+test("insurer and other Oriental products cannot inherit Class D parser",()=>{
+ assert.equal(parse(header.replace("The Oriental Insurance Company Limited","New India Insurance Company")),null);
+ assert.equal(parse(header.replace("MISCELANEOUS CLASS D VEHICLES PACKAGE POLICY - ZONE C","MOTORISED-TWO WHEELERS PACKAGE POLICY - ZONE B")),null);
+ assert.equal(parse("random PDF bytes"),null);
+});
