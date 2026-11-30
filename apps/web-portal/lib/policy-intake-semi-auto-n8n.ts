@@ -256,7 +256,7 @@ export async function previewSemiAutoN8nExtraction(
           : code==="n8n_shriram_source_contract_invalid"
           ? "Shriram source fields or premium checks failed the independent website contract. Inspect the signed PDF and n8n source extraction; no policy was booked."
           : code==="n8n_shriram_cms_verified_canonical_handoff_required"
-          ? "Shriram signing date is cryptographically verified against the CURRENT PDF and the signed revision still matches visible policy pages. The insurer-specific canonical booking handoff is not yet certified; no policy was booked."
+          ? "Shriram's current PDF passed detached CMS integrity, signed-revision page checks and signer-organization matching. Issuer certificate-chain trust and canonical booking handoff are not established, so no issuance date was used to book a policy."
           : code==="n8n_shriram_issuance_not_verified"
           ? "Shriram PDF does not establish an independently verified issuance date. Obtain the signed original or insurer-issued date confirmation before automatic booking; do not substitute policy start date."
           : code.startsWith("n8n_failed_checks__")
