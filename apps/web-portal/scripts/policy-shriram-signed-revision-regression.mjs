@@ -25,6 +25,14 @@ try{
   function makePdf(){
     const pad="<"+"0".repeat(32768)+">";
     const num=()=> "0000000000";
+    // Derive the printed PDF /M instant from today's UTC clock so this
+    // regression remains valid after the original incident date.
+    const utc=new Date();
+    const padDate=v=>String(v).padStart(2,"0");
+    const pdfM="D:"+utc.getUTCFullYear()
+      +padDate(utc.getUTCMonth()+1)+padDate(utc.getUTCDate())
+      +padDate(utc.getUTCHours())+padDate(utc.getUTCMinutes())
+      +padDate(utc.getUTCSeconds())+"+00'00'";
     const objs=[
      "<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R >>",
      "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
@@ -32,7 +40,7 @@ try{
      "<< /Length 0 >>\nstream\n\nendstream",
      "<< /Fields [6 0 R] /SigFlags 3 >>",
      "<< /Type /Annot /Subtype /Widget /FT /Sig /T (Signature) /Rect [0 0 0 0] /P 3 0 R /V 7 0 R >>",
-     "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /M (D:20261130115000+00'00') /ByteRange [0 "+num()+" "+num()+" "+num()+"] /Contents "+pad+" >>",
+     "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /M ("+pdfM+") /ByteRange [0 "+num()+" "+num()+" "+num()+"] /Contents "+pad+" >>",
     ];
     let out="%PDF-1.7\n",offsets=[0];
     objs.forEach((o,i)=>{offsets.push(Buffer.byteLength(out));out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";});
