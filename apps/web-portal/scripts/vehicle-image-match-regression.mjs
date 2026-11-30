@@ -94,3 +94,9 @@ assert.ok(source("../app/customer/(protected)/home/page.tsx").includes("<FittedV
 assert.ok(registerSource.includes("<FittedVehicleArtwork"));
 
 for(const make of ["Mahindra","MAHINDRA & MAHINDRA LIMITED"]) { assert.equal(vehicleFamily("BOL MAXX PUP CITY 3000 LX D",make)?.model,"bolero pickup"); assert.equal(resolveFamilyArtwork("BOL MAXX PUP CITY 3000 LX D",[{model:"bolero pickup",active:true,path:"pickup.webp"},{model:"maxx",active:true,path:"maxx.webp"}],make),"pickup.webp"); }
+
+for(const [description,expected] of [["SCORPIO & CLASSIC S","scorpio classic"],["SCORPIO CLASSIC / S MT 7STR","scorpio classic"],["Mahindra & Mahindra,Scorpio & Classic S11","scorpio classic"],["SCORPIO N/Z8 D MT","scorpio n"],["MAHINDRA & MAHINDRA/S CORPIO N/Z6 DIESEL MT 2WD 7 STR","scorpio n"],["SCORPIO S5 BSVI","scorpio"]]) for(const make of ["Mahindra","MAHINDRA & MAHINDRA LIMITED"]) assert.equal(vehicleFamily(description,make)?.model,expected);
+assert.equal(vehicleFamily("SCORPIO CLASSIC S","Honda"),null);
+assert.equal(resolveFamilyArtwork("SCORPIO CLASSIC S11",[{model:"scorpio classic s",active:true,path:"classic.webp"},{model:"scorpio n",active:true,path:"n.webp"}],"Mahindra"),"classic.webp");
+assert.equal(resolveFamilyArtwork("SCORPIO CLASSIC S11",[{model:"scorpio n",active:true,path:"n.webp"}],"Mahindra"),null);
+for(const [make,description,expected] of [["Toyota","INNOVA CRYSTA GX PLUS","innova crysta"],["Tata","Tata Motors / ACE GOLD PETROL S CLB BSVI","ace gold"],["Hyundai","GRAND I10 NIOS SPORTZ","grand i10 nios"],["Bajaj","CHETAK / C3502","chetak"],["TVS","JUPITER ZX","jupiter"],["Royal Enfield","CLASSIC STD 350 EFI","classic 350"]]) assert.equal(vehicleFamily(description,make)?.model,expected);
