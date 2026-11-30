@@ -129,3 +129,16 @@ test("rejects malformed, nonstring, or truncated review warnings without upgradi
   assert.equal(response.error_code,"commercial_verification_failed");
  }
 });
+
+test("United India trained GCV layouts require exactly 18 primary checks",()=>{
+ for(const parser of known) {
+  for(const count of [1,17,19]) {
+   const checks=Object.fromEntries(Array.from({length:count},(_,i)=>["check_"+i,true]));
+   const x=respond({...fixture(parser),checks});
+   assert.equal(x.ok,false);
+   assert.equal(x.auto_finalize_allowed,false);
+   assert.equal(x.error_code,"commercial_verification_failed");
+  }
+  assert.equal(respond(fixture(parser)).ok,true);
+ }
+});
