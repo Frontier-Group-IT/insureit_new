@@ -27,7 +27,7 @@ function parseOrientalClassDSource(raw){
  // (layout text) or as nine consecutive values after the whole label column.
  const liability=text.match(/B\.\s*LIABILITY[\s\S]{0,1600}?(?:Attached to and forming part|Deductibles under Section-I)/i)?.[0]||"";
  const nearLabel=(label)=>{
-    const re=new RegExp(label+"\\s*:?[\\s\\S]{0,6}?([\\d,]+\\.\\d{2})","i");
+    const re=new RegExp("(?:^|\\n)\\s*"+label+"\\s*:?\\s*([\\d,]+\\.\\d{2})","im");
     return cash(liability.match(re)?.[1]??null);
  };
  let basic=nearLabel("BASIC TP TOTAL"),pa=nearLabel("PA FOR OWNER DRIVER-GR36A");
