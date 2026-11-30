@@ -1,6 +1,5 @@
 // Exact source snapshot of unpublished United India GCV n8n Code node.
-// Workflow draft 6569f2d9-3873-47c9-bb35-e1bd85c41a75; not deployed.
-// Synthetic regression tests only; no customer data.
+// Workflow draft 7340d48f-5291-4c98-a544-138bedba021d; not deployed.
 /* INSUREIT isolated NIA / IFFCO Tokio / Go Digit CV native-text parser.
  * Read-only. Never handles Tata AIG. Never creates or modifies policy data.
  * Dynamic regex source evidence, independent premium checks and manual review.
@@ -179,6 +178,11 @@ function unitedIndiaGcvFlexible(t) {
  const ccText=grab(identity,/\b(?:Closed|Fully\s+Built)\s*\/\s*(?:Petrol|Diesel)\s+(?:20\d{2}\s+)?(\d{3,5})\b/i);
  const detailCapacity=sourceTata?grab(detail,/Cubic\s+Capacity\s*\/\s*Seating\s*\nCapacity\s*\n(\d{3,5})\/\d{1,3}\b/i):null;
  const capacity=ccText&&Number(ccText)>0?ccText:detailCapacity&&Number(detailCapacity)>0?detailCapacity:null;
+ // A printed 0 in the cubic-capacity column cannot be replaced by GVW.
+ // Retain a distinct review diagnostic for all matching truck table variants.
+ const sourcePrintedZeroCc=/\bHP\s*\/\s*Cubic\s+Capacity\b/i.test(identity)
+  &&/\bTRUCK\s*\(OPEN\s+BODY\)\s*\/\s*(?:Diesel|Petrol)\s+0\s+\d{4,6}\b/i.test(identity);
+
  // The registration authority must be inside the vehicle schedule, not the
  // policyholder address or issuing office. The insurer has two printed layouts.
  let rto=null, printedAuthority=null;
@@ -237,6 +241,7 @@ function unitedIndiaGcvFlexible(t) {
   registration_evidenced:registration==='NEW'||plate(registration),
   rto_named:true,model_fuel_certified:!!model&&!!fuel,
   year_and_capacity_certified:!!year&&!!capacity,
+  printed_zero_cubic_capacity_review:!sourcePrintedZeroCc||!!capacity,
   tp_itemization_reconciled:basicTp!==null&&approx(tp,basicTp+(cpa??0)+(driver??0)+(passenger??0)+(workmen??0)),
   cpa_disposition_evidenced:cpa!==null||cpaExcluded,
   printed_issue_unambiguous:!!issue,
