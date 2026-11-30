@@ -122,6 +122,7 @@ test("extracts source-labelled alphanumeric engine row but never invents CC from
   assert.equal(parsed.fields.find(f=>f.key==="vehicle_capacity"),undefined);
   assert.equal(parsed.ok,false);
   assert.ok(parsed.warnings.includes("Review required: year_and_capacity_certified"));
+  assert.ok(parsed.warnings.includes("Review required: printed_zero_cubic_capacity_review"));
   const badHeader=parse(zeroCcVehicle.replace("Engine No. Chassis No.","Unverified ID Chassis No."));
   assert.equal(badHeader.ok,false);
   assert.equal(badHeader.fields.find(f=>f.key==="vehicle_engine_number"),undefined);
