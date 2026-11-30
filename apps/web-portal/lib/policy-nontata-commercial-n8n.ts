@@ -2,6 +2,7 @@ import "server-only";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { classifyKnownUntrainedPolicyLayout } from "@/lib/policy-known-layout-classification";
+import { classifyUiicPrintedZeroCcHold } from "@/lib/policy-uiic-printed-zero-cc-hold.mjs";
 import { enrichIffcoCertifiedMachineFamily } from "@/lib/policy-iffco-machine-family";
 import { assessHeldInsurerCandidate, recognizeHeldInsurerLayout } from "@/lib/policy-held-insurer-candidate-admission";
 import { verifyOrientalCmsSigningDate, type OrientalSignedIssuanceEvidence } from "@/lib/policy-oriental-cms-issuance";
@@ -684,6 +685,14 @@ function validate(payload: unknown, insurer: Insurer,
   // vehicle. Its classification is verified by the parser, but the prefix
   // must never be used as a registered vehicle number.
   if (failed.length > 0 || payload.ok !== true) {
+    // The exact trained UIIC GCV 0cc source remains unbookable. Report this
+    // evidence-specific review reason, not the generic verification failure.
+    const uiicHold=classifyUiicPrintedZeroCcHold({
+      parserId:insurer, primaryFailedChecks:failed, parserOk:payload.ok,
+      failedChecks:payload.failed_checks, warnings:payload.warnings,
+      fields:payload.fields,
+    });
+    if (uiicHold) throw new Error(uiicHold);
     // Only expose names from this server-controlled check list, never raw
     // extracted values, policyholder text, signed links or n8n warnings.
     const diagnostic=failed.slice(0,6).join("__");

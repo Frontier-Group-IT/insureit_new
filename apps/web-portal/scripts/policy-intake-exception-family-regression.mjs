@@ -81,3 +81,46 @@ test("review-only flags cannot silently authorize auto-finalization", () => {
   });
   assert.throws(() => validateN8nPolicyIntakeResponse(response, ids), /n8n_review_required/);
 });
+
+test("Shriram distinct printed issue and conflicting issue error codes remain review-only", () => {
+  const fields = [
+    { key: "insurer_name", value: "Shriram General Insurance Company Limited" },
+    { key: "policy_product", value: "Private Car Package" },
+  ];
+  const checks = Object.fromEntries(Array.from({length:16},(_,i)=>["independent_check_"+i,true]));
+  for (const [reason, code, issueExists] of [
+    ["source_issuance_date_conflict","n8n_shriram_issuance_date_conflict",false],
+    ["source_review_required","n8n_shriram_source_review_required",true],
+  ]) {
+    const response = rejected({
+      parser_id:"shriram_private_car_package_review_native_pdf",
+      parser_version:"source-review-1",
+      error_code:reason,
+      checks:{
+        ...checks,
+        printed_issuance_date_verified:issueExists,
+        original_issue_source_non_blank:issueExists,
+      },
+      fields:issueExists?[...fields,{key:"policy_issuance_date",value:"2026-11-28"}]:fields,
+      issuance_verified:issueExists,
+      issue_source:issueExists?"printed_policy_issue_date":null,
+    });
+    assert.throws(()=>validateN8nPolicyIntakeResponse(response, ids),new RegExp(code));
+    assert.throws(()=>validateN8nPolicyIntakeResponse({...response,auto_finalize_allowed:true},ids),/n8n_review_required/);
+  }
+});
+
+test("Shriram error classification cannot bypass wrong identity or missing evidence",()=>{
+  const response=rejected({
+    parser_id:"shriram_private_car_package_review_native_pdf",
+    parser_version:"source-review-1",error_code:"source_review_required",
+    checks:Object.fromEntries(Array.from({length:18},(_,i)=>["key_"+i,true])),
+    fields:[
+      {key:"insurer_name",value:"Shriram General Insurance Company Limited"},
+      {key:"policy_product",value:"Private Car Package"},
+    ],
+    issuance_verified:true,issue_source:"printed_policy_issue_date",
+  });
+  assert.throws(()=>validateN8nPolicyIntakeResponse(response,ids),/n8n_review_required/);
+  assert.throws(()=>validateN8nPolicyIntakeResponse({...response,document_id:"00000000-0000-4000-8000-000000000099"},ids),/n8n_request_identity_mismatch/);
+});
