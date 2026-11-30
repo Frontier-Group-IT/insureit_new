@@ -83,10 +83,14 @@ async function unchangedVisiblePages(current:Uint8Array,signed:Uint8Array):Promi
   return true;
  }catch{return false;}
  finally{
-  await Promise.allSettled([
-   now?.destroy()??Promise.resolve(),
-   prior?.destroy()??Promise.resolve(),
-  ]);
+  // unpdf's public proxy typings omit destroy(), though the underlying
+  // PDF.js document implements it. Cleanup is optional and never affects
+  // whether mismatched page evidence is rejected.
+  const dispose=async(doc:unknown)=>{
+   const fn=(doc as {destroy?:()=>void|Promise<void>}|null)?.destroy;
+   if(typeof fn==="function")await fn.call(doc);
+  };
+  await Promise.allSettled([dispose(now),dispose(prior)]);
  }
 }
 
