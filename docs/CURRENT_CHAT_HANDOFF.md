@@ -1,3 +1,7 @@
+## 2026-11-30 — Vehicle Image Master family coverage
+
+- **2026-11-30 — Vehicle Image Master family coverage:** expand explicit observed-model aliases, including separate Alto, Alto 800, Alto K10 and Wagon R; preserve uploads, exact fallback and ambiguous-image review. Use shared family matching for register and Exchange Sell; no vehicle data edits or migrations. **IMPLEMENTED ON BRANCH; CI/merge/deploy/live QA pending.**
+
 ## 2026-11-30 — Customer web manufacturer-only identification
 
 - **2026-11-30 — Customer web manufacturer-only identification:** Home My Vehicles, Vehicle Register Make column and Vehicle Details header render the existing manufacturer mark directly, with initials fallback; preserve vehicle image catalog/API/storage, exchange photos and functional artwork. Exchange Sell is now the explicitly approved model-image location: reuse the customer-scoped artwork API and existing family mapping with category illustration fallback; Buy, Activity and listing details unchanged. Other model images return only at explicitly approved redesigned locations. **IMPLEMENTED ON BRANCH; CI, merge, deployment and authenticated visual verification pending.**
