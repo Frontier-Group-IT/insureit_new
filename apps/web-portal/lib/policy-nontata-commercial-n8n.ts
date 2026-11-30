@@ -280,8 +280,10 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   // commercial GCCV booking adapter; neither becomes bookable.
   if (knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package")
     return null;
+  // The Oriental property source may enter the read-only n8n bridge, but
+  // must never be interpreted as motor/GCCV or granted canonical booking.
   if(knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha")
-    throw new Error(knownUntrained);
+    return null;
   const initial=insurerForText(text);
   // RECORD-KEEPING rule: insurer-issued policy source fields are preserved.
   // Make/Model is the canonical model field; a conflicting Variant is a
