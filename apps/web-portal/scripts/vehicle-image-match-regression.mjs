@@ -84,3 +84,11 @@ const altoRows=buildVehicleImageRegister([model("alto"),model("alto 800"),model(
 assert.equal(altoRows.find(r=>r.model==="alto").status,"uploaded");
 assert.equal(altoRows.find(r=>r.model==="alto 800").status,"pending");
 assert.equal(altoRows.find(r=>r.model==="alto k10").status,"pending");
+
+import {vehicleArtworkBounds} from "../lib/vehicle-artwork-bounds.ts";
+const pixels=(w,h,box,transparent=false)=>{const data=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,inside=box&&x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3];data[i]=data[i+1]=data[i+2]=inside?40:255;data[i+3]=inside||!transparent?255:0;}return data;};
+for(const [w,h,box,transparent] of [[200,200,[40,70,160,130],false],[200,200,[75,30,125,170],true],[320,160,[40,40,280,120],false]]){const b=vehicleArtworkBounds(pixels(w,h,box,transparent),w,h);assert.ok(b);assert.ok(b.left<=box[0]&&b.top<=box[1]&&b.left+b.width>=box[2]&&b.top+b.height>=box[3]);assert.ok(b.width*b.height<w*h);}
+assert.equal(vehicleArtworkBounds(pixels(100,100,null),100,100),null);
+assert.equal(vehicleArtworkBounds(pixels(100,100,[0,0,100,100]),100,100),null);
+assert.ok(source("../app/customer/(protected)/home/page.tsx").includes("<FittedVehicleArtwork src={artwork[vehicle.id]}"));
+assert.ok(registerSource.includes("<FittedVehicleArtwork"));
