@@ -1,3 +1,7 @@
+## 2026-11-30 — Single-row model register
+
+- **2026-11-30 — Explicit single-row model grouping (PR #5405 follow-up):** register now canonicalizes observed rows and merges counts by manufacturer and base model, attaches legacy variant mappings to the same row, and groups recognized legacy-only rows without deleting images. Resolver also tries verified manufacturer display name for aliases. Regression explicitly asserts six Scorpio descriptions produce exactly two rows, image reuse and conflict review. CI/merge/deploy pending.
+
 ## 2026-11-30 — Vehicle model family expansion
 
 - **2026-11-30 — Vehicle Image Master family expansion:** explicit Scorpio Classic/N/original families and 100 additional observed/common family entries across multiple manufacturers; preserve distinct models and all stored mappings, no database writes. Read-only observed descriptions reviewed; ambiguous or unrecognized names remain exact. Existing canonical artwork preference and conflict review retained. CI/merge/deploy pending.

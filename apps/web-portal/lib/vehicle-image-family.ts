@@ -468,7 +468,7 @@ export function vehicleFamily(model:string|null|undefined,make?:string|null){
  let key=familyKey(model);
  // Strip only explicit manufacturer prefixes and the observed LMV Swift prefix.
  if(normalizedMake==="maruti suzuki" || !maker) key=key.replace(/^maruti(?: suzuki)? /,"").replace(/^lmv (?=swift )/,"");
- else if(normalizedMake==="mahindra" || !maker) key=key.replace(/^mahindra mahindra(?: limited| ltd)? /,"").replace(/^mahindra /,"");
+ if(normalizedMake==="mahindra" || !maker) key=key.replace(/^mahindra mahindra(?: limited| ltd)? /,"").replace(/^mahindra /,"");
  else if(normalizedMake==="tata") key=key.replace(/^tata(?: motors| motor)? /,"");
  else if(normalizedMake && key.startsWith(normalizedMake+" ")) key=key.slice(normalizedMake.length+1);
  const scoped=additionalFamilies.filter(f=>!maker || familyKey(f.make)===normalizedMake);

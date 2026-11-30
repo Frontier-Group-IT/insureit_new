@@ -100,3 +100,18 @@ assert.equal(vehicleFamily("SCORPIO CLASSIC S","Honda"),null);
 assert.equal(resolveFamilyArtwork("SCORPIO CLASSIC S11",[{model:"scorpio classic s",active:true,path:"classic.webp"},{model:"scorpio n",active:true,path:"n.webp"}],"Mahindra"),"classic.webp");
 assert.equal(resolveFamilyArtwork("SCORPIO CLASSIC S11",[{model:"scorpio n",active:true,path:"n.webp"}],"Mahindra"),null);
 for(const [make,description,expected] of [["Toyota","INNOVA CRYSTA GX PLUS","innova crysta"],["Tata","Tata Motors / ACE GOLD PETROL S CLB BSVI","ace gold"],["Hyundai","GRAND I10 NIOS SPORTZ","grand i10 nios"],["Bajaj","CHETAK / C3502","chetak"],["TVS","JUPITER ZX","jupiter"],["Royal Enfield","CLASSIC STD 350 EFI","classic 350"]]) assert.equal(vehicleFamily(description,make)?.model,expected);
+
+// Verify actual register cardinality, not merely the image lookup alias.
+const scorpioVariants=["Scorpio & Classic S","Scorpio Classic S MT 7STR","Scorpio Classic S11","Scorpio N","Scorpio N/Z8 D MT","Scorpio N Z6"];
+const scorpioModels=scorpioVariants.map(name=>({...model(name),make:"Mahindra"}));
+const scorpioMappings=[{...mapping,model_key:"scorpio classic s11"},{...mapping,id:"2",model_key:"scorpio n z6"}];
+const scorpioRegister=buildVehicleImageRegister(scorpioModels,scorpioMappings,{a:"Mahindra"},vehicleFamily,familyKey);
+assert.deepEqual(scorpioRegister.map(r=>[r.model,r.count,r.status]),[["scorpio classic",3,"uploaded"],["scorpio n",3,"uploaded"]]);
+assert.equal(scorpioRegister[0].mappings.length,1);
+assert.equal(scorpioRegister[1].mappings.length,1);
+const conflictScorpio=buildVehicleImageRegister(scorpioModels,[...scorpioMappings,{...mapping,id:"3",model_key:"scorpio classic s"}],{a:"Mahindra"},vehicleFamily,familyKey);
+assert.equal(conflictScorpio.length,2);assert.equal(conflictScorpio[0].status,"review");assert.equal(conflictScorpio[0].mappings.length,2);
+const legacyScorpio=buildVehicleImageRegister([],scorpioMappings,{a:"Mahindra"},vehicleFamily,familyKey);
+assert.deepEqual(legacyScorpio.map(r=>r.model),["scorpio classic","scorpio n"]);
+assert.equal(legacyScorpio.every(r=>!r.uploadable),true);
+assert.equal(vehicleFamily("Mahindra & Mahindra,Scorpio & Classic S11")?.model,"scorpio classic");
