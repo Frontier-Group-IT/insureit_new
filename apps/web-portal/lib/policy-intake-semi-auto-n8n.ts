@@ -191,6 +191,8 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_oriental_class_d_source_contract_invalid",
       "n8n_oriental_two_wheeler_canonical_handoff_required",
       "n8n_oriental_two_wheeler_source_contract_invalid",
+      "n8n_oriental_property_canonical_handoff_required",
+      "n8n_oriental_property_source_contract_invalid",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
       "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_shriram_source_contract_invalid","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
@@ -237,6 +239,10 @@ export async function previewSemiAutoN8nExtraction(
           ? "Liberty General Two-Wheeler Liability Only policy detected. The Liberty TP/CPA parser is not trained; do not route to ICICI or retry the same version."
           : code==="n8n_layout_untrained_oriental_two_wheeler_package"
           ? "Oriental Motorised Two-Wheeler Package policy detected. The commercial GCCV parser is the wrong product family; this requires a dedicated two-wheeler OD/TP/CPA parser."
+          : code==="n8n_oriental_property_canonical_handoff_required"
+          ? "Oriental property source and premium were validated for review, but a non-motor property mapper, risk schedule and signed issuance evidence are not yet certified. No policy was booked."
+          : code==="n8n_oriental_property_source_contract_invalid"
+          ? "Oriental property source review failed independent website checks for policy identity, insured premises, stock sum insured or printed tax totals. No booking occurred."
           : code==="n8n_oriental_two_wheeler_canonical_handoff_required"
           ? "Oriental two-wheeler source fields and premium were validated for review, but signed issuance evidence and canonical OD/TP/CPA motor handoff are not certified. No booking was attempted."
           : code==="n8n_oriental_two_wheeler_source_contract_invalid"
