@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 // Keep the persistent layout and every form mounted. Animate only route changes,
 // not query updates, data refreshes, keystrokes or submissions.
-export function CustomerRouteMotion({ children }: { children: ReactNode }) {
+export function CustomerRouteMotion({ children, className }: { children: ReactNode; className: string }) {
   const pathname = usePathname();
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -28,5 +28,5 @@ export function CustomerRouteMotion({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
-  return <div ref={contentRef} className="customer-content-container customer-viewport-content mx-auto w-full max-w-[1480px]">{children}</div>;
+  return <div ref={contentRef} className={className}>{children}</div>;
 }

@@ -338,7 +338,7 @@ if (!process.exitCode) {
 // Shared global motion must stay scoped to the protected Customer layout, without remounting forms.
 const globalMotion = read("app/customer/(protected)/customer-global-motion.css");
 const routeMotion = read("components/customer-portal/customer-route-motion.tsx");
-assert(protectedLayout.includes('import "./customer-global-motion.css"') && protectedLayout.includes("<CustomerRouteMotion>{children}</CustomerRouteMotion>"), "Every protected Customer route must share the motion layer");
+assert(protectedLayout.includes('import "./customer-global-motion.css"') && protectedLayout.includes('<CustomerRouteMotion className="customer-content-container customer-viewport-content mx-auto w-full max-w-[1480px]">{children}</CustomerRouteMotion>') && routeMotion.includes("className={className}"), "Every protected Customer route must share the motion layer");
 assert(routeMotion.includes("usePathname()") && routeMotion.includes("}, [pathname]);"), "Route motion must follow pathname changes rather than form/query changes");
 assert(!routeMotion.includes("key={pathname}") && routeMotion.includes("animation.cancel()"), "Route motion must preserve mounted state and cancel old animations");
 assert(routeMotion.includes("prefers-reduced-motion: reduce") && globalMotion.includes("prefers-reduced-motion: reduce"), "Global motion must respect reduced motion");

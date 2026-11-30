@@ -59,6 +59,7 @@ export function CustomerNavigation({ mode = "sidebar" }: { mode?: "top" | "sideb
       indicator.style.opacity = "1";
     };
     update();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(update);
     observer.observe(track);
     track.querySelectorAll("a").forEach(link => observer.observe(link));
@@ -77,7 +78,6 @@ export function CustomerNavigation({ mode = "sidebar" }: { mode?: "top" | "sideb
         <nav className={`flex-1 overflow-y-auto py-5 ${collapsed ? "px-2" : "px-3.5"}`} aria-label="Customer navigation">
           <p className={collapsed ? "sr-only" : "mb-2 px-3 text-[9px] font-black uppercase tracking-[0.18em] text-[#8793A7]"}>Customer</p>
           <div ref={trackRef} className="customer-motion-sidebar-track relative space-y-1.5">
-            <span ref={indicatorRef} aria-hidden="true" className="customer-motion-sidebar-indicator" />
             <Link aria-label="Home" aria-current={homeActive ? "page" : undefined} onMouseEnter={(event) => showTooltip("Home", event.currentTarget)} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip("Home", event.currentTarget)} onBlur={hideTooltip} href="/customer/home" className={`customer-motion-sidebar-link flex min-h-11 items-center rounded-xl ${collapsed ? "justify-center px-1" : "gap-3 px-3.5"} text-[12px] font-bold transition ${homeActive ? "bg-[#EAF1FF] text-[#194BB1]" : "text-[#172B4D] hover:bg-[#F2F6FD]"}`}>
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#4B53AE] text-white"><LayoutDashboard className="h-[18px] w-[18px]" /></span>
               {!collapsed && <span>Home</span>}
@@ -101,6 +101,7 @@ export function CustomerNavigation({ mode = "sidebar" }: { mode?: "top" | "sideb
             <p className={collapsed ? "sr-only" : "mb-1 mt-4 px-3 text-[8px] font-black uppercase tracking-[0.18em] text-[#8793A7]"}>Account</p>
             <Link aria-label="Profile" aria-current={profileActive || kycActive || documentsActive ? "page" : undefined} onMouseEnter={(event) => showTooltip("Profile", event.currentTarget)} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip("Profile", event.currentTarget)} onBlur={hideTooltip} href="/customer/profile" className={`customer-motion-sidebar-link flex min-h-11 items-center rounded-xl ${collapsed ? "justify-center px-1" : "gap-3 px-3.5"} text-[12px] font-bold transition ${profileActive || kycActive || documentsActive ? "bg-[#EAF1FF] text-[#194BB1]" : "text-[#172B4D] hover:bg-[#F2F6FD]"}`}>
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#7560EE] text-white"><UserRound className="h-[18px] w-[18px]" /></span>{!collapsed && <span>Profile</span>}</Link>
+            <span ref={indicatorRef} aria-hidden="true" className="customer-motion-sidebar-indicator" />
           </div>
         </nav>
         <div className={`border-t border-[#E5EAF2] ${collapsed ? "p-2" : "p-3.5"}`}>
