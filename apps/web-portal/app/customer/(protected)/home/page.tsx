@@ -1,9 +1,7 @@
-import "./customer-home-modern.css";
+
 import Link from "next/link";
-import { AlertTriangle, CarFront, ClipboardList, ShieldPlus, ShieldCheck, FileText, ArrowLeftRight, Truck, CalendarDays, ClipboardPlus, ShieldX, Headset } from "lucide-react";
+import { AlertTriangle, CarFront, ClipboardList, ShieldPlus, ShieldCheck, FileText, ArrowLeftRight, CalendarDays, Headset, ChevronRight } from "lucide-react";
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
-import { CustomerHomeScrollMotion } from "./customer-home-scroll-motion";
-import { CustomerHomeCount } from "./customer-home-count";
 import { ManufacturerMark } from "../vehicles/customer-vehicles-register";
 import { customerPolicyTone, loadCustomerWebPolicies, loadCustomerWebVehicles, resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { isCompletedCustomerClaim, loadCustomerClaimListContext } from "@/lib/customer-web-phase2-data";
@@ -37,115 +35,60 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
   const accountQuery = { account: account.id };
   const latestPolicies = policies.slice(0, 4);
   const latestClaims = claims.slice(0, 4);
+  const panel="rounded-2xl border border-[#E0EDF3] bg-white p-4 shadow-[0_5px_16px_rgba(23,65,92,.08)]";
+  const heading="flex items-center gap-2 text-[19px] font-bold text-[#09183F]";
+  const view="flex items-center gap-1 text-sm font-semibold text-[#0077C8]";
+  const badge=(good:boolean)=>"inline-flex rounded-full px-2 py-1 text-[11px] font-semibold "+(good?"bg-[#D0F5EB] text-[#007D68]":"bg-[#FFF0E9] text-[#A43C22]");
   return (
-    <div data-customer-home className="customer-home-modern space-y-4 pb-6">
-      <style>{`
-        @keyframes customerHomeEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0) scale(1); } }
-        @keyframes customerCardEnter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0) scale(1); } }
-        @keyframes customerHomeBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
-        .customer-home-enter { animation: customerHomeEnter 360ms cubic-bezier(.22,.72,.25,1) both; }
-        .customer-home-breathe { position: relative; transform-origin: center; animation: customerCardEnter 360ms cubic-bezier(.22,.72,.25,1) backwards; transition: transform 300ms ease, box-shadow 300ms ease; }
-        .customer-home-breathe:nth-child(1) { animation-delay: 70ms; }
-        .customer-home-breathe:nth-child(2) { animation-delay: 120ms; }
-        .customer-home-breathe:nth-child(3) { animation-delay: 170ms; }
-        .customer-home-breathe:nth-child(4) { animation-delay: 220ms; }
-        .customer-home-breathe .customer-home-icon-breathe { transition: transform 220ms ease; transform-origin: center; }
-        @media (hover: hover) { .customer-home-breathe:hover { z-index: 3; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(20,58,100,.13); } }
-        .customer-home-breathe:focus-visible { z-index: 3; transform: scale(1.08); outline: 2px solid #1769DC; outline-offset: -2px; }
-        .customer-home-quick-action { position: relative; transform-origin: center; transition: transform 300ms ease, box-shadow 300ms ease, background-color 300ms ease; animation: customerCardEnter 360ms cubic-bezier(.22,.72,.25,1) backwards; }
-        .customer-home-quick-action:nth-child(1) { animation-delay: 90ms; }
-        .customer-home-quick-action:nth-child(2) { animation-delay: 140ms; }
-        .customer-home-quick-action:nth-child(3) { animation-delay: 190ms; }
-        .customer-home-quick-action:nth-child(4) { animation-delay: 240ms; }
-        .customer-home-quick-action:nth-child(5) { animation-delay: 290ms; }
-        .customer-home-quick-action:nth-child(6) { animation-delay: 340ms; }
-        @media (hover: hover) { .customer-home-quick-action:hover { z-index: 2; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(20,58,100,.14); } }
-        .customer-home-quick-action:focus-visible { z-index: 2; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(20,58,100,.14); outline: 2px solid #1769DC; outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) {
-          .customer-home-enter, .customer-home-breathe, .customer-home-breathe .customer-home-icon-breathe, .customer-home-quick-action { animation: none !important; }
-          .customer-home-breathe, .customer-home-breathe:hover, .customer-home-breathe:focus-visible, .customer-home-quick-action, .customer-home-quick-action:focus-visible, .customer-home-quick-action:hover { transition: none; transform: none; }
-        }
-        .customer-home-motion-ready [data-home-reveal] { transition: opacity 400ms cubic-bezier(.22,.72,.25,1), transform 400ms cubic-bezier(.22,.72,.25,1), box-shadow 300ms ease, border-color 300ms ease; }
-        .customer-home-motion-ready [data-home-reveal]:not(.customer-home-visible) { opacity: 0; transform: translateY(12px); }
-        .customer-home-motion-ready [data-home-reveal].customer-home-visible { opacity: 1; transform: translateY(0); }
-        .customer-home-motion-ready .customer-home-explore-card:nth-child(2) { transition-delay: 100ms; }
-        .customer-home-motion-ready .customer-home-explore-card:nth-child(3) { transition-delay: 200ms; }
-        .customer-home-motion-ready .customer-home-explore-card:nth-child(4) { transition-delay: 300ms; }
-        @media (hover: hover) { .customer-home-explore-card.customer-home-visible:hover { position: relative; z-index: 2; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(20,58,100,.14); transition-delay: 0ms; } }
-        .customer-home-explore-card:focus-visible { position: relative; z-index: 2; transform: translateY(-3px) !important; box-shadow: 0 12px 26px rgba(20,58,100,.14); outline: 2px solid #1769DC; outline-offset: 2px; transition-delay: 0ms; }
-        @media (prefers-reduced-motion: reduce) { .customer-home-motion-ready [data-home-reveal], .customer-home-explore-card, .customer-home-explore-card:focus-visible { transition: none !important; opacity: 1 !important; transform: none !important; } }
-      `}</style>
-      <CustomerHomeScrollMotion />
+    <div data-customer-home className="space-y-4 pb-6 text-[#09183F]">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/home" />
-      <h1 className="customer-home-enter text-[clamp(22px,2.4vw,30px)] font-bold leading-tight tracking-tight text-[#182E60]">
-        Good morning, {account.contact_name?.split(" ")[0] || "Customer"}!
-      </h1>
-      <section aria-label="Quick actions" className="rounded-2xl border border-[#E0E8F3] bg-white px-3 py-3 shadow-[0_3px_12px_rgba(20,58,100,.04)] sm:px-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-[14px] font-black text-[#10284A]">Quick actions</h2>
-          <span className="text-[10px] font-semibold text-[#7186A0]">One tap services</span>
+      <section className="relative isolate overflow-hidden rounded-[22px] border border-[#D9EDF3] bg-gradient-to-br from-[#F1F8FC] via-[#E3F7FA] to-[#A8EAF1] p-5 shadow-[0_5px_16px_rgba(23,65,92,.08)] sm:p-7">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-36 -z-10 h-80 w-[55%] rotate-[-15deg] rounded-[50%] bg-[#72DBE0]/50"/>
+        <img src="/assets/customer-home/my-vehicles-reference.png" alt="" className="pointer-events-none absolute right-[8%] top-2 -z-10 hidden h-32 w-[32%] object-contain lg:block"/>
+        <h1 className="text-[clamp(24px,2.5vw,34px)] font-bold leading-tight tracking-tight">Good morning, {account.contact_name?.split(" ")[0] || "Customer"}!</h1>
+        <p className="mt-1 text-sm text-[#526783] sm:text-base">Manage your vehicles, policies and claims — all in one place.</p>
+        <div className="mt-8 rounded-2xl bg-white/85 p-3 lg:max-w-[76%]">
+          <h2 className={heading}>Quick Actions</h2>
+          <nav aria-label="Customer quick actions" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            {[
+              {title:"Renew Policies",href:"/customer/renewals",Icon:CalendarDays},
+              {title:"Start New Claim",href:"/customer/start-claim",Icon:ShieldPlus},
+              {title:"Get a Quote",href:"/customer/insurance-quote",Icon:FileText},
+              {title:"My Vehicles",href:"/customer/vehicles",Icon:CarFront},
+              {title:"Vehicle Exchange",href:"/customer/exchange",Icon:ArrowLeftRight},
+              {title:"Support",href:"/customer/support",Icon:Headset},
+            ].map(({title,href,Icon})=><Link key={href} href={{pathname:href,query:accountQuery}} className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] px-1 py-3 text-center shadow-sm hover:bg-[#E5F6FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"><Icon className="h-7 w-7 text-[#008F9C]" strokeWidth={1.8}/><span className="text-xs font-semibold">{title}</span></Link>)}
+          </nav>
         </div>
-        <nav aria-label="Customer quick actions" className="grid grid-cols-3 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          {[
-            {title:"Renew policies",href:"/customer/renewals",art:"/assets/Custom-Icons/optimized-128/renewal.png"},
-            {title:"Start New Claim",href:"/customer/start-claim",art:"/assets/Custom-Icons/optimized-128/claims.png"},
-            {title:"Get a quote",href:"/customer/insurance-quote",art:"/assets/Custom-Icons/optimized-128/documents.png"},
-            {title:"My vehicles",href:"/customer/vehicles",art:"/assets/customer-home/my-vehicles-reference.png"},
-            {title:"Vehicle exchange",href:"/customer/exchange",art:"/assets/Custom-Icons/optimized-128/distribution-network.png"},
-            {title:"Support",href:"/customer/support",art:"/assets/Custom-Icons/optimized-128/customers.png"},
-          ].map(({title,href,art})=><Link key={href} href={href === "/customer/start-claim" ? { pathname: "/customer/start-claim", query: accountQuery } : { pathname: href, query: accountQuery }} className="customer-home-quick-action group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1.5 py-2.5 text-center transition hover:bg-[#F3F8FE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC]"><span className="grid h-11 w-11 place-items-center transition-transform group-hover:scale-105">{art ? <img src={art} alt="" aria-hidden="true" className={title === "My vehicles" ? "h-11 w-11 object-contain" : "h-9 w-9 object-contain"} /> : <CarFront aria-hidden="true" className="h-9 w-9 text-[#1557A8]" strokeWidth={1.8} />}</span><span className="text-[11px] font-bold leading-4 text-[#244771]">{title}</span></Link>)}
-        </nav>
       </section>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <section data-home-reveal className="min-w-0 overflow-hidden rounded-2xl border border-[#E0E8F3] bg-white">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E6EDF6] px-3 py-1.5"><h2 className="flex items-center gap-2 text-[14px] font-black text-[#10284A]"><AlertTriangle className="h-4 w-4 text-red-500"/>Needs your attention</h2><Link href={{pathname:"/customer/vehicles",query:accountQuery}} className="text-[12px] font-semibold text-[#1769DC]">View all</Link></div>
-          {attentionCount === 0?<p className="m-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">No urgent insurance actions.</p>:<div className="overflow-x-auto">
-            <table className="w-full min-w-[440px] text-center">
-              <thead className="bg-[#F7FAFE] text-center text-[10px] font-semibold uppercase tracking-wide text-[#7186A0]"><tr><th className="px-3 py-1.5">Vehicle / Policy</th><th className="px-3 py-1.5">Issue</th><th className="px-3 py-1.5">Status</th></tr></thead>
-              <tbody className="divide-y divide-[#EDF2F7]">
-                {uncoveredVehicles.slice(0, 3).map(vehicle=>{ const href={pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}; return <tr key={vehicle.id} className="cursor-pointer transition hover:bg-[#FFF9F7]">
-                  <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center font-medium text-[11px] text-[#526782]">{vehicle.vehicle_no || (vehicle.chassis_no ? `New-${vehicle.chassis_no}` : "Unregistered vehicle")}</Link></td>
-                  <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center text-[11px] text-[#9A765F]">No active insurance cover</Link></td>
-                  <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center"><span className="inline-flex rounded-full bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-600">Uninsured</span></Link></td>
-                </tr>;})}
-                {duePolicies.slice(0, 2).map(policy=>{ const href={pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}; return <tr key={policy.id} className="cursor-pointer transition hover:bg-[#FFFCF6]">
-                  <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center font-medium text-[11px] text-[#526782]">{policy.policy_no || "Renewal due"}</Link></td>
-                  <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center text-[11px] text-[#9A765F]">Policy renewal due</Link></td>
-                  <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center"><span className="inline-flex rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Due</span></Link></td>
-                </tr>;})}
-              </tbody>
-            </table>
-          </div>}
-        </section>
-
-        <section data-home-reveal className="min-w-0 overflow-hidden rounded-2xl border border-[#E0E8F3] bg-white">
-          <div className="flex items-center justify-between border-b border-[#E6EDF6] px-3 py-1.5"><h2 className="flex items-center gap-2 text-[14px] font-black text-[#10284A]"><CarFront className="h-4 w-4 text-[#1672DC]"/>My Vehicles</h2><Link href={{pathname:"/customer/vehicles",query:accountQuery}} className="text-[12px] font-semibold text-[#1769DC]">View all</Link></div>
-          {vehicles.length===0?<p className="p-4 text-xs text-[#7186A0]">No vehicles found.</p>:<div className="overflow-x-auto">
-            <table className="w-full min-w-[470px] text-center">
-              <thead className="bg-[#F7FAFE] text-center text-[10px] font-semibold uppercase tracking-wide text-[#7186A0]"><tr><th className="px-3 py-1.5">Vehicle</th><th className="px-3 py-1.5">Make / Model</th><th className="px-3 py-1.5">Insurance status</th></tr></thead>
-              <tbody className="divide-y divide-[#EDF2F7]">
-                {vehicles.slice(0,3).map(vehicle=>{
-                  const insured=coveredIds.has(vehicle.id);
-                  const href={pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery};
-                  return <tr key={vehicle.id} className="cursor-pointer transition hover:bg-[#F8FBFF]">
-                    <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center font-medium text-[11px] text-[#526782]">{vehicle.vehicle_no || (vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered")}</Link></td>
-                    <td className="p-0"><Link href={href} className="flex px-3 py-1.5 items-center justify-center gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F5F9FE]"><ManufacturerMark make={vehicle.make??""}/></span><span className="min-w-0"><span className="block truncate text-[10px] text-[#7186A0]">{vehicle.model || "—"}</span></span></Link></td>
-                    <td className="p-0"><Link href={href} className="block px-3 py-1.5 text-center"><span className={`inline-flex rounded-full px-2 py-1 text-[11px] font-semibold ${insured?"bg-emerald-50 text-emerald-700":"bg-red-50 text-red-600"}`}>{insured?"Insured":"Not insured"}</span></Link></td>
-                  </tr>;
-                })}
-              </tbody>
-            </table>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+        <div className="min-w-0 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              {title:"My Vehicles",value:vehicles.length,detail:"Vehicles added",href:"/customer/vehicles",Icon:CarFront},
+              {title:"My Policies",value:currentPolicies.length,detail:"Active / "+policies.length+" total",href:"/customer/policies",Icon:ShieldCheck},
+              {title:"My Claims",value:openClaims.length,detail:"Active claims",href:"/customer/claims",Icon:ClipboardList},
+            ].map(({title,value,detail,href,Icon})=><Link key={href} href={{pathname:href,query:accountQuery}} className="relative isolate overflow-hidden rounded-2xl border border-[#DCEFF5] bg-gradient-to-br from-white to-[#E1F6FA] p-4 shadow-[0_5px_16px_rgba(23,65,92,.08)] hover:shadow-md"><Icon aria-hidden="true" className="absolute -bottom-3 -right-2 -z-10 h-24 w-24 rotate-[-12deg] text-[#7CD6E0]/35"/><span className="flex items-center gap-2 font-bold"><Icon className="h-6 w-6 text-[#009B9C]"/>{title}</span><span className="mt-2 block text-3xl font-bold">{value}</span><span className="flex items-center justify-between gap-1 text-xs text-[#526783]">{detail}<ChevronRight className="h-6 w-6 rounded-full bg-white p-1 text-[#0077C8]"/></span></Link>)}
+          </div>
+          <section className={panel}>
+            <div className="mb-3 flex items-center justify-between gap-2"><h2 className={heading}><CarFront className="h-6 w-6 text-[#009B9C]"/>My Vehicles</h2><Link href={{pathname:"/customer/vehicles",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
+            {vehicles.length===0?<p className="text-sm text-[#526783]">No vehicles found.</p>:<div className="grid gap-3 md:grid-cols-3">{vehicles.slice(0,3).map(vehicle=><Link key={vehicle.id} href={{pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E0EDF3] bg-[#F8FBFD] p-3 shadow-sm hover:bg-[#E5F6FA]"><span className="grid h-20 w-[40%] shrink-0 place-items-center"><ManufacturerMark make={vehicle.make??""}/></span><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{vehicle.vehicle_no || (vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered")}</strong><span className="mt-1 block break-words text-xs text-[#526783]">{vehicle.model||"—"}</span><span className="mt-2 flex items-center justify-between gap-1"><span className={badge(coveredIds.has(vehicle.id))}>{coveredIds.has(vehicle.id)?"Insured":"Not insured"}</span><ChevronRight size={16} className="shrink-0 text-[#0077C8]"/></span></span></Link>)}</div>}
+          </section>
+        </div>
+        <section className="rounded-2xl border border-[#DCEFF5] bg-[#E5F4FD] p-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className={heading}><AlertTriangle className="h-5 w-5 text-[#009B9C]"/>Needs Your Attention</h2><Link href={{pathname:"/customer/vehicles",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
+          {attentionCount===0?<p className="rounded-xl bg-white p-3 text-sm text-[#007D68]">No urgent insurance actions.</p>:<div className="space-y-1.5">
+            {uncoveredVehicles.slice(0,3).map(vehicle=><Link key={vehicle.id} href={{pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}} className="flex items-center gap-2 rounded-xl bg-white p-3 hover:bg-[#F5FBFD]"><FileText className="h-6 w-6 shrink-0 text-[#009B9C]"/><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{vehicle.vehicle_no||(vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered vehicle")}</strong><span className="text-xs text-[#526783]">No active insurance cover</span></span><span className={badge(false)}>Uninsured</span></Link>)}
+            {duePolicies.slice(0,2).map(policy=><Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="flex items-center gap-2 rounded-xl bg-white p-3"><FileText className="h-6 w-6 shrink-0 text-[#009B9C]"/><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{policy.policy_no||"Renewal due"}</strong><span className="text-xs text-[#526783]">Policy renewal due</span></span><span className={badge(false)}>Due</span></Link>)}
           </div>}
         </section>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <section data-home-reveal className="min-w-0 rounded-xl border border-[#E0E8F3] bg-white p-3">
-          <div className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-2 text-[14px] font-black text-[#10284A]"><ShieldCheck className="h-4 w-4 text-[#1672DC]"/>My Policies</h2><Link href={{pathname:"/customer/policies",query:accountQuery}} className="text-[10px] font-bold text-[#176CD4]">View all</Link></div>
-          <div className="overflow-x-auto"><table className="w-full min-w-[410px] text-center text-[10px] text-[#526782]"><thead className="bg-[#F1F6FC] text-center text-[#637B9A]"><tr><th className="px-2 py-1.5">Policy Number</th><th className="px-2 py-1.5">Vehicle</th><th className="px-2 py-1.5">Insurer</th><th className="px-2 py-1.5">Status</th></tr></thead><tbody>{latestPolicies.map(policy=><tr key={policy.id} className="border-b border-[#EEF2F8]"><td className="px-2 py-1.5 font-medium text-[#526782]"><Link href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}}>{policy.policy_no||"—"}</Link></td><td className="px-2 py-1.5 text-[#526782]">{policy.vehicle_no||"—"}</td><td className="px-2 py-1.5 text-[#526782]">{customerHomeInsurerName(policy.insurer_name)}</td><td className="px-2 py-1.5 text-[#526782]"><span className={`rounded-full px-2 py-1 ${customerPolicyTone(policy.end_date).tone === "expired" ? "bg-[#FEE2E2] text-[#B91C1C]" : "bg-[#EEF5FF] text-[#526782]"}`}>{customerPolicyTone(policy.end_date).tone}</span></td></tr>)}</tbody></table>{latestPolicies.length===0?<p className="p-3 text-xs text-[#7186A0]">No policies found.</p>:null}</div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className={panel}><div className="mb-3 flex items-center justify-between"><h2 className={heading}><ShieldCheck className="h-6 w-6 text-[#009B9C]"/>My Policies</h2><Link href={{pathname:"/customer/policies",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
+          <div className="space-y-1.5">{latestPolicies.map(policy=>{const tone=customerPolicyTone(policy.end_date).tone;return <Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] p-2.5 hover:bg-[#E5F6FA]"><ShieldCheck className="h-6 w-6 shrink-0 text-[#009B9C]"/><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{policy.policy_no||"—"}</strong><span className="text-xs text-[#526783]">Vehicle: {policy.vehicle_no||"—"}</span></span><span className="text-xs text-[#526783]">{customerHomeInsurerName(policy.insurer_name)}</span><span className={badge(tone!=="expired"&&tone!=="due")}>{tone}</span><ChevronRight size={16}/></Link>})}{latestPolicies.length===0&&<p className="text-sm text-[#526783]">No policies found.</p>}</div>
         </section>
-        <section data-home-reveal className="min-w-0 rounded-xl border border-[#E0E8F3] bg-white p-3">
-          <div className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-2 text-[14px] font-black text-[#10284A]"><ClipboardList className="h-4 w-4 text-[#1672DC]"/>My Claims</h2><Link href={{pathname:"/customer/claims",query:accountQuery}} className="text-[10px] font-bold text-[#176CD4]">View all</Link></div>
-          <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-center text-[10px] text-[#526782]"><thead className="bg-[#F1F6FC] text-center text-[#637B9A]"><tr><th className="px-2 py-1.5">Claim Number</th><th className="px-2 py-1.5">Vehicle Number</th><th className="px-2 py-1.5">Incident Date</th><th className="px-2 py-1.5">Status</th></tr></thead><tbody>{latestClaims.map(claim=>{ const href={pathname:`/customer/claims/${claim.id}`,query:accountQuery}; return <tr key={claim.id} className="cursor-pointer border-b border-[#EEF2F8] transition hover:bg-[#F8FBFF]">{[claim.claim_no||claim.id.slice(0,8),claim.vehicle_no||"—",claim.accident_at?new Date(claim.accident_at).toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}):"—",claim.current_status||"Submitted"].map((value,index)=><td key={index} className="p-0"><Link href={href} className="block px-2 py-1.5 text-center text-[#526782]">{value}</Link></td>)}</tr>;})}</tbody></table>{latestClaims.length===0?<p className="p-3 text-xs text-[#7186A0]">No claims found.</p>:null}</div>
+        <section className={panel}><div className="mb-3 flex items-center justify-between"><h2 className={heading}><ClipboardList className="h-6 w-6 text-[#009B9C]"/>My Claims</h2><Link href={{pathname:"/customer/claims",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
+          {latestClaims.length===0?<div className="flex min-h-36 flex-col items-center justify-center gap-2 text-center"><span className="relative grid h-20 w-28 place-items-center rounded-[50%] bg-[#E5F4FD]"><ClipboardList className="h-16 w-16 text-[#7AC9DB]" strokeWidth={1.3}/><ShieldCheck className="absolute bottom-1 right-4 h-9 w-9 rounded-lg bg-[#B9EFE8] p-1 text-[#009B9C]"/></span><strong>No claims found.</strong><p className="text-xs text-[#526783]">When you raise or have an active claim, it will appear here.</p></div>:<div className="space-y-1.5">{latestClaims.map(claim=><Link key={claim.id} href={{pathname:`/customer/claims/${claim.id}`,query:accountQuery}} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] p-2.5"><ClipboardList className="h-6 w-6 text-[#009B9C]"/><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{claim.claim_no||claim.id.slice(0,8)}</strong><span className="text-xs text-[#526783]">{claim.vehicle_no||"—"} · {claim.accident_at?new Date(claim.accident_at).toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}</span></span><span className="rounded-full bg-[#E5F4FD] px-2 py-1 text-xs">{claim.current_status||"Submitted"}</span><ChevronRight size={16}/></Link>)}</div>}
         </section>
       </div>
     </div>
