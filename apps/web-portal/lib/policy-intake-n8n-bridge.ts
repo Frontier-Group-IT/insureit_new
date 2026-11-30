@@ -1,6 +1,7 @@
 import "server-only";
 import { verifyTataAigSigningDateEvidence } from "@/lib/policy-issuance-signature-evidence";
 import { verifyShriramSignedRevisionDate } from "@/lib/policy-shriram-cms-revision";
+import { verifyOrientalCmsSigningDate } from "@/lib/policy-oriental-cms-issuance";
 import { validateN8nPolicyIntakeResponse, type N8nOcrBridgeInput, type N8nOcrBridgeResponse } from "@/lib/policy-intake-n8n-validation";
 export { validateN8nPolicyIntakeResponse } from "@/lib/policy-intake-n8n-validation";
 export type { N8nOcrField, N8nOcrBridgeInput, N8nOcrBridgeResponse, N8nVerifiedPremiumBreakdown } from "@/lib/policy-intake-n8n-validation";
@@ -119,6 +120,16 @@ export async function requestN8nPolicyIntakeBySignedSource(
       // evidence even though its printed Prop Issue Date is N.A. Verify the
       // CURRENT private PDF before advancing its diagnosis; never promote
       // the review response into booking-authorized extraction.
+      // The Oriental Class D original carries a separate detached CMS
+      // signature. Verify it against the *current* server-authorized PDF, not
+      // the n8n review response; do not infer issuance from policy start date.
+      // A positive result only advances to the canonical motor mapping hold.
+      if(error instanceof Error
+        &&error.message==="n8n_oriental_class_d_canonical_handoff_required") {
+        const original=await evidencePdf;
+        const verified=original?await verifyOrientalCmsSigningDate(original):null;
+        if(verified)throw new Error("n8n_oriental_class_d_cms_verified_motor_handoff_required");
+      }
       if(error instanceof Error
           &&error.message==="n8n_shriram_issuance_not_verified") {
         const original=await evidencePdf;
