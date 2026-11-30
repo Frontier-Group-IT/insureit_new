@@ -14,7 +14,7 @@ const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => ty
  // Supplementary source-evidence blockers must not vanish merely because
  // the primary 18 checks passed. Only exact 'Review required: snake_case'
  // warnings become blocking diagnostics; informational warnings stay warnings.
- const warningFailures=warnings.map(w=>/^Review required:\\s*([a-z][a-z0-9_]{0,64})$/.exec(w)?.[1]).filter(Boolean);
+ const warningFailures=warnings.map(w=>/^Review required:\s*([a-z][a-z0-9_]{0,64})$/.exec(w)?.[1]).filter(Boolean);
  const finalFailedChecks=[...new Set([...failedChecks,...warningFailures])].slice(0,25);
  const finalOk=ok&&warnings.length===0&&finalFailedChecks.length===0;
 return [{json:{
