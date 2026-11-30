@@ -24,7 +24,9 @@ assert.doesNotMatch(home, /customer-modern-hero|customer-home-hero-image|custome
 assert.doesNotMatch(home, /Every vehicle\. Every policy\. Every journey/, "Remove the redundant hero subtitle");
 assert.ok(home.indexOf("Good morning,") < home.indexOf('aria-label="Customer quick actions"'), "Greeting stays above Quick Actions");
 for (const label of ["My Vehicles","My Policies","My Claims","Needs Your Attention"]) assert.ok(home.includes(label), `Reference section missing: ${label}`);
-assert.ok(home.includes("bg-gradient-to-br") && home.includes("#A8EAF1"), "Approved cyan hero is present");
+assert.ok(home.includes("url(/assets/customerdash.jpeg)") && home.includes("bg-cover bg-center bg-no-repeat") && home.includes("min-h-[142px]"), "Welcome hero uses supplied full-width responsive background at existing height");
+assert.ok(!home.includes("my-vehicles-reference.png") && !home.includes("#A8EAF1"), "Previous hero artwork is removed");
+assert.ok(fs.existsSync("public/assets/customerdash.jpeg"), "Welcome hero background asset exists");
 assert.ok(!home.includes("Vehicles added") && !home.includes("Active claims"), "Approved removal of summary cards");
 assert.ok(home.includes("loadCustomerHomeArtwork(vehicles.slice(0, 3))") && home.includes("artwork[vehicle.id]"), "Home uses uploaded artwork for scoped vehicles");
 assert.ok(home.includes("aria-label=\"Quick actions\"") && home.includes("{attentionCount} items"), "Compact quick actions and attention count retained");
