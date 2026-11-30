@@ -1,5 +1,6 @@
 import "server-only";
 import { verifyTataAigSigningDateEvidence } from "@/lib/policy-issuance-signature-evidence";
+import { verifyShriramSignedRevisionDate } from "@/lib/policy-shriram-cms-revision";
 import { validateN8nPolicyIntakeResponse, type N8nOcrBridgeInput, type N8nOcrBridgeResponse } from "@/lib/policy-intake-n8n-validation";
 export { validateN8nPolicyIntakeResponse } from "@/lib/policy-intake-n8n-validation";
 export type { N8nOcrField, N8nOcrBridgeInput, N8nOcrBridgeResponse, N8nVerifiedPremiumBreakdown } from "@/lib/policy-intake-n8n-validation";
@@ -110,7 +111,27 @@ export async function requestN8nPolicyIntakeBySignedSource(
     });
     assertN8nHttpSuccess(response);
     const payload: unknown = await response.json();
-    const extracted=validateN8nPolicyIntakeResponse(payload, input);
+    let extracted: N8nOcrBridgeResponse;
+    try {
+      extracted=validateN8nPolicyIntakeResponse(payload, input);
+    } catch(error) {
+      // A review-only Shriram source may have genuine cryptographic issuance
+      // evidence even though its printed Prop Issue Date is N.A. Verify the
+      // CURRENT private PDF before advancing its diagnosis; never promote
+      // the review response into booking-authorized extraction.
+      if(error instanceof Error
+          &&error.message==="n8n_shriram_issuance_not_verified") {
+        const original=await evidencePdf;
+        const verified=original?await verifyShriramSignedRevisionDate(original):null;
+        if(verified) {
+          // This is the next explicit hold, not a successful policy extraction.
+          // Keep the immutable source hash on the result for future canonical
+          // handoff; no date is guessed from policy coverage.
+          throw new Error("n8n_shriram_cms_verified_canonical_handoff_required");
+        }
+      }
+      throw error;
+    }
     return attachSigningProposal(extracted,await evidencePdf);
   } finally {
     clearTimeout(timer);
