@@ -81,3 +81,24 @@ test("rejects premium tampering and vehicle evidence gaps",()=>{
    {...fixture(),fields:fixture().fields.map(f=>f.key==="vehicle_registration_status"?{...f,value:"unregistered"}:f)},
  ])assert.equal(classify(payload,ids),BAD);
 });
+
+test("n8n response wrapper and website independently agree on review-only response",()=>{
+ const js=readFileSync(new URL("../../../infra/n8n-local/parser-fixtures/commercial-review-response-with-class-d.js",import.meta.url),"utf8");
+ const execute=new Function("$input","$",js);
+ const payload=fixture();
+ const wrapped=execute({first:()=>({json:payload})},name=>{
+   assert.equal(name,"Validate Policy Intake Request");
+   return {first:()=>({json:{
+     intake_id:ids.intakeId,document_id:ids.documentId,request_id:ids.requestId,
+   }})};
+ })[0].json;
+ assert.equal(wrapped.ok,false);
+ assert.equal(wrapped.auto_finalize_allowed,false);
+ assert.equal(wrapped.error_code,"n8n_layout_untrained_oriental_two_wheeler_package");
+ assert.equal(classify(wrapped,ids),HOLD);
+ const forged=execute({first:()=>({json:{...payload,ok:true,validation_passed:true,warnings:[]}})},()=>({first:()=>({json:{
+   intake_id:ids.intakeId,document_id:ids.documentId,request_id:ids.requestId,
+ }})}))[0].json;
+ assert.equal(forged.ok,false);
+ assert.equal(classify(forged,ids),BAD);
+});
