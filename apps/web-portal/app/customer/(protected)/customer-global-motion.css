@@ -54,7 +54,7 @@
 .customer-compact [data-customer-home] > :nth-child(3) { animation-delay: 60ms; }
 .customer-compact [data-customer-home] > :nth-child(4) { animation-delay: 90ms; }
 .customer-compact [data-customer-home] > :nth-child(5) { animation-delay: 120ms; }
-.customer-compact [data-customer-home] .customer-motion-home-hero .customer-motion-hero-art {
+.customer-compact [data-customer-home] .customer-motion-home-hero > :is(h1,p) {
   animation: customer-global-art var(--customer-motion-hero) var(--customer-motion-ease);
 }
 .customer-compact .customer-motion-vehicle-art :is(img,canvas) { animation: customer-global-art 460ms var(--customer-motion-ease); }
@@ -79,7 +79,7 @@
   .customer-compact .customer-motion-mobile-link > svg,
   .customer-compact .customer-motion-tooltip,
   .customer-compact [data-customer-home] > :is(section,div),
-  .customer-compact .customer-motion-hero-art,
+  .customer-compact .customer-motion-home-hero > :is(h1,p),
   .customer-compact .customer-motion-vehicle-art :is(img,canvas),
   .customer-compact main [role="status"] {
     animation: none !important;

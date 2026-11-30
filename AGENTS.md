@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-11-30 — Customer welcome banner:** use supplied `public/assets/customerdash.jpeg` as full-cover responsive Home hero background; preserve greeting, subtitle, existing minimum height and rounded corners; remove prior separate art and cyan decorative shape. Added subtle left-side white readability overlay; source JPEG visual content could not be inspected via connector. CI/merge/deploy/visual QA pending.
+
 - **2026-11-30 — Customer Home attention and artwork containment:** fixed-size clipped Home artwork slot with absolute contain fit, shared image/canvas max dimensions, conditional light amber attention card with white rows and count badge, CSS bell ringing every 3 seconds only for nonzero alerts and disabled for reduced motion. Existing card alignment, data and navigation retained. CI/merge/deploy/visual QA pending.
 
 - **2026-11-30 — Customer Home polish and Maxx pickup alias:** policy rows reuse static insurer logos with accessible fallback and no visible insurer name; white stretch-aligned attention panel and centered claims empty state. Explicit BOL MAXX PUP alias resolves to existing active Mahindra bolero pickup artwork, not standalone Maxx. Read-only production catalogue verified; no database edits. CI/merge/deploy/visual QA pending.

@@ -38,9 +38,8 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
   return (
     <div data-customer-home className="space-y-4 pb-6 text-[#09183F]">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/home" />
-      <section className="customer-motion-home-hero relative isolate overflow-hidden rounded-[22px] border border-[#D9EDF3] bg-gradient-to-br from-[#F1F8FC] via-[#E3F7FA] to-[#A8EAF1] p-5 shadow-[0_5px_16px_rgba(23,65,92,.08)] sm:p-7 min-h-[142px]">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-36 -z-10 h-80 w-[55%] rotate-[-15deg] rounded-[50%] bg-[#72DBE0]/50"/>
-        <img src="/assets/customer-home/my-vehicles-reference.png" alt="" className="customer-motion-hero-art pointer-events-none absolute right-[8%] top-2 -z-10 hidden h-32 w-[32%] object-contain lg:block"/>
+      <section className="customer-motion-home-hero relative isolate overflow-hidden rounded-[22px] border border-[#D9EDF3] bg-[#E3F7FA] bg-cover bg-center bg-no-repeat p-5 shadow-[0_5px_16px_rgba(23,65,92,.08)] sm:p-7 min-h-[142px]" style={{backgroundImage:"url(/assets/customerdash.jpeg)"}}>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white/90 via-white/55 to-transparent"/>
         <h1 className="text-[clamp(24px,2.5vw,34px)] font-bold leading-tight tracking-tight">Good morning, {account.contact_name?.split(" ")[0] || "Customer"}!</h1>
         <p className="mt-1 text-sm text-[#526783] sm:text-base">Manage your vehicles, policies and claims — all in one place.</p>
       </section>
