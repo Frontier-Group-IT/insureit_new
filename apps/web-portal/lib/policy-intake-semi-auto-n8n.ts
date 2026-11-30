@@ -194,7 +194,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_oriental_property_canonical_handoff_required",
       "n8n_oriental_property_source_contract_invalid",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
-      "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_shriram_source_contract_invalid","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
+      "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_shriram_cms_verified_canonical_handoff_required","n8n_shriram_source_contract_invalid","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
       // never retry as an unavailable n8n webhook.
       "n8n_nia_intra_source_model_variant_conflict",
@@ -255,6 +255,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "United India GCV policy prints 0cc for engine capacity. This is a source-verification exception, not an n8n outage. Obtain the insurer-corrected certificate or other accepted insurer evidence; do not substitute GVW or auto-book."
           : code==="n8n_shriram_source_contract_invalid"
           ? "Shriram source fields or premium checks failed the independent website contract. Inspect the signed PDF and n8n source extraction; no policy was booked."
+          : code==="n8n_shriram_cms_verified_canonical_handoff_required"
+          ? "Shriram signing date is cryptographically verified against the CURRENT PDF and the signed revision still matches visible policy pages. The insurer-specific canonical booking handoff is not yet certified; no policy was booked."
           : code==="n8n_shriram_issuance_not_verified"
           ? "Shriram PDF does not establish an independently verified issuance date. Obtain the signed original or insurer-issued date confirmation before automatic booking; do not substitute policy start date."
           : code.startsWith("n8n_failed_checks__")
