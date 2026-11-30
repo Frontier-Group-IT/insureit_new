@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelTop } from "lucide-react";
+import { CustomerExperienceTools } from "./customer-experience";
 import { CustomerNavigation } from "@/components/customer-portal/customer-navigation";
 import { CustomerTopNavigation } from "@/components/customer-portal/customer-top-navigation";
 
@@ -67,7 +68,7 @@ export function CustomerSidebarShell({ children, headerActions, breadcrumbs }: {
               <CustomerTopNavigation onSwitchToSidebar={() => switchLayout("sidebar")} />
             )}
             <div className={sidebar ? "shrink-0" : "shrink-0 rounded-xl bg-transparent px-1 py-0.5"}>
-              {headerActions}
+              <div className="flex items-center gap-2"><CustomerExperienceTools />{headerActions}</div>
             </div>
           </div>
         </header>

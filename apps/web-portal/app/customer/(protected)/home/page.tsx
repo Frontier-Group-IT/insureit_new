@@ -1,3 +1,4 @@
+import { CustomerHomePreferences, CustomerHomeInsights } from "@/components/customer-portal/customer-experience";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 
 import Link from "next/link";
@@ -38,12 +39,12 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
   return (
     <div data-customer-home className="space-y-4 pb-6 text-[#09183F]">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/home" />
-      <section className="customer-motion-home-hero relative isolate overflow-hidden rounded-[22px] border border-[#D9EDF3] bg-[#E3F7FA] bg-cover bg-center bg-no-repeat p-5 shadow-[0_5px_16px_rgba(23,65,92,.08)] sm:p-7 min-h-[142px]" style={{backgroundImage:"url(/assets/customerdash.jpeg)"}}>
+      <section data-experience-widget="welcome" className="customer-motion-home-hero relative isolate overflow-hidden rounded-[22px] border border-[#D9EDF3] bg-[#E3F7FA] bg-cover bg-center bg-no-repeat p-5 shadow-[0_5px_16px_rgba(23,65,92,.08)] sm:p-7 min-h-[142px]" style={{backgroundImage:"url(/assets/customerdash.jpeg)"}}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white/90 via-white/55 to-transparent"/>
         <h1 className="text-[clamp(24px,2.5vw,34px)] font-bold leading-tight tracking-tight">Good morning, {account.contact_name?.split(" ")[0] || "Customer"}!</h1>
         <p className="mt-1 text-sm text-[#526783] sm:text-base">Manage your vehicles, policies and claims — all in one place.</p>
       </section>
-      <section aria-label="Quick actions" className="flex flex-col gap-3 rounded-2xl border border-[#D9EDF3] bg-white/85 px-4 py-2 shadow-[0_5px_16px_rgba(23,65,92,.08)] lg:flex-row lg:items-center">
+      <section data-experience-widget="quick" aria-label="Quick actions" className="flex flex-col gap-3 rounded-2xl border border-[#D9EDF3] bg-white/85 px-4 py-2 shadow-[0_5px_16px_rgba(23,65,92,.08)] lg:flex-row lg:items-center">
           <h2 className="shrink-0 text-sm font-bold lg:border-r lg:border-[#E0EDF3] lg:pr-5 lg:py-4">Quick Actions</h2>
           <nav aria-label="Customer quick actions" className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {[
@@ -72,13 +73,15 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
         </section>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className={panel}><div className="mb-3 flex items-center justify-between"><h2 className={heading}><ShieldCheck className="h-6 w-6 text-[#009B9C]"/>My Policies</h2><Link href={{pathname:"/customer/policies",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
+        <section data-experience-widget="policies" className={panel}><div className="mb-3 flex items-center justify-between"><h2 className={heading}><ShieldCheck className="h-6 w-6 text-[#009B9C]"/>My Policies</h2><Link href={{pathname:"/customer/policies",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
           <div className="space-y-1.5">{latestPolicies.map(policy=>{const tone=customerPolicyTone(policy.end_date).tone;const logo=getStaticInsurerLogo(policy.insurer_name);return <Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] p-2.5 hover:bg-[#E5F6FA]"><span className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-white" title={policy.insurer_name||"Insurer unavailable"}>{logo?<img src={logo} alt={policy.insurer_name||"Insurer"} className="h-9 w-11 object-contain"/>:<ShieldCheck role="img" aria-label={policy.insurer_name||"Insurer unavailable"} className="h-6 w-6 text-[#009B9C]"/>}</span><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{policy.policy_no||"—"}</strong><span className="text-xs text-[#526783]">Vehicle: {policy.vehicle_no||"—"}</span></span><span className={badge(tone!=="expired"&&tone!=="due")}>{tone}</span><ChevronRight size={16}/></Link>})}{latestPolicies.length===0&&<p className="text-sm text-[#526783]">No policies found.</p>}</div>
         </section>
-        <section className={panel+" flex flex-col"}><div className="mb-3 flex items-center justify-between"><h2 className={heading}><ClipboardList className="h-6 w-6 text-[#009B9C]"/>My Claims</h2><Link href={{pathname:"/customer/claims",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
+        <section data-experience-widget="claims" className={panel+" flex flex-col"}><div className="mb-3 flex items-center justify-between"><h2 className={heading}><ClipboardList className="h-6 w-6 text-[#009B9C]"/>My Claims</h2><Link href={{pathname:"/customer/claims",query:accountQuery}} className={view}>View All <ChevronRight size={16}/></Link></div>
           {latestClaims.length===0?<div className="flex min-h-36 flex-1 flex-col items-center justify-center gap-2 text-center"><span className="relative grid h-20 w-28 place-items-center rounded-[50%] bg-[#E5F4FD]"><ClipboardList className="h-16 w-16 text-[#7AC9DB]" strokeWidth={1.3}/><ShieldCheck className="absolute bottom-1 right-4 h-9 w-9 rounded-lg bg-[#B9EFE8] p-1 text-[#009B9C]"/></span><strong>No claims found.</strong><p className="text-xs text-[#526783]">When you raise or have an active claim, it will appear here.</p></div>:<div className="space-y-1.5">{latestClaims.map(claim=><Link key={claim.id} href={{pathname:`/customer/claims/${claim.id}`,query:accountQuery}} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#EAF2F6] bg-[#F8FBFD] p-2.5"><ClipboardList className="h-6 w-6 text-[#009B9C]"/><span className="min-w-0 flex-1"><strong className="block break-words text-sm">{claim.claim_no||claim.id.slice(0,8)}</strong><span className="text-xs text-[#526783]">{claim.vehicle_no||"—"} · {claim.accident_at?new Date(claim.accident_at).toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}</span></span><span className="rounded-full bg-[#E5F4FD] px-2 py-1 text-xs">{claim.current_status||"Submitted"}</span><ChevronRight size={16}/></Link>)}</div>}
         </section>
       </div>
+      <CustomerHomeInsights covered={vehicles.length-uncoveredVehicles.length} total={vehicles.length} renewals={duePolicies.map(p=>({date:p.end_date,source:p.source}))} premiumTotal={policies.filter(p=>p.premium_amount!==null).reduce((sum,p)=>sum+(p.premium_amount ?? 0),0)} premiumCount={policies.filter(p=>p.premium_amount!==null).length} />
+      <CustomerHomePreferences />
     </div>
   );
 }

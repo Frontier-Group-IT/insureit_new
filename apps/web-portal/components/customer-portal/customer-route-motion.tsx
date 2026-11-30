@@ -13,7 +13,7 @@ export function CustomerRouteMotion({ children, className }: { children: ReactNo
     const content = contentRef.current;
     if (!content || typeof content.animate !== "function") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (preference.matches) return;
+    if (preference.matches || content.closest('[data-experience-motion="off"],[data-experience-motion="reduced"]')) return;
     // No transform on the layout: fixed dialogs retain their viewport positioning.
     // No fill mode: the animation must not leave a persistent stacking context.
     const animation = content.animate([{ opacity: 0.84 }, { opacity: 1 }], {
@@ -22,9 +22,13 @@ export function CustomerRouteMotion({ children, className }: { children: ReactNo
     });
     const onPreference = () => { if (preference.matches) animation.cancel(); };
     preference.addEventListener("change", onPreference);
+    const scope = content.closest("[data-experience-motion]");
+    const observer = new MutationObserver(() => { if (scope?.getAttribute("data-experience-motion") !== "standard") animation.cancel(); });
+    if (scope) observer.observe(scope, { attributes: true, attributeFilter: ["data-experience-motion"] });
     return () => {
       preference.removeEventListener("change", onPreference);
       animation.cancel();
+      observer.disconnect();
     };
   }, [pathname]);
 
