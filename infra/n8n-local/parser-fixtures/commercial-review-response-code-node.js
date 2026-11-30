@@ -1,5 +1,5 @@
 // Exact source snapshot of unpublished Commercial Review Response n8n Code node.
-// Workflow draft 8d3df87f-0da0-48c2-be8a-9801903c854e; not deployed.
+// Workflow draft ceff13ef-ac07-43b1-9a02-e8c56dadf892; not deployed.
 // Review-only commercial-motor response. No policy/customer/vehicle writes.
 const result = $input.first()?.json ?? {};
 const request = $('Validate Policy Intake Request').first().json;
@@ -25,7 +25,8 @@ const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => ty
   &&knownOrientalLayoutErrors.has(result.error_code)&&result.ok===false&&fields.length===0
   ?result.error_code
   :result.parser_id==='shriram_private_car_package_review_native_pdf'
-   ?'source_issuance_date_unverified':'commercial_verification_failed';
+   &&result.ok===false&&new Set(['source_issuance_date_unverified','source_issuance_date_conflict','source_review_required']).has(result.error_code)
+   ?result.error_code:'commercial_verification_failed';
 return [{json:{
  contract_version:'1', intake_id:request.intake_id, document_id:request.document_id, request_id:request.request_id,
  ok:finalOk, validation_passed:finalOk, review_required:true, auto_finalize_allowed:false, extraction_method:'native_pdf_text',
