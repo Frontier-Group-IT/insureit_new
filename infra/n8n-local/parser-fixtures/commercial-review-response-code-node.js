@@ -16,7 +16,7 @@ const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => ty
  // warnings become blocking diagnostics; informational warnings stay warnings.
  const warningFailures=warnings.map(w=>/^Review required:\s*([a-z][a-z0-9_]{0,64})$/.exec(w)?.[1]).filter(Boolean);
  const finalFailedChecks=[...new Set([...failedChecks,...warningFailures])].slice(0,25);
- const finalOk=ok&&warnings.length===0&&finalFailedChecks.length===0;
+ const finalOk=ok&&finalFailedChecks.length===0;
 return [{json:{
  contract_version:'1', intake_id:request.intake_id, document_id:request.document_id, request_id:request.request_id,
  ok:finalOk, validation_passed:finalOk, review_required:true, auto_finalize_allowed:false, extraction_method:'native_pdf_text',
