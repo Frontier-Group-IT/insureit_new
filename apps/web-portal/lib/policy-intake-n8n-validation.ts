@@ -133,7 +133,7 @@ export function validateN8nPolicyIntakeResponse(
         && field.key === "policy_product" && field.value === "Private Car Package")) {
     const hasIssue = value.fields.some((field:unknown) => plainObject(field)
       && field.key === "policy_issuance_date"
-      && typeof field.value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(field.value));
+      && typeof field.value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(field.value));
     if (value.error_code === "source_issuance_date_conflict"
         && value.checks.printed_issuance_date_verified === false
         && value.checks.original_issue_source_non_blank === false
