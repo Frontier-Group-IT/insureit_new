@@ -398,6 +398,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
       is_duplicate: policyIntakeBucket(row, duplicateIds.has(row.id)) === "duplicate",
       n8n_enabled: semiAutoN8nEnabledForIntake(row.id),
       ai_state: queue.get(row.id)?.state ?? null,
+      ai_parser_id: queue.get(row.id)?.parser_id ?? null,
       ai_booking_state:bookingAttemptByIntake.get(row.id)?.state??null,
       ai_booking_failure_code:bookingAttemptByIntake.get(row.id)?.failure_code??null,
       // A duplicate is derived from its OCR policy number. The raw database
