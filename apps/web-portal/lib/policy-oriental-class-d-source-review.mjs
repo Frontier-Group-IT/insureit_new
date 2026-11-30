@@ -41,9 +41,12 @@ export function classifyOrientalClassDReview(value, ids) {
     || CHECKS.some(k => !(k in value.checks) || typeof value.checks[k] !== "boolean")
     || value.checks.signature_cryptography_verified !== false
     || !CHECKS.slice(0,-1).every(k => value.checks[k] === true)
+    || value.error_code !== "n8n_layout_untrained_oriental_misc_class_d_package"
     || !Array.isArray(value.failed_checks)
-    || value.failed_checks.length !== 1
+    || value.failed_checks.length !== 3
     || value.failed_checks[0] !== "signature_cryptography_verified"
+    || value.failed_checks[1] !== "canonical_class_d_motor_handoff_not_certified"
+    || value.failed_checks[2] !== "signed_issuance_date_must_be_verified_from_original_pdf"
     || !Array.isArray(value.warnings) || value.warnings.length !== 2
     || value.warnings[0] !== "Review required: canonical_class_d_motor_handoff_not_certified"
     || value.warnings[1] !== "Review required: signed_issuance_date_must_be_verified_from_original_pdf"
