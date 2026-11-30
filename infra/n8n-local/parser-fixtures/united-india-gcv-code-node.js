@@ -1,6 +1,6 @@
-// Versioned source snapshot of the unpublished United India GCV n8n Code node.
-// Source n8n draft: 4084c561-4982-4b87-8b09-bd1c0fdf3a94; DO NOT deploy by importing this file directly.
-// Contains code only; no customer PDF text, credentials or policy data.
+// Versioned source snapshot of United India GCV n8n Code node CANDIDATE.
+// Source: local n8n draft 842f08ed-ffb2-42cb-84f1-f4833bd31c14 plus guarded issuer check. Unpublished.
+// Contains code only; no customer PDF text or credentials.
 /* INSUREIT isolated NIA / IFFCO Tokio / Go Digit CV native-text parser.
  * Read-only. Never handles Tata AIG. Never creates or modifies policy data.
  * Dynamic regex source evidence, independent premium checks and manual review.
@@ -156,7 +156,14 @@ function unitedIndiaGcvFlexible(t) {
  const chassis=grab(identity,/\b(MAT[A-Z0-9]{12,22})\b/i);
  const beforeChassis=chassis?identity.slice(0,identity.indexOf(chassis)):'';
  const ids=[...beforeChassis.matchAll(/\b(?:\d[A-Z0-9.]{12,26}|[A-Z]\d\.[A-Z0-9]{10,30})\b/gi)].map(m=>m[0]);
- const engine=ids.length?ids[ids.length-1]:null;
+ // Printed engine/chassis row variant: verify both column headings and the
+ // current vehicle plate -> No -> engine -> MAT chassis -> Tata model order.
+ // Accept alphanumeric engine IDs without assuming they start with a digit.
+ const rowIdentity=/\b[A-Z]{2}\s*-\s*\d{1,2}\s*-\s*[A-Z]{1,3}\s*-\s*\d{3,4}\s+No\s+([A-Z0-9.]{12,26})\s+(MAT[A-Z0-9]{12,22})\s+TATA\s+MOTORS\s+LTD\s*\//i.exec(schedule);
+ const labelledRowIdentity=/Engine\s+No\.\s+Chassis\s+No\./i.test(schedule.slice(0,450));
+ const rowEngine=labelledRowIdentity&&rowIdentity&&rowIdentity[2]===chassis
+  &&rowIdentity[1]!==chassis&&/\d/.test(rowIdentity[1])?rowIdentity[1]:null;
+ const engine=ids.length?ids[ids.length-1]:rowEngine;
  const isTata=/\bTata\s+Motors(?:\s+LTD)?\s*\//i.test(identity);
  const rawModel=grab(identity,/\bTata\s+Motors(?:\s+LTD)?\s*\/\s*([\s\S]{3,115}?)(?=\s*(?:Closed\s*\/|Fully\s+Built\s*\/|Type\s+of\s+Body|\b20\d{2}\b))/i);
  // Source-bound second vehicle schedule used in the ACE GOLD original.
@@ -166,7 +173,7 @@ function unitedIndiaGcvFlexible(t) {
  const alternateModel=sourceTata?grab(detail,/Vehicle Make\s*&\s*Model\s*\nTata\s+Motors\s*\/\s*([\s\S]{5,105}?)(?=\nType\s+Of\s+Body)/i):null;
  const model=(rawModel||alternateModel)?.replace(/\bnull\b/gi,'').replace(/\s+/g,' ').trim()||null;
  const detailFuel=sourceTata?grab(detail,/Type\s+Of\s+Body\s*\/\s*Fuel\s*\nType\s*\n[A-Z][A-Za-z ]{2,30}\s*\/\s*(Diesel|Petrol)\b/i):null;
- const fuel=grab(identity,/\b(?:Closed|Fully\s+Built)\s*\/\s*(Petrol|Diesel)\b/i)||detailFuel;
+ const fuel=grab(identity,/\b(?:Closed|Fully\s+Built|TRUCK\s*\(OPEN\s+BODY\))\s*\/\s*(Petrol|Diesel)\b/i)||detailFuel;
  const detailYear=sourceTata?grab(detail,/Engine\s+Number\s+[A-Z0-9.]{6,40}\s+Year\s+Of\s+Manufacture\s+(20\d{2})\b/i):null;
  const year=detailYear||grab(identity,/\b(20\d{2})\b/i);
  const ccText=grab(identity,/\b(?:Closed|Fully\s+Built)\s*\/\s*(?:Petrol|Diesel)\s+(?:20\d{2}\s+)?(\d{3,5})\b/i);
@@ -514,8 +521,8 @@ function unitedIndiaHaryanaMahindra(t){
 }
 
 function unitedIndia(t){ 
- // Certify the issuer from the CURRENT PDF, not from a hardcoded parser label.
- // Router classification is defense-in-depth, never a substitute for source evidence.
+ // Certify the insurer from the current PDF, not a hardcoded output label.
+ // The outer workflow route is not sufficient authorization evidence.
  if(!/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(t)){
   return {contract_version:'1',parser_id:'united_india_gcv_native_pdf',parser_version:'non-tata-cv-v2',
    extraction_method:'native_pdf_text',ok:false,validation_passed:false,review_required:true,auto_finalize_allowed:false,
