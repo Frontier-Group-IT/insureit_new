@@ -3,20 +3,21 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseWithAccessToken } from "@/lib/auth";
 import { withVerifiedPartnerApiToken } from "@/lib/partner-ai-studio-api-context";
-import { convertVerifiedAiIntake } from "@/app/development/ai-policy-onboarding/actions";
+import { convertVerifiedAiIntake,reassessVerifiedUiicHaryanaReview } from "@/app/development/ai-policy-onboarding/actions";
 import { withAutomaticPolicyBooking } from "@/lib/ai-policy-auto-booking-context";
 import { classifyCanonicalHandoffReview } from "@/lib/policy-canonical-handoff-review.mjs";
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 
-type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean};
+type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean};
 type FinalState="booked"|"review_required"|"uncertain";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/i;
 const ALLOWED_REVIEW_FIELDS=new Map([
   // Deterministic, pre-commit source and intake guards must be recorded as
   // actionable reviews, never as a possibly committed booking transaction.
+  ["Booking reconciliation","reassessment_precommit_review"],
   ["Extraction","extraction_review"],
   ["Missing verified PDF field","missing_verified_field"],
   ["Policy product","product_mismatch"],
@@ -91,7 +92,7 @@ function safeReason(fields:readonly {field:string;message?:string}[]):{state:Fin
 }
 async function finish(claim:Claim,state:FinalState,code:string|null,policyId:string|null){
   const admin=createSupabaseAdminClient();
-  const {data,error}=await admin.rpc(claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
+  const {data,error}=await admin.rpc(claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
     ?"finish_ai_auto_booking_canonical_recovery_v1":claim.stranded
     ?"finish_ai_auto_booking_stranded_v1":claim.recovery
     ?"finish_ai_auto_booking_liberty_recovery_v1":"finish_ai_auto_booking_v1",{
@@ -146,7 +147,9 @@ export async function runAutoBookingBatch():Promise<{
     }
     try{
       const result=await withAutomaticPolicyBooking(()=>withVerifiedPartnerApiToken(operatorToken,
-        ()=>convertVerifiedAiIntake(claim.intake_id,true)));
+        ()=>claim.uiicHaryanaReview
+          ?reassessVerifiedUiicHaryanaReview(claim.intake_id,true)
+          :convertVerifiedAiIntake(claim.intake_id,true)));
       if(result.ok&&result.policyId&&UUID.test(result.policyId)){
         await finish(claim,"booked",null,result.policyId);
         booked++;
@@ -286,6 +289,31 @@ export async function runAutoBookingBatch():Promise<{
       await processClaim(claim);
     }
   }
+  // The original 26 Nov Go Digit JCB claim was UNKNOWN, but its n8n
+  // 18-check source execution and current storage ETag have been reconciled
+  // against the Policy Register, chassis register, policy-document links and
+  // Intake audit. The one-intake SQL claim is irreversible, never overwrites
+  // the original uncertain attempt, and blocks duplicates or modified PDFs.
+  // Re-download and reparse CURRENT PDF through the normal canonical engine.
+  const digit20261126=await admin.rpc("claim_ai_auto_booking_digit_uncertain_20261126_v1",{
+    p_operator_profile_id:operatorId,p_limit:1,
+  });
+  if(digit20261126.error){
+    const missing=["PGRST202","42883"].includes(digit20261126.error.code??"");
+    if(!missing){
+      const pgCode=typeof digit20261126.error.code==="string"
+        &&/^[0-9A-Z]{5}$/.test(digit20261126.error.code)
+        ?digit20261126.error.code:"unknown";
+      console.error("[ai-auto-booking] Digit 20261126 claim unavailable",{pgCode});
+      throw Error("auto_booking_digit_20261126_claim_unavailable");
+    }
+  }else{
+    for(const item of (digit20261126.data??[]) as Claim[]){
+      const claim={...item,digitUncertain20261126:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
   // Exact, source-certified United India Powertrac 445 re-entry only after
   // verifying the original uncertain attempt made NO policy/vehicle-policy
   // write, source document link or intake audit. The DB inserts one claim
@@ -330,6 +358,32 @@ export async function runAutoBookingBatch():Promise<{
   }else{
     for(const item of (iciciUncertain.data??[]) as Claim[]){
       const claim={...item,reconciledIciciUncertain:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
+  // A single source-verified Haryana UIIC policy was previously classified
+  // before canonical booking as commercial_evidence_review. Claim a fresh
+  // immutable one-time review ledger ONLY after the database proves current
+  // document/hash, old deterministic review result and no linked policy.
+  // The authenticated reassessment action independently rereads the CURRENT
+  // PDF, checks existing policy duplicates, and invokes the canonical engine.
+  // Existing uncertain/booked ledgers cannot enter this recovery.
+  const haryana=await admin.rpc("claim_ai_auto_booking_uiic_haryana_review_v1",{
+    p_operator_profile_id:operatorId,p_limit:1,
+  });
+  if(haryana.error){
+    const missing=["PGRST202","42883"].includes(haryana.error.code??"");
+    if(!missing){
+      const pgCode=typeof haryana.error.code==="string"
+        &&/^[0-9A-Z]{5}$/.test(haryana.error.code)
+        ?haryana.error.code:"unknown";
+      console.error("[ai-auto-booking] UIIC Haryana claim unavailable",{pgCode});
+      throw Error("auto_booking_uiic_haryana_review_unavailable");
+    }
+  }else{
+    for(const item of (haryana.data??[]) as Claim[]){
+      const claim={...item,uiicHaryanaReview:true};
       claims.push(claim);
       await processClaim(claim);
     }
