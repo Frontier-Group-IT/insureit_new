@@ -127,7 +127,7 @@ export async function requestN8nPolicyIntakeBySignedSource(
       if(error instanceof Error
         &&error.message==="n8n_oriental_class_d_canonical_handoff_required") {
         const original=await evidencePdf;
-        const verified=original?await verifyOrientalCmsSigningDate(original):null;
+        const verified=original?await verifyOrientalCmsSigningDate(original,"The Oriental Insurance Company Limited"):null;
         if(verified)throw new Error("n8n_oriental_class_d_cms_verified_motor_handoff_required");
       }
       if(error instanceof Error
