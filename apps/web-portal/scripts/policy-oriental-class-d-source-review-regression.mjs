@@ -78,3 +78,26 @@ test("Class D enters n8n source-review path but never the commercial booking ada
  assert.match(workbench,/n8n_oriental_class_d_canonical_handoff_required/);
  assert.match(workbench,/n8n_oriental_class_d_source_contract_invalid/);
 });
+
+test("Class D maps verified source CPA out of printed TP exactly once, with no booking",async()=>{
+ const {mapOrientalClassDReviewPremium:map}=await import("../lib/policy-oriental-class-d-source-review.mjs");
+ const ids={intakeId:"11111111-1111-4111-8111-111111111111",
+   documentId:"22222222-2222-4222-8222-222222222222",
+   requestId:"33333333-3333-4333-8333-333333333333"};
+ const source=parse(header+inline);
+ const payload={...source,intake_id:ids.intakeId,document_id:ids.documentId,
+  request_id:ids.requestId,error_code:"n8n_layout_untrained_oriental_misc_class_d_package",
+  failed_checks:["signature_cryptography_verified",
+   "canonical_class_d_motor_handoff_not_certified",
+   "signed_issuance_date_must_be_verified_from_original_pdf"]};
+ const mapped=map(payload,ids);
+ assert.deepEqual(mapped,{
+  od:"1024",addOnPremium:"0",tp:"7317",cpa:"320",cpaOpted:"Yes",
+ });
+ assert.equal(Number(mapped.od)+Number(mapped.tp)+Number(mapped.cpa),8661);
+ assert.equal(Number(mapped.tp)+Number(mapped.cpa),7637);
+ assert.throws(()=>map({...payload,request_id:"changed"},ids),/oriental_class_d_source_not_certified/);
+ assert.throws(()=>map({...payload,premium_components:{...payload.premium_components,net:8662}},ids),
+   /oriental_class_d_source_not_certified/);
+ assert.throws(()=>map({...payload,ok:true},ids),/oriental_class_d_source_not_certified/);
+});
