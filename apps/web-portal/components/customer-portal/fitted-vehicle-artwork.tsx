@@ -34,9 +34,9 @@ function Artwork({src,alt,className,onError}:Props){
    if(output.current===canvas)setReady(true);
   }catch{ /* Preserve original image on decoding or canvas security failure. */ }
  }
- return <><img src={src} alt={ready?"":alt} aria-hidden={ready||undefined} className={className} style={ready?{display:"none"}:undefined} loading="lazy" onError={onError} onLoad={event=>{
+ return <><img src={src} alt={ready?"":alt} aria-hidden={ready||undefined} className={className} style={{maxWidth:"100%",maxHeight:"100%",minWidth:0,minHeight:0,objectFit:"contain",...(ready?{display:"none"}:{})}} loading="lazy" onError={onError} onLoad={event=>{
   const image=event.currentTarget;
   if(new URL(image.currentSrc,window.location.href).origin===window.location.origin){fit(image);return;}
   const analysis=new Image();analysis.crossOrigin="anonymous";analysis.onload=()=>fit(analysis);analysis.src=image.currentSrc;
- }}/><canvas ref={output} role="img" aria-label={alt} aria-hidden={!ready} className={className} style={!ready?{display:"none"}:undefined}/></>;
+ }}/><canvas ref={output} role="img" aria-label={alt} aria-hidden={!ready} className={className} style={{maxWidth:"100%",maxHeight:"100%",minWidth:0,minHeight:0,objectFit:"contain",...(!ready?{display:"none"}:{})}}/></>;
 }
