@@ -21,6 +21,7 @@ export type AiQueueDisplay = {
   exception_codes: AiPolicyExceptionCode[];
   processed_at: string | null;
   document_id: string;
+  parser_id: string | null;
   diagnostic_code: string | null;
   /** Source evidence only, never canonical booking authorization. */
   source_verified: boolean;
@@ -96,6 +97,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
         exception_codes:safeCodes(Array.isArray(r.exception_codes)?r.exception_codes:[]),
         processed_at:r.processed_at??null,
         document_id:r.document_id,
+        parser_id:typeof r.parser_id==="string"?r.parser_id:null,
         source_verified:typeof r.parser_id==="string"
           &&Boolean(r.extraction_fingerprint)
           &&hasVerifiedN8nParserEvidence(r.parser_id,Number(r.checks_passed),[]),
