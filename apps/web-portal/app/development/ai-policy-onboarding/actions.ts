@@ -7,7 +7,7 @@ import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeFinalizer, requirePolicyIntakeReviewer } from "@/lib/policy-intake-server";
-import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
+import { loadPolicyIntakeDuplicateMatches, type PolicyIntakeDuplicateCandidate } from "@/lib/policy-intake-duplicate";
 import { buildPolicyOcrOnboardingUpdate, normalizeVerifiedMotorPowerKw } from "@/lib/policy-ocr-onboarding-apply";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-direct-eligibility";
@@ -891,6 +891,53 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   if(booked.kind==="business_conflict")return fail("Policy history",
     "The canonical coverage or policy-history check requires review; no booking was performed.");
   return fail("Canonical booking",booked.error);
+}
+
+export async function reassessVerifiedUiicHaryanaReview(
+  id:string,confirmed:boolean,
+):Promise<SemiAutoActionResult>{
+  await requireDevelopmentPolicyOperator(id);
+  const reject=(message:string):SemiAutoActionResult=>({
+    ok:false,ready:false,issues:[issue("Booking reconciliation",message)],
+  });
+  if(confirmed!==true)return reject("Confirm the single reviewed United India policy before reassessment.");
+  const admin=createSupabaseAdminClient();
+  const {data:intake,error:intakeError}=await admin.from("policy_intake_requests")
+    .select("id,intake_number,created_at,ocr_fields,status,policy_type,final_policy_id").eq("id",id)
+    .maybeSingle<PolicyIntakeDuplicateCandidate & {policy_type:string|null;final_policy_id:string|null}>();
+  if(intakeError||!intake||intake.policy_type!=="motor"||intake.final_policy_id
+      ||!["processing","ready_for_review","in_review","needs_attention"].includes(intake.status))
+    return reject("Only an open, unbooked motor Intake can be reassessed.");
+  const [queueResult,ledgerResult,documentResult,linkedResult]=await Promise.all([
+    admin.from("policy_intake_ai_processing_queue")
+      .select("state,parser_id,checks_passed,exception_codes,document_id,extraction_fingerprint")
+      .eq("intake_id",id).maybeSingle(),
+    admin.from("policy_intake_ai_auto_booking_attempts")
+      .select("state,failure_code,document_id,extraction_fingerprint,policy_id")
+      .eq("intake_id",id).maybeSingle(),
+    admin.from("policy_intake_documents").select("id")
+      .eq("intake_id",id).eq("is_current",true).maybeSingle(),
+    admin.from("policy_documents").select("policy_id").eq("source_intake_id",id).limit(1),
+  ]);
+  if(queueResult.error||ledgerResult.error||documentResult.error||linkedResult.error)
+    return reject("Intake, ledger, or policy-document safety checks are unavailable.");
+  const q=queueResult.data,l=ledgerResult.data,doc=documentResult.data;
+  if(!q||!l||!doc||linkedResult.data?.length
+    ||q.state!=="verified"
+    ||q.parser_id!=="united_india_gcv_haryana_mahindra_split_gst_native_pdf"
+    ||q.checks_passed!==18||!Array.isArray(q.exception_codes)||q.exception_codes.length!==0
+    ||l.state!=="review_required"||l.failure_code!=="commercial_evidence_review"
+    ||l.policy_id||!q.extraction_fingerprint
+    ||q.document_id!==doc.id||l.document_id!==doc.id
+    ||l.extraction_fingerprint!==q.extraction_fingerprint)
+    return reject("Only the unchanged 18-check Haryana PDF and its exact prior review hold can be reassessed. Claimed, uncertain or booked ledgers remain blocked.");
+  const duplicates=await loadPolicyIntakeDuplicateMatches(admin,[intake]);
+  if(!duplicates.ok||duplicates.matches.has(id))
+    return reject("Duplicate policy safety check failed or found an existing policy.");
+  // This action does not change ledger state or issue a separate booking.
+  // The existing action re-downloads the current PDF, checks source evidence,
+  // resolves customer and vehicle identity and uses canonical booking.
+  return convertVerifiedAiIntake(id,true);
 }
 
 export async function bookSemiAutoIntake(id: string, confirmed: boolean): Promise<SemiAutoActionResult> {
