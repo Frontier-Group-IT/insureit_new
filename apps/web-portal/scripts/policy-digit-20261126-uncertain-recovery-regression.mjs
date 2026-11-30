@@ -19,7 +19,6 @@ test("only original uncertain Go Digit intake may be claimed, with old ledger pr
   "q.extraction_fingerprint ~ '^[a-fA-F0-9]{64}$'",
   "e.original_execution_id='2587'",
   "e.original_booking_fingerprint ~ '^[a-fA-F0-9]{64}
-  "e.checks_passed=18",
   "o.metadata->>'eTag'=e.storage_etag",
   "o.updated_at=e.storage_updated_at",
   "d.is_current=true",
@@ -61,8 +60,7 @@ test("existing authenticated canonical worker gets one new recovery without rese
  assert.match(worker,/await processClaim\(claim\)/);
  assert.match(worker,/withAutomaticPolicyBooking\(/);
  assert.match(worker,/convertVerifiedAiIntake\(claim\.intake_id,true\)/);
-});
-",
+});",
   "e.checks_passed=18",
   "o.metadata->>'eTag'=e.storage_etag",
   "o.updated_at=e.storage_updated_at",
