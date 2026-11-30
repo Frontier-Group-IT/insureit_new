@@ -32,7 +32,7 @@ export function buildVehicleImageResolver(manufacturers:readonly Manufacturer[],
  const resolve=(v:Identity)=>{
   const id=manufacturerId(v.make,v.vehicle_type),model=key(v.model);
   if(!id||!model)return null;
-  const family=vehicleFamily(v.model,v.make);
+  const family=vehicleFamily(v.model,v.make)??vehicleFamily(v.model,display.get(id));
   const familyId=family?manufacturerId(family.make,v.vehicle_type):null;
   // Preserve original make; a contradictory family must not redirect to another manufacturer.
   const verifiedFamily=family&&familyId===id?family:null;
