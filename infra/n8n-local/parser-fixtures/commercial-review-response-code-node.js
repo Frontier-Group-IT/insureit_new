@@ -8,7 +8,9 @@ const checks = result.checks && typeof result.checks === 'object' && !Array.isAr
 const failedChecks = Object.entries(checks).filter(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed !== true).map(([key]) => key).slice(0,25);
 const ok = recognized.has(result.parser_id) && result.ok === true && result.validation_passed === true
   && result.review_required === true && result.auto_finalize_allowed === false
-  && Object.keys(checks).length > 0 && failedChecks.length === 0;
+  && Object.keys(checks).length > 0
+  && Object.entries(checks).every(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed === true)
+  && failedChecks.length === 0;
 const fields = Array.isArray(result.fields) ? result.fields : [];
 const warnings = Array.isArray(result.warnings) ? result.warnings.filter(x => typeof x === 'string').slice(0,30) : [];
  // Exact supplemental source blockers become machine-readable failures.
