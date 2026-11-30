@@ -21,6 +21,7 @@ try{
     saved.push(dest);
   }
   const {verifyShriramSignedRevisionDate:verify}=await import(new URL("policy-shriram-cms-revision.mjs",lib).href);
+  const {verifyOrientalCmsSigningDate:verifyCms}=await import(new URL("policy-oriental-cms-issuance.mjs",lib).href);
 
   function makePdf(){
     const pad="<"+"0".repeat(32768)+">";
@@ -78,6 +79,10 @@ try{
   final.write("<"+hex.padEnd(32768,"0")+">",first,"ascii");
   // Correct-organization cryptographic signature is *not* chain trust or
   // automatic permission to book a policy.
+  // The same valid detached CMS must fail when an unrelated insurer
+  // claims it. Exact certificate organization + signer SID are mandatory.
+  assert.equal((await verifyCms(final,"Shriram General Insurance Company Limited"))?.date?.length,10);
+  assert.equal(await verifyCms(final,"The Oriental Insurance Company Limited"),null);
   const clean=await verify(final);
   assert.equal(clean?.bookingAuthorized,false);
   assert.equal(clean?.certificateChainTrusted,false);
