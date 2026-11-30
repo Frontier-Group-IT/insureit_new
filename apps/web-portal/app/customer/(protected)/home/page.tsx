@@ -1,4 +1,4 @@
-import { CustomerHomePreferences, CustomerHomeInsights } from "@/components/customer-portal/customer-experience";
+import { CustomerHomeInsights } from "@/components/customer-portal/customer-experience";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 
 import Link from "next/link";
@@ -81,7 +81,6 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
         </section>
       </div>
       <CustomerHomeInsights covered={vehicles.length-uncoveredVehicles.length} total={vehicles.length} renewals={duePolicies.map(p=>({date:p.end_date,source:p.source}))} premiumTotal={policies.filter(p=>p.premium_amount!==null).reduce((sum,p)=>sum+(p.premium_amount ?? 0),0)} premiumCount={policies.filter(p=>p.premium_amount!==null).length} />
-      <CustomerHomePreferences />
     </div>
   );
 }

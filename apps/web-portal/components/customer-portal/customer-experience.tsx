@@ -93,6 +93,7 @@ export function CustomerExperienceSettings(){
       {([{key:"contrast",label:"Stronger focus outlines"},{key:"shortcuts",label:"Keyboard shortcuts (Ctrl / Cmd + K)"},{key:"recent",label:"Recently visited pages"}] as const).map(({key,label})=><label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={prefs[key]} onChange={e=>update({[key]:e.target.checked})}/>{label}</label>)}
     </div>
     <button type="button" className="customer-experience-button mt-4" onClick={()=>update(defaults)}>Reset personalization</button>
+    <div className="mt-4"><CustomerHomePreferences /></div>
   </section>;
 }
 function accountHref(path:string,account:string|null){return account ? {pathname:path,query:{account}} : path;}
@@ -176,7 +177,7 @@ export function CustomerExperienceTools(){
     </dialog>
   </>;
 }
-export function CustomerHomePreferences(){
+function CustomerHomePreferences(){
   const {prefs,update}=useContext(Experience);
   const account=useSearchParams().get("account");
   return <section className="customer-experience-panel rounded-xl border bg-white p-4">
