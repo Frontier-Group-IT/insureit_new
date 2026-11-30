@@ -1,3 +1,7 @@
+## 2026-11-30 — Customer web manufacturer-only identification
+
+- **2026-11-30 — Customer web manufacturer-only identification:** Home My Vehicles, Vehicle Register Make column and Vehicle Details header render the existing manufacturer mark directly, with initials fallback; preserve vehicle image catalog/API/storage, exchange photos and functional artwork. Model images return only at explicitly approved redesigned locations. **IMPLEMENTED ON BRANCH; CI, merge, deployment and authenticated visual verification pending.**
+
 ## 2026-10-12 — Customer Web fixed +91 login field + new-customer signup
 
 - Branch: `feature/customer-web-signup-phone-prefix-2026-10-12`.
