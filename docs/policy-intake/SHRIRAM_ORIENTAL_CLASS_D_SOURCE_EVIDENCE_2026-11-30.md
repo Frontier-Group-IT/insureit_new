@@ -11,12 +11,15 @@ Source PDFs were supplied directly in the INSUREIT conversation. **Neither PDF n
 - The signing certificate's organization is `SHRIRAM GENERAL INSURANCE COMPANY LIMITED`.
 - Embedded PDF `/M` timestamp: 25 Nov 2026, 16:45:35 IST.
 - Authenticated CMS `signingTime` timestamp: 25 Nov 2026, 22:15:35 IST. **The clock times differ by 5h30, but the authenticated India business date agrees (25 Nov 2026).** Never use `/M` alone.
+- Supabase intake PIR-261125-4B0769 current file name and size match the uploaded source (1037214 bytes), but a current storage-object SHA-256 comparison has not been performed.
+- The isolated signed revision SHA-256 is `b2bcbfb60cffcd707b475b65bae94538cab7ffd458041c5c5d3ca2149fde7d1e`.
 - The signed revision ends at byte 443490; the delivered file is 1037214 bytes. Extra trailing data exists after the signed PDF revision. It must not be considered signed. Offline PyMuPDF rendered every current page and signed-revision page identically.
 - Issuance **date evidence**: `2026-11-25`; the standalone verifier returns a date, not a booking authorization. Production parser contract and canonical onboarding must independently accept this source before any conversion.
 
 ## Oriental Miscellaneous Class D — intake PIR-261128-742512
 
 - Original PDF SHA-256: `7bdf4047a7b5569dc92120a0b44d4293c1d0c48af53fa0d87c9cc9d26fd23925`
+- Supabase intake PIR-261128-742512 current file name and size match the uploaded original (921472 bytes), but current storage-object SHA-256 was not independently retrieved.
 - Printed layout: `MISCELANEOUS CLASS D VEHICLES PACKAGE POLICY - ZONE C` (keep original spelling for classification).
 - PDF has three actual `/Sig` fields that represent the same full-document `/ByteRange`; CMS cryptographic verification passed. All three record 28 Nov 2026, 18:21 IST in both `/M` and authenticated signingTime.
 - Printed financial evidence: OD 1,024; TP 7,637; net 8,661; IGST 1,559; gross 10,220; stamp duty 0.50 is printed separately and **must not be added again**.
