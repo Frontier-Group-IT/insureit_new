@@ -28,3 +28,21 @@ test("do not promote unknown, falsely verified or partially validated parsers",(
  assert.equal(check.ok,false);
  assert.ok(check.failed_checks.includes("source_check_5"));
 });
+
+test("surfaces source-specific review blockers even when all 18 primary checks pass",()=>{
+ const x=fixture(known[0]);
+ x.ok=false;
+ x.validation_passed=false;
+ x.warnings=["Review required: cpa_disposition_evidenced"];
+ const response=respond(x);
+ assert.equal(response.ok,false);
+ assert.equal(response.error_code,"commercial_verification_failed");
+ assert.ok(response.failed_checks.includes("cpa_disposition_evidenced"));
+
+ // A misleading successful flag cannot override unresolved supplemental source evidence.
+ const forged=fixture(known[0]);
+ forged.warnings=["Review required: engine_number_source_missing"];
+ const blocked=respond(forged);
+ assert.equal(blocked.ok,false);
+ assert.ok(blocked.failed_checks.includes("engine_number_source_missing"));
+});
