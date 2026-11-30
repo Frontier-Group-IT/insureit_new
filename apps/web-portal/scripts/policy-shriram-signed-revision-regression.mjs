@@ -93,8 +93,11 @@ try{
   const changed=Buffer.from(final);
   changed[20]^=1;
   assert.equal(await verify(changed),null);
+  // Corrupt an authenticated CMS signature octet near the DER end, not
+  // a certificate attribute or unrelated padded signature-slot byte.
   const brokenSig=Buffer.from(final);
-  brokenSig[first+80]^=1;
+  const signatureNibble=first+hex.length-3;
+  brokenSig[signatureNibble]=brokenSig[signatureNibble]===0x30?0x31:0x30;
   assert.equal(await verify(brokenSig),null);
   assert.equal(await verify(Buffer.from("%PDF-1.7")),null);
 
