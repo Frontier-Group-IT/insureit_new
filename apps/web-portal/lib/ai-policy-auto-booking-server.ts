@@ -17,6 +17,7 @@ const HASH=/^[a-f0-9]{64}$/i;
 const ALLOWED_REVIEW_FIELDS=new Map([
   // Deterministic, pre-commit source and intake guards must be recorded as
   // actionable reviews, never as a possibly committed booking transaction.
+  ["Booking reconciliation","reassessment_precommit_review"],
   ["Extraction","extraction_review"],
   ["Missing verified PDF field","missing_verified_field"],
   ["Policy product","product_mismatch"],
