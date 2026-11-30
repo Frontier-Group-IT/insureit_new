@@ -1,4 +1,5 @@
 import type { PolicyIssuanceDateEvidence } from "@/lib/policy-issuance-signature-evidence";
+import { classifyOrientalClassDReview } from "@/lib/policy-oriental-class-d-source-review.mjs";
 const KEYS = new Set([
   "policy_number", "insurer_name", "policy_product", "policy_issuance_date", "policy_start_date", "policy_end_date",
   "third_party_start_date", "third_party_end_date", "third_party_policy_number", "third_party_insurer_name",
@@ -148,18 +149,8 @@ export function validateN8nPolicyIntakeResponse(
         && hasIssue)
       throw new Error("n8n_shriram_source_review_required");
   }
-  // Oriental Class D source extraction is not a canonical motor handoff.
-  // Keep all source evidence review-only and never accept n8n's ok flag as
-  // authority to create or finalize a policy. The signed document and
-  // premium mapper must be independently validated before enabling booking.
-  if (value.parser_id === "oriental_misc_class_d_package_native_pdf"
-      && value.parser_version === "oriental-class-d-source-review-v1") {
-    if (value.ok !== false || value.validation_passed !== false
-        || value.review_required !== true || value.auto_finalize_allowed !== false
-        || !plainObject(value.checks) || !Array.isArray(value.fields)
-        || !plainObject(value.premium_components))
-      throw new Error("n8n_oriental_class_d_source_contract_invalid");
-    throw new Error("n8n_oriental_class_d_canonical_handoff_required");
+  if (value.parser_id === "oriental_misc_class_d_package_native_pdf") {
+    throw new Error(classifyOrientalClassDReview(value, ids));
   }
   const isOd = value.parser_id === "icici_3005_od_n8n_native_pdf"
     && value.parser_version === "bridge-od-v1";
