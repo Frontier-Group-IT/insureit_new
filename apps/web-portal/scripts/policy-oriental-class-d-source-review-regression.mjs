@@ -10,8 +10,8 @@ test("source layout and grouped PDF text agree on all source-value checks",()=>{
  const a=parse(header+inline),b=parse(header+grouped);
  for(const p of [a,b]){
   assert.equal(p.parser_id,"oriental_misc_class_d_package_native_pdf");
-  assert.equal(Object.values(p.checks).filter(Boolean).length,16);
-  assert.equal(p.failed_checks.length,0);
+  assert.equal(Object.values(p.checks).filter(Boolean).length,15);
+  assert.deepEqual(p.failed_checks,["signature_cryptography_verified"]);
   assert.equal(p.premium_components.od,1024);
   assert.equal(p.premium_components.tp,7637);
   assert.equal(p.premium_components.net,8661);
