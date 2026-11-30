@@ -36,3 +36,14 @@ test("insurer and other Oriental products cannot inherit Class D parser",()=>{
  assert.equal(parse(header.replace("MISCELANEOUS CLASS D VEHICLES PACKAGE POLICY - ZONE C","MOTORISED-TWO WHEELERS PACKAGE POLICY - ZONE B")),null);
  assert.equal(parse("random PDF bytes"),null);
 });
+
+test("website validator preserves independent Class D canonical-handoff hold",()=>{
+ const fs=require("node:fs");
+ const url=new URL("../lib/policy-intake-n8n-validation.ts",import.meta.url);
+ const source=fs.readFileSync(url,"utf8");
+ assert.match(source,/oriental_misc_class_d_package_native_pdf/);
+ assert.match(source,/oriental-class-d-source-review-v1/);
+ assert.match(source,/n8n_oriental_class_d_canonical_handoff_required/);
+ assert.match(source,/n8n_oriental_class_d_source_contract_invalid/);
+ assert.match(source,/value\.auto_finalize_allowed !== false/);
+});
