@@ -37,15 +37,28 @@ test("insurer and other Oriental products cannot inherit Class D parser",()=>{
  assert.equal(parse("random PDF bytes"),null);
 });
 
-test("website validator preserves independent Class D canonical-handoff hold",()=>{
+test("website independently validates Class D source evidence but never authorizes booking",async()=>{
  const fs=require("node:fs");
- const url=new URL("../lib/policy-intake-n8n-validation.ts",import.meta.url);
- const source=fs.readFileSync(url,"utf8");
- assert.match(source,/oriental_misc_class_d_package_native_pdf/);
- assert.match(source,/oriental-class-d-source-review-v1/);
- assert.match(source,/n8n_oriental_class_d_canonical_handoff_required/);
- assert.match(source,/n8n_oriental_class_d_source_contract_invalid/);
- assert.match(source,/value\.auto_finalize_allowed !== false/);
+ const source=fs.readFileSync(new URL("../lib/policy-intake-n8n-validation.ts",import.meta.url),"utf8");
+ assert.match(source,/classifyOrientalClassDReview\(value, ids\)/);
+ const {classifyOrientalClassDReview:classify}=await import("../lib/policy-oriental-class-d-source-review.mjs");
+ const ids={intakeId:"11111111-1111-4111-8111-111111111111",
+   documentId:"22222222-2222-4222-8222-222222222222",
+   requestId:"33333333-3333-4333-8333-333333333333"};
+ const payload={...parse(header+inline),intake_id:ids.intakeId,
+   document_id:ids.documentId,request_id:ids.requestId};
+ const hold="n8n_oriental_class_d_canonical_handoff_required";
+ const invalid="n8n_oriental_class_d_source_contract_invalid";
+ assert.equal(classify(payload,ids),hold);
+ assert.equal(classify({...payload,request_id:"other"},ids),invalid);
+ assert.equal(classify({...payload,ok:true},ids),invalid);
+ assert.equal(classify({...payload,auto_finalize_allowed:true},ids),invalid);
+ assert.equal(classify({...payload,checks:{...payload.checks,signature_cryptography_verified:true}},ids),invalid);
+ assert.equal(classify({...payload,premium_components:{...payload.premium_components,gross:10221}},ids),invalid);
+ assert.equal(classify({...payload,premium_components:{...payload.premium_components,stampDuty:2}},ids),invalid);
+ assert.equal(classify({...payload,fields:[...payload.fields,
+   {key:"policy_issuance_date",label:"policy_issuance_date",value:"2026-11-28",
+    confidence:null,page:null,evidence:"Original Oriental Class D PDF schedule, requires independent CMS verification"}]},ids),invalid);
 });
 
 test("Class D enters n8n source-review path but never the commercial booking adapter",()=>{
