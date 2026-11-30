@@ -46,3 +46,11 @@ test("surfaces source-specific review blockers even when all 18 primary checks p
  assert.equal(blocked.ok,false);
  assert.ok(blocked.failed_checks.includes("engine_number_source_missing"));
 });
+
+test("nonblocking informational warnings do not invalidate source-verified policies",()=>{
+ const x=fixture(known[0]);
+ x.warnings=["RTO city optional; PDF does not print a city"];
+ const response=respond(x);
+ assert.equal(response.ok,true);
+ assert.deepEqual(response.failed_checks,[]);
+});
