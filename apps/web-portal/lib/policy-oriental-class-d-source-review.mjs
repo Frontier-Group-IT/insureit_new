@@ -22,7 +22,7 @@ const object = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const money = n => typeof n === "number" && Number.isFinite(n)
   && n >= 0 && n < 1e9 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-5;
 const cents = n => Math.round(n * 100);
-const iso = d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d ?? "")
+const iso = d => /^\d{4}-\d{2}-\d{2}$/.test(d ?? "")
   && !Number.isNaN(Date.parse(d+"T00:00:00Z"))
   && new Date(d+"T00:00:00Z").toISOString().slice(0,10) === d;
 
@@ -68,16 +68,16 @@ export function classifyOrientalClassDReview(value, ids) {
   if(fields.get("insurer_name") !== "The Oriental Insurance Company Limited"
     || fields.get("policy_product") !== "Miscellaneous Class D Vehicles Package"
     || fields.get("vehicle_class") !== "Miscellaneous Class D"
-    || !/^\\d{6}\\/\\d{2}\\/20\\d{2}\\/\\d{3,5}$/.test(fields.get("policy_number"))
+    || !/^\d{6}\/\d{2}\/20\d{2}\/\d{3,5}$/.test(fields.get("policy_number"))
     || !iso(fields.get("policy_start_date")) || !iso(fields.get("policy_end_date"))
     || fields.get("policy_end_date") < fields.get("policy_start_date")
-    || !/^\\d{3,5}$/.test(fields.get("vehicle_gvw"))
-    || !/^20\\d{2}$/.test(fields.get("vehicle_manufacturing_year"))
-    || !/^\\d{2,4}$/.test(fields.get("vehicle_capacity_cc"))
+    || !/^\d{3,5}$/.test(fields.get("vehicle_gvw"))
+    || !/^20\d{2}$/.test(fields.get("vehicle_manufacturing_year"))
+    || !/^\d{2,4}$/.test(fields.get("vehicle_capacity_cc"))
     || Number(fields.get("vehicle_capacity_cc")) <= 0
     || Number(fields.get("vehicle_gvw")) <= 0
     || fields.get("vehicle_fuel_type") !== "Diesel"
-    || !/^\\d+(?:\\.\\d{1,2})?$/.test(fields.get("idv").replaceAll(",",""))
+    || !/^\d+(?:\.\d{1,2})?$/.test(fields.get("idv").replaceAll(",",""))
     || Number(fields.get("idv").replaceAll(",","")) <= 0
     || fields.has("policy_issuance_date") || fields.has("vehicle_make") || fields.has("vehicle_model"))
     return bad;
