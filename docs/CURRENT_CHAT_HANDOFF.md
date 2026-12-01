@@ -1,3 +1,11 @@
+## 2026-12-01 — Hero Splendor PR conflict resolution
+
+- **2026-12-01 — PR #5417 conflict resolution:** integrate Hero Splendor common image family and search aliases with latest main, retaining Bajaj Chetak specific-override logic, vehicle count sorting, delete confirmation and all existing regression assertions. Add original Splendor regression block alongside new main tests. CI/merge/deploy pending.
+
+## 2026-12-01 — Vehicle image delete popup
+
+- **2026-12-01 — Vehicle Image Master delete confirmation:** replace browser window.confirm with centered native alertdialog matching approved gold warning, rounded white panel, dynamic model, divider, Cancel and purple Delete. Cancel/Escape does not delete; explicit confirmation uses unchanged locked PATCH loop and refresh behavior. No API/DB changes or live deletion. CI/merge/deploy/browser QA pending.
+
 ## 2026-12-01 — Customer vehicle save popup
 
 - **2026-12-01 — Customer Add Vehicle save error popup:** replace inline save alert with native centered alertdialog, golden icon, white rounded body, short error copy, divider and purple OK. Manual action dispatch prevents automatic form reset on returned errors; repeat errors reopen modal. Existing server save/validation and RC lookup unchanged. Narrow screens may wrap. CI/merge/deploy/browser QA pending.

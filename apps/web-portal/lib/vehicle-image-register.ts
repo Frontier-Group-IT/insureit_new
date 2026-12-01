@@ -15,7 +15,10 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
  const general=row.mappings.filter(m=>!m.variant_key&&m.model_year==null);
  const exact=general.filter(m=>familyKey(m.model_key)===familyKey(row.model));
  const candidates=exact.length?exact:general;
- row.preview=candidates.length===1?candidates[0]:null;
+ // A variant-only Chetak image is not sufficient coverage for the full family.
+ row.preview=row.make==="Bajaj"&&row.model==="chetak"
+  ? exact.length===1?exact[0]:null
+  : candidates.length===1?candidates[0]:null;
  row.status=row.preview?"uploaded":row.mappings.length?"review":"pending";
  }
  return [...rows.values()].sort((a,b)=>(a.make+" "+a.model).localeCompare(b.make+" "+b.model,"en",{numeric:true,sensitivity:"base"}));
