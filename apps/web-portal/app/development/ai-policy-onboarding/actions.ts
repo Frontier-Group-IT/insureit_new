@@ -331,6 +331,11 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   if(!aiQueueEnabled()||!isN8nWorkbenchPrimary())return fail("Automation","Verified n8n onboarding is disabled.");
   if(confirmed!==true)return fail("Confirmation","Confirm this policy's registration before continuing.");
   const admin=createSupabaseAdminClient();
+  const {data:ownership,error:ownershipError}=await admin.from("policy_intake_requests")
+    .select("processing_lane,final_policy_id").eq("id",id)
+    .maybeSingle<{processing_lane:string;final_policy_id:string|null}>();
+  if(ownershipError||ownership?.processing_lane!=="automation"||ownership.final_policy_id)
+    return fail("Processing queue","Only an unbooked AI-owned Intake can be converted in AI Policy Studio.");
   const {data:queued,error:queueError}=await admin.from("policy_intake_ai_processing_queue")
     .select("state,document_id,extraction_fingerprint,exception_codes,parser_id,checks_passed,last_error_code")
     .eq("intake_id",id)
@@ -986,39 +991,26 @@ export async function bookSemiAutoIntake(id: string, confirmed: boolean): Promis
  * Claimed/uncertain auto-bookings cannot be taken over before reconciliation.
  */
 export async function sendAiIntakeForManualReview(
-  id:string,confirmed:boolean,
+  id:string,confirmed:boolean,reason="IT Super User approved manual onboarding after AI exception",
 ):Promise<{ok:boolean;error?:string}>{
   const actor=await requireDevelopmentPolicyOperator(id);
-  if(confirmed!==true)return{ok:false,error:"Explicit manual review confirmation is required."};
+  if(actor.role!=="it_super_user")return{ok:false,error:"Only IT Super User can transfer an Intake between queues."};
+  if(!confirmed)return{ok:false,error:"Explicit transfer confirmation is required."};
+  if(reason.trim().length<12||reason.length>500)return{ok:false,error:"A transfer reason of 12–500 characters is required."};
   const admin=createSupabaseAdminClient();
-  const {data:intake,error}=await admin.from("policy_intake_requests")
-    .select("id,status,policy_type,final_policy_id,assigned_to_profile_id")
-    .eq("id",id).maybeSingle<{
-      id:string;status:string;policy_type:string|null;
-      final_policy_id:string|null;assigned_to_profile_id:string|null;
-    }>();
-  if(error||!intake||intake.policy_type!=="motor"||intake.final_policy_id
-      ||!["processing","ready_for_review","in_review","needs_attention"].includes(intake.status))
-    return{ok:false,error:"Only an open, unbooked Motor Intake can be sent for manual review."};
-  if(intake.assigned_to_profile_id)
-    return{ok:false,error:"This Intake already has a reviewer. Assignment was not changed."};
-  const {data:attempt,error:attemptError}=await admin.from("policy_intake_ai_auto_booking_attempts")
-    .select("state").eq("intake_id",id).maybeSingle<{state:string}>();
-  if(attemptError)return{ok:false,error:"Booking attempt status could not be verified."};
-  if(attempt && attempt.state!=="review_required")
-    return{ok:false,error:"An automatic booking is claimed, booked or uncertain. Reconcile it before assigning a reviewer."};
-  // The update is a single CAS, so opening the Intake never grants ownership,
-  // and concurrent manual assignments cannot overwrite each other.
-  const {data:updated,error:updateError}=await admin.from("policy_intake_requests")
-    .update({assigned_to_profile_id:actor.id,status:"in_review"})
-    .eq("id",id).is("assigned_to_profile_id",null)
-    .is("final_policy_id",null)
-    .in("status",["processing","ready_for_review","in_review","needs_attention"])
-    .select("id").maybeSingle<{id:string}>();
-  if(updateError||!updated)
-    return{ok:false,error:"The Intake changed before manual assignment. Refresh and try again."};
+  const {data:source,error:sourceError}=await admin.from("policy_intake_requests")
+    .select("id,intake_number,status,created_at,ocr_fields").eq("id",id)
+    .maybeSingle<PolicyIntakeDuplicateCandidate>();
+  if(sourceError||!source)return{ok:false,error:"The Intake could not be verified before transfer."};
+  const duplicates=await loadPolicyIntakeDuplicateMatches(admin,[source]);
+  if(!duplicates.ok)return{ok:false,error:"Duplicate protection is unavailable; transfer blocked."};
+  if(duplicates.matches.has(id))return{ok:false,error:"This Intake is a confirmed duplicate and cannot enter pending Manual Onboarding."};
+  const {data,error}=await admin.rpc("move_policy_intake_automation_to_manual_v2",{
+    p_intake_id:id,p_actor_id:actor.id,p_reason:reason.trim(),
+  });
+  if(error||data!==true)return{ok:false,error:"Transfer blocked: check duplicate, AI lease, booking attempts and intake ownership."};
   await recordDailyWorkflowActivity(admin,{actorId:actor.id,table:"policy_intake_requests",
-    recordId:id,action:"policy_intake_manual_review_assigned"});
+    recordId:id,action:"policy_intake_lane_transferred_to_manual"});
   revalidatePath("/development/ai-policy-onboarding");
   revalidatePath("/policy-intakes");
   return{ok:true};

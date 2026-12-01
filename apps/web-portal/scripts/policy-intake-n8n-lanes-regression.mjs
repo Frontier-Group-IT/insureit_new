@@ -33,13 +33,13 @@ assert(!ai.includes("APPROVED_VARIANT_LEGACY_INTAKES")
   && !ai.includes("transferFailedAiIntakeToManual")
   && !bridge.includes("allowManualLane"),
   "No per-ID/manual-lane conversion bypass may remain.");
-assert(handoff.includes("Manual policy onboarding is retired")
-  && !workspace.includes("Move to Manual Onboarding")
+assert(handoff.includes('intake.processing_lane!=="manual"')
+  && handoff.includes('assignmentQuery=assignmentQuery.eq("processing_lane",intake.processing_lane)')
   && !workspace.includes("transferFailedAiIntakeToManual"),
-  "Old direct manual handoff and transfer dialog must be disabled.");
-assert(!register.includes('.eq("processing_lane","manual")')
-  && !studio.includes('.eq("processing_lane","automation")'),
-  "Both registers must list all authorized Intakes without lane filters.");
+  "Manual handoff must be lane-guarded and preserve reviewer CAS.");
+assert(register.includes('row.processing_lane === "manual"')
+  && studio.includes('.eq("processing_lane", "automation")'),
+  "Normal Operations pending and AI Studio must have separate server-authorized queue scopes.");
 assert(retry.includes("old manual OCR retry is retired"),
   "Legacy OCR retry cannot bypass n8n.");
 assert(migration.includes("set processing_lane='automation'")
@@ -71,3 +71,13 @@ assert(buckets.includes('row.assigned_to_profile_id != null') && buckets.include
 assert(!register.includes(".update(") && !studio.includes(".update("),
   "Both lists must remain read-only while reconciling counts.");
 console.log("Unified AI Policy Intake automation regression: OK");
+
+const laneMigration=read("../../supabase/migrations/20261201053032_policy_intake_manual_ai_queue_isolation.sql");
+assert(laneMigration.includes("check (processing_lane in ('automation','manual'))")
+  &&laneMigration.includes("move_policy_intake_automation_to_manual_v2")
+  &&laneMigration.includes("where i.processing_lane='automation'"),
+  "Explicit queue split and audited transfer must be declared by the new migration.");
+assert(register.includes("allRows.filter")
+  &&intakeWorkspace.includes("Manual Pending")
+  &&intakeWorkspace.includes("Awaiting Review"),
+  "Normal Intake table layout remains intact, with manual queue labels and server filtering.");

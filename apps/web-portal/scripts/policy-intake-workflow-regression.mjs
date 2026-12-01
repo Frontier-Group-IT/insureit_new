@@ -24,11 +24,11 @@ assert(duplicateGuard.includes('candidate.status === "completed"'),"Completed hi
 const openUi=read("components/policy-intake-workspace.tsx");
 const aiUi=read("app/development/ai-policy-onboarding/page.tsx");
 const intakeList=read("app/policy-intakes/page.tsx");
-assert(openUi.includes('{ value: "open", label: "All Open", count: stats.open }')
+assert(openUi.includes('{ value: "open", label: "Manual Pending", count: stats.open }')
   && openUi.includes("open: bucketCounts.action_required + bucketCounts.in_review + bucketCounts.processing")
   && openUi.includes('if (view === "open") return ["action_required","in_review","processing"].includes(intakeBucket(row))')
   && openUi.includes('{ value: "all", label: "All Records", count: stats.all }'),
-  "All Open must exclude canonical duplicates and completed/rejected Intakes while history remains accessible");
+  "Manual Pending must exclude canonical duplicates, AI-owned work, completed and rejected while keeping history");
 assert(intakeList.includes('if (value === "open") return "open"')
   && intakeList.includes('return reviewer ? "action" : "open"'),
   "Policy Intake must default to true open work for non-reviewers");
@@ -127,7 +127,7 @@ assert(detail.includes("Automated extraction needs attention"),"OCR technical fa
 assert(detail.includes("Policy Intake Review")&&detail.includes("Vehicle details")&&detail.includes("Policy & premium"),"Intake detail must retain the compact pre-onboarding review structure");
 assert(detail.includes('source="Sales"')&&detail.includes('source="OCR"'),"Review page must distinguish Sales-supplied values from OCR proposals");
 assert(detail.includes("Duplicate policy intake")&&detail.includes("View Existing Policy"),"Duplicate detail must explain the match and link Operations to the existing policy");
-assert(detail.includes("duplicateBlocked")&&!detail.includes("PolicyIntakeHandoffButton")&&!detail.includes("PolicyIntakeReviewActions"),"All intakes prohibit legacy direct manual review/booking");
+assert(detail.includes("duplicateBlocked")&&detail.includes("PolicyIntakeHandoffButton")&&detail.includes('data.processing_lane === "manual"')&&!detail.includes("PolicyIntakeReviewActions"),"Only authorized manual-owned Intakes may display the original governed handoff control");
 const workspace=read("components/policy-intake-workspace.tsx");
 assert(workspace.includes("Policy Intake Queue"),"Operations intake queue must use the register workspace");
 assert(workspace.includes("Action Required")&&workspace.includes("RegisterPagination"),"Operations intake queue must expose status views and pagination");

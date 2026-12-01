@@ -56,7 +56,7 @@ export default async function PolicyIntakesPage({ searchParams }: { searchParams
   // Fetch the entire authorized result set, not only the first 500/1000 records.
   const { data, error } = await fetchAllPages<PolicyIntakeListRow, unknown>((from, to) => {
     let page = admin.from("policy_intake_requests")
-      .select("id,intake_number,status,policy_type,lead_source_name,lead_source_type,lead_source_code,customer_mobile,created_at,finalized_at,ocr_status,ocr_fields,file_name,assigned_to_profile_id,submitted_by_profile_id,submitted_by_portal_account_id")
+      .select("id,intake_number,status,policy_type,lead_source_name,lead_source_type,lead_source_code,customer_mobile,created_at,finalized_at,ocr_status,ocr_fields,file_name,processing_lane,assigned_to_profile_id,submitted_by_profile_id,submitted_by_portal_account_id")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(from, to);
@@ -71,13 +71,17 @@ export default async function PolicyIntakesPage({ searchParams }: { searchParams
     code: (error as { code?: string }).code ?? "unknown",
     scope: intakeOrFilter ? "hierarchy" : submitterFilter ? "submitter" : "organization",
   });
-  const rows = data ?? [];
+  const allRows = data ?? [];
+  // Normal Operations queues never expose AI-owned pending Intakes.
+  // Completed, rejected and duplicate history remains scoped as before.
+  const rows = allRows.filter(row => !["processing","ready_for_review","in_review","needs_attention"].includes(row.status)
+    || row.processing_lane === "manual");
   // A privileged viewer with no rows must not be told the organization has no intakes
   // without checking the underlying table independently. This is only a diagnostic
   // consistency guard; it does not change authorization or widen any user's scope.
   let zeroListMismatch = false;
   let zeroListCheckFailed = false;
-  if (!error && organizationViewer && rows.length === 0) {
+  if (!error && organizationViewer && allRows.length === 0) {
     const counting = admin.from("policy_intake_requests").select("id", { count:"exact",head:true });
     const {count,error:countError}=await counting;
     zeroListCheckFailed = Boolean(countError);

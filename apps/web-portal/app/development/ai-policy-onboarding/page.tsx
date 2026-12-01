@@ -44,12 +44,13 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
   // preview; canonical booking continues to block duplicates server-side.
   const list = await fetchAllPages<CandidateIntake, unknown>((from, to) => {
     const current = admin.from("policy_intake_requests")
-      .select("id,intake_number,status,policy_type,lead_source_name,customer_mobile,ocr_status,created_at,assigned_to_profile_id,ocr_fields")
+      .select("id,intake_number,status,policy_type,lead_source_name,customer_mobile,ocr_status,created_at,assigned_to_profile_id,processing_lane,ocr_fields")
       .in("status", ["ready_for_review", "in_review", "needs_attention", "processing"]);
     // n8n is the only extractor in this workbench. Include every open Intake
     // policy type, even older rows without a classified policy_type; untrained
     // formats receive a review-needed response, not a fabricated extraction.
-    let scoped = primaryN8n ? current : current.eq("policy_type", "motor");
+    let scoped = (primaryN8n ? current : current.eq("policy_type", "motor"))
+      .eq("processing_lane", "automation");
     if (intakeScope.mode === "or") scoped = scoped.or(intakeScope.predicates);
     else if (intakeScope.mode === "submitter") scoped = scoped.eq("submitted_by_profile_id", intakeScope.profileId);
     else if (intakeScope.mode === "none") scoped = scoped.eq("id","00000000-0000-0000-0000-000000000000");
@@ -517,7 +518,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
                  {safePage * PAGE_SIZE < statusRows.length ? <Link href={viewLink(selectedView,safePage + 1)} className="rounded-md border border-[#cad9e8] px-3 py-1 font-bold text-[#204b78]">Next</Link> : null}
                </div>
              </div>
-             <SemiAutoPolicyWorkspace rows={pageRows} profileId={profile.id} primaryN8n={primaryN8n}
+             <SemiAutoPolicyWorkspace rows={pageRows} profileId={profile.id} primaryN8n={primaryN8n} canTransferToManual={profile.role==="it_super_user"}
               queueActive={queueActive} queueCounts={queueCounts} bulkCandidates={bulkCandidates} reprocessCandidates={reprocessCandidates}
               autoBooking={{enabled:autoRequested&&autoLedgerAvailable,configured:autoRequested,ledgerAvailable:autoLedgerAvailable,
                 pending:autoLedgerAvailable?bulkCandidates.length:0,claimed:autoClaimedCount,booked:autoBookedCount,

@@ -12,6 +12,7 @@ type PolicyIntakeSummaryRow = {
   status: string;
   created_at: string;
   ocr_status: string;
+  processing_lane: "automation" | "manual";
   ocr_fields: PolicyIntakeOcrField[] | null;
 };
 
@@ -40,7 +41,7 @@ export async function loadPolicyIntakeReviewSummary(
       fetchAllPages<PolicyIntakeSummaryRow, unknown>((from, to) => {
         let query = admin
           .from("policy_intake_requests")
-          .select("id,intake_number,status,created_at,ocr_status,ocr_fields")
+          .select("id,intake_number,status,created_at,ocr_status,ocr_fields,processing_lane")
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .range(from, to);
@@ -56,12 +57,15 @@ export async function loadPolicyIntakeReviewSummary(
     if (!duplicateCheck.ok) return null;
 
     const queueRows = rows.map((row) => duplicateCheck.matches.has(row.id) ? { ...row, status: "Duplicate" } : row);
+    // Dashboard and Policy Register handoff counters reflect only actionable
+    // manual work. AI-owned submissions remain visible in their own workflow.
+    const manualRows = queueRows.filter(row => row.processing_lane === "manual");
     const includeActionRequired = options.includeActionRequired ?? true;
     return {
       actionRequired: includeActionRequired
-        ? queueRows.filter((row) => row.status === "ready_for_review" || (options.includeNeedsAttention && row.status === "needs_attention") || (row.status === "processing" && row.ocr_status === "failed")).length
+        ? manualRows.filter((row) => row.status === "ready_for_review" || (options.includeNeedsAttention && row.status === "needs_attention") || (row.status === "processing" && row.ocr_status === "failed")).length
         : null,
-      inReview: queueRows.filter((row) => row.status === "in_review").length,
+      inReview: manualRows.filter((row) => row.status === "in_review").length,
       proposalPending: proposalSummary?.pending ?? null,
     };
   } catch {

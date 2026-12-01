@@ -73,6 +73,7 @@ type IntakeForHandoff={
   created_at:string;
   assigned_to_profile_id:string|null;
   policy_type:string|null;
+  processing_lane:"automation"|"manual";
   storage_bucket:string|null;
   storage_path:string|null;
 };
@@ -285,7 +286,12 @@ export async function prepareVerifiedN8nIntakeHandoff(
 /** Manual direct onboarding is retired; verified AI handoffs use the internal
  * canonical path after source, financial and duplicate checks. */
 export async function preparePolicyIntakeHandoff(_id:string,_takeOver=false):Promise<PolicyIntakeHandoffResult> {
-  return {ok:false,error:"Manual policy onboarding is retired. Use AI Policy Studio for verified conversion."};
+  await requirePolicyIntakeFinalizer(_id);
+  await requirePolicyIntakeReviewer(_id);
+  const admin=createSupabaseAdminClient();
+  const {data,error}=await admin.from("policy_intake_requests").select("processing_lane").eq("id",_id).maybeSingle<{processing_lane:string}>();
+  if(error||data?.processing_lane!=="manual")return{ok:false,error:"AI-owned Intake must first be transferred by IT Super User."};
+  return preparePolicyIntakeHandoffInternal(_id,_takeOver,undefined,true);
 }
 
 async function preparePolicyIntakeHandoffInternal(
@@ -295,10 +301,12 @@ async function preparePolicyIntakeHandoffInternal(
   const reviewer=await requirePolicyIntakeReviewer(id);
   const admin=createSupabaseAdminClient();
   const {data:intake}=await admin.from("policy_intake_requests")
-    .select("id,intake_number,lead_source_type,lead_source_name,lead_source_code,customer_mobile,matched_customer_id,ocr_fields,status,created_at,assigned_to_profile_id,policy_type,storage_bucket,storage_path")
+    .select("id,intake_number,lead_source_type,lead_source_name,lead_source_code,customer_mobile,matched_customer_id,ocr_fields,status,created_at,assigned_to_profile_id,policy_type,processing_lane,storage_bucket,storage_path")
     .eq("id",id)
     .maybeSingle<IntakeForHandoff>();
   if(!intake||["completed","rejected"].includes(intake.status))return{ok:false,error:"This intake is no longer available for onboarding."};
+  if(!verified && intake.processing_lane!=="manual")return{ok:false,error:"AI-owned Intake cannot enter manual onboarding without an IT transfer."};
+  if(verified && intake.processing_lane!=="automation")return{ok:false,error:"An AI handoff cannot process an Intake owned by Manual Onboarding."};
   if(verified){
     if(intake.policy_type!=="motor" || !["processing","ready_for_review","in_review","needs_attention"].includes(intake.status))
       return{ok:false,error:"Only an open Motor Intake with verified n8n output can continue to Motor Policy Onboarding."};
@@ -342,6 +350,7 @@ async function preparePolicyIntakeHandoffInternal(
         ocr_warnings:verified.warnings}: {})})
     .eq("id",id)
     .in("status",["ready_for_review","in_review","processing","needs_attention"]);
+  assignmentQuery=assignmentQuery.eq("processing_lane",intake.processing_lane);
   if(verified)assignmentQuery=assignmentQuery.eq("storage_path",intake.storage_path as string);
   if(!manualAssignment){
     // Existing human owner may update their own draft, but a non-manual
