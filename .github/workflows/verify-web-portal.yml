@@ -444,6 +444,9 @@ jobs:
         run: node scripts/customer-vehicle-delivery-reference-layout-regression.mjs
       - name: Customer completed Payment Encashment heading-only regression
         run: node scripts/customer-hide-payment-encashment-details-regression.mjs
+      - name: Customer Home reference card layout regression
+        working-directory: apps/web-portal
+        run: node scripts/customer-home-reference-layout-regression.mjs
       - name: Customer Home permanent Start Claim regression
         working-directory: apps/web-portal
         run: node scripts/customer-home-start-claim-regression.mjs
