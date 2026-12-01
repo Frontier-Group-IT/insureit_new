@@ -1,3 +1,7 @@
+## 2026-12-01 — Customer Vehicles dark theme
+
+- **2026-12-01 — Customer Vehicles dark theme:** dedicated Customer-only, Vehicles-only CSS for register panel, card and image frame, readable grid details, filters/search, list headers/rows, controls and status badges. Original images and logos remain unchanged. Light mode and all search/filter/pagination/links untouched. Regression added; CI/merge/deploy/live verification pending.
+
 ## 2026-12-01 — Customer Home dark theme
 
 - **2026-12-01 — Customer Home dark theme:** targeted semantic styles for home panels, quick actions, vehicle artwork frames and readable details, alert rows, policy/claim entries, status badges and logo chips. Light theme untouched; opaque uploaded vehicle image pixels remain unchanged and require separate background cleanup. Regression added, CI/merge/deploy/live QA pending.

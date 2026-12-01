@@ -1,0 +1,101 @@
+/* Dark appearance is scoped to the Customer Vehicles register only.
+   Light mode retains the original visual design and markup. */
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page {
+ color:var(--customer-dark-text);
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-panel {
+ background:var(--customer-dark-surface) !important;
+ border-color:var(--customer-dark-border) !important;
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-title {
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-register-control,
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-toggle {
+ color:var(--customer-dark-text) !important;
+ background:var(--customer-dark-inset) !important;
+ border-color:var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-register-control input,
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-register-control [role="combobox"] {
+ color:var(--customer-dark-text) !important;
+ background:transparent !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-register-control input::placeholder {
+ color:var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-toggle button[aria-pressed="true"] {
+ background:#40537a !important;color:#fff !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-toggle button[aria-pressed="false"] {
+ color:var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-card {
+ color:var(--customer-dark-text) !important;
+ background:var(--customer-dark-inset) !important;
+ border-color:var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-card:hover {
+ background:var(--customer-dark-tint) !important;
+ border-color:#6982a5 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-art {
+ background:var(--customer-dark-inset) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-details :is(strong,p,div,span) {
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-details :is(p,div:last-child) {
+ color:var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-table {
+ background:var(--customer-dark-surface) !important;
+ border-color:var(--customer-dark-border) !important;
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-table thead {
+ background:var(--customer-dark-inset) !important;
+ color:var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-table :is(th,td) {
+ border-color:var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-table tbody {
+ border-color:var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row {
+ background:var(--customer-dark-surface) !important;
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row:hover,
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row:focus-visible {
+ background:var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row :is(strong,td) {
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row .customer-vehicle-theme-thumb,
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row .customer-vehicle-theme-number,
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-vehicle-theme-row .customer-vehicle-theme-type {
+ background:var(--customer-dark-inset) !important;
+ color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page [class~="bg-[#E1F6E8]"] {
+ background:var(--customer-dark-success-bg) !important;
+ color:var(--customer-dark-success) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page [class~="bg-[#FDE8E9]"] {
+ background:var(--customer-dark-danger-bg) !important;
+ color:var(--customer-dark-danger) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page .customer-register-logo:is(img) {
+ background:#fff !important; /* Preserve full-color manufacturer logos. */
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page footer p,
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page footer button {
+ color:var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicles-page footer button:not(:disabled):hover {
+ background:var(--customer-dark-tint) !important;
+}
