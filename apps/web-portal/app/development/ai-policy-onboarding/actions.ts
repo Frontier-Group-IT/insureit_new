@@ -998,6 +998,13 @@ export async function sendAiIntakeForManualReview(
   if(!confirmed)return{ok:false,error:"Explicit transfer confirmation is required."};
   if(reason.trim().length<12||reason.length>500)return{ok:false,error:"A transfer reason of 12–500 characters is required."};
   const admin=createSupabaseAdminClient();
+  const {data:source,error:sourceError}=await admin.from("policy_intake_requests")
+    .select("id,intake_number,status,created_at,ocr_fields").eq("id",id)
+    .maybeSingle<PolicyIntakeDuplicateCandidate>();
+  if(sourceError||!source)return{ok:false,error:"The Intake could not be verified before transfer."};
+  const duplicates=await loadPolicyIntakeDuplicateMatches(admin,[source]);
+  if(!duplicates.ok)return{ok:false,error:"Duplicate protection is unavailable; transfer blocked."};
+  if(duplicates.matches.has(id))return{ok:false,error:"This Intake is a confirmed duplicate and cannot enter pending Manual Onboarding."};
   const {data,error}=await admin.rpc("move_policy_intake_automation_to_manual_v2",{
     p_intake_id:id,p_actor_id:actor.id,p_reason:reason.trim(),
   });
