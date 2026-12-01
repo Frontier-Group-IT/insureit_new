@@ -10,13 +10,11 @@ alter table public.policy_intake_requests
 alter table public.policy_intake_requests
   alter column processing_lane set default 'automation';
 
-create or replace function public.claim_policy_intake_ai_queue_v3(
-  p_max integer default 6,
-  p_parser_revision text default 'bridge-v1',
-  p_preferred_intake_id uuid default null
-) returns table (intake_id uuid, document_id uuid, lease_id uuid)
-language plpgsql set search_path to 'public','pg_catalog'
-as $function$
+CREATE OR REPLACE FUNCTION public.claim_policy_intake_ai_queue_v3(p_max integer DEFAULT 6, p_parser_revision text DEFAULT 'bridge-v1'::text, p_preferred_intake_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(intake_id uuid, document_id uuid, lease_id uuid)
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_catalog'
+AS $function$
 begin
   if current_user <> 'service_role' then
     raise exception 'service_role_required';
@@ -53,11 +51,11 @@ begin
       from public.policy_intake_ai_processing_queue q
       join public.policy_intake_requests i on i.id=q.intake_id
       where i.processing_lane='automation'
-        and i.final_policy_id is null
+      and i.final_policy_id is null
         and i.status in ('processing','ready_for_review','in_review','needs_attention')
         and (p_preferred_intake_id is null or q.intake_id=p_preferred_intake_id)
         and (
-          (q.state in ('pending','failed') and q.retry_after<=now() and q.attempts<5)
+          (q.state in ('pending','failed') and q.retry_after<=now() and (q.attempts<5 or (q.state='failed' and q.last_error_code='n8n_unavailable' and q.attempts<12 and i.created_at >= '2026-11-27 00:00:00+00'::timestamptz and not exists (select 1 from public.policy_intake_ai_auto_booking_attempts a where a.intake_id=q.intake_id))))
           or (q.state='processing' and q.leased_until<now() and q.attempts<5)
         )
       order by case when i.policy_type='motor' and i.file_name ilike '3005%' then 0 else 1 end,
@@ -74,7 +72,8 @@ begin
     )
     select c.intake_id,c.document_id,c.lease_id from claimed c;
 end;
-$function$;
+$function$
+
 revoke all on function public.claim_policy_intake_ai_queue_v3(integer,text,uuid)
 from public,anon,authenticated;
 grant execute on function public.claim_policy_intake_ai_queue_v3(integer,text,uuid)
@@ -93,7 +92,7 @@ set search_path to 'public','pg_catalog' as $guard$
 begin
   if not exists (select 1 from public.policy_intake_requests
       where id=new.intake_id and processing_lane='automation'
-        and final_policy_id is null) then
+        and final_policy_id is null for update) then
     raise exception 'ai_booking_requires_automation_lane';
   end if;
   return new;
