@@ -467,12 +467,20 @@ export function validateTataAigN8nResponse(
     // Do not generalize one-digit RTOs to other states or vehicle classes.
     const delhiPrivateCarPlate=!twoWheeler&&/^DL[1-9]C[A-Z]{1,3}\d{3,4}$/.test(plate);
     const historicalHaryanaPlate=!twoWheeler&&/^HR\d{6}$/.test(plate);
+    // BH is a national registration series, not a state/RTO prefix.
+    // The upstream Tata AIG parser independently checks the printed
+    // registration date and year against the YYBH####X/XX plate.
+    // This website gate accepts only the proven complete BH plate.
+    const bharatSeriesPlate=!twoWheeler
+      &&/^\d{2}BH(?!0000)\d{4}[A-HJ-NP-Z]{1,2}$/.test(plate)
+      &&Number(plate.slice(0,2))>=21
+      &&Number(plate.slice(0,2))<=new Date().getUTCFullYear()%100;
     const stateByPrefix:Record<string,string>={
       HR:"HARYANA",DL:"DELHI",MP:"MADHYA PRADESH",WB:"WEST BENGAL",
     };
     const printedState=get("vehicle_rto_state").toUpperCase();
     const expectedState=stateByPrefix[plate.slice(0,2)];
-    if ((!completeIndianPlate&&!delhiPrivateCarPlate&&!historicalHaryanaPlate)
+    if ((!completeIndianPlate&&!delhiPrivateCarPlate&&!historicalHaryanaPlate&&!bharatSeriesPlate)
        ||(printedState&&expectedState&&printedState!==expectedState))
       fail("n8n_tata_aig_registration_invalid");
   } else if (status === "unregistered") {
