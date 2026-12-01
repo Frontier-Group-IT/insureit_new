@@ -173,7 +173,7 @@ function extract(raw){
  // Require the separately labelled date to be a valid, nonfuture date in
  // that same year. A contradictory source PDF must remain in review.
  // Do not broaden the conventional registration patterns.
- const bhFormat=/^\d{2}BH(?!0000)\d{4}[A-Z]{1,2}$/.test(rawPlate);
+ const bhFormat=/^\d{2}BH(?!0000)\d{4}[A-HJ-NP-Z]{1,2}$/.test(rawPlate);
  const bhYear=bhFormat?2000+Number(rawPlate.slice(0,2)):null;
  const bhDateConsistent=bhFormat&&validHistoricRegistration
    &&bhYear>=2021&&bhYear<=new Date().getUTCFullYear()
