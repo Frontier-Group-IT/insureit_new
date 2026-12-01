@@ -476,11 +476,13 @@ const verifiedObservedModels = [
 export function familyKey(value:string|null|undefined){return (value??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
 export function vehicleFamily(model:string|null|undefined,make?:string|null){
  const maker=familyKey(make);
- const normalizedMake=maker==="maruti"?"maruti suzuki":
-  maker==="tata motors"||maker==="tata motors passenger vehicles"?"tata":
+ const normalizedMake=maker==="maruti"||maker==="maruti suzuki india limited"?"maruti suzuki":
+  maker==="suzuki"?"suzuki motorcycle india":
+  maker==="honda cars india"||maker==="honda motorcycle scooter india"?"honda":
+  maker==="tata motors"||maker==="tata motors limited"||maker==="tata motors passenger vehicles"?"tata":
   maker==="hero motocorp"?"hero":
   maker==="daimler india commercial vehicles"||maker==="daimler india commercial vehicles private limited"||maker==="bharat benz"?"bharatbenz":
-  maker==="euler"?"euler motors":
+  maker==="euler"||maker==="euler motors private limited"?"euler motors":
   maker==="jcb india"?"jcb":
   /^bajaj(?: auto)?(?: limited| ltd)?$/.test(maker)?"bajaj":
   /^mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?$/.test(maker)?"mahindra":maker;
