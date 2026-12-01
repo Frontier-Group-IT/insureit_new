@@ -285,6 +285,8 @@ export async function prepareVerifiedN8nIntakeHandoff(
 /** Manual direct onboarding is retired; verified AI handoffs use the internal
  * canonical path after source, financial and duplicate checks. */
 export async function preparePolicyIntakeHandoff(_id:string,_takeOver=false):Promise<PolicyIntakeHandoffResult> {
+  await requirePolicyIntakeFinalizer(_id);
+  await requirePolicyIntakeReviewer(_id);
   const admin=createSupabaseAdminClient();
   const {data,error}=await admin.from("policy_intake_requests").select("processing_lane").eq("id",_id).maybeSingle<{processing_lane:string}>();
   if(error||data?.processing_lane!=="manual")return{ok:false,error:"AI-owned Intake must first be transferred by IT Super User."};
