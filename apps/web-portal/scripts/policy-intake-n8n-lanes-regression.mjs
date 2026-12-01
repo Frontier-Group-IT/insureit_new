@@ -81,3 +81,22 @@ assert(register.includes("allRows.filter")
   &&intakeWorkspace.includes("Manual Pending")
   &&intakeWorkspace.includes("Awaiting Review"),
   "Normal Intake table layout remains intact, with manual queue labels and server filtering.");
+
+// Verified extraction is not successful booking: held/assigned records must
+// be transferable under the same audited IT-only manual queue workflow.
+const verifiedTransferMigration=read("../../supabase/migrations/20261201130000_verified_ai_intake_manual_transfer.sql");
+assert(intakeWorkspace.includes("Manual Pending")
+  && workspace.includes("canOfferManualQueueTransfer(selected)")
+  && workspace.includes('["unsupported","exception","failed","verified"]')
+  && workspace.includes('[null,undefined,"review_required"]'),
+  "AI Studio must show IT transfer for verified but unbooked, nonduplicate Intakes");
+assert(verifiedTransferMigration.includes("v_q.state not in ('unsupported','exception','failed','verified')")
+  && verifiedTransferMigration.includes("v_auto_state <> 'review_required'")
+  && verifiedTransferMigration.includes("v_auto_finished_at is null")
+  && verifiedTransferMigration.includes("v_auto_policy_id is not null")
+  && verifiedTransferMigration.includes("v_haryana_failure_code='canonical_booking_review'")
+  && verifiedTransferMigration.includes("v_haryana_finished_at is not null")
+  && verifiedTransferMigration.includes("v_haryana_policy_id is null")
+  && verifiedTransferMigration.includes("policy_intake_ai_icici_uncertain_recovery_attempts")
+  && verifiedTransferMigration.includes("where id=p_intake_id for update"),
+  "Verified manual transfer requires terminal evidence review and blocks active/uncertain booking");
