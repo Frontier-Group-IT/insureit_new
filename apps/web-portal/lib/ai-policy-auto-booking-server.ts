@@ -10,7 +10,7 @@ import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 
-type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean};
+type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean};
 type FinalState="booked"|"review_required"|"uncertain";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/i;
@@ -92,7 +92,7 @@ function safeReason(fields:readonly {field:string;message?:string}[]):{state:Fin
 }
 async function finish(claim:Claim,state:FinalState,code:string|null,policyId:string|null){
   const admin=createSupabaseAdminClient();
-  const {data,error}=await admin.rpc(claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
+  const {data,error}=await admin.rpc(claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
     ?"finish_ai_auto_booking_canonical_recovery_v1":claim.stranded
     ?"finish_ai_auto_booking_stranded_v1":claim.recovery
     ?"finish_ai_auto_booking_liberty_recovery_v1":"finish_ai_auto_booking_v1",{
@@ -409,6 +409,31 @@ export async function runAutoBookingBatch():Promise<{
   }else{
     for(const item of (haryanaAuthRepair.data??[]) as Claim[]){
       const claim={...item,uiicHaryanaAuthRepair:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
+  // Exactly one Tata AIG BH private-car policy whose original claim ended
+  // in deterministic canonical review because the OCR mapper erased the
+  // source-verified BH plate. The service-role RPC verifies the current PDF,
+  // original 18/18 source fingerprint, missing registration draft and every
+  // duplicate/audit source before creating a UNIQUE second-stage claim.
+  // Original review remains terminal; no claim reset or blind retry.
+  const tataBhRepair=await admin.rpc("claim_ai_auto_booking_tata_bh_repair_v1",{
+    p_operator_profile_id:operatorId,p_limit:1,
+  });
+  if(tataBhRepair.error){
+    const missing=["PGRST202","42883"].includes(tataBhRepair.error.code??"");
+    if(!missing){
+      const pgCode=typeof tataBhRepair.error.code==="string"
+        &&/^[0-9A-Z]{5}$/.test(tataBhRepair.error.code)
+        ?tataBhRepair.error.code:"unknown";
+      console.error("[ai-auto-booking] Tata BH one-time repair unavailable",{pgCode});
+      throw Error("auto_booking_tata_bh_repair_unavailable");
+    }
+  }else{
+    for(const item of (tataBhRepair.data??[]) as Claim[]){
+      const claim={...item,tataBhRepair:true};
       claims.push(claim);
       await processClaim(claim);
     }
