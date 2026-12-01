@@ -331,6 +331,11 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   if(!aiQueueEnabled()||!isN8nWorkbenchPrimary())return fail("Automation","Verified n8n onboarding is disabled.");
   if(confirmed!==true)return fail("Confirmation","Confirm this policy's registration before continuing.");
   const admin=createSupabaseAdminClient();
+  const {data:ownership,error:ownershipError}=await admin.from("policy_intake_requests")
+    .select("processing_lane,final_policy_id").eq("id",id)
+    .maybeSingle<{processing_lane:string;final_policy_id:string|null}>();
+  if(ownershipError||ownership?.processing_lane!=="automation"||ownership.final_policy_id)
+    return fail("Processing queue","Only an unbooked AI-owned Intake can be converted in AI Policy Studio.");
   const {data:queued,error:queueError}=await admin.from("policy_intake_ai_processing_queue")
     .select("state,document_id,extraction_fingerprint,exception_codes,parser_id,checks_passed,last_error_code")
     .eq("intake_id",id)
