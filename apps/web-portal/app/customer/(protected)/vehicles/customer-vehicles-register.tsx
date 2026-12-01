@@ -4,7 +4,7 @@ import { CustomerSearchAutocomplete } from "@/components/customer-portal/custome
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Plus, ChevronLeft, ChevronRight, List, LayoutGrid, CarFront, Bike, CalendarDays, ShieldCheck, ShieldAlert, Eye, MoreVertical } from "lucide-react";
+import { Search, Plus, ChevronLeft, ChevronRight, List, LayoutGrid, CarFront, Bike, CalendarDays, ShieldCheck, ShieldAlert } from "lucide-react";
 
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
 import { getInsurerLogo } from "@/lib/insurer-logo";
@@ -34,7 +34,6 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
     try { localStorage.setItem("insureit-vehicle-view", next); } catch { /* Optional persistence. */ }
   };
   const [page, setPage] = useState(1);
-  const [menuVehicleId, setMenuVehicleId] = useState<string | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const [bodyBudget, setBodyBudget] = useState(360);
@@ -108,21 +107,21 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
           </div>
         </div>
       </header>
-      {view === "grid" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      {view === "grid" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {visibleRows.length === 0 ? <p className="col-span-full rounded-xl border border-[#E2EAF5] p-8 text-center text-sm text-[#637B9B]">No matching vehicles. Try another search or filter.</p> :
         visibleRows.map(v => {
           const insured = v.status === "active" || v.status === "due";
           const twoWheeler = /^(TWP|TW|2W)/i.test(v.type);
           return <button type="button" key={v.id} aria-label={`View details for vehicle ${v.number}`} onClick={() => openVehicle(v.id)}
             className="group overflow-hidden rounded-xl border border-[#E3E8EF] bg-white text-left shadow-sm transition hover:border-[#BFCFE3] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC]">
-            <div className="relative flex h-[190px] items-center justify-center overflow-hidden bg-[#F7F8FA] px-2 pb-2 pt-8 sm:h-[200px]">
+            <div className="relative flex h-[155px] items-center justify-center overflow-hidden bg-[#F7F8FA] px-2 pb-1 pt-7 sm:h-[160px]">
               <span className={`absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${insured ? "bg-[#E1F6E8] text-[#188148]" : "bg-[#FDE8E9] text-[#B72635]"}`}>
                 {insured ? <ShieldCheck className="h-3 w-3"/> : <ShieldAlert className="h-3 w-3"/>}{insured ? "Insured" : "Not Insured"}
               </span>
               {v.imageUrl ? <FittedVehicleArtwork src={v.imageUrl} alt={`${v.make} ${v.model} vehicle`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"/> :
                 <span aria-label="Vehicle image unavailable" className="flex h-full items-center justify-center text-[#A8B4C2]">{twoWheeler ? <Bike className="h-20 w-20 stroke-[1.1]"/> : <CarFront className="h-20 w-20 stroke-[1.1]"/>}</span>}
             </div>
-            <div className="flex min-h-[83px] items-end justify-between gap-2 px-3 py-3">
+            <div className="flex min-h-[74px] items-end justify-between gap-2 px-3 py-2.5">
               <div className="min-w-0 self-start">
                 <strong className="block text-[14px] font-bold text-[#15263E]">{v.number}</strong>
                 <p className="mt-1 line-clamp-2 text-[12px] text-[#4D6075]">{[v.make, v.model].filter(Boolean).join(" ") || "Vehicle model unavailable"}</p>
@@ -136,17 +135,17 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
         })}
       </div> : (
       <div ref={tableRef} className="w-full overflow-x-auto rounded-xl border border-[#E2EAF5]">
-        <table className="w-full min-w-[1250px] table-fixed border-collapse text-center">
-          <colgroup><col className="w-[17%]" /><col className="w-[18%]" /><col className="w-[6%]" /><col className="w-[14%]" /><col className="w-[13%]" /><col className="w-[18%]" /><col className="w-[9%]" /><col className="w-[5%]" /></colgroup>
+        <table className="w-full min-w-[1130px] table-fixed border-collapse text-center">
+          <colgroup><col className="w-[17%]" /><col className="w-[22%]" /><col className="w-[7%]" /><col className="w-[15%]" /><col className="w-[14%]" /><col className="w-[16%]" /><col className="w-[9%]" /></colgroup>
           <thead className="bg-[#F4F7FB] text-[11px] font-semibold uppercase tracking-wide text-[#7188A8]">
             <tr>
-              {["Vehicle", "Make & Model", "Type", "Chassis No.", "Engine No.", "Policy No.", "Status", "Actions"].map(heading =>
+              {["Vehicle", "Make & Model", "Type", "Chassis No.", "Engine No.", "Policy No.", "Status"].map(heading =>
                 <th key={heading} scope="col" className="border-b border-[#E2EAF5] px-3 py-3">{heading}</th>
               )}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2EAF5]">
-            {visibleRows.length===0 ? <tr><td colSpan={8} className="p-8 text-center text-sm text-[#637B9B]">No matching vehicles. Try another search or filter.</td></tr> : visibleRows.map(v => {
+            {visibleRows.length===0 ? <tr><td colSpan={7} className="p-8 text-center text-sm text-[#637B9B]">No matching vehicles. Try another search or filter.</td></tr> : visibleRows.map(v => {
               return <tr key={v.id} role="link" tabIndex={0} aria-label={`View details for vehicle ${v.number}`}
                 onClick={() => openVehicle(v.id)}
                 onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openVehicle(v.id); } }}
@@ -155,16 +154,12 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
                   <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-[#F5F7FA]">{v.imageUrl ? <img src={v.imageUrl} alt="" loading="lazy" className="h-10 w-14 object-contain"/> : /^(TWP|TW|2W)/i.test(v.type) ? <Bike className="h-7 w-7 text-[#93A3B5]"/> : <CarFront className="h-7 w-7 text-[#93A3B5]"/>}</span>
                   <strong className="whitespace-nowrap rounded-md bg-[#F0F2F5] px-2 py-1 text-[12px] text-[#152D4B]">{v.number}</strong>
                 </div></td>
-                <td className="px-2 py-2 text-left"><div className="flex items-center gap-2"><ManufacturerMark make={v.make}/><strong className="truncate text-[12px] text-[#142C56]" title={v.make + " " + v.model}>{[v.make,v.model].filter(Boolean).join(" ") || "—"}</strong></div></td>
+                <td className="px-2 py-2 text-left"><div className="flex items-center gap-2"><ManufacturerMark make={v.make}/><strong className="truncate text-[12px] text-[#142C56]" title={v.model || undefined}>{v.model || "—"}</strong></div></td>
                 <td className="px-2 py-2"><span className="rounded-full bg-[#F0F2F6] px-2 py-1 text-[11px] font-semibold text-[#44566A]">{v.type || "—"}</span></td>
                 <td className="px-2 py-2 text-[11px] text-[#45566E]">{v.chassis || "—"}</td>
                 <td className="px-2 py-2 text-[11px] text-[#45566E]">{v.engine || "—"}</td>
                 <td className="px-2 py-2 text-left text-[11px] text-[#45566E]">{v.policies.length ? v.policies.map(p => <div key={p.id} className="truncate py-1" title={p.number}>{p.number}</div>) : "No policies linked"}</td>
                 <td className="px-2 py-2"><span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ${v.status === "active" || v.status === "due" ? "bg-[#E1F6E8] text-[#188148]" : "bg-[#FDE8E9] text-[#B72635]"}`}>{v.status === "active" || v.status === "due" ? <ShieldCheck className="h-3 w-3"/> : <ShieldAlert className="h-3 w-3"/>}{v.status === "active" || v.status === "due" ? "Insured" : "Not Insured"}</span></td>
-                <td className="px-1 py-2"><div className="flex items-center justify-center gap-1"><span title="View details" className="rounded-md p-1 text-[#536983]"><Eye className="h-4 w-4"/></span><span className="relative" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-                    <button type="button" aria-label={`Actions for ${v.number}`} aria-expanded={menuVehicleId === v.id} onClick={() => setMenuVehicleId(previous => previous === v.id ? null : v.id)} className="rounded-md p-1 text-[#536983] hover:bg-[#EDF3FA]"><MoreVertical className="h-4 w-4"/></button>
-                    {menuVehicleId === v.id ? <span className="absolute right-0 top-full z-20 min-w-28 rounded-lg border border-[#DCE7F5] bg-white p-1 shadow-lg"><button type="button" onClick={() => { setMenuVehicleId(null); openVehicle(v.id); }} className="w-full rounded-md px-2 py-1 text-left text-xs text-[#203650] hover:bg-[#F2F7FF]">View details</button></span> : null}
-                  </span></div></td>
               </tr>;
             })}
           </tbody>
