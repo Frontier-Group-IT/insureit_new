@@ -184,7 +184,7 @@ console.log("Hero Splendor family consolidation and shared image tests passed.")
 const bgSource=source("../lib/vehicle-image-background.ts");
 const cleanupRoute=source("../app/api/master-data/vehicle-images/background-cleanup/route.ts");
 const uploadRoute=source("../app/api/master-data/vehicle-images/route.ts");
-assert.ok(bgSource.includes("whiteEdges/edges<.97")&&bgSource.includes("visited=new Uint8Array(n)")&&bgSource.includes("Already has transparency"));
+assert.ok(bgSource.includes("whiteEdges/edges<.90")&&bgSource.includes("Corners are not uniform neutral studio background")&&bgSource.includes("visited=new Uint8Array(n)")&&bgSource.includes("Already has transparency"));
 assert.ok(uploadRoute.includes("await removeWhiteVehicleBackground(output.data)"),"New uploads must attempt white-matte cleanup");
 assert.ok(cleanupRoute.includes('requireCapability("manage_master_data","edit")'),"Cleanup must be editor-only");
 assert.ok(cleanupRoute.includes('.eq("version",body.version)')&&cleanupRoute.includes("upsert:false"),"Cleanup must use immutable storage and optimistic lock");
