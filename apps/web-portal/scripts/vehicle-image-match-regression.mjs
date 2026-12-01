@@ -115,3 +115,24 @@ const legacyScorpio=buildVehicleImageRegister([],scorpioMappings,{a:"Mahindra"},
 assert.deepEqual(legacyScorpio.map(r=>r.model),["scorpio classic","scorpio n"]);
 assert.equal(legacyScorpio.every(r=>!r.uploadable),true);
 assert.equal(vehicleFamily("Mahindra & Mahindra,Scorpio & Classic S11")?.model,"scorpio classic");
+
+// Approved Hero Splendor common-artwork family (same upload for the five register rows).
+for(const name of ["SPLENDOR","SPLENDOR ISMART","SPLENDOR PLUS","SPLENDOR PRO","SUPER SPLENDOR","SPLENDOR PLUS SPL+ I3S DRSC FI","SUPER SPLENDOR & STANDARD","SPLENDOR+ (SELFDRUM-CAST","spelndor plus"]){
+ assert.equal(vehicleFamily(name,"Hero")?.model,"splendor",name);
+}
+assert.equal(vehicleFamily("SUPER SPLENDOR","Honda"),null);
+assert.equal(vehicleFamily("HF DELUXE","Hero")?.model,"hf deluxe");
+assert.ok(modelSearch("Hero SPLENDOR","Super Splendor"));
+assert.ok(modelSearch("Hero SPLENDOR","Splendor Plus"));
+const heroModel=(name,count)=>({manufacturerId:"hero-id",make:"Hero",model:name,type:"TWP",count,years:[]});
+const heroData=[heroModel("SPLENDOR",1),heroModel("SPLENDOR ISMART",1),heroModel("SPLENDOR PLUS",123),heroModel("SPLENDOR PRO",1),heroModel("SUPER SPLENDOR",4)];
+const heroBase={id:"hero-pic",manufacturer_id:"hero-id",model_key:"splendor",variant_key:null,model_year:null,version:"v",is_active:true};
+const shared=buildVehicleImageRegister(heroData,[heroBase],{"hero-id":"Hero"},vehicleFamily,familyKey);
+assert.equal(shared.length,1,"Splendor family should have one upload row");
+assert.equal(shared[0].count,130,"Counts from all five names should aggregate");
+assert.equal(shared[0].status,"uploaded");
+for(const name of ["SPLENDOR","SPLENDOR ISMART","SPLENDOR PLUS","SPLENDOR PRO","SUPER SPLENDOR"]){
+ assert.equal(resolveFamilyArtwork(name,[{model:"splendor",active:true,path:"hero-splendor.webp"}],"Hero"),"hero-splendor.webp");
+}
+assert.equal(resolveFamilyArtwork("SPLENDOR PLUS",[{model:"splendor",active:true,path:"a.webp"},{model:"splendor",active:true,path:"b.webp"}],"Hero"),null,"Ambiguous shared images must fail closed");
+console.log("Hero Splendor family consolidation and shared image tests passed.");
