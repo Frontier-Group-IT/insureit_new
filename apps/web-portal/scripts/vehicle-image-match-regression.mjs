@@ -151,7 +151,7 @@ assert.equal(variantOnlyChetak.length,1);
 assert.equal(variantOnlyChetak[0].status,"review");
 assert.equal(variantOnlyChetak[0].preview,null);
 const customerHome=source("../lib/customer-home-vehicle-artwork.ts");
-assert.ok(customerHome.includes("sourceModel:v.model")&&customerHome.includes("resolveFamilyArtwork(v.sourceModel,familyMappings,v.family?.make)"));
+assert.ok(customerHome.includes("sourceModel:v.model")&&customerHome.includes("resolveFamilyArtwork(v.sourceModel??v.model,familyMappings,v.family?.make)"));
 console.log("Bajaj Chetak one-family artwork and specific-override regressions passed.");
 
 assert.ok(modelSearch("Bajaj Chetak","C3503"));
