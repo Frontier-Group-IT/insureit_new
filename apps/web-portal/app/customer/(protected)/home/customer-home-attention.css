@@ -1,7 +1,7 @@
 /* Highlight only actionable insurance alerts; keep the shared panel sizing. */
 [data-customer-home] .customer-home-attention-active {
-  background: #fff9ed;
-  border-color: #e6c27a;
+  background: #ffffff;
+  border-color: #e0edf3;
 }
 [data-customer-home] .customer-home-attention-active h2 { color: #85520f; }
 [data-customer-home] .customer-home-attention-bell {
