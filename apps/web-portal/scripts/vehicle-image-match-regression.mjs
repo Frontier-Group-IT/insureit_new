@@ -115,3 +115,33 @@ const legacyScorpio=buildVehicleImageRegister([],scorpioMappings,{a:"Mahindra"},
 assert.deepEqual(legacyScorpio.map(r=>r.model),["scorpio classic","scorpio n"]);
 assert.equal(legacyScorpio.every(r=>!r.uploadable),true);
 assert.equal(vehicleFamily("Mahindra & Mahindra,Scorpio & Classic S11")?.model,"scorpio classic");
+
+// Chetak model-code families share a canonical image, with safe per-model overrides.
+for(const make of ["Bajaj","Bajaj Auto","Bajaj Auto Limited"]){
+ for(const modelName of ["CHETAK 3503","C3503","CHETAK / C3503","C35 03","CHETAK 3502","C3502","C2501","CHETAK / C3001","C3001"]){
+  assert.equal(vehicleFamily(modelName,make)?.model,"chetak",modelName+" should be Chetak under "+make);
+ }
+}
+assert.equal(vehicleFamily("C3503","Hero"),null);
+assert.equal(vehicleFamily("C35030","Bajaj"),null);
+assert.equal(vehicleFamily("PLATINA 110","Bajaj")?.model,"platina");
+const chetakImage=[{model:"chetak",active:true,path:"family.webp"},{model:"c3503",active:true,path:"3503.webp"}];
+assert.equal(resolveFamilyArtwork("C3503",chetakImage,"Bajaj"),"3503.webp");
+assert.equal(resolveFamilyArtwork("CHETAK 3502",chetakImage,"Bajaj"),"family.webp");
+assert.equal(resolveFamilyArtwork("C3502",[{model:"c3503",active:true,path:"3503.webp"}],"Bajaj"),null);
+assert.equal(resolveFamilyArtwork("C3503",[{model:"c3503",active:true,path:"3503.webp"}],"Bajaj"),"3503.webp");
+assert.equal(resolveFamilyArtwork("C3503",[{model:"chetak",active:true,path:"first.webp"},{model:"chetak",active:true,path:"second.webp"}],"Bajaj"),null);
+const cModels=["CHETAK 3503","C3503","CHETAK / C3503","C3502","C2501"].map(name=>({...model(name),make:"Bajaj",model:name,count:2}));
+const canonicalChetakMapping={...mapping,id:"chetak",model_key:"chetak"};
+const groupedChetak=buildVehicleImageRegister(cModels,[canonicalChetakMapping],{a:"Bajaj Auto"},vehicleFamily,familyKey);
+assert.equal(groupedChetak.length,1);
+assert.equal(groupedChetak[0].model,"chetak");
+assert.equal(groupedChetak[0].count,10);
+assert.equal(groupedChetak[0].status,"uploaded");
+const variantOnlyChetak=buildVehicleImageRegister(cModels,[{...mapping,id:"variant",model_key:"c3503"}],{a:"Bajaj Auto"},vehicleFamily,familyKey);
+assert.equal(variantOnlyChetak.length,1);
+assert.equal(variantOnlyChetak[0].status,"review");
+assert.equal(variantOnlyChetak[0].preview,null);
+const customerHome=source("../lib/customer-home-vehicle-artwork.ts");
+assert.ok(customerHome.includes("sourceModel:v.model")&&customerHome.includes("resolveFamilyArtwork(v.sourceModel,familyMappings,v.family.make)"));
+console.log("Bajaj Chetak one-family artwork and specific-override regressions passed.");
