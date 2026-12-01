@@ -4,6 +4,7 @@ import type { PolicyIntakeOcrField } from "@/app/policy-intakes/ocr-actions";
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
 import { buildPolicyOcrOnboardingUpdate } from "@/lib/policy-ocr-onboarding-apply";
 import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-direct-eligibility";
+import { certifiedDigitNewJcbProduct } from "@/lib/policy-digit-new-jcb-package-handoff.mjs";
 import { selectPolicyIntakeCustomerMatch, type PolicyIntakeCustomerIdentityCandidate } from "@/lib/policy-intake-customer-match";
 import { requirePolicyIntakeFinalizer, requirePolicyIntakeReviewer } from "@/lib/policy-intake-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -557,6 +558,26 @@ async function preparePolicyIntakeHandoffInternal(
     sourceParserId:verified?.parserId,sourceChecksPassed:verified?.checksPassed,
     sourceWarnings:verified?.warnings,
   });
+  // Do not infer Package from arbitrary insurer words. The exact 18-check
+  // Go Digit NEW JCB source already verifies both printed OD and TP, CPA,
+  // current document and independent canonical premium. Its generic printed
+  // product label lacks the keyword "Package", so map this exact certified
+  // combined motor coverage without widening the generic OCR classifier.
+  const certifiedDigitPackage=verified?certifiedDigitNewJcbProduct({
+    parserId:verified.parserId,checksPassed:verified.checksPassed,
+    warnings:verified.warnings,fields:verified.fields,
+    mappedVehicleClass:mapped.next.vehicleClass,
+    mappedProduct:mapped.next.policyProduct,
+    registrationMode:mapped.registrationMode,
+    candidateCanonicalPremium:verified.candidateCanonicalPremium,
+    commercialPremium:verified.commercialPremium,
+    eligibleBySource:assessGoDigitNewJcbDirectConversion({
+      parserId:verified.parserId,checksPassed:verified.checksPassed,
+      warnings:verified.warnings,fields:verified.fields,
+      commercialPremium:verified.commercialPremium,
+      candidateCanonicalPremium:verified.candidateCanonicalPremium,
+    }).eligible,
+  }):"";
   // Only a server-verified current-PDF insured name is offered as an
   // editable, review-required draft value. It NEVER auto-links a customer.
   const masterIdentity=verified?await resolveMasterIntakeIdentity(admin,intake.matched_customer_id,intake.customer_mobile):null;
@@ -681,7 +702,7 @@ async function preparePolicyIntakeHandoffInternal(
     registrationMode:mapped.registrationMode,
     issuanceDate:verified?(verifiedIssuanceDate||approvedSigningDate):"",rmName:"",intermediaryType,leadSource:intake.lead_source_name,intermediaryCode:intake.lead_source_code??"",businessLine:"Motor",
     registrationNo:mapped.next.registrationNo,insuredName:customerName,phoneNo:intake.customer_mobile,vehicleClass:mapped.next.vehicleClass,make:mapped.next.make,model:mapped.next.model,fuelType:mapped.next.fuelType,capacity:mapped.next.capacity,manufacturingYear:mapped.next.manufacturingYear,chassisNo:mapped.next.chassisNo,engineNo:mapped.next.engineNo,rtoState:mapped.next.rtoState,rtoName:mapped.next.rtoName,
-    policyProduct:mapped.next.policyProduct,idv:mapped.next.idv,
+    policyProduct:certifiedDigitPackage||mapped.next.policyProduct,idv:mapped.next.idv,
     od:verifiedPremium?.od??mapped.next.od,
     tp:verifiedPremium?.tp??mapped.next.tp,
     ...(verifiedPremium?{addOnPremium:verifiedPremium.addOnPremium,tpValidUpto:tpExpiry,cpaValidUpto:cpaExpiry||(niaCertified?tpExpiry:"")}:{}),
