@@ -127,7 +127,7 @@ assert(detail.includes("Automated extraction needs attention"),"OCR technical fa
 assert(detail.includes("Policy Intake Review")&&detail.includes("Vehicle details")&&detail.includes("Policy & premium"),"Intake detail must retain the compact pre-onboarding review structure");
 assert(detail.includes('source="Sales"')&&detail.includes('source="OCR"'),"Review page must distinguish Sales-supplied values from OCR proposals");
 assert(detail.includes("Duplicate policy intake")&&detail.includes("View Existing Policy"),"Duplicate detail must explain the match and link Operations to the existing policy");
-assert(detail.includes("duplicateBlocked")&&!detail.includes("PolicyIntakeHandoffButton")&&!detail.includes("PolicyIntakeReviewActions"),"All intakes prohibit legacy direct manual review/booking");
+assert(detail.includes("duplicateBlocked")&&detail.includes("PolicyIntakeHandoffButton")&&detail.includes('data.processing_lane === "manual"')&&!detail.includes("PolicyIntakeReviewActions"),"Only authorized manual-owned Intakes may display the original governed handoff control");
 const workspace=read("components/policy-intake-workspace.tsx");
 assert(workspace.includes("Policy Intake Queue"),"Operations intake queue must use the register workspace");
 assert(workspace.includes("Action Required")&&workspace.includes("RegisterPagination"),"Operations intake queue must expose status views and pagination");
