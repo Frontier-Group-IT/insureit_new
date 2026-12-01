@@ -103,7 +103,7 @@ const additionalFamilies = [
  {"make":"Ford","model":"endeavour","aliases":["endeavour"]},
  {"make":"Ford","model":"figo aspire","aliases":["figo aspire"]},
  {"make":"Ford","model":"freestyle","aliases":["freestyle"]},
- {"make":"Euler Motors","model":"turbo ev 1000","aliases":["turbo ev 1000","urbo ev 1000"]},
+ {"make":"Euler Motors","model":"turbo ev 1000","aliases":["turbo ev 1000","urbo ev 1000"],"exactOnly":true},
  {"make":"Euler Motors","model":"storm ev","aliases":["storm ev","stormev"]},
  {"make":"Euler Motors","model":"hiload ev","aliases":["hiload ev","neo hiload ev"]},
  {"make":"JCB","model":"433","aliases":["433","433 5","433 5 433b5"]},
