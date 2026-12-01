@@ -487,12 +487,12 @@ export function vehicleFamily(model:string|null|undefined,make?:string|null){
  let key=familyKey(model);
  // Normalize only known manufacturer prefixes (even repeated prefixes).
  // Do not change the saved vehicle's raw make/model or infer its manufacturer.
- if(normalizedMake==="maruti suzuki"||!maker) key=key.replace(/^(?:maruti(?: suzuki)?\\s+)+/,"").replace(/^lmv (?=swift )/,"");
- if(normalizedMake==="mahindra"||!maker) key=key.replace(/^(?:mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?\\s+)+/,"");
- if(normalizedMake==="tata"||!maker) key=key.replace(/^(?:tata(?: motors?| motors passenger vehicles)?\\s+)+/,"");
- if(normalizedMake==="bharatbenz"||!maker) key=key.replace(/^(?:(?:daimler india commercial vehicles(?: private limited| pvt ltd)?|bharat ?benz)\\s+)+/,"");
- if(normalizedMake==="euler motors"||!maker) key=key.replace(/^(?:euler(?: motors?)?\\s+)+/,"");
- if(normalizedMake==="jcb"||!maker) key=key.replace(/^(?:jcb(?: india)?\\s+)+/,"");
+ if(normalizedMake==="maruti suzuki"||!maker) key=key.replace(/^(?:maruti(?: suzuki)?\s+)+/,"").replace(/^lmv (?=swift )/,"");
+ if(normalizedMake==="mahindra"||!maker) key=key.replace(/^(?:mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?\s+)+/,"");
+ if(normalizedMake==="tata"||!maker) key=key.replace(/^(?:tata(?: motors?| motors passenger vehicles)?\s+)+/,"");
+ if(normalizedMake==="bharatbenz"||!maker) key=key.replace(/^(?:(?:daimler india commercial vehicles(?: private limited| pvt ltd)?|bharat ?benz)\s+)+/,"");
+ if(normalizedMake==="euler motors"||!maker) key=key.replace(/^(?:euler(?: motors?)?\s+)+/,"");
+ if(normalizedMake==="jcb"||!maker) key=key.replace(/^(?:jcb(?: india)?\s+)+/,"");
  if(normalizedMake && key.startsWith(normalizedMake+" ")) key=key.slice(normalizedMake.length+1);
  const scoped=additionalFamilies.filter(f=>!maker || familyKey(f.make)===normalizedMake);
  const old=families.filter(f=>!maker || familyKey(f.make)===normalizedMake);
