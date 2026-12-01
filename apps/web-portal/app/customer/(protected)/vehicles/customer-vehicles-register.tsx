@@ -4,10 +4,11 @@ import { CustomerSearchAutocomplete } from "@/components/customer-portal/custome
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Plus, ChevronLeft, ChevronRight, List, LayoutGrid, CarFront, Bike, CalendarDays, ShieldCheck, ShieldAlert, Eye, MoreVertical } from "lucide-react";
 
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
 import { getInsurerLogo } from "@/lib/insurer-logo";
+import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 
 function MasterLogo({ src, alt, initials }: { src: string | null; alt: string; initials: string }) {
   const [failed, setFailed] = useState(false);
@@ -18,11 +19,20 @@ export function ManufacturerMark({ make }: { make: string }) {
   return <MasterLogo key={make} src={getVehicleBrandLogo(make)} alt={`${make || "Unknown manufacturer"} logo`} initials={make ? make.slice(0,2).toUpperCase() : "—"} />;
 }
 
-export type VehicleItem = { id: string; number: string; make: string; model: string; type: string; chassis: string; engine: string; policy: string | null; insurerName: string | null; policies: { id: string; number: string; insurerName: string | null; status: "due" | "active" | "inactive" | "expired" }[]; status: "due" | "active" | "inactive" | "expired" };
+export type VehicleItem = { id: string; number: string; make: string; model: string; type: string; year: string | number | null; imageUrl: string | null; chassis: string; engine: string; policy: string | null; insurerName: string | null; policies: { id: string; number: string; insurerName: string | null; status: "due" | "active" | "inactive" | "expired" }[]; status: "due" | "active" | "inactive" | "expired" };
 export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }: { accountId: string; items: VehicleItem[]; initialQuery?: string }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [view, setView] = useState<"grid" | "list">("grid");
+  useEffect(() => {
+    try { if (localStorage.getItem("insureit-vehicle-view") === "list") setView("list"); }
+    catch { /* Use default grid if storage is unavailable. */ }
+  }, []);
+  const changeView = (next: "grid" | "list") => {
+    setView(next); setPage(1);
+    try { localStorage.setItem("insureit-vehicle-view", next); } catch { /* Optional persistence. */ }
+  };
   const [page, setPage] = useState(1);
   const tableRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
@@ -30,7 +40,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
   useEffect(() => {
     const table = tableRef.current;
     const footer = footerRef.current;
-    if (!table || !footer) return;
+    if (!table || !footer || view !== "list") return;
     const panel = table.parentElement;
     if (!panel) return;
     const measure = () => {
@@ -51,7 +61,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
     window.addEventListener("resize", measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, []);
+  }, [view]);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = items.filter(v => (statusFilter === "all" || (statusFilter === "insured" ? v.status === "active" || v.status === "due" : statusFilter === "uninsured" ? v.status === "inactive" || v.status === "expired" : v.status === statusFilter)) && (!q || [v.number, v.make, v.model, v.chassis, v.engine, v.type, ...v.policies.map(p => p.number), ...v.policies.map(p => p.insurerName ?? "")].some(x => x.toLowerCase().includes(q))));
@@ -63,8 +73,8 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
     let used = 0;
     rows.forEach((vehicle, index) => {
       // Each policy line occupies 44px; cell padding and border add 17px.
-      const rowHeight = Math.max(1, vehicle.policies.length) * 44 + 17;
-      if (index > start && used + rowHeight > bodyBudget) {
+      const rowHeight = view === "grid" ? 1 : Math.max(1, vehicle.policies.length) * 44 + 17;
+      if (index > start && used + rowHeight > (view === "grid" ? 12 : bodyBudget)) {
         groups.push({ start, end: index });
         start = index;
         used = 0;
@@ -73,7 +83,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
     });
     groups.push({ start, end: rows.length });
     return groups;
-  }, [rows, bodyBudget]);
+  }, [rows, bodyBudget, view]);
   const pageCount = pages.length;
   const currentPage = Math.min(page, pageCount);
   const range = pages[currentPage - 1]!;
@@ -91,8 +101,39 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
         <div className="ml-auto flex flex-wrap items-center gap-2">
         <select aria-label="Vehicle status filter" value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(1);}} className="customer-register-control rounded-lg border border-[#DCE7F5] bg-white px-3 py-2 text-[13px] text-[#263F67]"><option value="all">All Status</option><option value="insured">Insured</option><option value="uninsured">Uninsured</option><option value="due">Due</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="expired">Expired</option></select>
         <Link href={{ pathname: "/customer/add-vehicle", query: { account: accountId } }} className="customer-register-action inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1769DC] px-3 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#1058BD]"><Plus className="h-4 w-4"/>Add Vehicle</Link>
+          <div role="group" aria-label="Vehicle layout" className="ml-1 inline-flex items-center gap-1 rounded-xl border border-[#DCE5EF] bg-white p-1">
+            <button type="button" aria-label="List view" aria-pressed={view === "list"} onClick={() => changeView("list")} className={`grid h-9 w-9 place-items-center rounded-lg ${view === "list" ? "bg-[#14253B] text-white" : "text-[#536983] hover:bg-[#F1F5FA]"}`}><List className="h-[18px] w-[18px]"/></button>
+            <button type="button" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => changeView("grid")} className={`grid h-9 w-9 place-items-center rounded-lg ${view === "grid" ? "bg-[#14253B] text-white" : "text-[#536983] hover:bg-[#F1F5FA]"}`}><LayoutGrid className="h-[18px] w-[18px]"/></button>
+          </div>
         </div>
       </header>
+      {view === "grid" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {visibleRows.length === 0 ? <p className="col-span-full rounded-xl border border-[#E2EAF5] p-8 text-center text-sm text-[#637B9B]">No matching vehicles. Try another search or filter.</p> :
+        visibleRows.map(v => {
+          const insured = v.status === "active" || v.status === "due";
+          const twoWheeler = /^(TWP|TW|2W)/i.test(v.type);
+          return <button type="button" key={v.id} aria-label={`View details for vehicle ${v.number}`} onClick={() => openVehicle(v.id)}
+            className="group overflow-hidden rounded-xl border border-[#E3E8EF] bg-white text-left shadow-sm transition hover:border-[#BFCFE3] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC]">
+            <div className="relative flex h-[190px] items-center justify-center overflow-hidden bg-[#F7F8FA] px-2 pb-2 pt-8 sm:h-[200px]">
+              <span className={`absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${insured ? "bg-[#E1F6E8] text-[#188148]" : "bg-[#FDE8E9] text-[#B72635]"}`}>
+                {insured ? <ShieldCheck className="h-3 w-3"/> : <ShieldAlert className="h-3 w-3"/>}{insured ? "Insured" : "Not Insured"}
+              </span>
+              {v.imageUrl ? <FittedVehicleArtwork src={v.imageUrl} alt={`${v.make} ${v.model} vehicle`} className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"/> :
+                <span aria-label="Vehicle image unavailable" className="flex h-full items-center justify-center text-[#A8B4C2]">{twoWheeler ? <Bike className="h-20 w-20 stroke-[1.1]"/> : <CarFront className="h-20 w-20 stroke-[1.1]"/>}</span>}
+            </div>
+            <div className="flex min-h-[83px] items-end justify-between gap-2 px-3 py-3">
+              <div className="min-w-0 self-start">
+                <strong className="block text-[14px] font-bold text-[#15263E]">{v.number}</strong>
+                <p className="mt-1 line-clamp-2 text-[12px] text-[#4D6075]">{[v.make, v.model].filter(Boolean).join(" ") || "Vehicle model unavailable"}</p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-2 text-[11px] text-[#45566E]">
+                <span className="inline-flex items-center gap-1">{twoWheeler ? <Bike className="h-3.5 w-3.5"/> : <CarFront className="h-3.5 w-3.5"/>}{v.type || "—"}</span>
+                <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5"/>{v.year || "—"}</span>
+              </div>
+            </div>
+          </button>;
+        })}
+      </div> : (
       <div ref={tableRef} className="w-full overflow-x-auto rounded-xl border border-[#E2EAF5]">
         <table className="w-full min-w-[1330px] table-fixed border-collapse text-center">
           <colgroup><col className="w-[12%]" /><col className="w-[7%]" /><col className="w-[19%]" /><col className="w-[7%]" /><col className="w-[16%]" /><col className="w-[14%]" /><col className="w-[20%]" /><col className="w-[5%]" /></colgroup>
@@ -122,6 +163,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
           </tbody>
         </table>
       </div>
+      )}
       <footer ref={footerRef} className="mt-3 flex items-center justify-between gap-2"><p className="text-[10px] text-[#7790B0]">Showing {rows.length===0?0:range.start+1}–{range.end} of {rows.length} vehicles</p><div className="flex items-center gap-2"><button type="button" aria-label="Previous page" disabled={currentPage===1} onClick={()=>setPage(p=>Math.max(1,p-1))} className="customer-register-action grid h-7 w-7 place-items-center rounded-full border border-[#DCE7F5] text-[#176CE7] disabled:opacity-35"><ChevronLeft className="h-4 w-4"/></button><span className="grid h-7 min-w-7 place-items-center rounded-full bg-[#176CE7] px-1 text-[11px] font-bold text-white">{currentPage} / {pageCount}</span><button type="button" aria-label="Next page" disabled={currentPage===pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))} className="customer-register-action grid h-7 w-7 place-items-center rounded-full border border-[#DCE7F5] text-[#176CE7] disabled:opacity-35"><ChevronRight className="h-4 w-4"/></button></div></footer>
     </section>
   </div>;
