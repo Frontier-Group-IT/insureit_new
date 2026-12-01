@@ -24,6 +24,7 @@ export type SemiAutoIntakeRow = {
   n8n_enabled?: boolean;
   is_duplicate?: boolean;
   intake_bucket?: Exclude<IntakeStatusBucket, "all">;
+  processing_lane?: "automation" | "manual";
   ai_state?: "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | null;
   ai_parser_id?: string | null;
   /** Immutable auto-booking ledger is separate from extraction success. */
@@ -939,7 +940,7 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
               && !selected.assigned_to_profile_id && !selected.is_duplicate ? (
               <button type="button" onClick={()=>{void explicitlySendToManualReview();}} disabled={isWaiting}
                 className="mt-3 w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900 disabled:opacity-50">
-                Send for Manual Review (explicit assignment)
+                Transfer to Manual Queue (IT only)
               </button>
             ) : null}
             {primaryN8n && selectedId && !n8nResult && busy === null ? <p className="mt-3 text-[10.5px] text-[#61738a]">Previously saved details appear above. Re-extract the current PDF only when a new verified result is necessary.</p> : null}
