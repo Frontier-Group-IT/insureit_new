@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveCustomerVehicleManufacturer } from "@/lib/customer-vehicle-manufacturer-server";
 
 import { getAuthenticatedProfile } from "@/lib/auth";
 import { getCustomerServerAccessToken } from "@/lib/auth-server";
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
         isStale: false,
         transactionId: cached.transaction_id,
         lookedUpAt: cached.fetched_at,
-        details: repaired.details,
+        details: await canonicalizeCustomerRcDetails(repaired.details),
       });
     }
   }
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
       isStale: false,
       transactionId: result.transactionId ?? null,
       lookedUpAt: fetchedAt,
-      details,
+      details: await canonicalizeCustomerRcDetails(details),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Vehicle lookup failed.";
@@ -180,7 +181,7 @@ export async function POST(request: Request) {
           isStale: true,
           transactionId: cached.transaction_id,
           lookedUpAt: cached.fetched_at,
-          details: repaired.details,
+          details: await canonicalizeCustomerRcDetails(repaired.details),
         });
       }
     }
@@ -489,4 +490,15 @@ function safeReason(message: string) {
     .replace(/[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}/gi, "[rc]")
     .replace(/\d{2}BH\d{4}[A-Z]{2}/gi, "[rc]")
     .slice(0, 160);
+}
+
+// Resolve at response time, including cached and stale responses, so master changes apply immediately.
+async function canonicalizeCustomerRcDetails(details: SafeVehicleDetails): Promise<SafeVehicleDetails> {
+  try {
+    const manufacturer = await resolveCustomerVehicleManufacturer(details.manufacturer);
+    return { ...details, manufacturer: manufacturer ?? details.manufacturer };
+  } catch {
+    // Keep RC lookup usable; the authenticated save action independently fails closed.
+    return details;
+  }
 }
