@@ -109,8 +109,23 @@ export function acceptGoDigitNewJcbExtraction(
  const cpaField=by.get("cpa_premium");
  const ownerDriver=p.ownerDriverCpa,basicTp=p.basicThirdPartyLiability,
    paidDriver=p.paidDriverLiability;
+ // A strictly source-proven ZERO-ADDITIONAL-TP variant exists for NEW JCB
+ // schedules where the document prints PA ' -- ', Basic TP equals Total TP,
+ // and no separate paid-driver amount is present. A missing liability line
+ // is NOT a claimed paid-driver cover; preserve null and never invent a fee.
+ // This is a separate admission path; the existing positive CPA + paid-driver
+ // product rules remain unchanged.
+ const zeroLiabilityPremium=ownerDriver===0
+   &&paidDriver===null
+   &&p.tpZeroSurchargeBasis==="digit_jcb_tp_equals_basic_no_paid_driver_line_and_pa_dash"
+   &&money(basicTp) &&Math.round((basicTp as number)*100)===Math.round(tp*100);
+ const standardTpPremium=money(ownerDriver)&&money(basicTp)&&money(paidDriver)
+   &&(ownerDriver as number)>0 &&(ownerDriver as number)<=tp
+   &&Math.round(((basicTp as number)+(paidDriver as number)+(ownerDriver as number))*100)===Math.round(tp*100)
+   &&p.tpZeroSurchargeBasis===undefined;
  if(cpaField?.evidence!=="Digit PDF PA cover for Owner-Driver (printed)"
-    ||![ownerDriver,basicTp,paidDriver].every(money)
+    ||!money(ownerDriver)||!money(basicTp)
+    ||!(money(paidDriver)||zeroLiabilityPremium)
     ||!money(Number(v("cpa_premium")))
     ||Math.round(Number(v("cpa_premium"))*100)!==Math.round((ownerDriver as number)*100)
     ||!/^20\d{2}$/.test(v("vehicle_manufacturing_year"))
@@ -118,7 +133,7 @@ export function acceptGoDigitNewJcbExtraction(
     ||v("vehicle_fuel_type")!=="Diesel")
    fail("digit_jcb_cpa_or_vehicle_source_unverified");
  const cpa=ownerDriver as number;
- if(cpa<=0||cpa>tp||Math.round(((basicTp as number)+(paidDriver as number)+cpa)*100)!==Math.round(tp*100))
+ if(!(zeroLiabilityPremium||standardTpPremium))
    fail("digit_jcb_tp_cpa_itemization_invalid");
  if(od<=0||tp<=0||net<=0||gross<=0
   ||Math.abs(od+tp-net)>.06||Math.abs(net+gst-gross)>.06
@@ -133,5 +148,5 @@ export function acceptGoDigitNewJcbExtraction(
  return{parserId:"go_digit_jcb_new_unregistered_native_pdf",fields,
   checksPassed:18,premium:{od,tp,net,gst,gross,cpa},
   candidateCanonicalPremium:{od:paisa(od),tp:paisa(tp-cpa),addOnPremium:"0",
-    cpa:paisa(cpa),cpaOpted:"Yes"}};
+    cpa:paisa(cpa),cpaOpted:zeroLiabilityPremium?"No":"Yes"}};
 }
