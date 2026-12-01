@@ -42,7 +42,7 @@ test("service actor reuses fully verified authenticated reassessment, not raw bo
  assert.match(lane,/p_operator_profile_id:operatorId,p_limit:1/);
  assert.match(lane,/uiicHaryanaReview:true/);
  assert.match(lane,/await processClaim\(claim\)/);
- assert.match(worker,/claim\.uiicHaryanaReview\s*\?reassessVerifiedUiicHaryanaReview\(claim\.intake_id,true\)/);
+ assert.match(worker,/claim\.uiicHaryanaReview\s*\|\|\s*claim\.uiicHaryanaAuthRepair\s*\?reassessVerifiedUiicHaryanaReview\(claim\.intake_id,true\)/);
  assert.match(worker,/finish_ai_auto_booking_uiic_haryana_review_v1/);
  assert.match(worker,/\["Booking reconciliation","reassessment_precommit_review"\]/);
  assert.match(action,/q\.parser_id!=="united_india_gcv_haryana_mahindra_split_gst_native_pdf"/);
