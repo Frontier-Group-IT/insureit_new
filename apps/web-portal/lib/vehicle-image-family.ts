@@ -445,20 +445,62 @@ const additionalFamilies = [
   ]
  }
 ] as const;
+
+// Additional manufacturer-scoped, observed model identities. Model codes and
+// body styles stay distinct: e.g. INTRA V10 != V30; 5532T != 5532TT;
+// Euler cargo PV != FB != DV. Generic roots match exactly, never an unknown trim.
+const verifiedObservedModels = [
+ {make:"Tata",model:"intra",aliases:["intra"],exactOnly:true},
+ {make:"BharatBenz",model:"5532tt",aliases:["5532tt","5532 tt"]},
+ {make:"BharatBenz",model:"5532t",aliases:["5532t","5532 t"]},
+ {make:"BharatBenz",model:"5532 trailer",aliases:["5532 trailer"]},
+ {make:"BharatBenz",model:"5532",aliases:["5532"],exactOnly:true},
+ {make:"BharatBenz",model:"5528tt",aliases:["5528tt","5528 tt"]},
+ {make:"BharatBenz",model:"5528t",aliases:["5528t","5528 t"]},
+ {make:"BharatBenz",model:"2828c",aliases:["2828c","2828 c"]},
+ {make:"BharatBenz",model:"2826c",aliases:["2826c","2826 c"]},
+ {make:"BharatBenz",model:"1617r",aliases:["1617r","1617 r"]},
+ {make:"Euler Motors",model:"turbo ev 1000 range maxx pv",aliases:["turbo ev 1000 range maxx pv","turbo ev 1000 maxx pv"]},
+ {make:"Euler Motors",model:"turbo ev 1000 range maxx dv",aliases:["turbo ev 1000 range maxx dv","turbo ev 1000 maxx dv"]},
+ {make:"Euler Motors",model:"turbo ev 1000 range maxx fb",aliases:["turbo ev 1000 range maxx fb","turbo ev 1000 maxx fb"]},
+ {make:"Euler Motors",model:"turbo ev 1000 city fb",aliases:["turbo ev 1000 city fb"]},
+ {make:"Euler Motors",model:"turbo ev 1000",aliases:["turbo ev 1000","turbo ev 1000 null"],exactOnly:true},
+ {make:"Euler Motors",model:"storm ev",aliases:["storm ev"]},
+ {make:"Euler Motors",model:"hiload ev",aliases:["hiload ev"]},
+ {make:"Tata",model:"signa 5532 s",aliases:["signa 5532 s"]},
+ {make:"Tata",model:"signa 4832 tk",aliases:["signa 4832 tk"]},
+ {make:"Tata",model:"yodha",aliases:["yodha"]},
+ {make:"Ashok Leyland",model:"na5525n",aliases:["na5525n"]},
+ {make:"Ashok Leyland",model:"ue5525",aliases:["ue5525"]},
+] as const;
 export function familyKey(value:string|null|undefined){return (value??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
 export function vehicleFamily(model:string|null|undefined,make?:string|null){
  const maker=familyKey(make);
- const normalizedMake=maker==="maruti"?"maruti suzuki":maker==="tata motors"?"tata":maker==="hero motocorp"?"hero":/^bajaj(?: auto)?(?: limited| ltd)?$/.test(maker)?"bajaj":/^mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?$/.test(maker)?"mahindra":maker;
+ const normalizedMake=maker==="maruti"?"maruti suzuki":
+  maker==="tata motors"||maker==="tata motors passenger vehicles"?"tata":
+  maker==="hero motocorp"?"hero":
+  maker==="daimler india commercial vehicles"||maker==="daimler india commercial vehicles private limited"||maker==="bharat benz"?"bharatbenz":
+  maker==="euler"?"euler motors":
+  maker==="jcb india"?"jcb":
+  /^bajaj(?: auto)?(?: limited| ltd)?$/.test(maker)?"bajaj":
+  /^mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?$/.test(maker)?"mahindra":maker;
  let key=familyKey(model);
- // Strip only explicit manufacturer prefixes and the observed LMV Swift prefix.
- if(normalizedMake==="maruti suzuki" || !maker) key=key.replace(/^maruti(?: suzuki)? /,"").replace(/^lmv (?=swift )/,"");
- if(normalizedMake==="mahindra" || !maker) key=key.replace(/^mahindra mahindra(?: limited| ltd)? /,"").replace(/^mahindra /,"");
- else if(normalizedMake==="tata") key=key.replace(/^tata(?: motors| motor)? /,"");
- else if(normalizedMake && key.startsWith(normalizedMake+" ")) key=key.slice(normalizedMake.length+1);
+ // Normalize only known manufacturer prefixes (even repeated prefixes).
+ // Do not change the saved vehicle's raw make/model or infer its manufacturer.
+ if(normalizedMake==="maruti suzuki"||!maker) key=key.replace(/^(?:maruti(?: suzuki)?\\s+)+/,"").replace(/^lmv (?=swift )/,"");
+ if(normalizedMake==="mahindra"||!maker) key=key.replace(/^(?:mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?\\s+)+/,"");
+ if(normalizedMake==="tata"||!maker) key=key.replace(/^(?:tata(?: motors?| motors passenger vehicles)?\\s+)+/,"");
+ if(normalizedMake==="bharatbenz"||!maker) key=key.replace(/^(?:(?:daimler india commercial vehicles(?: private limited| pvt ltd)?|bharat ?benz)\\s+)+/,"");
+ if(normalizedMake==="euler motors"||!maker) key=key.replace(/^(?:euler(?: motors?)?\\s+)+/,"");
+ if(normalizedMake==="jcb"||!maker) key=key.replace(/^(?:jcb(?: india)?\\s+)+/,"");
+ if(normalizedMake && key.startsWith(normalizedMake+" ")) key=key.slice(normalizedMake.length+1);
  const scoped=additionalFamilies.filter(f=>!maker || familyKey(f.make)===normalizedMake);
- const old=families.filter(f=>!maker || familyKey(f.make)===normalizedMake || (f.model==="access 125") || (f.model.startsWith("bolero")));
- const candidates=[...old,...scoped];
- const matches=candidates.flatMap(f=>f.aliases.filter(a=>key===a||key.startsWith(a+" ")).map(a=>({family:f,length:a.length}))).sort((a,b)=>b.length-a.length);
+ const old=families.filter(f=>!maker || familyKey(f.make)===normalizedMake);
+ const verified=verifiedObservedModels.filter(f=>!maker || familyKey(f.make)===normalizedMake);
+ const candidates=[...old,...scoped,...verified];
+ const matches=candidates.flatMap(f=>f.aliases.filter(a=>
+   key===a || (!("exactOnly" in f && f.exactOnly) && key.startsWith(a+" "))
+ ).map(a=>({family:f,length:a.length}))).sort((a,b)=>b.length-a.length);
  return matches[0]?.family??null;
 }
 export function modelSearch(label:string,query:string){
