@@ -11,10 +11,10 @@ export async function POST(request:Request){
  const profile=await requireCapability("manage_master_data","edit");
  if(request.headers.get("origin")!==new URL(request.url).origin)return fail("Invalid origin",403);
  if(Number(request.headers.get("content-length")||0)>2048)return fail("Invalid request",413);
- let body:{id?:string;version?:string};
+ let body:{id?:string;version?:string;mode?:"preview"};
  try{body=await request.json();}catch{return fail("Invalid request");}
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
- if(!body?.id||!body.version||!uuid.test(body.id)||!uuid.test(body.version))return fail("Invalid mapping");
+ if(!body?.id||!body.version||!uuid.test(body.id)||!uuid.test(body.version)||(body.mode!==undefined&&body.mode!=="preview"))return fail("Invalid mapping");
  const admin=createSupabaseAdminClient();
  const row=await admin.from("vehicle_image_master").select("id,manufacturer_id,storage_path,version").eq("id",body.id).eq("version",body.version).eq("is_active",true).maybeSingle();
  if(row.error)return fail("Unable to read image mapping",503);
@@ -34,6 +34,7 @@ export async function POST(request:Request){
  }catch{return NextResponse.json({status:"skipped",reason:"Image could not be processed"});}
  if(!cleaned.changed)return NextResponse.json({status:"skipped",reason:cleaned.reason});
  if(cleaned.data.length>2097152)return NextResponse.json({status:"skipped",reason:"Cleaned image too large"});
+ if(body.mode==="preview")return NextResponse.json({status:"preview",reason:cleaned.reason,image:"data:image/webp;base64,"+cleaned.data.toString("base64")},{headers:{"Cache-Control":"no-store"}});
  const newPath=manufacturerId+"/"+randomUUID()+".webp";
  const upload=await admin.storage.from("vehicle-images").upload(newPath,cleaned.data,{contentType:"image/webp",upsert:false});
  if(upload.error)return fail("Unable to store cleaned image",503);
