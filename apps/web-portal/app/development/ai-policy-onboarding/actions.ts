@@ -991,7 +991,7 @@ export async function bookSemiAutoIntake(id: string, confirmed: boolean): Promis
  * Claimed/uncertain auto-bookings cannot be taken over before reconciliation.
  */
 export async function sendAiIntakeForManualReview(
-  id:string,confirmed:boolean,reason="IT Super User approved manual onboarding after AI exception",
+  id:string,confirmed:boolean,reason="IT Super User explicitly approved transfer to Manual Onboarding",
 ):Promise<{ok:boolean;error?:string}>{
   const actor=await requireDevelopmentPolicyOperator(id);
   if(actor.role!=="it_super_user")return{ok:false,error:"Only IT Super User can transfer an Intake between queues."};
