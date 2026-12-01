@@ -24,11 +24,11 @@ assert(duplicateGuard.includes('candidate.status === "completed"'),"Completed hi
 const openUi=read("components/policy-intake-workspace.tsx");
 const aiUi=read("app/development/ai-policy-onboarding/page.tsx");
 const intakeList=read("app/policy-intakes/page.tsx");
-assert(openUi.includes('{ value: "open", label: "All Open", count: stats.open }')
+assert(openUi.includes('{ value: "open", label: "Manual Pending", count: stats.open }')
   && openUi.includes("open: bucketCounts.action_required + bucketCounts.in_review + bucketCounts.processing")
   && openUi.includes('if (view === "open") return ["action_required","in_review","processing"].includes(intakeBucket(row))')
   && openUi.includes('{ value: "all", label: "All Records", count: stats.all }'),
-  "All Open must exclude canonical duplicates and completed/rejected Intakes while history remains accessible");
+  "Manual Pending must exclude canonical duplicates, AI-owned work, completed and rejected while keeping history");
 assert(intakeList.includes('if (value === "open") return "open"')
   && intakeList.includes('return reviewer ? "action" : "open"'),
   "Policy Intake must default to true open work for non-reviewers");
