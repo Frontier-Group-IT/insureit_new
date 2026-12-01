@@ -17,3 +17,17 @@ assert(!source.includes("ChevronRight"), "Remove homepage arrow icons");
 assert(!source.includes("Ready to list"), "Do not substitute listing readiness for insurance status");
 assert(source.includes('currentPolicies = policies.filter'), "Do not invent insurance status");
 console.log("Customer Home reference card layout: passed");
+
+// The approved Customer Home cleanup removes only the visual search button, not the Ctrl+K keyboard shortcut.
+const attentionCss = fs.readFileSync(new URL("../app/customer/(protected)/home/customer-home-attention.css", import.meta.url),"utf8");
+const experienceTools = fs.readFileSync(new URL("../components/customer-portal/customer-experience.tsx", import.meta.url),"utf8");
+assert(!source.includes("<CustomerHomePreferences"), "Do not render Customize dashboard at the bottom of Home");
+assert(source.includes("<CustomerHomeInsights"), "Keep existing Insurance insights functionality");
+assert(source.includes("rounded-xl bg-white p-4 text-center"), "Claims empty state uses a pure white background");
+assert(!source.includes("rounded-xl bg-[#F4F1FF]"), "Remove old purple claims background");
+assert(attentionCss.includes("background: #ffffff;") && attentionCss.includes("border-color: #e0edf3;"), "Attention panel uses white and neutral border even with active alerts");
+assert(attentionCss.includes(".customer-home-attention-bell"), "Preserve attention indicator styling");
+assert(!experienceTools.includes('aria-label="Search customer portal"'), "Remove the global header Search button");
+assert(experienceTools.includes('e.key.toLowerCase()==="k"'), "Preserve Ctrl+K record search shortcut");
+assert(experienceTools.includes('>Fullscreen</button>') || experienceTools.includes(':"Fullscreen"'), "Preserve Fullscreen action");
+console.log("Customer Home white panels, hidden customization and search control regressions passed.");

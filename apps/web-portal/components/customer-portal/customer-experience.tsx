@@ -154,7 +154,6 @@ export function CustomerExperienceTools(){
   function go(href:string){close();if(allowedPaths.has(href)){const target=account?href+"?"+new URLSearchParams({account}):href;router.push(target);}else if(href.startsWith("/customer/"))router.push(href);}
   async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();setError("");}catch{setError("Fullscreen is unavailable on this device.");}}
   return <>
-    <button type="button" className="customer-experience-button" onClick={show} aria-label="Search customer portal">Search <kbd className="hidden md:inline">Ctrl K</kbd></button>
     {fullscreenAvailable&&<button type="button" className="customer-experience-button hidden xl:inline-flex" onClick={()=>void fullscreen()}>{full?"Exit fullscreen":"Fullscreen"}</button>}
     {!online&&<div role="status" className="customer-experience-offline">Offline — changes may not save. Reconnect before submitting.</div>}
 
