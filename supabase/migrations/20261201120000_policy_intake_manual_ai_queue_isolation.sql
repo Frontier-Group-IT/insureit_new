@@ -83,6 +83,46 @@ comment on function public.claim_policy_intake_ai_queue_v3(integer,text,uuid)
 is 'Service-only explicit automation lane queue, safe from manual intake interference. No policy booking.';
 
 
+
+-- Even older specialized booking claim RPCs without a lane predicate must not
+-- create a new automatic-booking attempt for a manual-owned Intake.
+-- Fail closed at the durable ledger boundary, independently of web requests.
+create or replace function public.enforce_automation_lane_for_ai_booking_attempt()
+returns trigger language plpgsql security invoker
+set search_path to 'public','pg_catalog' as $guard$
+begin
+  if not exists (select 1 from public.policy_intake_requests
+      where id=new.intake_id and processing_lane='automation'
+        and final_policy_id is null) then
+    raise exception 'ai_booking_requires_automation_lane';
+  end if;
+  return new;
+end;
+$guard$;
+
+do $guards$
+declare v_table text;
+begin
+  foreach v_table in array array[
+    'policy_intake_ai_auto_booking_attempts',
+    'policy_intake_ai_auto_booking_recovery_attempts',
+    'policy_intake_ai_stranded_claim_recovery',
+    'policy_intake_ai_canonical_recovery_attempts',
+    'policy_intake_ai_icici_recovery_attempts',
+    'policy_intake_ai_reconciled_recovery_attempts',
+    'policy_intake_ai_uiic_tractor_recovery_attempts',
+    'policy_intake_ai_icici_uncertain_recovery_attempts',
+    'policy_intake_ai_uiic_haryana_review_attempts',
+    'policy_intake_ai_digit_20261126_recovery_attempts'
+  ] loop
+    if to_regclass('public.'||v_table) is not null then
+      execute format('drop trigger if exists enforce_ai_intake_lane_before_insert on public.%I',v_table);
+      execute format('create trigger enforce_ai_intake_lane_before_insert before insert on public.%I for each row execute function public.enforce_automation_lane_for_ai_booking_attempt()',v_table);
+    end if;
+  end loop;
+end;
+$guards$;
+
 -- IT-only transaction. No automatic transfer based on a parser error.
 -- Booking attempts/recovery ledger entries block transfer until reconciled.
 create or replace function public.move_policy_intake_automation_to_manual_v2(
@@ -123,6 +163,8 @@ begin
     or exists(select 1 from public.policy_intake_ai_reconciled_recovery_attempts where intake_id=p_intake_id)
     or exists(select 1 from public.policy_intake_ai_uiic_tractor_recovery_attempts where intake_id=p_intake_id)
     or exists(select 1 from public.policy_intake_ai_icici_uncertain_recovery_attempts where intake_id=p_intake_id)
+    or exists(select 1 from public.policy_intake_ai_uiic_haryana_review_attempts where intake_id=p_intake_id)
+    or exists(select 1 from public.policy_intake_ai_digit_20261126_recovery_attempts where intake_id=p_intake_id)
     then return false; end if;
   update public.policy_intake_requests set processing_lane='manual'
     where id=p_intake_id and processing_lane='automation' and final_policy_id is null;
