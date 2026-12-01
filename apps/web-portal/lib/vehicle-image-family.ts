@@ -479,6 +479,8 @@ export function vehicleFamily(model:string|null|undefined,make?:string|null){
 }
 export function modelSearch(label:string,query:string){
  const q=familyKey(query).replace(/\bmahendra\b/g,"mahindra").replace(/\bertica\b/g,"ertiga");
+ // Let a user search a grouped Chetak row using its observed standalone model code.
+ if(/^bajaj(?: auto)? chetak$/.test(familyKey(label))&&vehicleFamily(q,"Bajaj")?.model==="chetak")return true;
  return q.split(" ").every(token=>familyKey(label).includes(token));
 }
 export function resolveFamilyArtwork(model:string, rows:readonly {model:string;active:boolean;path:string;variant?:string|null;year?:number|null}[],make?:string|null){
