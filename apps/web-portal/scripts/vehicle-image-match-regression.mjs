@@ -145,3 +145,9 @@ assert.equal(variantOnlyChetak[0].preview,null);
 const customerHome=source("../lib/customer-home-vehicle-artwork.ts");
 assert.ok(customerHome.includes("sourceModel:v.model")&&customerHome.includes("resolveFamilyArtwork(v.sourceModel,familyMappings,v.family.make)"));
 console.log("Bajaj Chetak one-family artwork and specific-override regressions passed.");
+
+assert.ok(modelSearch("Bajaj Chetak","C3503"));
+assert.ok(modelSearch("Bajaj Auto Chetak","C35 02"));
+assert.ok(!modelSearch("Hero Splendor","C3503"));
+assert.ok(registerSource.includes("Vehicle Count ↓")&&registerSource.includes('row.count.toLocaleString("en-IN")'));
+assert.ok(registerSource.includes("b.count-a.count"),"Most common observed model families must be shown first");
