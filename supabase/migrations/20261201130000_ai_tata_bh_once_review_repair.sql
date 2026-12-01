@@ -42,7 +42,7 @@ begin
     and i.policy_type='motor' and i.processing_lane='automation'
     and i.status='in_review' and i.final_policy_id is null
     and i.assigned_to_profile_id is null
-    and q.state='review_required'
+    and q.state='exception'
     and q.exception_codes=array['booking_review_required']::text[]
     and q.last_error_code='bulk_conversion_review_required'
     and q.parser_id='tata_aig_private_car_saod_n8n_native_pdf'
@@ -133,7 +133,7 @@ begin
  || E'    join public.policy_intake_documents d on d.id=repair.document_id\n'
  || E'    where repair.intake_id=p_intake_id and v_intake.intake_number=''PIR-261201-8D0360''\n'
  || E'      and repair.operator_profile_id=v_actor and repair.state=''claimed''\n'
- || E'      and q.state in (''review_required'',''verified'')\n'
+ || E'      and q.state in (''exception'',''verified'')\n'
  || E'      and q.exception_codes in (array[''booking_review_required'']::text[],''{}''::text[])\n'
  || E'      and q.parser_id=''tata_aig_private_car_saod_n8n_native_pdf''\n'
  || E'      and q.checks_passed=18 and q.document_id=repair.document_id\n'
