@@ -17,3 +17,34 @@
 @media (prefers-reduced-motion: reduce) {
   [data-customer-home] .customer-home-attention-bell { animation: none; }
 }
+
+/* Customer Home dark-theme accents: intentionally page-scoped, without touching image pixels. */
+.customer-compact[data-customer-theme="dark"] [data-customer-home] { color:var(--customer-dark-text) !important; }
+.customer-compact[data-customer-theme="dark"] [data-customer-home] :is(.customer-home-panel,.customer-home-quick,.customer-home-attention-active) {
+ background:var(--customer-dark-surface) !important; border-color:var(--customer-dark-border) !important; color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] :is(.customer-home-panel h2,.customer-home-quick h2,.customer-home-quick-link,.customer-home-vehicle-details strong,.customer-home-list-row strong,.customer-home-alert-row strong,.customer-home-claim-empty strong) {color:var(--customer-dark-text) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-quick-link:hover {background:var(--customer-dark-tint) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-quick-link > span:first-child {background:#174c52 !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-quick-link svg {color:#7ce4e5 !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-vehicle-card {
+ background:var(--customer-dark-inset) !important; border-color:var(--customer-dark-border) !important; color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-vehicle-card:hover {background:var(--customer-dark-tint) !important;border-color:#6982a5 !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-vehicle-art {background:var(--customer-dark-inset) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-vehicle-details > span,
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-panel a[class~="text-[#0077C8]"] {color:#8ec5ff !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-attention-active h2,
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-attention-bell {color:var(--customer-dark-warning) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-alert-row {
+ background:var(--customer-dark-inset) !important; border-color:#75603c !important; color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-alert-row:hover {background:var(--customer-dark-tint) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] :is(.customer-home-alert-row span,.customer-home-claim-empty p,.customer-home-list-row [class~="text-[#526783]"]) {color:var(--customer-dark-muted) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] :is(.customer-home-list-row,.customer-home-claim-empty) {background:var(--customer-dark-inset) !important;color:var(--customer-dark-text) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-list-row:hover {background:var(--customer-dark-tint) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-list-row > span:first-child:has(img) {background:#ffffff !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#DDF9EA]"],
+.customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#D0F5EB]"] {background:var(--customer-dark-success-bg) !important;color:var(--customer-dark-success) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#FFF0E9]"] {background:var(--customer-dark-danger-bg) !important;color:var(--customer-dark-danger) !important;}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#E5E3FF]"] {background:var(--customer-dark-tint) !important;color:var(--customer-dark-text) !important;}

@@ -1,3 +1,7 @@
+## 2026-12-01 — Customer Home dark theme
+
+- **2026-12-01 — Customer Home dark theme:** targeted semantic styles for home panels, quick actions, vehicle artwork frames and readable details, alert rows, policy/claim entries, status badges and logo chips. Light theme untouched; opaque uploaded vehicle image pixels remain unchanged and require separate background cleanup. Regression added, CI/merge/deploy/live QA pending.
+
 ## 2026-12-01 — Vehicle image background cleanup
 
 - **2026-12-01 — Vehicle artwork white background cleanup (PR branch):** automatic server-side conservative edge-connected uniform-white removal on new image uploads; editor-initiated sequential bulk cleanup of existing active mappings with progress and stop, skip ambiguous/non-white/photos/transparent originals, retain immutable prior storage files, CAS version update, no customer/policy data mutation. Complex photographic backgrounds require separate segmentation/manual upload. CI, merge, deploy and production bulk run pending.
