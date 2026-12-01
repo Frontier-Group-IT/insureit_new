@@ -49,7 +49,7 @@ test("printed 26 BH with 2025 first-registration date remains in review, not boo
  assert.throws(()=>validateTataAigN8nResponse(reply,ids),/n8n_/);
 });
 test("malformed, incomplete, future, and missing date BH marks are rejected",()=>{
- for(const plate of ["25BH0000T","25BH1812","25BH1812T3","25BH1812TTT","21BH1812T"]){
+ for(const plate of ["25BH0000T","25BH1812","25BH1812T3","25BH1812TTT","25BH1812I","25BH1812O","21BH1812T"]){
   assert.equal(current(input(plate,"20/12/2025")).checks.vehicle_registration_status_verified,false,plate);
  }
  for(const date of ["","32/12/2025","20/12/2024","20/12/2026"]){
