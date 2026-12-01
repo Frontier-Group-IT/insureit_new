@@ -88,6 +88,13 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
   const admin = createSupabaseAdminClient();
   const { data } = await admin.from("policy_intake_requests").select("id,intake_number,status,lead_source_name,lead_source_type,lead_source_code,customer_mobile,matched_customer_id,file_name,ocr_status,ocr_fields,ocr_warnings,attention_reason,created_at,submitted_by_profile_id,submitted_by_portal_account_id,assigned_to_profile_id,final_policy_id,processing_lane").eq("id", id).maybeSingle<Intake>();
   if (!data) return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">Intake not found.</div></AppShell>;
+  // The Operations queue must not be bypassed by opening a guessed AI Intake URL.
+  // IT/Super Admin retain the dedicated AI Studio review path.
+  const isItViewer=["it_super_user","super_admin"].includes(profile.role??"");
+  if (!isItViewer && data.processing_lane==="automation"
+      && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status))
+    return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">This Intake is managed by AI Onboarding and is not available for manual review.</div></AppShell>;
+
   const owner = data.submitted_by_profile_id === profile.id;
   if (!reviewer && !finalizer && !owner) return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">You do not have access to this intake.</div></AppShell>;
 
