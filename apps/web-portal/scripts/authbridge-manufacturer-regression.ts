@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 // @ts-expect-error -- This regression runner executes TypeScript directly with Node --experimental-strip-types.
-import { normalizeFetchedVehicleManufacturer, resolveVehicleManufacturer } from "../lib/vehicle-manufacturer-resolution.ts";
+import { normalizeFetchedVehicleManufacturer, resolveVehicleManufacturer, resolveActiveManufacturerBrand } from "../lib/vehicle-manufacturer-resolution.ts";
 
 const manufacturers = [
   "Ashok Leyland",
@@ -25,3 +25,13 @@ assert.equal(normalizeFetchedVehicleManufacturer("Mercedes-Benz India"), "Merced
 assert.equal(normalizeFetchedVehicleManufacturer("Tata Motors"), "Tata Motors");
 
 console.log("AuthBridge manufacturer regression: passed");
+
+const master = [
+  {name:"Hyundai Motor India Limited",displayName:"Hyundai Motor India",aliases:[],brands:[{name:"Hyundai",primary:true}]},
+  {name:"Example Motors Limited",displayName:null,aliases:["Example Automotive"],brands:[{name:"Example",primary:true}]},
+];
+assert.equal(resolveActiveManufacturerBrand("HYUNDAI MOTOR INDIA LTD",master),"Hyundai");
+assert.equal(resolveActiveManufacturerBrand("Hyundai",master),"Hyundai");
+assert.equal(resolveActiveManufacturerBrand("Example Automotive",master),"Example");
+assert.equal(resolveActiveManufacturerBrand("Unknown Hyundai Workshop",master),null);
+assert.equal(resolveActiveManufacturerBrand("HYUNDAI MOTOR INDIA LTD",[...master,{...master[0],brands:[{name:"Other",primary:true}]}]),null);

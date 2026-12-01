@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { resolveCustomerVehicleManufacturer } from "@/lib/customer-vehicle-manufacturer-server";
 import { redirect } from "next/navigation";
 import { resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
@@ -44,9 +45,13 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       pucDate=date("pucDate"); roadTaxDate=date("roadTaxDate");
       nationalPermitDate=date("nationalPermitDate"); localPermitDate=date("localPermitDate");
     } catch { return { error: "Enter a valid date in the vehicle details." }; }
+    let canonicalMake: string | null;
+    try { canonicalMake=await resolveCustomerVehicleManufacturer(make); }
+    catch { return { error: "Manufacturer master is temporarily unavailable. Please try again." }; }
+    if(!canonicalMake) return { error: "Manufacturer could not be uniquely matched to the approved vehicle master. Please enter the correct brand or contact Support." };
     const db=await createCustomerServerSupabaseClient();
     const { error }=await (db.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)("create_customer_vehicle_v2",{
-      p_customer_id:authorized.id,p_vehicle_no:reg,p_vehicle_type:klass,p_make:make,p_model:model,p_year:year,
+      p_customer_id:authorized.id,p_vehicle_no:reg,p_vehicle_type:klass,p_make:canonicalMake,p_model:model,p_year:year,
       p_chassis_no:String(form.get("chassis")||"").trim().toUpperCase()||null,
       p_engine_no:String(form.get("engine")||"").trim().toUpperCase()||null,
       p_permit_no:null,p_gvw_kg:gvw,p_engine_capacity_cc:engine,p_seating_capacity:seats,
@@ -55,9 +60,11 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
     });
     if (error) {
       const conflict = (error as { code?: string }).code === "23505" || /vehicles_vehicle_no_key|duplicate key/i.test(error.message);
+      if (/Unknown vehicle manufacturer/i.test(error.message)) return { error: "Manufacturer is not accepted by the vehicle master. Please check the brand or contact Support." };
+      if (/Authentication required|You do not have access/i.test(error.message)) return { error: "Your account is not authorized to add this vehicle. Please sign in again or contact Support." };
       return { error: conflict
         ? "This registration number is already registered. Please check the number or contact Support to link the existing vehicle."
-        : "Vehicle could not be saved. Please check the details and try again. Your entries have been preserved." };
+        : "Vehicle could not be saved. Please check the details and try again. " };
     }
     redirect("/customer/vehicles?account="+encodeURIComponent(authorized.id)+"&added=1");
   }
