@@ -72,7 +72,7 @@ assert(!register.includes(".update(") && !studio.includes(".update("),
   "Both lists must remain read-only while reconciling counts.");
 console.log("Unified AI Policy Intake automation regression: OK");
 
-const laneMigration=read("../../supabase/migrations/20261201120000_policy_intake_manual_ai_queue_isolation.sql");
+const laneMigration=read("../../supabase/migrations/20261201053032_policy_intake_manual_ai_queue_isolation.sql");
 assert(laneMigration.includes("check (processing_lane in ('automation','manual'))")
   &&laneMigration.includes("move_policy_intake_automation_to_manual_v2")
   &&laneMigration.includes("where i.processing_lane='automation'"),
