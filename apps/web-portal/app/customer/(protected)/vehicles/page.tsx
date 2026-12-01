@@ -1,4 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
+import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
 import { CustomerVehiclesRegister } from "./customer-vehicles-register";
 import {
   CustomerAccountTabs,
@@ -25,6 +26,7 @@ export default async function CustomerVehiclesPage({
     loadCustomerWebVehicles(account.id),
     loadCustomerWebPolicies(account.id),
   ]);
+  const artworkById = await loadCustomerHomeArtwork(vehicles);
   const policiesByVehicle = new Map<string, typeof policies>();
   for (const policy of policies) {
     if (!policy.vehicle_id) continue;
@@ -51,6 +53,8 @@ export default async function CustomerVehiclesPage({
       make: vehicle.make ?? "",
       model: vehicle.model ?? "",
       type: vehicle.vehicle_type ?? "",
+      year: vehicle.year ?? null,
+      imageUrl: artworkById[vehicle.id] ?? null,
       chassis: vehicle.chassis_no ?? "",
       engine: vehicle.engine_no ?? "",
       policy: policy?.policy_no ?? null,
