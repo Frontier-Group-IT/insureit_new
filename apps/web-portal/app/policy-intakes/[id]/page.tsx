@@ -3,6 +3,7 @@ import { FileText, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
+import { PolicyIntakeRejectButton } from "@/components/policy-intake-reject-button";
 import { PolicyIntakeResponseUpload } from "@/components/policy-intake-response-upload";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
@@ -180,6 +181,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
         </section> : null}
         {!duplicateCheck.ok ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[8.5px] leading-4 text-amber-900">Duplicate protection could not be verified. Review and Policy Onboarding actions are temporarily disabled.</div> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && finalizer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeHandoffButton id={data.id} status={data.status} /> : null}
+        {!duplicateBlocked && data.processing_lane === "manual" && reviewer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeRejectButton id={data.id} /> : null}
         {!duplicateBlocked && owner && data.status === "needs_attention" ? <PolicyIntakeResponseUpload id={data.id} /> : null}
         <div className="rounded-xl bg-[#F3F7FB] px-3 py-2.5 text-[8.5px] leading-4 text-[#64748B]"><UserRound className="mb-1.5 h-3.5 w-3.5 text-[#315B9A]" />The current policy copy remains the source document. AI Policy Studio validates PDF evidence before registration.</div>
       </aside>
