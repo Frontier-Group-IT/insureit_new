@@ -994,6 +994,7 @@ export async function sendAiIntakeForManualReview(
   id:string,confirmed:boolean,reason="IT Super User approved manual onboarding after AI exception",
 ):Promise<{ok:boolean;error?:string}>{
   const actor=await requireDevelopmentPolicyOperator(id);
+  if(actor.role!=="it_super_user")return{ok:false,error:"Only IT Super User can transfer an Intake between queues."};
   if(!confirmed)return{ok:false,error:"Explicit transfer confirmation is required."};
   if(reason.trim().length<12||reason.length>500)return{ok:false,error:"A transfer reason of 12–500 characters is required."};
   const admin=createSupabaseAdminClient();
