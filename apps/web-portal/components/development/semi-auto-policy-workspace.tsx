@@ -340,7 +340,7 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
   const reprocessBatch=reprocessRemaining;
 
   async function explicitlySendToManualReview(){
-    if(!canTransferToManual || !selected || selected.policy_type!=="motor" || selected.assigned_to_profile_id || selected.is_duplicate
+    if(!canTransferToManual || !selected || selected.is_duplicate
       || !["unsupported","exception","failed"].includes(selected.ai_state??"") || isWaiting)return;
     if(!window.confirm("Transfer "+selected.intake_number+" from the AI Queue to Manual Onboarding? This will stop AI queue claims and make the policy available to authorized Operations reviewers. No booking occurs."))return;
     setBusy("forwarding");
@@ -938,8 +938,7 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
             {busy === "extracting" ? <div className="mt-3 flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-[11px] text-blue-800"><Loader2 className="h-4 w-4 animate-spin"/>Reading current private PDF through the n8n review-only bridge...</div> : null}
             {busy === "applying" ? <div className="mt-3 flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-[11px] text-blue-800"><Loader2 className="h-4 w-4 animate-spin"/>Revalidating and saving the confirmed failed OCR recovery...</div> : null}
             {n8nNotice ? <p role="status" className="mt-3 rounded-lg border border-[#c8d8eb] bg-[#f5f9ff] p-3 text-[11px] leading-5 text-[#284d77]">{n8nNotice}</p> : null}
-            {canTransferToManual && primaryN8n && selected && selected.policy_type==="motor"
-              && !selected.assigned_to_profile_id && !selected.is_duplicate
+            {canTransferToManual && primaryN8n && selected && !selected.is_duplicate
               && ["unsupported","exception","failed"].includes(selected.ai_state??"") ? (
               <button type="button" onClick={()=>{void explicitlySendToManualReview();}} disabled={isWaiting}
                 className="mt-3 w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900 disabled:opacity-50">
