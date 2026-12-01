@@ -3,6 +3,7 @@ import test from "node:test";
 import fs from "node:fs";
 import {fileURLToPath} from "node:url";
 import {validateTataAigN8nResponse} from "../lib/policy-intake-n8n-validation.ts";
+import {buildPolicyOcrOnboardingUpdate} from "../lib/policy-ocr-onboarding-apply.ts";
 
 const read=p=>fs.readFileSync(fileURLToPath(new URL(p,import.meta.url)),"utf8");
 const oldCode=read("../../../infra/n8n-local/workflows/tata-aig-real-pdf-parser-v2.js");
@@ -76,4 +77,36 @@ test("BH never treated as state RTO prefix",()=>{
  const website=read("../lib/policy-intake-n8n-validation.ts");
  assert.match(website,/bharatSeriesPlate/);
  assert.match(website,/!historicalHaryanaPlate&&!bharatSeriesPlate/);
+});
+
+test("verified Bharat plate persists into the canonical onboarding draft",()=>{
+ const blank={
+   registrationNo:"",insuredName:"",phoneNo:"",vehicleClass:"PCP",
+   make:"",model:"",fuelType:"",manufacturingYear:"",capacity:"",
+   chassisNo:"",engineNo:"",rtoState:"",rtoName:"",
+   policyProduct:"SAOD",idv:"",od:"",tp:"",cpa:"",
+   policyNo:"",insurerId:"",validFrom:"",validUpto:"",
+ };
+ const mapped=plate=>buildPolicyOcrOnboardingUpdate({
+   mode:"create",registrationMode:"registered",rcVerified:false,
+   current:blank,manufacturers:[],insurers:[],
+   sourceParserId:"tata_aig_private_car_saod_n8n_native_pdf",
+   sourceChecksPassed:18,sourceWarnings:[],
+   fields:[
+     {key:"vehicle_registration_status",label:"Registration status",value:"registered"},
+     {key:"vehicle_registration_number",label:"Registration number",value:plate},
+   ],
+ });
+ assert.equal(mapped("25 BH 1812 T").next.registrationNo,"25BH1812T");
+ assert.equal(mapped("26BH1117B").next.registrationNo,"26BH1117B");
+ assert.equal(mapped("DL04AB1234").next.registrationNo,"DL04AB1234");
+ for(const plate of ["25BH0000T","25BH1812I","25BH1812","25BH1812T3"])
+   assert.equal(mapped(plate).next.registrationNo,"",plate);
+ const edit=buildPolicyOcrOnboardingUpdate({
+   mode:"edit",registrationMode:"registered",rcVerified:false,
+   current:{...blank,registrationNo:"DL04AB1234"},
+   manufacturers:[],insurers:[],
+   fields:[{key:"vehicle_registration_number",label:"Registration",value:"25BH1812T"}],
+ });
+ assert.equal(edit.next.registrationNo,"DL04AB1234","existing edit protection must remain");
 });

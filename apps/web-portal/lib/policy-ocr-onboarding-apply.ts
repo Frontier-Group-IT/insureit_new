@@ -216,7 +216,16 @@ function vehicleIdentifier(raw: string) {
 
 function registration(raw: string) {
   const value = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return /^[A-Z]{2}[A-Z0-9]*[0-9]{2}$/.test(value) ? value : "";
+  // Retain the historical state/RTO plate rule verbatim. BH registration
+  // numbers end in letters and begin with a two-digit registration year,
+  // so the older rule would silently erase a VERIFIED BH plate from an
+  // onboarding draft. This admits only a complete Bharat Series mark;
+  // the insurer-specific source checks must still prove date/identity.
+  const existingPlate=/^[A-Z]{2}[A-Z0-9]*[0-9]{2}$/.test(value);
+  const bharatPlate=/^\d{2}BH(?!0000)\d{4}[A-HJ-NP-Z]{1,2}$/.test(value)
+    &&Number(value.slice(0,2))>=21
+    &&Number(value.slice(0,2))<=new Date().getUTCFullYear()%100;
+  return existingPlate||bharatPlate ? value : "";
 }
 
 function policyNumber(raw: string) {
