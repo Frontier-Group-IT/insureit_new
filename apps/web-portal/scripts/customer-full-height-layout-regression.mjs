@@ -53,7 +53,9 @@ assert.match(css, /\.customer-policies-page > \.customer-register-panel > p:last
 assert.match(claims, /filtered\.slice\(\(page - 1\) \* PAGE_SIZE, page \* PAGE_SIZE\)/, "Claim pagination data must remain unchanged");
 assert.match(vehiclePage, /flex min-h-0 flex-1 flex-col gap-3/, "Vehicle page wrapper must stretch its register to available viewport height");
 assert.match(vehicles, /border-collapse text-center/, "Vehicle register retains centered defaults for other columns");
-assert.match(vehicles, /"Policy No\.", "Status", "Actions"/, "Approved compact List View retains policy and shows vehicle status/actions");
+assert.match(vehicles, /"Policy No\.", "Status"\]/, "Compact list ends with status and has no Actions column");
+assert.doesNotMatch(vehicles, /"Actions"|MoreVertical/, "No list action column or menus");
+assert.match(vehicles, /role="link" tabIndex=\{0\}/, "Entire list row remains keyboard-clickable");
 assert.match(vehicles, /v\.policies\.map\(p =>/, "List view retains every policy number");
 assert.match(vehicles, /text-left text-\[11px\]/, "Policy numbers stay left aligned");
 assert.match(vehicles, /v\.status === "active" \|\| v\.status === "due"/, "Insurance state derives from existing vehicle policy status");
