@@ -115,3 +115,11 @@ const legacyScorpio=buildVehicleImageRegister([],scorpioMappings,{a:"Mahindra"},
 assert.deepEqual(legacyScorpio.map(r=>r.model),["scorpio classic","scorpio n"]);
 assert.equal(legacyScorpio.every(r=>!r.uploadable),true);
 assert.equal(vehicleFamily("Mahindra & Mahindra,Scorpio & Classic S11")?.model,"scorpio classic");
+
+// Reference-style delete confirmation: no deletion before explicit confirmation.
+assert.ok(!registerSource.includes("window.confirm("));
+for(const token of ['role="alertdialog"','deleteDialog.current?.showModal()','onClick={()=>requestDelete(row)}','onClick={cancelDelete}','onClick={confirmDelete}','bg-[#4130AE]','bg-[#F7F4EB]','Vehicle and policy records will remain unchanged.'])assert.ok(registerSource.includes(token),token);
+assert.ok(registerSource.includes("cancelDelete();void remove(row)"));
+assert.ok(registerSource.includes("if(!editable||!deleteTarget||locked.current||disabled)return;"));
+assert.ok(registerSource.includes("for(const mapping of row.mappings)"));
+assert.ok(registerSource.includes('JSON.stringify({id:mapping.id,version:mapping.version})'));
