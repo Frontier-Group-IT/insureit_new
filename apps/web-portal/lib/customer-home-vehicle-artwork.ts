@@ -13,7 +13,7 @@ export async function loadCustomerHomeArtwork(vehicles: readonly {id:string;make
   const identities=vehicles.flatMap(v=>{
    const identity=resolve(v);
    if(!identity)return [];
-   return [{id:v.id,manufacturer:identity.manufacturerId,model:identity.model,family:identity.family,make:v.make}];
+   return [{id:v.id,manufacturer:identity.manufacturerId,model:identity.model,sourceModel:v.model,family:identity.family,make:v.make}];
   });
   const ids=[...new Set(identities.map(v=>v.manufacturer))];
   if(!ids.length)return result;
@@ -28,7 +28,10 @@ export async function loadCustomerHomeArtwork(vehicles: readonly {id:string;make
    const scoped=mappings.filter(m=>m.manufacturer_id===v.manufacturer);
    const canonical=v.family?.model??v.model;
    const exact=scoped.filter(m=>normalizeVehicleImageKey(m.model_key)===canonical);
-   const path=exact.length===1?exact[0].storage_path:exact.length===0&&v.family?resolveFamilyArtwork(v.model,scoped.map(m=>({model:m.model_key,active:true,path:m.storage_path})),v.family.make):null;
+   const familyMappings=scoped.map(m=>({model:m.model_key,active:true,path:m.storage_path}));
+   const path=v.family?.make==="Bajaj"&&v.family.model==="chetak"
+    ? resolveFamilyArtwork(v.sourceModel,familyMappings,v.family.make)
+    : exact.length===1?exact[0].storage_path:exact.length===0&&v.family?resolveFamilyArtwork(v.sourceModel,familyMappings,v.family.make):null;
    if(!path||!path.startsWith(v.manufacturer+"/"))return;
    const parts=path.split("/");
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
