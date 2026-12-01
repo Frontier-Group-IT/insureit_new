@@ -135,11 +135,11 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
         })}
       </div> : (
       <div ref={tableRef} className="w-full overflow-x-auto rounded-xl border border-[#E2EAF5]">
-        <table className="w-full min-w-[1330px] table-fixed border-collapse text-center">
-          <colgroup><col className="w-[12%]" /><col className="w-[7%]" /><col className="w-[19%]" /><col className="w-[7%]" /><col className="w-[16%]" /><col className="w-[14%]" /><col className="w-[20%]" /><col className="w-[5%]" /></colgroup>
+        <table className="w-full min-w-[1250px] table-fixed border-collapse text-center">
+          <colgroup><col className="w-[17%]" /><col className="w-[18%]" /><col className="w-[6%]" /><col className="w-[14%]" /><col className="w-[13%]" /><col className="w-[18%]" /><col className="w-[9%]" /><col className="w-[5%]" /></colgroup>
           <thead className="bg-[#F4F7FB] text-[11px] font-semibold uppercase tracking-wide text-[#7188A8]">
             <tr>
-              {["Vehicle", "Make", "Model", "Type", "Chassis No.", "Engine No.", "Policy No.", "Insurer"].map(heading =>
+              {["Vehicle", "Make & Model", "Type", "Chassis No.", "Engine No.", "Policy No.", "Status", "Actions"].map(heading =>
                 <th key={heading} scope="col" className="border-b border-[#E2EAF5] px-3 py-3">{heading}</th>
               )}
             </tr>
@@ -150,14 +150,17 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
                 onClick={() => openVehicle(v.id)}
                 onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openVehicle(v.id); } }}
                 className="customer-register-row cursor-pointer bg-white transition-colors hover:bg-[#F2F7FF] focus-visible:bg-[#EAF3FF] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1769DC]">
-                <td className="px-3 py-3"><strong className="whitespace-nowrap text-[13px] text-[#15376B]">{v.number}</strong></td>
-                <td className="px-3 py-3"><div className="flex justify-center"><ManufacturerMark make={v.make}/></div></td>
-                <td className="px-3 py-3 text-left"><strong className="block truncate whitespace-nowrap text-[12px] text-[#142C56]" title={v.model || undefined}>{v.model||"—"}</strong></td>
-                <td className="px-3 py-3 text-[12px] font-medium text-[#264572]">{v.type||"—"}</td>
-                <td className="px-3 py-3 text-[12px] text-[#264572]">{v.chassis||"—"}</td>
-                <td className="px-3 py-3 text-[12px] text-[#264572]">{v.engine||"—"}</td>
-                <td className="px-3 py-2 text-left text-[12px] text-[#264572]"><div className="min-w-0">{v.policies.length ? v.policies.map((p,index) => <div key={p.id} className={`flex min-h-11 items-center py-1.5 ${index ? "border-t border-[#E7EDF6]" : ""}`}><span className="whitespace-nowrap" title={p.number}>{p.number}</span></div>) : <span className="flex min-h-11 items-center text-[#7186A0]">No policies linked</span>}</div></td>
-                <td className="px-2 py-2 text-[12px] text-[#264572]"><div>{v.policies.length ? v.policies.map((p,index) => <div key={p.id} className={`flex min-h-11 items-center justify-center py-1.5 ${index ? "border-t border-[#E7EDF6]" : ""}`}><MasterLogo src={getInsurerLogo(p.insurerName)} alt={`${p.insurerName || "Unknown insurer"} logo`} initials={p.insurerName ? p.insurerName.slice(0,2).toUpperCase() : "—"}/></div>) : <span className="flex min-h-11 items-center justify-center text-[#7186A0]">—</span>}</div></td>
+                <td className="px-2 py-2"><div className="flex items-center gap-2 text-left">
+                  <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-[#F5F7FA]">{v.imageUrl ? <img src={v.imageUrl} alt="" loading="lazy" className="h-10 w-14 object-contain"/> : /^(TWP|TW|2W)/i.test(v.type) ? <Bike className="h-7 w-7 text-[#93A3B5]"/> : <CarFront className="h-7 w-7 text-[#93A3B5]"/>}</span>
+                  <strong className="whitespace-nowrap rounded-md bg-[#F0F2F5] px-2 py-1 text-[12px] text-[#152D4B]">{v.number}</strong>
+                </div></td>
+                <td className="px-2 py-2 text-left"><div className="flex items-center gap-2"><ManufacturerMark make={v.make}/><strong className="truncate text-[12px] text-[#142C56]" title={v.make + " " + v.model}>{[v.make,v.model].filter(Boolean).join(" ") || "—"}</strong></div></td>
+                <td className="px-2 py-2"><span className="rounded-full bg-[#F0F2F6] px-2 py-1 text-[11px] font-semibold text-[#44566A]">{v.type || "—"}</span></td>
+                <td className="px-2 py-2 text-[11px] text-[#45566E]">{v.chassis || "—"}</td>
+                <td className="px-2 py-2 text-[11px] text-[#45566E]">{v.engine || "—"}</td>
+                <td className="px-2 py-2 text-left text-[11px] text-[#45566E]">{v.policies.length ? v.policies.map(p => <div key={p.id} className="truncate py-1" title={p.number}>{p.number}</div>) : "No policies linked"}</td>
+                <td className="px-2 py-2"><span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ${v.status === "active" || v.status === "due" ? "bg-[#E1F6E8] text-[#188148]" : "bg-[#FDE8E9] text-[#B72635]"}`}>{v.status === "active" || v.status === "due" ? <ShieldCheck className="h-3 w-3"/> : <ShieldAlert className="h-3 w-3"/>}{v.status === "active" || v.status === "due" ? "Insured" : "Not Insured"}</span></td>
+                <td className="px-1 py-2"><div className="flex items-center justify-center gap-1"><span title="View details" className="rounded-md p-1 text-[#536983]"><Eye className="h-4 w-4"/></span><span title="More vehicle details" className="rounded-md p-1 text-[#536983]"><MoreVertical className="h-4 w-4"/></span></div></td>
               </tr>;
             })}
           </tbody>
