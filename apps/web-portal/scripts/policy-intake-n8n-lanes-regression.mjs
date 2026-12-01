@@ -84,7 +84,7 @@ assert(register.includes("allRows.filter")
 
 // Verified extraction is not successful booking: held/assigned records must
 // be transferable under the same audited IT-only manual queue workflow.
-const verifiedTransferMigration=read("../../supabase/migrations/20261201130000_verified_ai_intake_manual_transfer.sql");
+const verifiedTransferMigration=read("../../supabase/migrations/20261201062057_verified_ai_intake_manual_transfer.sql");
 assert(intakeWorkspace.includes("Manual Pending")
   && studio.includes("processing_lane: row.processing_lane")
   && workspace.includes("canOfferManualQueueTransfer(selected)")
