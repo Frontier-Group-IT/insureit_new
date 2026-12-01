@@ -122,7 +122,8 @@ begin
 end;
 $guards$;
 
--- IT-only transaction. No automatic transfer based on a parser error.
+-- IT-only transaction. Existing human assignments and saved drafts are preserved.
+-- No automatic transfer based on a parser error.
 -- Booking attempts/recovery ledger entries block transfer until reconciled.
 create or replace function public.move_policy_intake_automation_to_manual_v2(
   p_intake_id uuid, p_actor_id uuid, p_reason text
@@ -142,7 +143,6 @@ begin
     where id=p_intake_id for update;
   if not found or v_i.processing_lane <> 'automation'
      or v_i.final_policy_id is not null
-     or v_i.assigned_to_profile_id is not null
      or v_i.status not in ('processing','ready_for_review','in_review','needs_attention') then
     return false;
   end if;
