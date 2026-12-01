@@ -47,8 +47,15 @@ export function assessGoDigitNewJcbDirectConversion(input:Input):{eligible:boole
  const money=[p.od,p.tp,p.net,p.gst,p.gross,p.cpa??NaN,
    Number(get("idv")),Number(get("od_premium")),Number(get("tp_premium")),
    Number(get("cpa_premium")),Number(c.od),Number(c.tp),Number(c.cpa),Number(c.addOnPremium)];
- if(!money.every(exact)||!p.od||!p.tp||!p.net||!p.gross||!p.cpa
-   ||c.cpaOpted!=="Yes"||c.addOnPremium!=="0"
+ // A zero CPA is valid ONLY after acceptGoDigitNewJcbExtraction has
+ // independently proved a printed PA "--" and TP=Basic TP with no
+ // additional liability charge. This preflight cannot establish that proof
+ // itself; it merely preserves the admitted candidate's exact split.
+ const cpaSelectionValid=p.cpa===0
+   ?c.cpaOpted==="No"&&Number(c.cpa)===0&&Number(get("cpa_premium"))===0
+   :p.cpa>0&&c.cpaOpted==="Yes";
+ if(!money.every(exact)||!p.od||!p.tp||!p.net||!p.gross
+   ||!cpaSelectionValid||c.addOnPremium!=="0"
    ||cents(p.od+p.tp)!==cents(p.net)
    ||cents(p.net+p.gst)!==cents(p.gross)
    ||cents(p.cpa)!==cents(Number(get("cpa_premium")))
