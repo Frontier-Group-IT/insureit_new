@@ -34,6 +34,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
     try { localStorage.setItem("insureit-vehicle-view", next); } catch { /* Optional persistence. */ }
   };
   const [page, setPage] = useState(1);
+  const [menuVehicleId, setMenuVehicleId] = useState<string | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const [bodyBudget, setBodyBudget] = useState(360);
@@ -160,7 +161,10 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
                 <td className="px-2 py-2 text-[11px] text-[#45566E]">{v.engine || "—"}</td>
                 <td className="px-2 py-2 text-left text-[11px] text-[#45566E]">{v.policies.length ? v.policies.map(p => <div key={p.id} className="truncate py-1" title={p.number}>{p.number}</div>) : "No policies linked"}</td>
                 <td className="px-2 py-2"><span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ${v.status === "active" || v.status === "due" ? "bg-[#E1F6E8] text-[#188148]" : "bg-[#FDE8E9] text-[#B72635]"}`}>{v.status === "active" || v.status === "due" ? <ShieldCheck className="h-3 w-3"/> : <ShieldAlert className="h-3 w-3"/>}{v.status === "active" || v.status === "due" ? "Insured" : "Not Insured"}</span></td>
-                <td className="px-1 py-2"><div className="flex items-center justify-center gap-1"><span title="View details" className="rounded-md p-1 text-[#536983]"><Eye className="h-4 w-4"/></span><span title="More vehicle details" className="rounded-md p-1 text-[#536983]"><MoreVertical className="h-4 w-4"/></span></div></td>
+                <td className="px-1 py-2"><div className="flex items-center justify-center gap-1"><span title="View details" className="rounded-md p-1 text-[#536983]"><Eye className="h-4 w-4"/></span><span className="relative" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+                    <button type="button" aria-label={`Actions for ${v.number}`} aria-expanded={menuVehicleId === v.id} onClick={() => setMenuVehicleId(previous => previous === v.id ? null : v.id)} className="rounded-md p-1 text-[#536983] hover:bg-[#EDF3FA]"><MoreVertical className="h-4 w-4"/></button>
+                    {menuVehicleId === v.id ? <span className="absolute right-0 top-full z-20 min-w-28 rounded-lg border border-[#DCE7F5] bg-white p-1 shadow-lg"><button type="button" onClick={() => { setMenuVehicleId(null); openVehicle(v.id); }} className="w-full rounded-md px-2 py-1 text-left text-xs text-[#203650] hover:bg-[#F2F7FF]">View details</button></span> : null}
+                  </span></div></td>
               </tr>;
             })}
           </tbody>
