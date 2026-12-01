@@ -68,7 +68,7 @@ export function acceptGoDigitNewJcbExtraction(
      &&payload.ok===false&&payload.validation_passed===false
      &&payload.review_required===true&&payload.auto_finalize_allowed===false
      &&object(payload.checks)&&Object.keys(payload.checks).length===18
-     &&keys.every(k=>payload.checks[k]===(k!=="tp_itemization"))
+     &&keys.every(k=>(payload.checks as Record<string,unknown>)[k]===(k!=="tp_itemization"))
      &&Array.isArray(payload.warnings)&&payload.warnings.length===1
      &&payload.warnings[0]==="Review required: tp_itemization")
     throw new Error("digit_jcb_tp_itemization_review");
