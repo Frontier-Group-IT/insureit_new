@@ -72,7 +72,7 @@ begin
     )
     select c.intake_id,c.document_id,c.lease_id from claimed c;
 end;
-$function$
+$function$;
 
 revoke all on function public.claim_policy_intake_ai_queue_v3(integer,text,uuid)
 from public,anon,authenticated;
