@@ -16,7 +16,9 @@ export function VehicleImageRegister({rows,editable,observed,unmatched}:{rows:Re
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("all"),[page,setPage]=useState(1),[suggest,setSuggest]=useState(false),[index,setIndex]=useState(0),[busy,setBusy]=useState<string|null>(null),[message,setMessage]=useState(""),[error,setError]=useState(false),[refreshing,startTransition]=useTransition();
  const deleteDialog=useRef<HTMLDialogElement>(null);
  const [deleteTarget,setDeleteTarget]=useState<RegisterRow|null>(null);
- const disabled=busy!==null||refreshing;
+ const cleanupStop=useRef(false),cleanupLock=useRef(false);
+ const [cleanupProgress,setCleanupProgress]=useState<{done:number;total:number;cleaned:number;skipped:number}|null>(null);
+ const disabled=busy!==null||refreshing||cleanupProgress!==null;
  const matching=useMemo(()=>rows.filter(r=>modelSearch(label(r),query)).sort((a,b)=>b.count-a.count||label(a).localeCompare(label(b),"en",{numeric:true,sensitivity:"base"})),[rows,query]);
  const filtered=matching.filter(r=>filter==="all"||r.status===filter);
  const suggestions=matching.slice(0,8),pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE)),current=Math.min(page,pages);
@@ -29,6 +31,25 @@ export function VehicleImageRegister({rows,editable,observed,unmatched}:{rows:Re
  function requestDelete(row:RegisterRow){if(!editable||locked.current||disabled||!row.mappings.length||deleteDialog.current?.open)return;setDeleteTarget(row);deleteDialog.current?.showModal();}
  function cancelDelete(){deleteDialog.current?.close();setDeleteTarget(null);}
  function confirmDelete(){if(!editable||!deleteTarget||locked.current||disabled)return;const row=deleteTarget;cancelDelete();void remove(row);}
+ async function cleanExisting(){
+  if(!editable||disabled||cleanupLock.current)return;
+  const mappings=[...new Map(rows.flatMap(row=>row.mappings).map(m=>[m.id,m])).values()];
+  if(!mappings.length){setMessage("No uploaded images to clean.");return;}
+  cleanupLock.current=true;cleanupStop.current=false;setMessage("");setError(false);
+  let done=0,cleaned=0,skipped=0;setCleanupProgress({done,total:mappings.length,cleaned,skipped});
+  try{
+   for(const mapping of mappings){
+    if(cleanupStop.current)break;
+    const response=await fetch("/api/master-data/vehicle-images/background-cleanup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:mapping.id,version:mapping.version})});
+    const payload=await response.json().catch(()=>({error:"Background cleanup returned an invalid response"})) as {status?:string;error?:string;reason?:string};
+    if(!response.ok)throw Error(payload.error||"Background cleanup failed");
+    if(payload.status==="cleaned")cleaned++;else skipped++;
+    done++;setCleanupProgress({done,total:mappings.length,cleaned,skipped});
+   }
+   setMessage(`Background cleanup: ${cleaned} cleaned, ${skipped} unchanged/skipped, ${mappings.length-done} not processed. Originals retained.`);
+  }catch(e){setError(true);setMessage(e instanceof Error?e.message:"Background cleanup failed.");}
+  finally{cleanupLock.current=false;setCleanupProgress(null);startTransition(()=>router.refresh());}
+ }
  async function remove(row:RegisterRow){
  await run(row,async()=>{for(const mapping of row.mappings){const res=await fetch("/api/master-data/vehicle-images",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:mapping.id,version:mapping.version})});if(!res.ok)throw new Error("Deletion could not be completed for every mapping. Register refreshed; review remaining images.");}},"Image removed.");}
  return <div className="space-y-4">
@@ -51,6 +72,11 @@ export function VehicleImageRegister({rows,editable,observed,unmatched}:{rows:Re
  {suggest&&query&&suggestions.length>0&&<div role="listbox" id={id} className="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white p-1 text-slate-800 shadow-xl">{suggestions.map((row,i)=><button key={row.key} type="button" role="option" aria-selected={i===index} id={id+"-"+i} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(row)} className={"block w-full rounded px-2 py-2 text-left text-sm "+(i===index?"bg-indigo-50":"hover:bg-slate-50")}>{label(row)}</button>)}</div>}
  </div>
  <div className="flex flex-wrap items-center justify-start gap-2" aria-label="Image status filters">{(["all","uploaded","pending","review"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setPage(1);}} className={"whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-sm "+(filter===f?"bg-[#6759ff] text-white":"")}>{f==="all"?"All models":f==="review"?"Needs review":f[0].toUpperCase()+f.slice(1)} ({counts[f]})</button>)}</div></div>
+ <div className="flex flex-wrap items-center gap-2">
+  {editable&&<button type="button" disabled={disabled} onClick={()=>void cleanExisting()} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 disabled:opacity-50">Clean uploaded white backgrounds</button>}
+  {cleanupProgress&&<><span role="status" className="text-xs text-slate-600">Processing {cleanupProgress.done}/{cleanupProgress.total} · Cleaned {cleanupProgress.cleaned} · Skipped {cleanupProgress.skipped}</span><button type="button" onClick={()=>{cleanupStop.current=true;}} className="rounded border px-2 py-1 text-xs">Stop after current image</button></>}
+  <span className="text-xs text-slate-500">Only uniform white backgrounds are processed. Other images remain unchanged.</span>
+ </div>
  <p className="text-xs text-slate-500">Observed models: {observed} · Unmatched vehicle records: {unmatched}</p>
  {message&&<p role={error?"alert":"status"} className={error?"text-red-700":"text-emerald-700"}>{message}</p>}
  <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden onChange={e=>{const chosen=e.target.files?.[0],row=target.current;e.target.value="";target.current=null;if(chosen&&row)void run(row,()=>uploadVehicleImage(chosen,row.manufacturerId,row.model,row.mappings.length>0),"Image saved.");}}/>
