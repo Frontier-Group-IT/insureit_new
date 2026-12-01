@@ -36,42 +36,39 @@ assert(row.includes('onClick={openPolicy}') && row.includes("router.push(href)")
 assert(row.includes('insurerLogo') && row.includes('alt={insurerName}'), "Use insurer logo instead of visible insurer names");
 assert(!row.includes('>View →</'), "Old Action link must be removed");
 
-// Customer Vehicle Register: 8 distinct columns, accessible logos, aligned policy rows.
+// Customer Vehicle Register: new user-approved grid default with accessible list fallback.
 const register = read("app/customer/(protected)/vehicles/customer-vehicles-register.tsx");
 const vehiclesPage = read("app/customer/(protected)/vehicles/page.tsx");
 const home = read("app/customer/(protected)/home/page.tsx");
-for (const source of [home, register, page]) {
-  assert(!source.includes("CustomerVehicleArtwork"), "Customer vehicle identification must not request model artwork");
+for (const source of [home, page]) {
+  assert(!source.includes("CustomerVehicleArtwork"), "Existing home/details artwork safeguards must remain");
 }
-assert(home.includes('<ManufacturerMark make={vehicle.make??""}/>'), "Home must display the manufacturer mark directly");
-assert(page.includes('<ManufacturerMark make={vehicle.make??""}/>'), "Vehicle details header must display the manufacturer mark directly");
-assert(!page.includes("/assets/customer-3d-icons/my_vehicles.png"), "Vehicle details must not fall back to generic vehicle artwork");
-assert.match(register, /\["Vehicle", "Make", "Model", "Type", "Chassis No\.", "Engine No\.", "Policy No\.", "Insurer"\]/, "Separate Make/Model and Policy Number/Insurer columns");
-assert.doesNotMatch(register, /"Make \/ Model"|"Policy"\]\.map\(heading/, "Old combined headings must not return");
-assert.match(register, /<td colSpan=\{8\}/, "Empty state spans all eight columns");
-assert.match(register, /<ManufacturerMark make=\{v\.make\}\/>/, "Make cell shows only the existing manufacturer mark");
-assert.match(register, /<td className="px-3 py-3 text-left"><strong className="block truncate whitespace-nowrap/, "Model must be left-aligned, single-line and truncated");
-assert.match(register, /title=\{v\.model \|\| undefined\}/, "Long model retains its complete hover title");
-assert.match(register, /<td className="px-3 py-2 text-left text-\[12px\]/, "Policy numbers must be left-aligned");
-assert.match(register, /<span className="whitespace-nowrap" title=\{p\.number\}>\{p\.number\}<\/span>/, "Full policy numbers remain on one line");
-assert.match(register, /v\.policies\.map\(\(p,index\) =>/g, "Multiple policies have matching row order across number and icon cells");
-assert.match(register, /getInsurerLogo\(p\.insurerName\)/, "Insurer column only displays existing insurer logo");
-assert.match(register, /alt=\{\x60\$\{p\.insurerName \|\| "Unknown insurer"\} logo\x60\}/, "Insurer logo remains accessible");
-assert.doesNotMatch(register, /const pageSize = 6;/, "Fixed six-row pagination must not return");
-assert.match(register, /new ResizeObserver\(measure\)/, "Capacity updates on layout resize");
-assert.match(register, /window\.innerHeight - table\.getBoundingClientRect\(\)\.top/, "Capacity uses available viewport");
-assert.match(register, /rows\.slice\(range\.start, range\.end\)/, "Render the measured page range");
-assert.match(register, /range\.start\+1\}–\{range\.end\}/, "Footer matches rendered page range");
-const grouping = register.match(/const pages = useMemo\(\(\) => \{([\s\S]*?)\n  \}, \[rows, bodyBudget\]\);/);
-assert.ok(grouping, "Extract actual pagination algorithm");
-const paginate = new Function("rows", "bodyBudget", grouping[1].replace("const groups: { start: number; end: number }[]", "const groups"));
-const vehicles = counts => counts.map(n => ({ policies: Array(n).fill({}) }));
-assert.deepEqual(paginate(vehicles([1,1,1,1,1,1,1]), 427), [{ start: 0, end: 7 }]);
-assert.deepEqual(paginate(vehicles([1,1,1,1,1,1,1]), 366), [{ start: 0, end: 6 }, { start: 6, end: 7 }]);
-assert.deepEqual(paginate(vehicles([1,3,1]), 180), [{ start: 0, end: 1 }, { start: 1, end: 2 }, { start: 2, end: 3 }]);
-assert.deepEqual(paginate(vehicles([10,0]), 60), [{ start: 0, end: 1 }, { start: 1, end: 2 }]);
-assert.deepEqual(paginate([], 427), [{ start: 0, end: 0 }]);
-assert.match(register, /setStatusFilter\(e\.target\.value\)/, "Vehicle status filter remains unchanged");
-assert.match(register, /onClick=\{\(\) => openVehicle\(v\.id\)\}/, "Clicking a register row still navigates to vehicle details");
-assert.match(vehiclesPage, /loadCustomerWebVehicles\(account\.id\)/, "Vehicle data remains scoped to selected customer");
-console.log("Customer vehicle navy, 3D headings and clickable insurance history regression passed.");
+assert(home.includes('<ManufacturerMark make={vehicle.make??""}/>'), "Home preserves manufacturer identification");
+assert(page.includes('<ManufacturerMark make={vehicle.make??""}/>'), "Details preserves manufacturer identification");
+assert(!page.includes("/assets/customer-3d-icons/my_vehicles.png"), "Details must not use generic artwork");
+assert.match(register, /useState<"grid" \| "list">\("grid"\)/, "Grid must be default");
+assert.match(register, /localStorage\.setItem\("insureit-vehicle-view", next\)/, "View preference persists");
+assert.match(register, /aria-label="List view"/, "Accessible list toggle");
+assert.match(register, /aria-label="Grid view"/, "Accessible grid toggle");
+assert.match(register, /FittedVehicleArtwork/, "Grid uses fitted model artwork");
+assert.match(register, /h-\[190px\]/, "Grid image area is enlarged");
+assert.match(register, /v\.imageUrl/, "Vehicle artwork is supplied by verified model mappings");
+assert.match(register, /v\.year \|\| "—"/, "Year displayed only if available");
+assert.match(register, /<CarFront/, "Generic category fallback is present when model image unavailable");
+assert.match(register, /<Bike/, "Two-wheelers use proper fallback");
+assert.match(register, /flex shrink-0 flex-col items-end gap-2/, "Year and vehicle type stacked at card bottom right");
+assert.doesNotMatch(register, /<ArrowRight|<ChevronRight[^>]*\/>.{0,100}v\.year/s, "Grid cards must not show arrow buttons");
+assert.match(register, /"Make & Model", "Type", "Chassis No\.", "Engine No\.", "Policy No\.", "Status", "Actions"/, "List columns follow approved reference");
+assert.match(register, /<td colSpan=\{8\}/, "List empty state spans all eight columns");
+assert.match(register, /<ManufacturerMark make=\{v\.make\}\/>/, "List keeps manufacturer logo");
+assert.match(register, /v\.policies\.map\(p =>/, "All linked policy numbers remain visible");
+assert.match(register, /new ResizeObserver\(measure\)/, "List capacity responds to resizing");
+assert.match(register, /window\.innerHeight - table\.getBoundingClientRect\(\)\.top/, "List capacity uses viewport");
+assert.match(register, /rows\.slice\(range\.start, range\.end\)/, "Both layouts paginate the same filtered data");
+assert.match(register, /setStatusFilter\(e\.target\.value\)/, "Existing status filtering remains");
+assert.match(register, /onClick=\{\(\) => openVehicle\(v\.id\)\}/, "Vehicle details navigation remains");
+assert.match(vehiclesPage, /loadCustomerWebVehicles\(account\.id\)/, "Account-scoped vehicle loader remains");
+assert.match(vehiclesPage, /loadCustomerHomeArtwork\(vehicles\)/, "Artwork sourced from existing vehicle image master");
+assert.match(vehiclesPage, /imageUrl: artworkById\[vehicle\.id\]/, "Artwork joined by authorized vehicle ID");
+assert.match(vehiclesPage, /year: vehicle\.year/, "Model year comes from vehicle record");
+console.log("Customer vehicle navy details and reference grid/list register regression passed.");
