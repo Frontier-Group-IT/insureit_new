@@ -55,6 +55,23 @@ export function acceptGoDigitNewJcbExtraction(
   ||!object(payload.checks)||!Array.isArray(payload.fields)
   ||!Array.isArray(payload.warnings)||payload.warnings.length!==0
   ||!object(payload.premium_components))
+  // Distinguish one explicitly named, original-source TP breakdown review
+  // from a webhook outage. Identifiers and the exact 18 named checks must
+  // agree; malformed payloads retain the generic fail-closed contract error.
+  if(object(payload)
+     &&payload.parser_id==="go_digit_jcb_new_unregistered_native_pdf"
+     &&payload.parser_version==="non-tata-cv-v2"
+     &&payload.contract_version==="1"
+     &&payload.extraction_method==="native_pdf_text"
+     &&payload.intake_id===ids.intake_id&&payload.document_id===ids.document_id
+     &&payload.request_id===ids.request_id
+     &&payload.ok===false&&payload.validation_passed===false
+     &&payload.review_required===true&&payload.auto_finalize_allowed===false
+     &&object(payload.checks)&&Object.keys(payload.checks).length===18
+     &&keys.every(k=>payload.checks[k]===(k!=="tp_itemization"))
+     &&Array.isArray(payload.warnings)&&payload.warnings.length===1
+     &&payload.warnings[0]==="Review required: tp_itemization")
+    throw new Error("digit_jcb_tp_itemization_review");
   throw new Error("digit_jcb_source_contract_invalid");
  const checks=payload.checks as Record<string,unknown>;
  if(Object.keys(checks).length!==18||keys.some(k=>checks[k]!==true))
