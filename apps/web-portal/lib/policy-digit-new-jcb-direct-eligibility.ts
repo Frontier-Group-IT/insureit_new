@@ -41,6 +41,7 @@ export function assessGoDigitNewJcbDirectConversion(input:Input):{eligible:boole
    return fail("digit_new_issue_or_cover_dates_invalid");
  const p=input.commercialPremium,c=input.candidateCanonicalPremium;
  if(!p||!c)return fail("digit_new_missing_certified_premium");
+ if(typeof p.cpa!=="number")return fail("digit_new_missing_certified_cpa");
  const cents=(v:number)=>Math.round(v*100);
  const exact=(n:number)=>Number.isFinite(n)&&n>=0&&n<=1_000_000_000
    &&Math.abs(n*100-cents(n))<.00001;
