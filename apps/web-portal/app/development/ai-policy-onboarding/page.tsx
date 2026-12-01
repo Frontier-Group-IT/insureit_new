@@ -518,7 +518,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
                  {safePage * PAGE_SIZE < statusRows.length ? <Link href={viewLink(selectedView,safePage + 1)} className="rounded-md border border-[#cad9e8] px-3 py-1 font-bold text-[#204b78]">Next</Link> : null}
                </div>
              </div>
-             <SemiAutoPolicyWorkspace rows={pageRows} profileId={profile.id} primaryN8n={primaryN8n}
+             <SemiAutoPolicyWorkspace rows={pageRows} profileId={profile.id} primaryN8n={primaryN8n} canTransferToManual={profile.role==="it_super_user"}
               queueActive={queueActive} queueCounts={queueCounts} bulkCandidates={bulkCandidates} reprocessCandidates={reprocessCandidates}
               autoBooking={{enabled:autoRequested&&autoLedgerAvailable,configured:autoRequested,ledgerAvailable:autoLedgerAvailable,
                 pending:autoLedgerAvailable?bulkCandidates.length:0,claimed:autoClaimedCount,booked:autoBookedCount,
