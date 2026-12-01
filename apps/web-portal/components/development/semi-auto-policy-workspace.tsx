@@ -239,10 +239,11 @@ function studioOnboardingUrl(editUrl: string): string {
 }
 
 export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, primaryN8n = false,
-  queueActive = false, queueCounts, bulkCandidates = [], reprocessCandidates = [], autoBooking }: {
+  queueActive = false, canTransferToManual = false, queueCounts, bulkCandidates = [], reprocessCandidates = [], autoBooking }: {
   rows: SemiAutoIntakeRow[]; profileId: string; initialIntakeId?: string | null;
   primaryN8n?: boolean;
   queueActive?: boolean;
+  canTransferToManual?: boolean;
   autoBooking?: {enabled:boolean;configured:boolean;ledgerAvailable:boolean;pending:number;claimed:number;booked:number;review:number;uncertain:number};
   bulkCandidates?: Array<{id:string;intake_number:string}>;
   reprocessCandidates?: Array<{id:string;intake_number:string}>;
@@ -339,7 +340,7 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
   const reprocessBatch=reprocessRemaining;
 
   async function explicitlySendToManualReview(){
-    if(!selected || selected.policy_type!=="motor" || selected.assigned_to_profile_id || selected.is_duplicate
+    if(!canTransferToManual || !selected || selected.policy_type!=="motor" || selected.assigned_to_profile_id || selected.is_duplicate
       || !["unsupported","exception","failed"].includes(selected.ai_state??"") || isWaiting)return;
     if(!window.confirm("Transfer "+selected.intake_number+" from the AI Queue to Manual Onboarding? This will stop AI queue claims and make the policy available to authorized Operations reviewers. No booking occurs."))return;
     setBusy("forwarding");
@@ -937,7 +938,7 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
             {busy === "extracting" ? <div className="mt-3 flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-[11px] text-blue-800"><Loader2 className="h-4 w-4 animate-spin"/>Reading current private PDF through the n8n review-only bridge...</div> : null}
             {busy === "applying" ? <div className="mt-3 flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-[11px] text-blue-800"><Loader2 className="h-4 w-4 animate-spin"/>Revalidating and saving the confirmed failed OCR recovery...</div> : null}
             {n8nNotice ? <p role="status" className="mt-3 rounded-lg border border-[#c8d8eb] bg-[#f5f9ff] p-3 text-[11px] leading-5 text-[#284d77]">{n8nNotice}</p> : null}
-            {primaryN8n && selected && selected.policy_type==="motor"
+            {canTransferToManual && primaryN8n && selected && selected.policy_type==="motor"
               && !selected.assigned_to_profile_id && !selected.is_duplicate
               && ["unsupported","exception","failed"].includes(selected.ai_state??"") ? (
               <button type="button" onClick={()=>{void explicitlySendToManualReview();}} disabled={isWaiting}
