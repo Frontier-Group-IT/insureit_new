@@ -395,6 +395,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
       ocr_fields: Array.isArray(row.ocr_fields) ? row.ocr_fields : [],
       created_at: row.created_at,
       assigned_to_profile_id: row.assigned_to_profile_id,
+      processing_lane: row.processing_lane,
       intake_bucket: displayBucket(row),
       is_duplicate: policyIntakeBucket(row, duplicateIds.has(row.id)) === "duplicate",
       n8n_enabled: semiAutoN8nEnabledForIntake(row.id),
