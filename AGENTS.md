@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-01 — Customer Vehicles dark theme:** dedicated Customer-only, Vehicles-only CSS for register panel, card and image frame, readable grid details, filters/search, list headers/rows, controls and status badges. Original images and logos remain unchanged. Light mode and all search/filter/pagination/links untouched. Regression added; CI/merge/deploy/live verification pending.
+
 - **2026-12-01 — Customer Home dark theme:** targeted semantic styles for home panels, quick actions, vehicle artwork frames and readable details, alert rows, policy/claim entries, status badges and logo chips. Light theme untouched; opaque uploaded vehicle image pixels remain unchanged and require separate background cleanup. Regression added, CI/merge/deploy/live QA pending.
 
 - **2026-12-01 — Vehicle artwork white background cleanup (PR branch):** automatic server-side conservative edge-connected uniform-white removal on new image uploads; editor-initiated sequential bulk cleanup of existing active mappings with progress and stop, skip ambiguous/non-white/photos/transparent originals, retain immutable prior storage files, CAS version update, no customer/policy data mutation. Complex photographic backgrounds require separate segmentation/manual upload. CI, merge, deploy and production bulk run pending.
