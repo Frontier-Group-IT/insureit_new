@@ -86,6 +86,7 @@ assert(register.includes("allRows.filter")
 // be transferable under the same audited IT-only manual queue workflow.
 const verifiedTransferMigration=read("../../supabase/migrations/20261201130000_verified_ai_intake_manual_transfer.sql");
 assert(intakeWorkspace.includes("Manual Pending")
+  && studio.includes("processing_lane: row.processing_lane")
   && workspace.includes("canOfferManualQueueTransfer(selected)")
   && workspace.includes('["unsupported","exception","failed","verified"]')
   && workspace.includes('[null,undefined,"review_required"]'),
