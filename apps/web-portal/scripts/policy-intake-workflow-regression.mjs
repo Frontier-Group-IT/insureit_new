@@ -217,3 +217,18 @@ assert.match(middleware,/pathname === "\/policy-intakes\/bridge"/, "Only the bri
 assert.doesNotMatch(middleware,/pathname === "\/policies\/new"\) return NextResponse.next/, "Onboarding must stay behind portal authentication");
 
 console.log("policy intake workflow regression: ok");
+const rejectButton=read("components/policy-intake-reject-button.tsx");
+const rejectDetail=read("app/policy-intakes/[id]/page.tsx");
+assert(rejectButton.includes('updatePolicyIntakeStatus(id, "rejected", reason.trim())')
+  && rejectButton.includes("Confirm Rejection")
+  && rejectButton.includes("Reason for rejection")
+  && rejectButton.includes("reason.trim().length >= 10")
+  && rejectButton.includes('role="alertdialog"'),
+  "Manual reviewer rejection must require a reason and an explicit confirmation modal");
+assert(rejectDetail.includes('data.processing_lane === "manual"')
+  && rejectDetail.includes("PolicyIntakeRejectButton")
+  && rejectDetail.includes("PolicyIntakeHandoffButton"),
+  "Keep the existing Intake detail layout and place rejection beside the existing manual onboarding action");
+assert(actions.includes('.eq("processing_lane","manual").is("final_policy_id",null)')
+  && actions.includes('reason of 10–1000 characters'),
+  "The rejection backend must enforce manual ownership, unbooked state and a mandatory meaningful reason");
