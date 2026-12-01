@@ -53,10 +53,11 @@ assert.match(css, /\.customer-policies-page > \.customer-register-panel > p:last
 assert.match(claims, /filtered\.slice\(\(page - 1\) \* PAGE_SIZE, page \* PAGE_SIZE\)/, "Claim pagination data must remain unchanged");
 assert.match(vehiclePage, /flex min-h-0 flex-1 flex-col gap-3/, "Vehicle page wrapper must stretch its register to available viewport height");
 assert.match(vehicles, /border-collapse text-center/, "Vehicle register retains centered defaults for other columns");
-assert.match(vehicles, /"Policy No\.", "Insurer"/, "Policy number and insurer logo occupy distinct columns");
-assert.match(vehicles, /<td className="px-3 py-2 text-left text-\[12px\]/, "Policy number records align left");
-assert.match(vehicles, /<td className="px-2 py-2 text-\[12px\]/, "Insurer logo has its own centered cell");
-assert.doesNotMatch(vehicles, /p\.status ===|Insurer not specified/, "Vehicle register must not render policy status or insurer names");
+assert.match(vehicles, /"Policy No\.", "Status", "Actions"/, "Approved compact List View retains policy and shows vehicle status/actions");
+assert.match(vehicles, /v\.policies\.map\(p =>/, "List view retains every policy number");
+assert.match(vehicles, /text-left text-\[11px\]/, "Policy numbers stay left aligned");
+assert.match(vehicles, /v\.status === "active" \|\| v\.status === "due"/, "Insurance state derives from existing vehicle policy status");
+assert.match(vehicles, /view === "grid"/, "Grid/list display switch is available");
 assert.match(vehicles, /Showing \{rows\.length/, "Vehicle pagination data must remain unchanged");
 assert.match(policies, /Showing \{sourceFilteredRows\.length\}/, "Policy record counts must remain unchanged");
 const profilePage = read("../app/customer/(protected)/profile/page.tsx");
