@@ -32,7 +32,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
   const accountQuery = { account: account.id };
   const latestPolicies = policies.slice(0, 4);
   const latestClaims = claims.slice(0, 4);
-  const panel="rounded-2xl border border-[#E0EDF3] bg-white p-4 shadow-[0_5px_16px_rgba(23,65,92,.08)]";
+  const panel="customer-home-panel rounded-2xl border border-[#E0EDF3] bg-white p-4 shadow-[0_5px_16px_rgba(23,65,92,.08)]";
   const heading="flex items-center gap-2 text-[19px] font-bold text-[#09183F]";
   const view="flex items-center gap-1 text-sm font-semibold text-[#0077C8]";
   const badge=(good:boolean)=>"inline-flex rounded-full px-2 py-1 text-[11px] font-semibold "+(good?"bg-[#D0F5EB] text-[#007D68]":"bg-[#FFF0E9] text-[#A43C22]");
@@ -44,7 +44,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
         <h1 className="text-[clamp(24px,2.5vw,34px)] font-bold leading-tight tracking-tight">Good morning, {account.contact_name?.split(" ")[0] || "Customer"}!</h1>
         <p className="mt-1 text-sm text-[#526783] sm:text-base">Manage your vehicles, policies and claims — all in one place.</p>
       </section>
-      <section data-experience-widget="quick" aria-label="Quick actions" className="flex flex-col gap-3 rounded-2xl border border-[#D9EDF3] bg-white/85 px-4 py-2 shadow-[0_5px_16px_rgba(23,65,92,.08)] lg:flex-row lg:items-center">
+      <section data-experience-widget="quick" aria-label="Quick actions" className="customer-home-quick flex flex-col gap-3 rounded-2xl border border-[#D9EDF3] bg-white/85 px-4 py-2 shadow-[0_5px_16px_rgba(23,65,92,.08)] lg:flex-row lg:items-center">
           <h2 className="shrink-0 text-sm font-bold lg:border-r lg:border-[#E0EDF3] lg:pr-5 lg:py-4">Quick Actions</h2>
           <nav aria-label="Customer quick actions" className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {[
@@ -54,7 +54,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
               {title:"My Vehicles",href:"/customer/vehicles",Icon:CarFront},
               {title:"Vehicle Exchange",href:"/customer/exchange",Icon:ArrowLeftRight},
               {title:"Support",href:"/customer/support",Icon:Headset},
-            ].map(({title,href,Icon})=><Link key={href} href={href === "/customer/start-claim" ? { pathname: "/customer/start-claim", query: accountQuery } : { pathname: href, query: accountQuery }} className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-1 text-center hover:bg-[#E5F6FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"><span className="grid h-9 w-12 place-items-center rounded-xl bg-[#D0F5EB]"><Icon className="h-6 w-6 text-[#008F9C]" strokeWidth={1.8}/></span><span className="text-xs font-semibold">{title}</span></Link>)}
+            ].map(({title,href,Icon})=><Link key={href} href={href === "/customer/start-claim" ? { pathname: "/customer/start-claim", query: accountQuery } : { pathname: href, query: accountQuery }} className="customer-home-quick-link flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 py-1 text-center hover:bg-[#E5F6FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"><span className="grid h-9 w-12 place-items-center rounded-xl bg-[#D0F5EB]"><Icon className="h-6 w-6 text-[#008F9C]" strokeWidth={1.8}/></span><span className="text-xs font-semibold">{title}</span></Link>)}
           </nav>
       </section>
       <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
@@ -69,9 +69,9 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
                       key={vehicle.id}
                       href={{ pathname:`/customer/vehicles/${vehicle.id}`, query:accountQuery }}
                       aria-label={`View ${vehicle.make||""} ${vehicle.model||"vehicle"} ${vehicle.vehicle_no||"details"}; ${coveredIds.has(vehicle.id)?"Insured":"Not insured"}`}
-                      className="customer-motion-vehicle-card group flex min-w-0 flex-col rounded-xl border border-[#E0EDF3] bg-white p-2.5 shadow-sm transition-colors hover:border-[#B3CFEB] hover:bg-[#F8FBFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"
+                      className="customer-home-vehicle-card customer-motion-vehicle-card group flex min-w-0 flex-col rounded-xl border border-[#E0EDF3] bg-white p-2.5 shadow-sm transition-colors hover:border-[#B3CFEB] hover:bg-[#F8FBFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"
                     >
-                      <span className="customer-motion-vehicle-art relative flex h-[130px] w-full min-w-0 items-center justify-center overflow-hidden rounded-lg bg-[#FBFCFE] sm:h-[140px]">
+                      <span className="customer-home-vehicle-art customer-motion-vehicle-art relative flex h-[130px] w-full min-w-0 items-center justify-center overflow-hidden rounded-lg bg-[#FBFCFE] sm:h-[140px]">
                         {artwork[vehicle.id]
                           ? <FittedVehicleArtwork src={artwork[vehicle.id]} alt={vehicle.model||"Vehicle"} className="h-full w-full min-h-0 min-w-0 object-contain" />
                           : <ManufacturerMark make={vehicle.make??""}/>}
@@ -79,7 +79,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
                           {coveredIds.has(vehicle.id)?"✓ Insured":"Not insured"}
                         </span>
                       </span>
-                      <span className="mt-2 block min-w-0 px-1">
+                      <span className="customer-home-vehicle-details mt-2 block min-w-0 px-1">
                         <strong className="block truncate text-[12px] font-bold text-[#102449]" title={[vehicle.make,vehicle.model].filter(Boolean).join(" ")}>{[vehicle.make,vehicle.model].filter(Boolean).join(" ")||"Vehicle details"}</strong>
                         <span className="mt-1 block truncate text-[12px] font-semibold text-[#2168BB]">{vehicle.vehicle_no || (vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered")}</span>
                       </span>
@@ -91,8 +91,8 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
         <section className={panel+" flex flex-col customer-home-attention"+(attentionCount>0?" customer-home-attention-active":"")}>
           <div className="mb-2 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-sm font-bold"><Bell aria-hidden="true" className={"h-5 w-5 shrink-0 "+(attentionCount>0?"customer-home-attention-bell":"text-[#009B9C]")}/>Needs Your Attention</h2><Link href={{pathname:"/customer/vehicles",query:accountQuery}} aria-label="View vehicles needing attention" className={"shrink-0 rounded-full px-2 py-1 text-xs font-semibold "+(attentionCount>0?"bg-[#FFEDC7] text-[#85520F]":"bg-white text-[#0077C8]")}>{attentionCount} items</Link></div>
           {attentionCount===0?<p className="rounded-lg bg-white p-2 text-xs text-[#007D68]">No urgent insurance actions.</p>:<div className="space-y-1.5">
-            {uncoveredVehicles.slice(0, 3).map(vehicle=><Link key={vehicle.id} href={{pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}} className="flex items-center gap-2 rounded-lg border border-[#F3E1BD] bg-white px-2 py-1.5 hover:bg-[#FFF8E9]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B7791F]"/><span className="min-w-0 flex-1 break-words text-xs"><strong>{vehicle.vehicle_no||(vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered vehicle")}</strong> — <span className="text-[#526783]">No active insurance cover</span></span></Link>)}
-            {duePolicies.slice(0, 2).map(policy=><Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="flex items-center gap-2 rounded-lg border border-[#F3E1BD] bg-white px-2 py-1.5 hover:bg-[#FFF8E9]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B7791F]"/><span className="min-w-0 flex-1 break-words text-xs"><strong>{policy.policy_no||"Renewal due"}</strong> — <span className="text-[#526783]">Policy renewal due</span></span></Link>)}
+            {uncoveredVehicles.slice(0, 3).map(vehicle=><Link key={vehicle.id} href={{pathname:`/customer/vehicles/${vehicle.id}`,query:accountQuery}} className="customer-home-alert-row flex items-center gap-2 rounded-lg border border-[#F3E1BD] bg-white px-2 py-1.5 hover:bg-[#FFF8E9]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B7791F]"/><span className="min-w-0 flex-1 break-words text-xs"><strong>{vehicle.vehicle_no||(vehicle.chassis_no?`New-${vehicle.chassis_no}`:"Unregistered vehicle")}</strong> — <span className="text-[#526783]">No active insurance cover</span></span></Link>)}
+            {duePolicies.slice(0, 2).map(policy=><Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="customer-home-alert-row flex items-center gap-2 rounded-lg border border-[#F3E1BD] bg-white px-2 py-1.5 hover:bg-[#FFF8E9]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B7791F]"/><span className="min-w-0 flex-1 break-words text-xs"><strong>{policy.policy_no||"Renewal due"}</strong> — <span className="text-[#526783]">Policy renewal due</span></span></Link>)}
           </div>}
         </section>
       </div>
@@ -106,7 +106,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
             {latestPolicies.slice(0,3).map(policy=>{
               const tone=customerPolicyTone(policy.end_date).tone;
               const logo=getStaticInsurerLogo(policy.insurer_name);
-              return <Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#F6F8FD] p-2.5 transition-colors hover:bg-[#EAF1FD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]">
+              return <Link key={policy.id} href={{pathname:`/customer/policies/${policy.id}`,query:{...accountQuery,source:policy.source}}} className="customer-home-list-row flex min-w-0 items-center gap-2 rounded-xl bg-[#F6F8FD] p-2.5 transition-colors hover:bg-[#EAF1FD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white" title={policy.insurer_name||"Insurer unavailable"}>
                   {logo?<img src={logo} alt={policy.insurer_name||"Insurer"} className="h-9 w-9 object-contain"/>:<ShieldCheck role="img" aria-label={policy.insurer_name||"Insurer unavailable"} className="h-6 w-6 text-[#3158C6]"/>}
                 </span>
@@ -126,13 +126,13 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
             <Link href={{pathname:"/customer/claims",query:accountQuery}} className={view}>View All</Link>
           </div>
           {latestClaims.length===0
-            ? <div className="flex min-h-[190px] flex-1 flex-col items-center justify-center gap-2 rounded-xl bg-white p-4 text-center">
+            ? <div className="customer-home-claim-empty flex min-h-[190px] flex-1 flex-col items-center justify-center gap-2 rounded-xl bg-white p-4 text-center">
                 <span className="relative grid h-20 w-28 place-items-center"><ClipboardList className="h-16 w-16 text-[#9286DB]" strokeWidth={1.4}/><ShieldCheck className="absolute bottom-0 right-3 h-9 w-9 rounded-lg bg-[#DFD7FF] p-1 text-[#6658D9]"/></span>
                 <strong className="text-sm">No claims found.</strong>
                 <p className="max-w-[240px] text-[11px] leading-4 text-[#716B93]">When you raise a claim, it will appear here with live updates.</p>
               </div>
             : <div className="space-y-1.5">
-                {latestClaims.slice(0,3).map(claim=><Link key={claim.id} href={{pathname:`/customer/claims/${claim.id}`,query:accountQuery}} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#F6F8FD] p-2.5 transition-colors hover:bg-[#EAF1FD]"><ClipboardList className="h-6 w-6 shrink-0 text-[#5552CA]"/><span className="min-w-0 flex-1"><strong className="block truncate text-xs">{claim.claim_no||claim.id.slice(0,8)}</strong><span className="block truncate text-[11px] text-[#526783]">{claim.vehicle_no||"—"} · {claim.accident_at?new Date(claim.accident_at).toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}</span></span><span className="shrink-0 rounded-full bg-[#E5E3FF] px-2 py-1 text-[10px]">{claim.current_status||"Submitted"}</span></Link>)}
+                {latestClaims.slice(0,3).map(claim=><Link key={claim.id} href={{pathname:`/customer/claims/${claim.id}`,query:accountQuery}} className="customer-home-list-row flex min-w-0 items-center gap-2 rounded-xl bg-[#F6F8FD] p-2.5 transition-colors hover:bg-[#EAF1FD]"><ClipboardList className="h-6 w-6 shrink-0 text-[#5552CA]"/><span className="min-w-0 flex-1"><strong className="block truncate text-xs">{claim.claim_no||claim.id.slice(0,8)}</strong><span className="block truncate text-[11px] text-[#526783]">{claim.vehicle_no||"—"} · {claim.accident_at?new Date(claim.accident_at).toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}</span></span><span className="shrink-0 rounded-full bg-[#E5E3FF] px-2 py-1 text-[10px]">{claim.current_status||"Submitted"}</span></Link>)}
               </div>}
         </section>
         <section data-experience-widget="quote" className="relative isolate flex min-h-[265px] min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#09318D] via-[#0758CB] to-[#04BED1] p-5 text-white shadow-[0_5px_16px_rgba(23,65,92,.12)]">

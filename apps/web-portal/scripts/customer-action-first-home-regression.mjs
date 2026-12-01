@@ -52,3 +52,13 @@ assert.equal((fitted.match(/maxWidth:"100%",maxHeight:"100%"/g)||[]).length,2);
 assert.ok(home.includes('attentionCount>0?" customer-home-attention-active":""'));
 assert.ok(home.includes('attentionCount>0?"customer-home-attention-bell"'));
 assert.ok(attentionCss.includes("3s")&&attentionCss.includes("prefers-reduced-motion: reduce"));
+
+// Dark theme Home is scoped and should keep insurer logos visible without changing assets.
+const darkStyles=fs.readFileSync("app/customer/(protected)/home/customer-home-attention.css","utf8");
+for(const marker of ["customer-home-panel","customer-home-quick","customer-home-quick-link","customer-home-vehicle-card","customer-home-vehicle-art","customer-home-vehicle-details","customer-home-alert-row","customer-home-list-row","customer-home-claim-empty"]){
+ assert.ok(home.includes(marker),marker+" markup");
+ assert.ok(darkStyles.includes(marker),marker+" styling");
+}
+assert.ok(darkStyles.includes('.customer-compact[data-customer-theme="dark"] [data-customer-home]'),"No global light-theme overrides");
+assert.ok(darkStyles.includes('var(--customer-dark-muted)')&&darkStyles.includes('var(--customer-dark-text)'),"Readable text");
+assert.ok(darkStyles.includes('background:#ffffff !important;'),"Logo chip stays white");
