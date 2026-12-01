@@ -472,7 +472,7 @@ export function validateTataAigN8nResponse(
     // registration date and year against the YYBH####X/XX plate.
     // This website gate accepts only the proven complete BH plate.
     const bharatSeriesPlate=!twoWheeler
-      &&/^\d{2}BH(?!0000)\d{4}[A-Z]{1,2}$/.test(plate)
+      &&/^\d{2}BH(?!0000)\d{4}[A-HJ-NP-Z]{1,2}$/.test(plate)
       &&Number(plate.slice(0,2))>=21
       &&Number(plate.slice(0,2))<=new Date().getUTCFullYear()%100;
     const stateByPrefix:Record<string,string>={
