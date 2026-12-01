@@ -76,7 +76,7 @@ const additionalFamilies = [
  {"make":"Hero","model":"splendor","aliases":["splendor","slpendor"]},
  {"make":"Hero","model":"xpulse 200","aliases":["xpulse 200"]},
  {"make":"Hero","model":"xtreme 160r","aliases":["xtreme 160r"]},
- {"make":"Bajaj","model":"chetak","aliases":["chetak","cheteak"]},
+ {"make":"Bajaj","model":"chetak","aliases":["chetak","cheteak","c2501","c25 01","c3001","c30 01","c3501","c35 01","c3502","c35 02","c3503","c35 03"]},
  {"make":"Bajaj","model":"platina","aliases":["platina"]},
  {"make":"Bajaj","model":"discover 125","aliases":["discover 125"]},
  {"make":"Bajaj","model":"ct 110","aliases":["ct 110"]},
@@ -464,7 +464,7 @@ const additionalFamilies = [
 export function familyKey(value:string|null|undefined){return (value??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
 export function vehicleFamily(model:string|null|undefined,make?:string|null){
  const maker=familyKey(make);
- const normalizedMake=maker==="maruti"?"maruti suzuki":maker==="tata motors"?"tata":maker==="hero motocorp"?"hero":/^mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?$/.test(maker)?"mahindra":maker;
+ const normalizedMake=maker==="maruti"?"maruti suzuki":maker==="tata motors"?"tata":maker==="hero motocorp"?"hero":/^bajaj(?: auto)?(?: limited| ltd)?$/.test(maker)?"bajaj":/^mahindra(?: and mahindra| mahindra)?(?: limited| ltd)?$/.test(maker)?"mahindra":maker;
  let key=familyKey(model);
  // Strip only explicit manufacturer prefixes and the observed LMV Swift prefix.
  if(normalizedMake==="maruti suzuki" || !maker) key=key.replace(/^maruti(?: suzuki)? /,"").replace(/^lmv (?=swift )/,"");
@@ -479,12 +479,21 @@ export function vehicleFamily(model:string|null|undefined,make?:string|null){
 }
 export function modelSearch(label:string,query:string){
  const q=familyKey(query).replace(/\bmahendra\b/g,"mahindra").replace(/\bertica\b/g,"ertiga");
+ // Let a user search a grouped Chetak row using its observed standalone model code.
+ if(/^bajaj(?: auto)? chetak$/.test(familyKey(label))&&vehicleFamily(q,"Bajaj")?.model==="chetak")return true;
  return q.split(" ").every(token=>familyKey(label).includes(token));
 }
 export function resolveFamilyArtwork(model:string, rows:readonly {model:string;active:boolean;path:string;variant?:string|null;year?:number|null}[],make?:string|null){
  const f=vehicleFamily(model,make);if(!f)return null;
  const eligible=rows.filter(r=>r.active&&!r.variant&&r.year==null&&vehicleFamily(r.model,f.make)?.model===f.model);
  const canonical=eligible.filter(r=>familyKey(r.model)===f.model);
+ // Chetak codes can have distinct bodywork. An exact model image overrides the
+ // shared Chetak artwork, but a single variant image must never become a family-wide fallback.
+ if(f.make==="Bajaj"&&f.model==="chetak"){
+  const specific=eligible.filter(r=>familyKey(r.model)===familyKey(model));
+  if(familyKey(model)!==f.model&&specific.length===1)return specific[0].path;
+  return canonical.length===1?canonical[0].path:null;
+ }
  const choices=canonical.length?canonical:eligible;
  return choices.length===1?choices[0].path:null;
 }
