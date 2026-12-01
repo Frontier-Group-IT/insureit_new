@@ -192,3 +192,61 @@ assert.ok(cleanupRoute.includes("status:\"skipped\"")&&cleanupRoute.includes("re
 assert.ok(registerSource.includes("Clean uploaded white backgrounds")&&registerSource.includes("Stop after current image"),"Admin must control legacy batch cleanup");
 assert.ok(!cleanupRoute.includes(".remove(")&&!cleanupRoute.includes("upsert:true"),"Original image files must be retained");
 console.log("Vehicle image background cleanup contracts passed.");
+
+// Production-observed models: use model + variant grouping, never whole-make grouping.
+const observedModelCases=[
+ ["Tata","INTRA", "intra"],
+ ["Tata Motors","Tata Motors TATA INTRA","intra"],
+ ["Tata","INTRA V30 NON AC BS6","intra v30"],
+ ["Tata","TATA INTRA V30 TRUCK","intra v30"],
+ ["Tata","INTRA V10","intra v10"],
+ ["Tata","INTRA V50","intra v50"],
+ ["Tata","INTRA EV","intra ev"],
+ ["BharatBenz","5532T - 4X2 BSVI","5532t"],
+ ["Daimler India Commercial Vehicles","BHARATBENZ 5532TT 4X2 BSVI-14","5532tt"],
+ ["Daimler India Commercial Vehicles","DAIMLER INDIA COMMERCIAL VEHICLES PVT LTD BHARATBENZ 5532TT 4X2 BSVI","5532tt"],
+ ["Bharat Benz","5532 TRAILER","5532 trailer"],
+ ["Euler Motors","TURBO EV 1000 - RANGE MAXX_PV null","turbo ev 1000 range maxx pv"],
+ ["Euler Motors","TURBO EV 1000 RANGE MAXX_DV null","turbo ev 1000 range maxx dv"],
+ ["Euler Motors","TURBO EV 1000 - RANGE MAXX_FB null","turbo ev 1000 range maxx fb"],
+ ["Euler Motors","TURBO EV 1000 null","turbo ev 1000"],
+ ["JCB","JCB 3DX PLUS 2WD BACKHOE LOADER","3dx plus"],
+ ["Maruti","SWIFT VXI","swift"],
+ ["Suzuki","ACCESS 125 DISC ALOYWHL L2 BS6","access 125"],
+ ["Honda Cars India","AMAZE 1.2 VX CVT","amaze"],
+ ["Hero MotoCorp","HF DELUXE SELF CAST WHEEL","hf deluxe"],
+ ["Ashok Leyland","NA5525N/34 TT CC","na5525n"]
+];
+for(const [make,desc,expected] of observedModelCases){
+ assert.equal(vehicleFamily(desc,make)?.model,expected,make+" / "+desc);
+}
+for(const [make,desc] of [
+ ["Tata","INTRA V90"],["BharatBenz","5532TX"],["Euler Motors","TURBO EV 1000 RANGE MAXX UNKNOWN"],
+ ["Honda","SWIFT VXI"],["Ammann","ACCESS 125 DISC"],["Tata","5532 TRAILER"]
+]) assert.equal(vehicleFamily(desc,make),null,"Do not guess unknown/cross-manufacturer model: "+make+" / "+desc);
+const observed=(make,modelName,count=1)=>({manufacturerId:"verified-maker-id",make,model:modelName,type:"GCV",count,years:[]});
+const intraRows=buildVehicleImageRegister([
+ observed("Tata","TATA INTRA V30 TRUCK",5),observed("Tata","INTRA V30 NON AC BS6",3),
+ observed("Tata","INTRA V10",3),observed("Tata","INTRA",3),
+ observed("Tata","Tata Motors TATA INTRA",2),observed("Tata","INTRA EV",2)
+],[],{},vehicleFamily,familyKey);
+assert.deepEqual(intraRows.map(r=>[r.model,r.count]).sort((a,b)=>a[0].localeCompare(b[0])),[
+ ["intra",5],["intra ev",2],["intra v10",3],["intra v30",8]
+]);
+const commercial=buildVehicleImageRegister([
+ observed("Daimler India Commercial Vehicles","BHARATBENZ 5532TT 4X2 BSVI",5),
+ observed("Daimler India Commercial Vehicles","BHARATBENZ 5532TT 4X2 BSVI-14",42),
+ observed("Daimler India Commercial Vehicles","BHARATBENZ 5532T 4X2 BSVI",16)
+],[],{},vehicleFamily,familyKey);
+assert.deepEqual(commercial.map(r=>[r.model,r.count]),[["5532t",16],["5532tt",47]]);
+const euler=buildVehicleImageRegister([
+ observed("Euler Motors","TURBO EV 1000 RANGE MAXX_PV null",43),
+ observed("Euler Motors","TURBO EV 1000 RANGE MAXX_DV null",11),
+ observed("Euler Motors","TURBO EV 1000 RANGE MAXX_FB null",17),
+ observed("Euler Motors","TURBO EV 1000 null",12)
+],[],{},vehicleFamily,familyKey);
+assert.deepEqual(euler.map(r=>[r.model,r.count]).sort((a,b)=>a[0].localeCompare(b[0])),[
+ ["turbo ev 1000",12],["turbo ev 1000 range maxx dv",11],
+ ["turbo ev 1000 range maxx fb",17],["turbo ev 1000 range maxx pv",43]
+]);
+console.log("Verified model-only grouping and cross-manufacturer/variant isolation passed.");
