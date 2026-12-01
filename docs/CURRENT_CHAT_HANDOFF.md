@@ -1,3 +1,7 @@
+## 2026-12-01 — Vehicle image background cleanup
+
+- **2026-12-01 — Vehicle artwork white background cleanup (PR branch):** automatic server-side conservative edge-connected uniform-white removal on new image uploads; editor-initiated sequential bulk cleanup of existing active mappings with progress and stop, skip ambiguous/non-white/photos/transparent originals, retain immutable prior storage files, CAS version update, no customer/policy data mutation. Complex photographic backgrounds require separate segmentation/manual upload. CI, merge, deploy and production bulk run pending.
+
 ## 2026-12-01 — Hero Splendor PR conflict resolution
 
 - **2026-12-01 — PR #5417 conflict resolution:** integrate Hero Splendor common image family and search aliases with latest main, retaining Bajaj Chetak specific-override logic, vehicle count sorting, delete confirmation and all existing regression assertions. Add original Splendor regression block alongside new main tests. CI/merge/deploy pending.
