@@ -1,3 +1,7 @@
+## 2026-12-01 — Customer vehicle save popup
+
+- **2026-12-01 — Customer Add Vehicle save error popup:** replace inline save alert with native centered alertdialog, golden icon, white rounded body, short error copy, divider and purple OK. Manual action dispatch prevents automatic form reset on returned errors; repeat errors reopen modal. Existing server save/validation and RC lookup unchanged. Narrow screens may wrap. CI/merge/deploy/browser QA pending.
+
 ## 2026-11-30 — Single-row model register
 
 - **2026-11-30 — Explicit single-row model grouping (PR #5405 follow-up):** register now canonicalizes observed rows and merges counts by manufacturer and base model, attaches legacy variant mappings to the same row, and groups recognized legacy-only rows without deleting images. Resolver also tries verified manufacturer display name for aliases. Regression explicitly asserts six Scorpio descriptions produce exactly two rows, image reuse and conflict review. CI/merge/deploy pending.

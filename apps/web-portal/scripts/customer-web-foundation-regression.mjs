@@ -357,3 +357,10 @@ assert(experience.includes('controller.abort()') && experience.includes('cache:"
 
 assert(experience.includes('role="alertdialog"') && experience.includes('aria-describedby="customer-experience-error-message"') && experience.includes('errorDialog.current.showModal()') && experience.includes('onClick={()=>errorDialog.current?.close()}>OK'), "Experience errors must use an accessible dismissible modal");
 assert(!experience.includes('{error&&<span') && !experience.includes('setSearchError('), "Fullscreen and record-search errors must not be rendered inline");
+
+const addVehicleForm = read("app/customer/(protected)/add-vehicle/customer-vehicle-form.tsx");
+assert(addVehicleForm.includes('role="alertdialog"') && addVehicleForm.includes('errorDialog.current.showModal()') && addVehicleForm.includes('errorDialog.current?.close()'), "Vehicle save errors must use a dismissible native modal");
+assert(addVehicleForm.includes("Please check the details and try again.") && addVehicleForm.includes("bg-[#4130AE]") && addVehicleForm.includes("bg-[#F7F4EB]"), "Vehicle save popup must match approved compact purple and gold treatment");
+assert(!addVehicleForm.includes('role="alert"'), "Remove inline vehicle save error banner");
+assert(addVehicleForm.includes("event.preventDefault()") && addVehicleForm.includes("new FormData(event.currentTarget)") && addVehicleForm.includes("startTransition(() => formAction(data))"), "Prevent automatic reset of entered fields on failed save");
+assert(addVehicleForm.includes("return { ...await action(previous, data) }"), "Identical repeated save errors must reopen the modal");
