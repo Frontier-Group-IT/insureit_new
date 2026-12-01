@@ -71,9 +71,8 @@ const additionalFamilies = [
  {"make":"Hero","model":"destini 110","aliases":["destini 110"]},
  {"make":"Hero","model":"glamour","aliases":["glamour"]},
  {"make":"Hero","model":"passion plus","aliases":["passion plus"]},
- {"make":"Hero","model":"splendor pro","aliases":["splendor pro"]},
- {"make":"Hero","model":"splendor ismart","aliases":["splendor ismart"]},
- {"make":"Hero","model":"splendor","aliases":["splendor","slpendor"]},
+ // Hero Splendor uses one intentionally shared family image across the approved models.
+ {"make":"Hero","model":"splendor","aliases":["splendor","slpendor","splendor plus","spelndor plus","splendor pro","splendor ismart","super splendor"]},
  {"make":"Hero","model":"xpulse 200","aliases":["xpulse 200"]},
  {"make":"Hero","model":"xtreme 160r","aliases":["xtreme 160r"]},
  {"make":"Bajaj","model":"chetak","aliases":["chetak","cheteak","c2501","c25 01","c3001","c30 01","c3501","c35 01","c3502","c35 02","c3503","c35 03"]},
@@ -258,21 +257,6 @@ const additionalFamilies = [
   "aliases": [
    "pleasure plus",
    "pleasure"
-  ]
- },
- {
-  "make": "Hero",
-  "model": "splendor plus",
-  "aliases": [
-   "splendor plus",
-   "spelndor plus"
-  ]
- },
- {
-  "make": "Hero",
-  "model": "super splendor",
-  "aliases": [
-   "super splendor"
   ]
  },
  {
@@ -479,6 +463,8 @@ export function vehicleFamily(model:string|null|undefined,make?:string|null){
 }
 export function modelSearch(label:string,query:string){
  const q=familyKey(query).replace(/\bmahendra\b/g,"mahindra").replace(/\bertica\b/g,"ertiga");
+ // Search an aggregated Splendor family row with any of its displayed model names.
+ if(familyKey(label)==="hero splendor"&&vehicleFamily(q,"Hero")?.model==="splendor")return true;
  // Let a user search a grouped Chetak row using its observed standalone model code.
  if(/^bajaj(?: auto)? chetak$/.test(familyKey(label))&&vehicleFamily(q,"Bajaj")?.model==="chetak")return true;
  return q.split(" ").every(token=>familyKey(label).includes(token));
