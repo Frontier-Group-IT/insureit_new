@@ -207,6 +207,16 @@ export async function previewSemiAutoN8nExtraction(
       "held_oriental_issuance_not_verified","held_oriental_saod_not_new_tp",
       "held_oriental_gccv_component_invalid",
       "n8n_nontata_identity_or_contract_invalid",
+      // Exact Go Digit JCB verification failures are parser reviews, never
+      // a missing/unavailable n8n webhook.
+      "digit_jcb_source_contract_invalid","digit_jcb_tp_itemization_review",
+      "digit_jcb_source_checks_invalid","digit_jcb_field_invalid",
+      "digit_jcb_fields_ambiguous","digit_jcb_required_field_missing",
+      "digit_jcb_unregistered_identity_invalid","digit_jcb_registration_ambiguous",
+      "digit_jcb_dates_unverified","digit_jcb_premiums_missing",
+      "digit_jcb_cpa_or_vehicle_source_unverified",
+      "digit_jcb_tp_cpa_itemization_invalid","digit_jcb_printed_premium_mismatch",
+
     ]);
     // The two strictly validated Tata AIG third-party products return
     // n8n_tp_* errors for a parser CONTRACT mismatch. These are not a
@@ -235,6 +245,10 @@ export async function previewSemiAutoN8nExtraction(
           ? "Oriental Motorised Two-Wheeler Package policy detected. The commercial GCCV parser is the wrong product family; this requires a dedicated two-wheeler OD/TP/CPA parser."
           : code==="n8n_uiic_printed_zero_cubic_capacity_review"
           ? "United India GCV policy prints 0cc for engine capacity. This is a source-verification exception, not an n8n outage. Obtain the insurer-corrected certificate or other accepted insurer evidence; do not substitute GVW or auto-book."
+          : code==="digit_jcb_tp_itemization_review"
+          ? "Go Digit NEW JCB PDF was read successfully, but its third-party premium breakup did not satisfy the source evidence checks (tp_itemization). Confirm the printed basic TP, owner-driver PA and paid-driver charge rows; no policy was booked."
+          : code.startsWith("digit_jcb_")
+          ? "Go Digit NEW JCB PDF was read, but its source verification rejected the policy ("+code+"). This is not an n8n connectivity failure; no policy was booked."
           : code==="n8n_shriram_issuance_not_verified"
           ? "Shriram PDF does not establish an independently verified issuance date. Obtain the signed original or insurer-issued date confirmation before automatic booking; do not substitute policy start date."
           : code.startsWith("n8n_failed_checks__")
