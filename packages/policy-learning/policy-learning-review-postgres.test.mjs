@@ -8,7 +8,7 @@ const ruleVersionId="33333333-3333-4333-8333-333333333333";
 const regressionRunId="44444444-4444-4444-8444-444444444444";
 const sha="a".repeat(64);
 const cases=["positive_a","positive_b","negative_a"].map((key,i)=>({
- case_key:key,document_sha256:["b","c","d"][i].repeat(64),
+ case_key:key,insurer_code:"fictional",product_code:"saod",document_sha256:["b","c","d"][i].repeat(64),
  case_kind:i===2?"negative":"positive",native_parser_version:"v1",
  verified_by:reviewer,verified_at:"2026-12-02T09:00:00Z"
 }));
@@ -21,7 +21,7 @@ const pool={async connect(){return {
     if(sql.startsWith("select actor_id,can_approve"))return {rows:[{actor_id:reviewer,can_approve:true,active:true,granted_by:proposer,revoked_at:null}]};
     if(sql.startsWith("select rv.id")) return {rows:[{
       id:ruleVersionId,version:1,state:"candidate",content_sha256:sha,proposed_by:proposer,
-      family_key:"fictional_saod",signals:[
+      family_key:"fictional_saod",insurer_code:"fictional",product_code:"saod",signals:[
         {field:"insurer",op:"equals",value:"Fictional General Insurance"},
         {field:"product",op:"equals",value:"SAOD"},
         {field:"text",op:"contains",value:"OWN DAMAGE SCHEDULE"}
