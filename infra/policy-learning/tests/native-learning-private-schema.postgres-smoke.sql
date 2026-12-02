@@ -7,6 +7,7 @@ declare
   version_id uuid;
   unapproved_id uuid;
   regression_id uuid;
+  contradictory_run_id uuid;
   positive_a uuid;
   positive_b uuid;
   negative_a uuid;
@@ -27,6 +28,11 @@ begin
      and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity;
   if tab_count<>8 then
     raise exception 'expected 8 forced-RLS tables, got %',tab_count;
+  end if;
+  if has_table_privilege('anon','policy_learning_private.rule_versions','SELECT')
+     or has_table_privilege('authenticated','policy_learning_private.review_decisions','INSERT')
+     or has_table_privilege('service_role','policy_learning_private.activation_events','INSERT') then
+    raise exception 'API role received private table privilege';
   end if;
   if exists (
     select 1 from pg_policies where schemaname='policy_learning_private'
@@ -144,7 +150,27 @@ begin
     values('same_pdf_new_revision',repeat('b',64),2,'fictional_native_parser','v1',
            reviewer,now(),true,true)
     returning id into negative_a;
-  -- A separate candidate version is needed because approved review events are append only.
-  -- Repeat on a newly proposed version in later contract tests.
+  -- Two source PDFs cannot give contradictory positive/negative labels,
+  -- even when different revisions let both evidence records coexist.
+  insert into policy_learning_private.rule_case_links(rule_version_id,evidence_case_id,case_kind)
+    values(unapproved_id,positive_a,'positive'),
+          (unapproved_id,positive_b,'positive'),
+          (unapproved_id,negative_a,'negative');
+  insert into policy_learning_private.regression_runs
+    (rule_version_id,content_sha256,code_commit_sha,parser_version,passed,
+     cross_insurer_passed,field_consistency_passed,premium_reconciled,
+     issue_date_verified,identity_guards_passed,holdout_sealed)
+    values(unapproved_id,repeat('e',64),repeat('f',40),'v1',true,
+           true,true,true,true,true,true)
+    returning id into contradictory_run_id;
+  begin
+    insert into policy_learning_private.review_decisions
+      (rule_version_id,reviewed_by,decision,reason_code,regression_run_id,candidate_content_sha256)
+      values(unapproved_id,reviewer,'approved','all_gates_passed',
+             contradictory_run_id,repeat('e',64));
+    raise exception 'contradictory evidence unexpectedly approved';
+  exception when check_violation then
+    if sqlerrm <> 'contradictory_positive_negative_pdf_evidence' then raise; end if;
+  end;
 end;
 $$;
