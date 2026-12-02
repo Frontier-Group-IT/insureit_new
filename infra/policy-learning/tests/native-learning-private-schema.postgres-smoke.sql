@@ -83,9 +83,10 @@ begin
   insert into policy_learning_private.regression_runs
     (rule_version_id,content_sha256,code_commit_sha,parser_version,passed,
      cross_insurer_passed,field_consistency_passed,premium_reconciled,
-     issue_date_verified,identity_guards_passed,holdout_sealed)
+     issue_date_verified,identity_guards_passed,holdout_sealed,passed_case_keys)
     values(version_id,repeat('a',64),repeat('f',40),'v1',true,
-           true,true,true,true,true,true)
+           true,true,true,true,true,true,
+           '["sample_positive_a","sample_positive_b","sample_negative_a"]'::jsonb)
     returning id into regression_id;
 
   -- Approval is not allowed from the original proposer.
@@ -159,9 +160,10 @@ begin
   insert into policy_learning_private.regression_runs
     (rule_version_id,content_sha256,code_commit_sha,parser_version,passed,
      cross_insurer_passed,field_consistency_passed,premium_reconciled,
-     issue_date_verified,identity_guards_passed,holdout_sealed)
+     issue_date_verified,identity_guards_passed,holdout_sealed,passed_case_keys)
     values(unapproved_id,repeat('e',64),repeat('f',40),'v1',true,
-           true,true,true,true,true,true)
+           true,true,true,true,true,true,
+           '["sample_positive_a","sample_positive_b","same_pdf_new_revision"]'::jsonb)
     returning id into contradictory_run_id;
   begin
     insert into policy_learning_private.review_decisions
