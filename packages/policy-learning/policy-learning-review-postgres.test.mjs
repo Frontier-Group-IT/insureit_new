@@ -76,7 +76,7 @@ assert.equal(out.approved,false);
 assert.equal(log.some(x=>x.sql==="ROLLBACK"),true);
 assert.equal(log.some(x=>x.sql==="COMMIT"),false);
 state="reject";log.length=0;
-out=await service.requestApproval({session:{},request});
+out=await service.requestApproval({session:{serverAccessToken:"z".repeat(30)},request});
 assert.equal(out.approved,false);
 assert.equal(log.some(x=>x.sql==="ROLLBACK"),true);
 assert.equal(log.some(x=>x.sql==="COMMIT"),false);
