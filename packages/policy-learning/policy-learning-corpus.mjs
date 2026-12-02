@@ -47,7 +47,8 @@ export function runLearningCorpus(registry, corpus) {
  */
 export function checkRulePromotionGate(registry, corpus) {
   const kinds = new Set(corpus.map(c=>c.kind));
-  const positives = corpus.filter(c=>c.kind==="positive").length;\n  if (positives < 2 || !kinds.has("negative")) {
+  const positives = corpus.filter(c=>c.kind==="positive").length;
+  if (positives < 2 || !kinds.has("negative")) {
     return {eligibleForHumanReview:false, reason:"insufficient_fixture_coverage"};
   }
   const run = runLearningCorpus(registry, corpus);
