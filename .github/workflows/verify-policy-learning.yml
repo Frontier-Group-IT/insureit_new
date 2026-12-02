@@ -36,5 +36,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-field-alias.test.mjs
       - name: Legacy OCR verified cohort and blind holdout isolation
         run: node packages/policy-learning/policy-learning-legacy-benchmark.test.mjs
+      - name: Legacy OCR metadata-only CLI data privacy regression
+        run: node packages/policy-learning/policy-learning-legacy-report.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
