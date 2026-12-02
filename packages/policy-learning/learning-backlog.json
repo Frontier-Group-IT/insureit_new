@@ -79,7 +79,25 @@
         "certified_exact_model_cc_and_year_positive",
         "negative_cross_generation_model",
         "negative_conflicting_printed_fuel"
-      ]
+      ],
+      "researchedCandidate": {
+        "status": "candidate",
+        "make": "MARUTI",
+        "model": "BALENO SIGMA 1.2",
+        "capacityCc": "1197",
+        "manufactureYearFrom": 2016,
+        "manufactureYearTo": 2018,
+        "fuel": "PETROL",
+        "sourceReferences": [
+          "https://www.marutisuzuki.com/corporate/media/press-releases/2015/october/global-launch-of-premium-hatchback-baleno",
+          "https://www.marutisuzuki.com/engage/technology/next-generation-powersystem/k12-series.html",
+          "https://it.delhigovt.nic.in/writereaddata/Cir201675991.pdf"
+        ],
+        "evidenceQuality": "manufacturer_model_family_research_only",
+        "independentCurrentVehicleVerification": "pending",
+        "productionRuleApproved": false,
+        "bookingAllowed": false
+      }
     }
   ]
 }
