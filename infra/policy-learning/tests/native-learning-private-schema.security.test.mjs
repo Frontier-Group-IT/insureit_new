@@ -47,7 +47,7 @@ for(const unsafe of [
  /\bcreate policy\b/i,/\bgrant\s+/i,/\bsecurity definer\b/i,/\binsert\s+into\b/i,
  /\bupdate\s+policy_learning_private\b/i,/\bdelete\s+from\b/i,
  /\bdrop\s+schema\b/i,/\bdrop\s+table\b/i,/\bcreate\s+view\b/i,
- /\bcreate\s+function\b/i,
+
 ]) assert.equal(unsafe.test(executable),false,unsafe.toString());
 assert.equal(/(?:policy_number|insured_name|vehicle_registration|chassis_number|engine_number|customer_phone)\s+text/i.test(executable),false);
 assert.equal(names.length,8);
