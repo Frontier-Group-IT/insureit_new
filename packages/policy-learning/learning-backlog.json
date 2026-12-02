@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "candidates": [
+    {
+      "id": "oriental_misc_class_d_layout",
+      "version": 1,
+      "status": "candidate",
+      "incident": "oriental_class_d_unsupported",
+      "signals": [
+        {"field": "insurer", "op": "equals", "value": "Oriental Insurance"},
+        {"field": "product", "op": "equals", "value": "Misc Class D Package"},
+        {"field": "text", "op": "contains", "value": "MISC CLASS D SCHEDULE"}
+      ],
+      "reviewPlan": "Obtain two distinct private policy PDFs, confirm source identity, product taxonomy, premium and CPA split, printed issuance evidence, vehicle mapping and negative GCCV/SAOD cases before any approval."
+    }
+  ],
+  "lessons": [
+    {
+      "id": "bh_series_registration_year",
+      "status": "investigate_generalization",
+      "kind": "reusable_validation",
+      "summary": "BH series syntax can be shared, but registration year must be checked against independently printed date and cannot override contradictory evidence.",
+      "regressionNeeds": ["positive_matching_bh_year", "negative_printed_year_conflict", "negative_standard_plate_unchanged"]
+    },
+    {
+      "id": "verified_extraction_booking_reject",
+      "status": "diagnose_downstream",
+      "kind": "booking_stage",
+      "summary": "Passing all insurer extraction checks does not resolve a canonical booking review; investigate preflight, assignment and transaction state before retry.",
+      "regressionNeeds": ["verified_parser_canonical_review", "uncertain_transaction_no_auto_retry"]
+    },
+    {
+      "id": "identity_source_verification_hold",
+      "status": "diagnose_source",
+      "kind": "source_stage",
+      "summary": "Source or identity holds require actual current-document evidence and cannot be solved by relaxing layout matching.",
+      "regressionNeeds": ["valid_current_source", "stale_or_conflicting_source_hold"]
+    }
+  ]
+}
