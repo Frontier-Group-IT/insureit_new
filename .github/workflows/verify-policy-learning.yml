@@ -40,5 +40,9 @@ jobs:
         run: node packages/policy-learning/policy-learning-legacy-report.test.mjs
       - name: Legacy OCR query only exports safe metadata
         run: node packages/policy-learning/legacy-metadata-query.test.mjs
+      - name: Shared private car registration syntax regression
+        run: node packages/policy-learning/policy-learning-registration-pattern.test.mjs
+      - name: Certified cross-insurer make model fuel evidence regression
+        run: node packages/policy-learning/policy-learning-model-fuel.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
