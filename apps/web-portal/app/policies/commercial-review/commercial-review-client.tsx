@@ -439,7 +439,7 @@ function calculatePreview(row: CommercialReviewRow, side: CommercialSide, edit: 
   const od = Number(edit.od || 0);
   const tp = Number(edit.tp || 0);
   const scheme = side === "insurer" ? Number(edit.scheme || 0) : 0;
-  return row.odPremium * od / 100 + row.tpCpaPremium * tp / 100 + scheme;
+  return (row.odPremium + row.addonPremium) * od / 100 + row.tpCpaPremium * tp / 100 + scheme;
 }
 
 function EditableNumber({ editing, value, onChange, onEnter, suffix, moneyValue }: { editing: boolean; value: string | number; onChange: (value: string) => void; onEnter: () => void; suffix?: string; moneyValue?: boolean }) {
