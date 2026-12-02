@@ -27,8 +27,8 @@ begin
     join pg_namespace n on n.oid=c.relnamespace
    where n.nspname='policy_learning_private'
      and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity;
-  if tab_count<>8 then
-    raise exception 'expected 8 forced-RLS tables, got %',tab_count;
+  if tab_count<>9 then
+    raise exception 'expected 9 forced-RLS tables, got %',tab_count;
   end if;
   if has_table_privilege('anon','policy_learning_private.rule_versions','SELECT')
      or has_table_privilege('authenticated','policy_learning_private.review_decisions','INSERT')
@@ -89,6 +89,21 @@ begin
            true,true,true,true,true,true,
            '["sample_positive_a","sample_positive_b","sample_negative_a"]'::jsonb)
     returning id into regression_id;
+
+  -- An unlisted reviewer cannot approve even a valid source-backed rule.
+  begin
+    insert into policy_learning_private.review_decisions
+      (rule_version_id,reviewed_by,decision,reason_code,regression_run_id,candidate_content_sha256)
+      values(version_id,reviewer,'approved','all_gates_passed',regression_id,repeat('a',64));
+    raise exception 'unlisted reviewer unexpectedly approved';
+  exception when check_violation then
+    if sqlerrm <> 'native_learning_reviewer_not_authorized' then raise; end if;
+  end;
+
+  -- Authorized reviewer grants must be independent from the actor granted.
+  insert into policy_learning_private.review_authorizations
+    (actor_id,can_approve,active,granted_by)
+    values(reviewer,true,true,proposer);
 
   -- Approval is not allowed from the original proposer.
   begin
@@ -154,6 +169,20 @@ begin
   exception when check_violation then
     if sqlerrm <> 'policy_learning_record_immutable' then raise; end if;
   end;
+
+  -- A revoked reviewer cannot make a new approval, even if authenticated.
+  update policy_learning_private.review_authorizations
+     set active=false,revoked_at=now() where actor_id=reviewer;
+  begin
+    insert into policy_learning_private.review_decisions
+      (rule_version_id,reviewed_by,decision,reason_code,regression_run_id,candidate_content_sha256)
+      values(unapproved_id,reviewer,'needs_changes','review_required',null,repeat('e',64));
+    raise exception 'revoked reviewer unexpectedly acted';
+  exception when check_violation then
+    if sqlerrm <> 'native_learning_reviewer_not_authorized' then raise; end if;
+  end;
+  update policy_learning_private.review_authorizations
+     set active=true,revoked_at=null where actor_id=reviewer;
 
   -- Evidence and rules remain immutable after submission.
   begin
