@@ -689,3 +689,11 @@
 .customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 span { color:#7540d9 !important; }
 .customer-compact[data-customer-theme="dark"] .customer-echallan-hero p { color:#505777 !important; }
 .customer-compact[data-customer-theme="dark"] [class~="bg-[#FFAF36]"][class~="text-[#572D00]"] { color:#572d00 !important; }
+
+/* Shared claim document tabs, date controls and insurer-number dialog. */
+.customer-compact[data-customer-theme="dark"] :is([class~="text-[#0A2145]"],[class~="text-[#183C69]"],[class~="text-[#183257]"],[class~="text-[#1D3C6B]"],[class~="text-[#163C72]"]) { color:var(--customer-dark-text) !important; }
+.customer-compact[data-customer-theme="dark"] :is([class~="text-[#657590]"],[class~="text-[#526178]"]) { color:var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] :is([class~="text-[#1756A8]"],[class~="text-[#1C5DA9]"]) { color:var(--customer-dark-link) !important; }
+.customer-compact[data-customer-theme="dark"] [class~="text-[#5144D8]"] { color:var(--customer-dark-accent) !important; }
+.customer-compact[data-customer-theme="dark"] [class~="text-[#B42318]"] { color:var(--customer-dark-danger) !important; }
+.customer-compact[data-customer-theme="dark"] :is([class~="bg-[#F3F6FC]"],[class~="bg-[#EDF4FF]"]) { background-color:var(--customer-dark-inset) !important; }
