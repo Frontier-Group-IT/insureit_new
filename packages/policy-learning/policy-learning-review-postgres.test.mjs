@@ -27,7 +27,7 @@ const pool={async connect(){return {
         {field:"text",op:"contains",value:"OWN DAMAGE SCHEDULE"}
       ]
     }]};
-    if(sql.startsWith("select ec.case_key"))return {rows:cases};
+    if(sql.startsWith("select ec.case_key"))return {rows:state==="foreign_source"?cases.map((x,i)=>i===0?{...x,product_code:"package"}:x):cases};
     if(sql.startsWith("select id,parser_version"))return {rows:[{
       id:regressionRunId,parser_version:"v1",passed:true,
       cross_insurer_passed:true,field_consistency_passed:true,
@@ -70,6 +70,11 @@ assert.equal(log.every(x=>!x.sql.includes("SECRET CUSTOMER")),true);
 const spoof=await service.requestApproval({session:{serverAccessToken:"invalid",role:"super_admin",canApproveNativeLearning:true},request});
 assert.equal(spoof.approved,false);
 assert.equal(spoof.reason,"reviewer_authentication_failed");
+state="foreign_source";log.length=0;
+const wrongFamily=await service.requestApproval({session:{serverAccessToken:"z".repeat(30)},request});
+assert.equal(wrongFamily.approved,false);
+assert.equal(wrongFamily.reason,"trusted_evidence_unavailable");
+assert.equal(log.some(x=>x.sql==="COMMIT"),false);
 state="stale";log.length=0;
 out=await service.requestApproval({session:{serverAccessToken:"z".repeat(30)},request});
 assert.equal(out.approved,false);
