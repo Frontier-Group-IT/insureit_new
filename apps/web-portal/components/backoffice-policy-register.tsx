@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import { OperationsSearchAutocomplete } from "./operations-search-autocomplete";
 import Link from "next/link";
 import { Eye, FileText, Plus, RotateCcw, Search } from "lucide-react";
@@ -9,6 +10,7 @@ import { useMemo, useState } from "react";
 import { RegisterPagination, RegisterStatusPill, RegisterViewTabs } from "@/components/broker-register";
 
 type Row = {
+  business_line: string | null;
   id: string;
   policy_no: string;
   policy_type: string;
@@ -17,7 +19,7 @@ type Row = {
   insured_declared_value: number | null;
   premium_amount: number | null;
   customers: { contact_name: string } | null;
-  vehicles: { vehicle_no: string; chassis_no: string | null; engine_no: string | null } | null;
+  vehicles: { vehicle_type: string | null; vehicle_no: string; chassis_no: string | null; engine_no: string | null } | null;
   insurance_companies: { name: string } | null;
 };
 
@@ -165,7 +167,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
             <div className="mt-3 grid gap-2 text-[11px] text-[#53627A]">
               <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{row.customers?.contact_name ?? "—"}</span>
               <div className="grid grid-cols-2 gap-2">
-                <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-mono font-semibold">{row.vehicles?.vehicle_no ?? "—"}</span>
+                <span className="flex min-w-0 items-center gap-2 rounded-xl bg-[#F7F9FC] px-3 py-2 font-mono font-semibold">{(row.business_line?.trim() || "Motor") === "Motor" && row.vehicles ? <OperationsVehicleArtwork scope="policy" id={row.id} type={row.vehicles.vehicle_type}/> : null}<span className="min-w-0 truncate">{row.vehicles?.vehicle_no ?? "—"}</span></span>
                 <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{validityHint(row.daysLeft)}</span>
               </div>
             </div>
@@ -183,7 +185,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
             <tr>
               <th className="w-[180px] px-3 py-2">Policy / Product</th>
               <th className="w-[180px] px-2.5 py-2">Customer</th>
-              <th className="w-[140px] px-2.5 py-2">Risk / Asset</th>
+              <th className="w-[200px] px-2.5 py-2">Risk / Asset</th>
               <th className="w-[180px] px-2.5 py-2">Insurer</th>
               <th className="w-[160px] px-2.5 py-2">Validity</th>
               <th className="w-[112px] px-2.5 py-2">Status</th>
@@ -213,7 +215,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                   </div>
                 </td>
                 <td className="px-2.5"><p className="truncate font-semibold text-[#334155]">{row.customers?.contact_name ?? "—"}</p></td>
-                <td className="px-2.5"><p className="truncate font-mono font-semibold text-[#334155]">{row.vehicles?.vehicle_no ?? "—"}</p></td>
+                <td className="px-2.5"><div className="flex min-w-0 items-center gap-2">{(row.business_line?.trim() || "Motor") === "Motor" && row.vehicles ? <OperationsVehicleArtwork scope="policy" id={row.id} type={row.vehicles.vehicle_type}/> : null}<p className="min-w-0 truncate font-mono font-semibold text-[#334155]" title={row.vehicles?.vehicle_no}>{row.vehicles?.vehicle_no ?? "—"}</p></div></td>
                 <td className="px-2.5"><span className="block truncate">{row.insurance_companies?.name ?? "—"}</span></td>
                 <td className="px-2.5"><p className="font-semibold">{date(row.start_date)} - {row.end_date ? date(row.end_date) : "No fixed maturity date"}</p><p className="text-[9px] leading-4 text-[#64748B]">{validityHint(row.daysLeft)}</p></td>
                 <td className="px-2.5"><PolicyStatus status={row.status} /></td>
