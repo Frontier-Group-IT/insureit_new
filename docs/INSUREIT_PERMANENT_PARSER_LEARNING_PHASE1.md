@@ -95,3 +95,9 @@ The model is Maruti Baleno Sigma 1.2. Magma's model-fuel verifier currently cert
 - `packages/policy-learning/policy-learning-model-fuel.mjs`: cross-insurer, exact make/model/capacity fuel evidence with independent-manufacturer-proof and negative-case requirements. Uncertified or conflicting variants remain held.
 
 These modules prove that we can avoid repeating a narrow format fix in every insurer's code, but are **not wired into the Magma live n8n node**, and intake 075015 remains unresolved. Before publishing, inspect the CURRENT private PDF and independently verify the engine/chassis, source labels, fuel, registration and premium. Run two positive variants, negative non-Delhi one-digit plate cases, and full Magma + Tata regression tests. Only then update Magma's isolated draft and coordinate website acceptance; do not modify published workflow prematurely.
+
+### Model generation safeguard added
+
+The Magma source PDF describes a 2018 vehicle, while many publicly available Baleno brochures describe later generations. Thus a contemporary fuel specification is not enough to certify this specific vehicle. The reusable model/fuel resolver now requires **exact make, model, engine capacity and manufacturing-year range**, plus independent manufacturer evidence and at least two regression references; an explicit conflicting printed fuel blocks resolution. The currently observed Maruti Baleno remains a candidate, **not approved**.
+
+Maruti's [official genuine-parts catalogue](https://www.marutisuzuki.com/genuine-parts/sitemap/baleno) distinguishes Sigma and separate CNG trim listings across year groups. That is useful discovery evidence but is not itself policy-specific fuel verification. For this 2018 policy, inspect the original current PDF plus a vehicle-specific authoritative source before supplying a certified fuel value; aftermarket fuel conversions and source contradictions must not be silently ignored.
