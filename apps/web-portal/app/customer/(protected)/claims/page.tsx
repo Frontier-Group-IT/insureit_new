@@ -1,12 +1,15 @@
 import "./customer-claims-motion.css";
 import Link from "next/link";
-import { ChevronDown, ClipboardList, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, CarFront, Truck, Bike, ChevronDown, ClipboardList, Plus, Shield, CheckCircle2, Clock3, XCircle, AlertCircle } from "lucide-react";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
 import { CustomerClaimLogo } from "@/components/customer-portal/customer-claim-logo";
+import { getRegisterClaimAmount } from "./claim-register-amount";
 import { CustomerClaimsSearch } from "./customer-claims-search";
 import { INTERNAL_JOURNEY_STAGES, projectInternalClaim } from "@insureit/claim-journey";
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
-import { resolveCustomerWebScope } from "@/lib/customer-web-data";
+import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
+import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
+import { resolveCustomerWebScope, loadCustomerWebVehicles } from "@/lib/customer-web-data";
 import {
   buildExternalClaimProjection,
   isExternalCustomerClaim,
@@ -68,6 +71,11 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
   const requestedPage = Number(params.page);
   const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, totalPages)) : 1;
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const scopedVehicles = rows.length ? await loadCustomerWebVehicles(account.id) : [];
+  const visibleVehicleIds = new Set(rows.map(({claim})=>claim.vehicle_id));
+  const visibleVehicles = scopedVehicles.filter(v=>visibleVehicleIds.has(v.id));
+  const vehicleById = new Map(visibleVehicles.map(v=>[v.id,v]));
+  const artwork = await loadCustomerHomeArtwork(visibleVehicles);
   const href = (changes: Partial<Params>) => ({
     pathname: "/customer/claims",
     query: { account: account.id, ...(params.q ? { q: params.q } : {}), ...(statusFilter !== "all" ? { filter: statusFilter } : {}), ...changes },
@@ -106,53 +114,42 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
         </div>
 
         {rows.length ? (
-          <div key={statusFilter + ":" + query + ":" + page} className="claims-motion-results bg-[#F4F2FF]/60 px-4 py-7 sm:px-6">
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
-              {rows.map(({ claim, stage, stageHref, completed }) => {
+          <div key={statusFilter + ":" + query + ":" + page} className="claims-motion-results claims-reference-results px-3 py-3 sm:px-4">
+            <div className="claims-reference-grid">
+              {rows.map((item) => {
+                const {claim, stage, stageHref, completed} = item;
                 const lossDate = claim.accident_at ? new Date(claim.accident_at) : null;
-                const stageIndex = INTERNAL_JOURNEY_STAGES.findIndex((item) => item.label.toLowerCase() === stage.toLowerCase());
-                const progress = completed ? INTERNAL_JOURNEY_STAGES.length : Math.max(1, stageIndex + 1);
+                const rejected = claim.current_status.trim().toLowerCase()==="rejected";
+                const settled = claim.current_status.trim().toLowerCase()==="settled";
+                const action = !rejected && !completed && matchesStatus(item,"action");
+                const tone = rejected?"rejected":settled||completed?"complete":action?"action":"progress";
+                const status = rejected?"Rejected":settled?"Settled":completed?"Completed":action?"Action Required":"In Progress";
+                const StatusIcon = rejected?XCircle:settled||completed?CheckCircle2:action?AlertCircle:Clock3;
+                const vehicle = vehicleById.get(claim.vehicle_id);
+                const Fallback = vehicle?.vehicle_type==="TWP"?Bike:vehicle?.vehicle_type==="GCV"?Truck:CarFront;
+                const amount = getRegisterClaimAmount(milestones_by_claim.get(claim.id)??[],settled&&!rejected);
                 return (
-                  <Link key={claim.id} href={stageHref} aria-label={`Open claim ${claim.claim_no || claim.vehicle_no || "details"} journey`} className="group flex min-w-0 flex-col rounded-[18px] border border-[#E3E8F1] bg-white p-3.5 shadow-[0_8px_24px_rgba(31,48,89,.06)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(31,48,89,.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1769DC]">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F1F5FF]"><CustomerClaimLogo value={claim.vehicle_make} size={32}/></span>
-                        <div className="min-w-0 pt-1">
-                          <h3 className="truncate text-[15px] font-bold text-[#142B51]">{claim.vehicle_no || "Vehicle not recorded"}</h3>
-                          <p className="mt-1 line-clamp-2 text-[12px] font-medium text-[#647590]">{claim.vehicle_model || claim.vehicle_make || "Vehicle claim"}</p>
-                        </div>
+                  <article key={claim.id} className="claims-reference-card">
+                    <div className="claims-reference-top">
+                      <div className="claims-reference-art">
+                        {artwork[claim.vehicle_id]?<FittedVehicleArtwork src={artwork[claim.vehicle_id]} alt={[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" ")||"Vehicle"} className="h-full w-full object-contain"/>:<Fallback aria-hidden="true" className="h-14 w-14 opacity-60"/>}
                       </div>
-                      <div className="flex w-[90px] shrink-0 flex-col items-center gap-1 text-center">
-                        <div role="img" aria-label={`Claim journey ${Math.round(progress / INTERNAL_JOURNEY_STAGES.length * 100)} percent`}
-                          className="grid h-[33px] w-[33px] place-items-center rounded-full"
-                          style={{background: `conic-gradient(#1769DC ${Math.round(progress / INTERNAL_JOURNEY_STAGES.length * 100)}%, #E4E9F3 0)`}}>
-                          <span className="grid h-[27px] w-[27px] place-items-center rounded-full bg-white text-[9px] font-bold text-[#1769DC]">
-                            {Math.round(progress / INTERNAL_JOURNEY_STAGES.length * 100)}%
-                          </span>
-                        </div>
-                        <span className={`line-clamp-2 text-[10px] font-bold leading-3 ${completed ? "text-[#16865B]" : /action|pending|rejected|correction/i.test(stage) ? "text-[#B87817]" : "text-[#1769DC]"}`}>{completed ? "Claim Complete" : stage}</span>
+                      <div className="claims-reference-copy">
+                        <div className="claims-reference-status" data-tone={tone}><StatusIcon aria-hidden="true" size={12}/>{status}</div>
+                        <h3>{claim.vehicle_no || "Vehicle not recorded"}</h3>
+                        <div className="claims-reference-model"><CustomerClaimLogo value={claim.vehicle_make} size={18}/><span>{[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" ")||"Vehicle claim"}</span></div>
+                        <dl className="claims-reference-details">
+                          <div><dt><ClipboardList aria-hidden="true" size={13}/>Claim No.</dt><dd>{claim.claim_no || "—"}</dd></div>
+                          <div><dt><Shield aria-hidden="true" size={13}/>Policy No.</dt><dd>{claim.policy_no || "—"}</dd></div>
+                          <div><dt><CalendarDays aria-hidden="true" size={13}/>Incident Date</dt><dd>{lossDate && !Number.isNaN(lossDate.getTime()) ? lossDate.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}) : "—"}</dd></div>
+                        </dl>
                       </div>
                     </div>
-                    <div className="mt-3 border-t border-[#E8EDF4] pt-3">
-                      <div className="grid grid-cols-3 gap-2 text-left">
-                        <div className="min-w-0">
-                          <p className="text-[10px] text-[#71809A]">Loss Date</p>
-                          <p className="mt-1 text-[11px] font-semibold text-[#243A60]">{lossDate && !Number.isNaN(lossDate.getTime()) ? lossDate.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}) : "—"}</p>
-                        </div>
-                        <div className="min-w-0 border-l border-[#E9EDF5] pl-2">
-                          <p className="text-[10px] text-[#71809A]">Control No.</p>
-                          <p className="mt-1 break-words text-[11px] font-semibold text-[#243A60] [overflow-wrap:anywhere]">{claim.claim_no || "—"}</p>
-                        </div>
-                        <div className="min-w-0 border-l border-[#E9EDF5] pl-2">
-                          <p className="text-[10px] text-[#71809A]">Policy No.</p>
-                          <div className="mt-1 flex min-w-0 items-start gap-1">
-                            <CustomerClaimLogo value={claim.insurer_name} kind="insurer" size={18}/>
-                            <p className="min-w-0 break-words text-[10px] font-semibold text-[#243A60] [overflow-wrap:anywhere]">{claim.policy_no || "—"}</p>
-                          </div>
-                        </div>
-                      </div>
+                    <div className="claims-reference-footer">
+                      <div className="claims-reference-amount"><span>{amount.label}</span><strong>{amount.value===null?"—":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(amount.value)}</strong></div>
+                      <Link href={stageHref} aria-label={`Track claim ${claim.claim_no || claim.vehicle_no || "details"} — ${stage}`} className="claims-reference-track">Track Claim <ArrowRight aria-hidden="true" size={15}/></Link>
                     </div>
-                  </Link>
+                  </article>
                 );
               })}
             </div>
