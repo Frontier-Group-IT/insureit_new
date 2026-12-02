@@ -1,0 +1,28 @@
+name: Verify policy learning registry
+
+on:
+  pull_request:
+    paths:
+      - 'packages/policy-learning/**'
+      - '.github/workflows/verify-policy-learning.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-learning:
+    name: Policy learning shadow safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Phase 1 matching regressions
+        run: node packages/policy-learning/policy-learning-registry.test.mjs
+      - name: Phase 2 snapshot and shadow regressions
+        run: node packages/policy-learning/policy-learning-shadow.test.mjs
+      - name: Validate shipping registry is empty until real evidence approved
+        run: node packages/policy-learning/validate-registry.mjs
