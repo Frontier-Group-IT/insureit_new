@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import Link from "next/link";
 import { CarFront, FileText, Plus, ShieldAlert, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -148,7 +149,7 @@ export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
                   </div>
                 </td>
                 <td className="px-2.5"><p className="truncate font-semibold text-[#334155]">{vehicle.customers?.contact_name ?? "-"}</p></td>
-                <td className="px-2.5"><p className="truncate font-semibold">{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "-"}</p></td>
+                <td className="px-2.5"><div className="flex min-w-0 items-center gap-2"><OperationsVehicleArtwork id={vehicle.id} type={vehicle.vehicle_type}/><p className="min-w-0 truncate font-semibold" title={[vehicle.make, vehicle.model].filter(Boolean).join(" ")}>{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "-"}</p></div></td>
                 <td className="px-2.5"><RegistrationPill vehicle={vehicle} /></td>
                 <td className="px-2.5"><NextAction vehicle={vehicle} /></td>
               </tr>
@@ -183,7 +184,7 @@ function VehicleMobileCard({ vehicle }: { vehicle: VehicleRow }) {
           </span>
           <div className="min-w-0">
             <Link prefetch={false} href={`/vehicles/${vehicle.id}/edit`} className="block truncate font-mono text-[15px] font-extrabold text-[#12203B]">{displayVehicleRegistrationNumber(vehicle)}</Link>
-            <p className="mt-0.5 truncate text-[12px] text-[#66748A]">{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || vehicle.vehicle_type}</p>
+            <div className="mt-0.5 flex min-w-0 items-center gap-2"><OperationsVehicleArtwork id={vehicle.id} type={vehicle.vehicle_type}/><p className="min-w-0 truncate text-[12px] text-[#66748A]">{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || vehicle.vehicle_type}</p></div>
           </div>
         </div>
         <RegistrationPill vehicle={vehicle} />

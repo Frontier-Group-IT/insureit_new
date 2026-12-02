@@ -410,6 +410,8 @@ jobs:
         run: node scripts/customer-policy-status-sliding-filter-regression.mjs
       - name: Customer Policy Details premium layout and data scope regression
         run: node scripts/customer-policy-details-premium-regression.mjs
+      - name: Operations vehicle artwork regression
+        run: node scripts/operations-vehicle-artwork-regression.mjs
       - name: Customer Portal full-height layout regression
         run: node scripts/customer-full-height-layout-regression.mjs
       - name: Policyless customer claim ownership RLS regression
