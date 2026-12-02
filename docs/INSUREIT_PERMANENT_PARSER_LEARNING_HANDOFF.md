@@ -1,0 +1,101 @@
+# INSUREIT Permanent Parser Learning — Agent Handoff and Continuation
+
+**Updated:** 2026-12-02 Asia/Kolkata  
+**Repo:** `Frontier-Group-IT/insureit_new`  
+**Branch:** `feat/policy-learning-registry-phase1-20261202`  
+**Draft PR:** https://github.com/Frontier-Group-IT/insureit_new/pull/5430  
+**Verified head when starting handoff:** `b896eab7399e23b5ac5a03e875e3d7ac30dfe175` (check newer HEAD/CI before work).  
+**Authorization:** User approved continued implementation of the full architecture without repeated trivial confirmations. Continue through meaningful coding, tests and documented milestones in each session. Do not claim to work after a response ends or describe a feature as live without independent verification.
+
+## Objective — approved business vision
+
+Build a **permanently improving insurer-aware native PDF policy parser**. A source-verified correction to a PDF layout, label, registration format, fuel/model, date or premium treatment should become reusable across subsequent genuinely equivalent documents instead of another one-off insurer edit. Distinct insurers/products still require corroborated source evidence.
+
+Target loop: (1) independently verify the current PDF/insurer/product, document fingerprint, exact parser version and source fields; (2) match the approved learned registry; (3) generate safe **candidate-only** corrections for unknown variations; (4) run private positive/negative/cross-insurer/historical and blind-holdout regressions; (5) obtain appropriate reviewer approval with version/audit/rollback; (6) shadow compare against current parser before any controlled activation; (7) independently check canonical booking source/date/identity/OD/TP/CPA/GST/duplicates/transaction idempotency; (8) preserve verified lessons and feedback. No model-generated executable regex, raw confidential PDF text in Git, self-authorized approval or automatic uncertain booking.
+
+**First real acceptance test:** correct one previously unsupported variation from current privately verified PDFs; an unseen same-family PDF succeeds with the persisted approved lesson **without editing the bespoke insurer parser**; unaffected layouts remain green, with demonstrated rollback.
+
+## Actual status at handoff creation
+
+PR #5430 was **draft/open/unmerged/undeployed**, 38 changed files and both GitHub workflows **passed** at `b896eab7399e23b5ac5a03e875e3d7ac30dfe175`. Check latest state because commits may advance after this timestamp.
+
+### Implemented + tested in development, not live
+
+- `packages/policy-learning/policy-learning-registry.mjs`: versioned approved matcher, candidate/retired isolation, ambiguity review.
+- `policy-learning-shadow.mjs`, `approved-registry.json`: audited, write-disabled shadow comparison. **Approved production rules file is deliberately empty.**
+- `policy-learning-corpus.mjs`: synthetic/sanitized positive/negative and ambiguity regressions for promotion preflight.
+- `policy-learning-n8n-shadow-adapter.mjs`: offline adapter requiring caller attestation of current verified n8n source; **not yet connected to PDF or live queue**.
+- `policy-learning-native-result.mjs`: recognizes the exact 18 named Magma parser checks, reports safe failure categories, no customer/vehicle/policy values.
+- `policy-learning-candidate-aggregate.mjs`, `policy-learning-native-report.mjs`: deduplicate recurring diagnostic types and a local stdin-only privacy-safe batch report; no DB/webhook/booking writes.
+- `policy-learning-failure-stage.mjs`: distinguish source/identity, unsupported layout, extraction-review and canonical-booking failure.
+- `policy-learning-field-alias.mjs`: tested insurer/product-specific label variants, not values.
+- `policy-learning-registration-pattern.mjs`: standard + Delhi class-C one-digit private-car plate shape, BH held for separate verified year evidence.
+- `policy-learning-model-fuel.mjs`: exact make/model/engine-cc/manufacturing-year certification with conflicting fuel held.
+- `policy-learning-legacy-benchmark.mjs`, `policy-learning-legacy-report.mjs`, `legacy-metadata-query.sql`: metadata-only read bridge to historic OCR truth; blind holdouts never train or authorize new native rules.
+- `infra/n8n-local/extensions/magma-private-car-package-source-candidate.js`: **isolated, un-published candidate** accepts Delhi one-digit class-C format with positive/negative regression and unchanged premium/fuel checks. Current active/saved local n8n workflow was **not** edited.
+- `learning-backlog.json` holds non-active Oriental/BH/Magma source and booking lessons. `.github/workflows/verify-policy-learning.yml` plus full Web Portal CI cover test safety.
+
+Review `docs/INSUREIT_PERMANENT_PARSER_LEARNING_PHASE1.md`, `docs/INSUREIT_LEGACY_OCR_EVIDENCE_BRIDGE.md`, `.github/skills/insureit-n8n-policy-extractor-training/references/acceptance-gates.md` and current PR before modifying code.
+
+### Not yet implemented
+
+No production Supabase native rule tables or secure approvals/history, no trusted real-PDF private evidence mapping, no AI candidate agent, no actual holdout/field-level native regression service, no live n8n/portal shadow integration, no auto-applied approved extraction rules, no automatic feedback/reparse closure, no Operations rule UI/rollback, no feature rollout or resolved canonical bookings. This is still a tested **foundation**. Do not mistake synthetic tests for actual PDF onboarding.
+
+## Relevant live architecture
+
+- `apps/web-portal/lib/policy-intake-n8n-validation.ts`: insurer-specific original n8n source contract.
+- `apps/web-portal/lib/ai-policy-onboarding-eligibility.ts`: certified parser identities and exact check counts (13, 16, 17, 18, 20); extraction is not booking.
+- `apps/web-portal/lib/policy-intake-semi-auto-n8n.ts`: current signed PDF preview/reparse and review logic.
+- `apps/web-portal/lib/ai-policy-onboarding-queue-server.ts`: queue status and evidence.
+- `apps/web-portal/lib/ai-policy-auto-booking-server.ts`: independent transaction-safe canonical conversion.
+- Local n8n workflow ID `0uGscm0WUegvxa6V`, name `INSUREIT - ICICI 3005 Policy Intake OCR - LOCAL READ ONLY TEST`; compare latest draft/published versions before any change. Read n8n preferences first.
+- Supabase project `ilzhsfqqjyppzzvfscmh` (production; do not mutate casually), current OCR training tables `policy_ocr_training_samples`, `policy_ocr_training_feedback`, `policy_ocr_training_candidates`, `policy_ocr_training_change_proposals`, `policy_ocr_benchmark_items`, `policy_ocr_benchmark_runs`. **Do not repurpose as newly approved native-rule store without access/isolation design.**
+- 2026-12-02 read-only legacy inventory: 973 OCR samples, 43 feedback rows, 19 candidates, 2 benchmark runs, **40 operator-verified items** = 20 training + **20 untouched blind holdout**. These records are NOT proof that the native n8n parser passes.
+
+## Four user acceptance intakes — refresh live state
+
+| Intake | Last verified issue | Appropriate next move |
+|---|---|---|
+| `PIR-261201-8D0360` | Tata AIG SAOD 18/18 extraction/queue verified, yet canonical booking held | investigate independent booking preflight/transaction; do not retrain parser. |
+| `PIR-261201-4A0A08` | Tata AIG `tata_aig_not_fully_verified` + disputed 26 BH registration vs 2025 first registration | preserve hold; obtain source resolution, no fabricated date. |
+| `PIR-261202-075015` | Magma two failed checks: Delhi one-digit class-C registration and vehicle fuel source | isolated plate candidate fixed; 2018 Maruti Baleno Sigma 1.2, 1197cc petrol manufacturer-family **research candidate**, not current vehicle-specific verification; do not auto-fill fuel. |
+| `PIR-261202-C18AE5` | Oriental Misc Class D Package untrained | source-train with ≥2 distinct private original PDFs, negative GCCV/SAOD, issue-date/premium/identity reconciliation and independent holdout. |
+
+No actual bookings for these four were verified. The current queue and n8n executions must be re-read, not inferred from this handoff.
+
+## Non-negotiable safety and correctness
+
+- Preserve already agreed **Tata AIG verified original embedded PDF-signature timestamp as final issuance date** when the appropriate specific verified-document rule applies; do not impose an arbitrary renewed trust-chain block. Respect existing printed-date precedence and insurer-specific logic elsewhere. No guessing dates from metadata/coverage start.
+- Reparse the **current PDF** and replace stale parser-generated drafts only according to the approved overwrite semantics; don't combine evidence across document versions.
+- Registration-only initials must follow existing new/unregistered logic. BH registration-year discrepancies require independently supported source review. Do not invent or complete plates.
+- Canonical booking rechecks customer identity, ownership, duplicates, dates, financial splits and transaction status independently; no uncertain automatic retry.
+- Source fingerprints, accurate per-field source provenance, version pinning, reviewer identity, RLS/minimum privilege, immutable audit/rollback; never expose admin/service-role secrets in browser.
+- Candidates never auto-promote. Repeated observations are not independent PDFs. Private holdouts never train. Do not publish model-generated raw executable regex.
+- Keep original PDFs/PII and n8n output out of Git and public logs; sanitized test fixtures only.
+- User approval allows **development progression**; do not shortcut production safety, deployment review or verification.
+
+## Approved remaining implementation sequence
+
+1. **Native persistent rule registry + approval design**: versioned insurer/product/layout candidates, evidence references, reviewer separation, audit/rollback; implement in isolated, reviewable code or non-production DB; explicit RLS and least privilege; do not touch existing OCR business tables.
+2. **Trusted real current-PDF source ingestion**: server-only verified document fingerprint and native n8n result mapping, safely store private evidence, fail closed on mismatches/stale copies.
+3. **AI-assisted candidate generation**: analyze unknown layout differences using real source evidence, produce safe inspectable proposals only.
+4. **Independent test/approval service**: two+ distinct real positive examples, negatives, unrelated insurer regression, reserved blind holdout, canonical field/monetary/date checks, reviewer audit, rollback.
+5. **Read-only live shadow integration**: feature-flagged no-write measurements, latency/false positives/false negatives. Existing parser remains authoritative.
+6. **Controlled activation and correction-feedback closure**: reviewed approved rules assist extraction only under verified source/strict existing checks; safe reparse/idempotent booking remains separate.
+7. **Operations dashboard, real-intake acceptance, release**: candidate visibility/approval/rollback/coverage; verify all four cases by actual failing stage, full CI, controlled merge/deployment and live status.
+
+### Immediate next agent actions
+
+- Read PR #5430 and rerun check status, examine commits that may have landed since this file.
+- Implement source-evidence/approval store contracts with tests; ideally security-reviewed native rule storage **without performing an unreviewed production schema write**.
+- Build a private real-PDF evidence adapter, not another hardcoded insurer-specific patch; add negative regression. Progress through the sequence autonomously.
+- After each significant commit: both dedicated learning and full Web Portal CI, fix failures and **update this handoff with actual new head/status**.
+- No need to ask for fresh approval for minor coding/testing; ask only for true external dependency or material risky production decision.
+
+**Tests:** `node packages/policy-learning/*.test.mjs` is illustrative (Node may not support this wildcard as intended): instead use the explicit test steps in `.github/workflows/verify-policy-learning.yml`. Also run `node infra/n8n-local/tests/magma-private-car-source-regression.mjs` and full Web Portal CI.
+
+## Resume prompt for another agent
+
+> Continue INSUREIT Permanent Policy Parser Learning development from `docs/INSUREIT_PERMANENT_PARSER_LEARNING_HANDOFF.md` on branch `feat/policy-learning-registry-phase1-20261202` and PR #5430. User approved implementing the whole system and prefers substantial work sessions without repeated instructions. Check latest GitHub commit, tests, live read-only evidence and this handoff; then IMPLEMENT the next missing phase, beginning with secure native rule registry / true PDF evidence / approval contracts, not merely another plan. Preserve the existing parsers, signed PDF issuance-date business rule, privacy and canonical booking safeguards. Run CI, update this same handoff, and report exact code, tests and production state. Never claim an intake was automatically onboarded when it was not.
+
+**Maintenance:** Keep this file updated after every milestone, including date, latest PR head/CI, new approved rules, rollout switches, blockers and next actions. It must stand on its own if this conversation disappears.
