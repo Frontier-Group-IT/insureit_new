@@ -8,6 +8,7 @@ declare
   unapproved_id uuid;
   regression_id uuid;
   contradictory_run_id uuid;
+  foreign_product_case_id uuid;
   incomplete_run_id uuid;
   positive_a uuid;
   positive_b uuid;
@@ -59,22 +60,22 @@ begin
     returning id into unapproved_id;
 
   insert into policy_learning_private.evidence_cases
-    (case_key,document_sha256,document_revision,native_parser_id,native_parser_version,
+    (case_key,insurer_code,product_code,document_sha256,document_revision,native_parser_id,native_parser_version,
      verified_by,verified_at,source_identity_verified,field_evidence_verified)
     values
-    ('sample_positive_a',repeat('b',64),1,'fictional_native_parser','v1',reviewer,now(),true,true)
+    ('sample_positive_a','fictional','saod',repeat('b',64),1,'fictional_native_parser','v1',reviewer,now(),true,true)
     returning id into positive_a;
   insert into policy_learning_private.evidence_cases
-    (case_key,document_sha256,document_revision,native_parser_id,native_parser_version,
+    (case_key,insurer_code,product_code,document_sha256,document_revision,native_parser_id,native_parser_version,
      verified_by,verified_at,source_identity_verified,field_evidence_verified)
     values
-    ('sample_positive_b',repeat('c',64),1,'fictional_native_parser','v1',reviewer,now(),true,true)
+    ('sample_positive_b','fictional','saod',repeat('c',64),1,'fictional_native_parser','v1',reviewer,now(),true,true)
     returning id into positive_b;
   insert into policy_learning_private.evidence_cases
-    (case_key,document_sha256,document_revision,native_parser_id,native_parser_version,
+    (case_key,insurer_code,product_code,document_sha256,document_revision,native_parser_id,native_parser_version,
      verified_by,verified_at,source_identity_verified,field_evidence_verified)
     values
-    ('sample_negative_a',repeat('d',64),1,'fictional_native_parser','v1',reviewer,now(),true,true)
+    ('sample_negative_a','fictional','saod',repeat('d',64),1,'fictional_native_parser','v1',reviewer,now(),true,true)
     returning id into negative_a;
 
   insert into policy_learning_private.rule_case_links(rule_version_id,evidence_case_id,case_kind)
@@ -194,9 +195,9 @@ begin
 
   -- Cannot introduce a conflicting positive vs negative document fingerprint.
   insert into policy_learning_private.evidence_cases
-    (case_key,document_sha256,document_revision,native_parser_id,native_parser_version,
+    (case_key,insurer_code,product_code,document_sha256,document_revision,native_parser_id,native_parser_version,
      verified_by,verified_at,source_identity_verified,field_evidence_verified)
-    values('same_pdf_new_revision',repeat('b',64),2,'fictional_native_parser','v1',
+    values('same_pdf_new_revision','fictional','saod',repeat('b',64),2,'fictional_native_parser','v1',
            reviewer,now(),true,true)
     returning id into negative_a;
   -- Two source PDFs cannot give contradictory positive/negative labels,
@@ -221,6 +222,23 @@ begin
     raise exception 'contradictory evidence unexpectedly approved';
   exception when check_violation then
     if sqlerrm <> 'contradictory_positive_negative_pdf_evidence' then raise; end if;
+  end;
+  -- A verified PDF from another insurer/product cannot approve this rule.
+  insert into policy_learning_private.evidence_cases
+    (case_key,insurer_code,product_code,document_sha256,document_revision,native_parser_id,native_parser_version,
+     verified_by,verified_at,source_identity_verified,field_evidence_verified)
+    values('foreign_product_case','fictional','package',repeat('a',64),1,'fictional_native_parser','v1',
+           reviewer,now(),true,true)
+    returning id into foreign_product_case_id;
+  insert into policy_learning_private.rule_case_links(rule_version_id,evidence_case_id,case_kind)
+    values(unapproved_id,foreign_product_case_id,'positive');
+  begin
+    insert into policy_learning_private.review_decisions
+      (rule_version_id,reviewed_by,decision,reason_code,regression_run_id,candidate_content_sha256)
+      values(unapproved_id,reviewer,'approved','all_gates_passed',contradictory_run_id,repeat('e',64));
+    raise exception 'foreign insurer/product evidence unexpectedly approved';
+  exception when check_violation then
+    if sqlerrm <> 'cross_insurer_or_product_evidence' then raise; end if;
   end;
 end;
 $$;
