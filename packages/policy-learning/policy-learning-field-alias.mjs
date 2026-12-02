@@ -11,8 +11,16 @@ const FIELD_KEYS = new Set([
 ]);
 function cleanLabel(value) {
   if(typeof value!=="string" || value.length<3 || value.length>70 ||
-     !/^[A-Za-z][A-Za-z ._()/-]*$/.test(value)) throw new Error("unsafe_or_invalid_label");
+     !/^[A-Za-z][A-Za-z ._()/:\\-]*$/.test(value)) throw new Error("unsafe_or_invalid_label");
   return value.normalize("NFKC").trim().replace(/\s+/g," ").toUpperCase();
+}
+/**
+ * Safe, deterministic minor label variations. This is NOT fuzzy matching:
+ * punctuation and "No." / "Number" are equivalent; unknown words are not.
+ */
+export function normalizeApprovedFieldLabel(value) {
+  return cleanLabel(value).replace(/[:.]+$/g,"").replace(/[._/()-]+/g," ")
+    .replace(/\bNO\b/g,"NUMBER").replace(/\s+/g," ").trim();
 }
 function scopedName(value) {
   if(typeof value!=="string" || !/^[a-zA-Z][a-zA-Z .&()-]{2,80}$/.test(value))
@@ -34,7 +42,7 @@ export function proposeFieldLabelAlias({insurer,product,label,fieldKey,sourceCas
 }
 export function resolveApprovedFieldLabel({insurer,product,label},rules) {
   let query;
-  try {query={insurer:scopedName(insurer),product:scopedName(product),label:cleanLabel(label)};}
+  try {query={insurer:scopedName(insurer),product:scopedName(product),label:normalizeApprovedFieldLabel(label)};}
   catch{return {status:"review",reason:"invalid_label_or_scope"};}
   const hits=[];
   for(const r of rules??[]) {
@@ -42,7 +50,9 @@ export function resolveApprovedFieldLabel({insurer,product,label},rules) {
     if(!FIELD_KEYS.has(r.fieldKey) || !Number.isSafeInteger(r.version) || r.version<1 ||
        !r.approval || !Array.isArray(r.approval.regressionCases) ||
        r.approval.regressionCases.length<2) continue;
-    if(r.insurer===query.insurer && r.product===query.product && r.label===query.label)
+    let storedLabel;
+    try { storedLabel=normalizeApprovedFieldLabel(r.label); } catch { continue; }
+    if(r.insurer===query.insurer && r.product===query.product && storedLabel===query.label)
       hits.push(r);
   }
   if(!hits.length) return {status:"review",reason:"no_approved_field_alias"};
