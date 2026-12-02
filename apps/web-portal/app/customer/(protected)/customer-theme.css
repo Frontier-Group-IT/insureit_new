@@ -468,3 +468,232 @@
 .customer-compact[data-customer-theme="dark"] .customer-echallan-hero p {
   color:#505777 !important;
 }
+
+/* Semantic compatibility for customer detail screens, registers and shared forms. */
+.customer-compact[data-customer-theme="dark"] { --customer-dark-link:#8ec5ff; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#17365F]"],
+  [class~="text-[#244264]"],
+  [class~="text-[#385B82]"],
+  [class~="text-[#1D355A]"],
+  [class~="text-[#16335E]"],
+  [class~="text-[#18365D]"],
+  [class~="text-[#163C6B]"],
+  [class~="text-[#16345C]"],
+  [class~="text-[#1B3150]"],
+  [class~="text-[#13345D]"],
+  [class~="text-[#1E4472]"],
+  [class~="text-[#112A4E]"],
+  [class~="text-[#18345C]"],
+  [class~="text-[#182B45]"],
+  [class~="text-[#102449]"],
+  [class~="text-[#15263E]"],
+  [class~="text-[#152D4B]"],
+  [class~="text-[#0B1643]"],
+  [class~="text-[#0B1748]"],
+  [class~="text-[#111E4A]"],
+  [class~="text-[#19294D]"],
+  [class~="text-[#1B1D27]"],
+  [class~="text-[#17345D]"],
+  [class~="text-[#0D2148]"],
+  [class~="text-[#152550]"]
+) { color:var(--customer-dark-text) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#5C7190]"],
+  [class~="text-[#72839D]"],
+  [class~="text-[#7A8BA4]"],
+  [class~="text-[#6B7F9A]"],
+  [class~="text-[#496384]"],
+  [class~="text-[#5A7293]"],
+  [class~="text-[#7888A0]"],
+  [class~="text-[#445670]"],
+  [class~="text-[#425772]"],
+  [class~="text-[#506783]"],
+  [class~="text-[#65809E]"],
+  [class~="text-[#61748F]"],
+  [class~="text-[#536781]"],
+  [class~="text-[#536983]"],
+  [class~="text-[#4D6075]"],
+  [class~="text-[#45566E]"],
+  [class~="text-[#44566A]"],
+  [class~="text-[#716B93]"],
+  [class~="text-[#58708F]"],
+  [class~="text-[#3E536F]"],
+  [class~="text-[#667A96]"],
+  [class~="text-[#65708B]"],
+  [class~="text-[#7B8191]"],
+  [class~="text-[#777E90]"],
+  [class~="text-[#657994]"],
+  [class~="text-[#5A6D86]"],
+  [class~="text-[#60738E]"],
+  [class~="text-[#667187]"]
+) { color:var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#315987]"],
+  [class~="text-[#1764C0]"],
+  [class~="text-[#287FCB]"],
+  [class~="text-[#1D71C2]"],
+  [class~="text-[#24538E]"],
+  [class~="text-[#1A5DB6]"],
+  [class~="text-[#155BAA]"],
+  [class~="text-[#225AA3]"],
+  [class~="text-[#174A87]"],
+  [class~="text-[#5673B0]"],
+  [class~="text-[#155EEF]"],
+  [class~="text-[#2168BB]"],
+  [class~="text-[#3158C6]"],
+  [class~="text-[#0849A8]"],
+  [class~="text-[#1253A7]"],
+  [class~="text-[#0077C8]"],
+  [class~="text-[#0B3884]"]
+) { color:var(--customer-dark-link) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#5552CA]"],
+  [class~="text-[#9286DB]"],
+  [class~="text-[#6658D9]"],
+  [class~="text-[#5741CA]"],
+  [class~="text-[#7163C5]"],
+  [class~="text-[#6034F7]"],
+  [class~="text-[#6337F6]"],
+  [class~="text-[#7938F7]"],
+  [class~="text-[#8737F4]"],
+  [class~="text-[#6539EF]"]
+) { color:var(--customer-dark-accent) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#138867]"],
+  [class~="text-[#158565]"],
+  [class~="text-[#0A9B72]"],
+  [class~="text-[#007D68]"],
+  [class~="text-[#087541]"],
+  [class~="text-[#188148]"],
+  [class~="text-[#16804A]"],
+  [class~="text-[#008F9C]"],
+  [class~="text-[#009B9C]"]
+) { color:var(--customer-dark-success) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#B97422]"],
+  [class~="text-[#85520F]"],
+  [class~="text-[#AA681C]"],
+  [class~="text-[#B77917]"]
+) { color:var(--customer-dark-warning) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="text-[#A43C22]"],
+  [class~="text-[#B72635]"],
+  [class~="text-[#DE694B]"]
+) { color:var(--customer-dark-danger) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="bg-[#FBFDFF]"],
+  [class~="bg-[#FBFCFE]"],
+  [class~="bg-[#F6F8FD]"],
+  [class~="bg-[#F1F5FA]"],
+  [class~="bg-[#F7F8FA]"],
+  [class~="bg-[#F5F7FA]"],
+  [class~="bg-[#F0F2F5]"],
+  [class~="bg-[#F0F2F6]"],
+  [class~="bg-[#EEF2F8]"],
+  [class~="bg-[#EAF0F7]"],
+  [class~="bg-[#F1F4F9]"],
+  [class~="bg-[#EEF2F7]"],
+  [class~="bg-[#F7FAFF]"],
+  [class~="bg-[#F4F8FE]"],
+  [class~="bg-[#F2F6FB]"],
+  [class~="bg-[#F4F9FE]"]
+) { background-color:var(--customer-dark-inset) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="bg-[#EBF4FF]"],
+  [class~="bg-[#ECF4FF]"],
+  [class~="bg-[#ECF3FA]"],
+  [class~="bg-[#EEF5FE]"],
+  [class~="bg-[#E2EEFF]"],
+  [class~="bg-[#EAF2FF]"],
+  [class~="bg-[#E3F7FA]"],
+  [class~="bg-[#E5F6FA]"],
+  [class~="bg-[#EAF1FD]"],
+  [class~="bg-[#EAF5FF]"],
+  [class~="bg-[#F0EDFF]"],
+  [class~="bg-[#EAE5FF]"],
+  [class~="bg-[#DFD7FF]"],
+  [class~="bg-[#E5E3FF]"],
+  [class~="bg-[#ECF1FF]"],
+  [class~="bg-[#F0EEFF]"],
+  [class~="bg-[#F7F6FF]"],
+  [class~="bg-[#F3F6FF]"],
+  [class~="bg-[#F3F4FF]"],
+  [class~="bg-[#EDEBFF]"]
+) { background-color:var(--customer-dark-tint) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="bg-[#D0F5EB]"],
+  [class~="bg-[#DDF9EA]"],
+  [class~="bg-[#E1F6E8]"],
+  [class~="bg-[#ECFDF3]"]
+) { background-color:var(--customer-dark-success-bg) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="bg-[#FFEDC7]"],
+  [class~="bg-[#FFF8E9]"],
+  [class~="bg-[#FFF6E8]"],
+  [class~="bg-[#FFF4E4]"]
+) { background-color:var(--customer-dark-warning-bg) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="bg-[#FFF0E9]"],
+  [class~="bg-[#FDE8E9]"],
+  [class~="bg-[#FFF0E8]"]
+) { background-color:var(--customer-dark-danger-bg) !important; }
+.customer-compact[data-customer-theme="dark"] :is(
+  [class~="border-[#DFE8F4]"],
+  [class~="border-[#E9EEF6]"],
+  [class~="border-[#E6EDF7]"],
+  [class~="border-[#DDE7F4]"],
+  [class~="border-[#D9E3F0]"],
+  [class~="border-[#DFE8F3]"],
+  [class~="border-[#CBD8E8]"],
+  [class~="border-[#D6E0EF]"],
+  [class~="border-[#CEDBEA]"],
+  [class~="border-[#E7EDF4]"],
+  [class~="border-[#D5E0ED]"],
+  [class~="border-[#ABC8E7]"],
+  [class~="border-[#B9CBE2]"],
+  [class~="border-[#D7DFEA]"],
+  [class~="border-[#B2C3DA]"],
+  [class~="border-[#9AAFC8]"],
+  [class~="border-[#A9B9CF]"],
+  [class~="border-[#CAD6E6]"],
+  [class~="border-[#CAD8EE]"],
+  [class~="border-[#DCE3EC]"],
+  [class~="border-[#D9E6F7]"]
+) { border-color:var(--customer-dark-border) !important; }
+
+/* Native fields and their options must remain legible, including read-only/disabled values. */
+.customer-compact[data-customer-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea) {
+ color:var(--customer-dark-text) !important; -webkit-text-fill-color:var(--customer-dark-text);
+ border-color:var(--customer-dark-border);
+}
+.customer-compact[data-customer-theme="dark"] :is(input,textarea)::placeholder { color:var(--customer-dark-muted); -webkit-text-fill-color:var(--customer-dark-muted); opacity:1; }
+.customer-compact[data-customer-theme="dark"] :is(select,textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]):not(.bg-transparent)) { background-color:var(--customer-dark-surface); }
+.customer-compact[data-customer-theme="dark"] select option { color:var(--customer-dark-text);background:var(--customer-dark-surface); }
+.customer-compact[data-customer-theme="dark"] input::file-selector-button { color:var(--customer-dark-link);background:var(--customer-dark-tint); }
+.customer-compact[data-customer-theme="dark"] :is(dialog,[role="dialog"]) { color:var(--customer-dark-text); }
+.customer-compact[data-customer-theme="dark"] main table th { background:var(--customer-dark-inset);color:var(--customer-dark-muted); }
+.customer-compact[data-customer-theme="dark"] main table tbody tr:hover { background:var(--customer-dark-tint); }
+.customer-compact[data-customer-theme="dark"] :is(.customer-detail-label,.customer-detail-value,.customer-detail-grid) { border-color:var(--customer-dark-border); }
+.customer-compact[data-customer-theme="dark"] .customer-detail-label { color:var(--customer-dark-muted);background:var(--customer-dark-inset); }
+.customer-compact[data-customer-theme="dark"] .customer-detail-value { color:var(--customer-dark-text); }
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-journey .customer-claim-motion-active a { background:linear-gradient(135deg,#303c58,#1c293d) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-journey .customer-claim-motion-completed { background:var(--customer-dark-surface);border-color:var(--customer-dark-border); }
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-journey .customer-workflow-step a[aria-current="step"] { color:var(--customer-dark-link); }
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-summary-footer { background:var(--customer-dark-inset); }
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-summary-cell:nth-child(5) { background:var(--customer-dark-surface); }
+/* Keep intentional dark-on-light artwork and amber warning controls readable. */
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero h1 { color:#09183f !important; }
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero p { color:#526783 !important; }
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 { color:#1c244a !important; }
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 span { color:#7540d9 !important; }
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero p { color:#505777 !important; }
+.customer-compact[data-customer-theme="dark"] [class~="bg-[#FFAF36]"][class~="text-[#572D00]"] { color:#572d00 !important; }
+
+/* Shared claim document tabs, date controls and insurer-number dialog. */
+.customer-compact[data-customer-theme="dark"] :is([class~="text-[#0A2145]"],[class~="text-[#183C69]"],[class~="text-[#183257]"],[class~="text-[#1D3C6B]"],[class~="text-[#163C72]"]) { color:var(--customer-dark-text) !important; }
+.customer-compact[data-customer-theme="dark"] :is([class~="text-[#657590]"],[class~="text-[#526178]"]) { color:var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] :is([class~="text-[#1756A8]"],[class~="text-[#1C5DA9]"]) { color:var(--customer-dark-link) !important; }
+.customer-compact[data-customer-theme="dark"] [class~="text-[#5144D8]"] { color:var(--customer-dark-accent) !important; }
+.customer-compact[data-customer-theme="dark"] [class~="text-[#B42318]"] { color:var(--customer-dark-danger) !important; }
+.customer-compact[data-customer-theme="dark"] :is([class~="bg-[#F3F6FC]"],[class~="bg-[#EDF4FF]"]) { background-color:var(--customer-dark-inset) !important; }
