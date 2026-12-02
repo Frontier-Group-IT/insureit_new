@@ -33,13 +33,14 @@ type PolicyRow = {
   policy_premium_details: { gross_premium: number | null } | null;
   policy_documents: { id: string; document_type: string; file_name: string }[];
   customers: { company_name: string | null; contact_name: string } | null;
-  vehicles: { vehicle_no: string; chassis_no: string | null; engine_no: string | null } | null;
+  vehicles: { vehicle_type: string | null; vehicle_no: string; chassis_no: string | null; engine_no: string | null } | null;
   insurance_companies: { name: string } | null;
   non_motor_policy_details: { category: string | null; risk_title: string | null; risk_location: string | null; transit_from: string | null; transit_to: string | null; nature_of_business: string | null; liability_type: string | null; risk_details: Record<string, unknown> | null } | null;
   claims: { count: number }[];
 };
 
 type BackofficePolicyRow = {
+  business_line: string | null;
   id: string;
   policy_no: string;
   policy_type: string;
@@ -112,7 +113,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
 
     const { data, error } = await fetchAllPages<BackofficePolicyRow, unknown>((from, to) => admin
       .from("policies")
-      .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no),insurance_companies(name)")
+      .select("id,policy_no,policy_type,business_line,start_date,end_date,insured_declared_value,premium_amount,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
       .in("id", ownPolicyIds)
       .order("created_at", { ascending: false })
       .range(from, to)
@@ -163,7 +164,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
       fetchAllPages<BackofficePolicyRow, unknown>((from, to) => {
         let safeQuery = admin
           .from("policies")
-          .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no),insurance_companies(name)")
+          .select("id,policy_no,policy_type,business_line,start_date,end_date,insured_declared_value,premium_amount,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
           .order("created_at", { ascending: false })
           .range(from, to);
         if (accessibleRmEmployeeIds !== null) safeQuery = safeQuery.in("rm_employee_id", accessibleRmEmployeeIds);
@@ -208,7 +209,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
     fetchAllPages<PolicyRow, unknown>((from, to) => {
       let query = admin
         .from("policies")
-        .select("id, policy_no, policy_type, policy_product, business_line, issuance_date, created_at, start_date, end_date, status, insured_declared_value, intermediary_type, intermediary_code, rm_name, rm_employee_id, policy_premium_details(gross_premium), policy_documents(id, document_type, file_name), customers!inner(company_name, contact_name), vehicles(vehicle_no, chassis_no, engine_no), insurance_companies(name), non_motor_policy_details(category, risk_title, risk_location, transit_from, transit_to, nature_of_business, liability_type, risk_details), claims(count)")
+        .select("id, policy_no, policy_type, policy_product, business_line, issuance_date, created_at, start_date, end_date, status, insured_declared_value, intermediary_type, intermediary_code, rm_name, rm_employee_id, policy_premium_details(gross_premium), policy_documents(id, document_type, file_name), customers!inner(company_name, contact_name), vehicles(vehicle_no, chassis_no, engine_no, vehicle_type), insurance_companies(name), non_motor_policy_details(category, risk_title, risk_location, transit_from, transit_to, nature_of_business, liability_type, risk_details), claims(count)")
         .order("created_at", { ascending: false })
         .range(from, to);
       if (anjanaScope) {
