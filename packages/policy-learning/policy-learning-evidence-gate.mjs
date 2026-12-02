@@ -12,7 +12,7 @@ const SOURCES=new Set(["current_pdf_verified","independent_current_pdf_verified"
 const EVIDENCE_KEYS=new Set(["caseId","documentSha256","kind","source","verifiedBy","verifiedAt","cohort"]);
 const KINDS=new Set(["positive","negative"]);
 const SIGNAL_FIELDS=new Set(["insurer","product","text"]);
-const SAFE_MARKER=/^[A-Z][A-Z0-9 _-]{3,75}$/;
+const APPROVED_MARKER_VOCAB=new Set(["OWN DAMAGE SCHEDULE","PACKAGE SCHEDULE","LIABILITY SCHEDULE","COMMERCIAL VEHICLE SCHEDULE","MISC CLASS D SCHEDULE"]);
 function invalid(reason) {
   return Object.freeze({status:"review_required",eligibleForHumanReview:false,
     approved:false,autoPromote:false,bookingAllowed:false,reason});
@@ -36,7 +36,7 @@ function safeSignal(rule) {
   if(provider[0].op!=="equals" || product[0].op!=="equals") return false;
   return rule.signals.every(s=>SIGNAL_FIELDS.has(s.field) &&
     typeof s.value==="string" && s.value.length<=80 &&
-    (s.field!=="text" || (s.op==="contains" && SAFE_MARKER.test(s.value))));
+    (s.field!=="text" || (s.op==="contains" && APPROVED_MARKER_VOCAB.has(s.value))));
 }
 
 /** For real rules, attestation fields are supplied ONLY by the verified PDF
