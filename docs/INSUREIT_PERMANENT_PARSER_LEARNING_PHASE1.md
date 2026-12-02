@@ -77,3 +77,9 @@ This is deliberately not a policy booking path. Four previously blocked intakes 
 - verified extraction with no booking result → independently assess booking, never call this completed onboarding.
 
 The stage classifier is tested against sanitized synthetic examples corresponding to the four reported failure categories, without embedding private policy documents. It is not connected to live queue updates or automatic retries. Its recommendations are diagnostic only, and exceptions stay held until the actual failing stage is corrected and canonical validation succeeds.
+
+## Reusable field-label alias proposals (offline only)
+
+`packages/policy-learning/policy-learning-field-alias.mjs` supports controlled correction memory for insurer/product-specific **field labels**. For example, a verified source label `Engine No.` may propose mapping to the canonical `vehicle_engine_number` key. The proposal retains no engine number, personal name, VIN, policy identifier or raw document content. Unsupported/unsafe labels are rejected.
+
+Only approved aliases carrying regression references can be resolved, and conflicting target fields fail closed. Resolution returns `valueVerified:false` and `bookingAuthority:false`. It DOES NOT read the document, validate extracted values, map a financial bucket, or authorize policy registration. Any real auto-applied alias must first be integrated behind verified source-evidence and field-level tests.
