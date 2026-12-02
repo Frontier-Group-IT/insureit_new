@@ -2,7 +2,8 @@ import {strict as assert} from "node:assert";
 import {toLearningShadowInput,compareVerifiedN8nShadow} from "./policy-learning-n8n-shadow-adapter.mjs";
 const source={
  parserId:"tata_aig_private_car_saod_n8n_native_pdf",
- queueState:"verified",sourceVerified:true,validationPassed:true,currentDocument:true,\n checksPassed:18,parserVersion:"certified-1",documentFingerprint:"a".repeat(64),
+ queueState:"verified",sourceVerified:true,validationPassed:true,currentDocument:true,
+ checksPassed:18,parserVersion:"certified-1",documentFingerprint:"a".repeat(64),
  fields:[{key:"insurer_name",value:"Tata AIG"},{key:"policy_product",value:"SAOD"},
          {key:"insured_name",value:"PRIVATE-PERSON-NOT-FOR-LOGGING"}],
  layoutMarkers:["own_damage_schedule"]
