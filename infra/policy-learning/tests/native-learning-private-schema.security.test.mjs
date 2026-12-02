@@ -27,7 +27,7 @@ assert.match(sql,/create function policy_learning_private\.reject_record_mutatio
 assert.match(sql,/create function policy_learning_private\.enforce_review_approval\(\)/i);
 assert.match(sql,/create function policy_learning_private\.enforce_approved_activation\(\)/i);
 assert.match(sql,/security invoker/ig);
-assert.equal((sql.match(/security invoker/gi)??[]).length,3);
+assert.equal((sql.replace(/--[^\n]*/g,"").match(/security invoker/gi)??[]).length,3);
 assert.match(sql,/raise exception 'proposer_cannot_review'/i);
 assert.match(sql,/raise exception 'candidate_content_hash_mismatch'/i);
 assert.match(sql,/raise exception 'insufficient_distinct_source_pdf_evidence'/i);
