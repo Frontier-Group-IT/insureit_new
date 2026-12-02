@@ -47,7 +47,9 @@ create table if not exists policy_learning_private.rule_versions (
 
 create table if not exists policy_learning_private.evidence_cases (
  id uuid primary key default gen_random_uuid(),
- case_key text not null unique check (case_key ~ '^[a-z0-9_-]{4,100}
+ case_key text not null unique check (case_key ~ '^[a-z0-9_-]{4,100}$'),
+ insurer_code text not null check (insurer_code ~ '^[a-z0-9_]{2,80}$'),
+ product_code text not null check (product_code ~ '^[a-z0-9_]{2,80}$'),
  document_sha256 text not null check (document_sha256 ~ '^[a-f0-9]{64}$'),
  document_revision integer not null check (document_revision >= 1),
  native_parser_id text not null check (native_parser_id ~ '^[a-z][a-z0-9_]{3,119}$'),
