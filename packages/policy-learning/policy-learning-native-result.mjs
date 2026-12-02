@@ -28,6 +28,14 @@ const KNOWN_REQUIREMENTS=Object.freeze({
     "conflicting_fuel_and_generation_negative_fixtures"
   ]
 });
+const MAGMA_CHECKS=new Set([
+  "insurer_product_verified","policy_number_verified","insured_name_verified",
+  "issuance_date_printed","policy_dates_verified","vehicle_registration_verified",
+  "vehicle_engine_chassis_verified","manufacturer_model_printed","vehicle_year_printed",
+  "vehicle_capacity_printed","vehicle_idv_printed","vehicle_fuel_source_verified",
+  "od_premium_reconciled","tp_cpa_paid_driver_reconciled","net_premium_reconciled",
+  "tax_components_printed","gross_premium_reconciled","package_not_tp_only"
+]);
 const SAFE_CHECK=/^[a-z][a-z0-9_]{1,90}$/;
 
 /**
@@ -49,7 +57,7 @@ export function analyzeNativeParserLearningResult(response) {
   const profile=PARSER_PROFILES[parserId];
   const checks=Object.entries(response.checks);
   if(checks.length!==profile.checks ||
-    checks.some(([name,result])=>!SAFE_CHECK.test(name) || typeof result!=="boolean")) {
+    checks.some(([name,result])=>!SAFE_CHECK.test(name) || !MAGMA_CHECKS.has(name) || typeof result!=="boolean")) {
     return {state:"review",reason:"invalid_parser_check_contract",
       bookingAllowed:false,writeAllowed:false,autoPromote:false};
   }
