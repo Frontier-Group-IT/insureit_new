@@ -113,3 +113,17 @@ The shared synthetic Magma document fixture was moved to `infra/n8n-local/tests/
 
 ### Next source-certification gates
 To make this live, a trusted current-PDF ingestion layer must verify original insurer identity, exact document fingerprint, per-field provenance and version-matched parser output **before** passing any normalized metadata to the learning service. A separate secured native-PDF rule store, human-reviewed rule promotion and tested n8n adapter integration will be required. A layout match or repeated failure category alone must not overwrite a working parser or resolve a held policy.
+
+## Reusable training task deduplication and safe local diagnostic command
+
+- `policy-learning-native-result.mjs` consumes the actual isolated Magma native-PDF parser's 18-boolean-check output. The exact names are independently allowlisted, so remote data cannot fabricate an unexpected check key. It produces only diagnostic categories and never emits full field values, policy IDs, VINs, OCR text or warning strings.
+- `policy-learning-candidate-aggregate.mjs` merges repeated failure categories across reports into one candidate per issue type. The observation count is **not** evidence of distinct documents or sufficient training proof.
+- `policy-learning-native-report.mjs` accepts a local JSON array via stdin and emits a privacy-restricted grouped report, with a 1 MB and 500-response limit, generic errors and no network or database writes.
+
+Usage (on an authorized local machine with a private response file that is never committed):
+
+`node packages/policy-learning/policy-learning-native-report.mjs < private-n8n-responses.json`
+
+Only use **already trusted** n8n response objects. The script cannot independently verify a private PDF or its source fingerprint, and does not resolve booking eligibility. Never upload a raw policy PDF or live response to the Git repository.
+
+Synthetic regression fixtures are shared between the isolated Magma parser and the new learning tests to avoid duplicated training examples. The dedicated CI verifies that the parser checker, candidate aggregation and CLI maintain the review-only/no-PII boundary.
