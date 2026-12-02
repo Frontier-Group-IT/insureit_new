@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const sql=readFileSync(new URL("../native-learning-private-schema.draft.sql",import.meta.url),"utf8");
+const names=[
+ "rule_families","rule_versions","evidence_cases","rule_case_links",
+ "regression_runs","review_decisions","activation_events","shadow_aggregates"
+];
+assert.match(sql,/REVIEW-ONLY SCHEMA DRAFT/);
+assert.equal(sql.includes("supabase/migrations"),true,"draft must warn it is not migration");
+assert.match(sql,/create schema if not exists policy_learning_private;/i);
+assert.match(sql,/begin;[\s\S]*commit;/i);
+for(const name of names) {
+ assert.match(sql,new RegExp("create table if not exists policy_learning_private\\."+name+"\\s*\\(","i"),name);
+ assert.match(sql,new RegExp("alter table policy_learning_private\\."+name+" enable row level security;","i"),name);
+ assert.match(sql,new RegExp("alter table policy_learning_private\\."+name+" force row level security;","i"),name);
+}
+assert.match(sql,/revoke all on schema policy_learning_private from public, anon, authenticated, service_role;/i);
+assert.match(sql,/revoke all on all tables in schema policy_learning_private from public, anon, authenticated, service_role;/i);
+assert.match(sql,/revoke all on all sequences in schema policy_learning_private from public, anon, authenticated, service_role;/i);
+assert.match(sql,/unique\s*\(\s*family_id\s*,\s*version\s*\)/i);
+assert.match(sql,/unique\s*\(\s*family_id\s*,\s*content_sha256\s*\)/i);
+assert.match(sql,/unique\s*\(\s*document_sha256\s*,\s*document_revision\s*,\s*native_parser_id\s*,\s*native_parser_version\s*\)/i);
+assert.match(sql,/case_kind in \('positive','negative','blind_holdout'\)/i);
+assert.match(sql,/reviewed_by uuid not null/i);
+assert.match(sql,/source_identity_verified boolean not null check \(source_identity_verified\)/i);
+assert.match(sql,/field_evidence_verified boolean not null check \(field_evidence_verified\)/i);
+const executable=sql.replace(/--[^\n]*/g,"");
+for(const unsafe of [
+ /\bcreate policy\b/i,/\bgrant\s+/i,/\bsecurity definer\b/i,/\binsert\s+into\b/i,
+ /\bupdate\s+policy_learning_private\b/i,/\bdelete\s+from\b/i,
+ /\bdrop\s+schema\b/i,/\bdrop\s+table\b/i,/\bcreate\s+view\b/i,
+ /\bcreate\s+function\b/i,
+]) assert.equal(unsafe.test(executable),false,unsafe.toString());
+assert.equal(/(?:policy_number|insured_name|vehicle_registration|chassis_number|engine_number|customer_phone)\s+text/i.test(executable),false);
+assert.equal(names.length,8);
+console.log("private native-learning registry draft denial and table contracts: PASS");
