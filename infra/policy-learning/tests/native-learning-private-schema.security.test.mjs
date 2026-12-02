@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 
 const sql=readFileSync(new URL("../native-learning-private-schema.draft.sql",import.meta.url),"utf8");
 const names=[
- "rule_families","rule_versions","evidence_cases","rule_case_links",
+ "review_authorizations","rule_families","rule_versions","evidence_cases","rule_case_links",
  "regression_runs","review_decisions","activation_events","shadow_aggregates"
 ];
 assert.match(sql,/REVIEW-ONLY SCHEMA DRAFT/);
@@ -23,6 +23,8 @@ assert.match(sql,/unique\s*\(\s*family_id\s*,\s*content_sha256\s*\)/i);
 assert.match(sql,/unique\s*\(\s*document_sha256\s*,\s*document_revision\s*,\s*native_parser_id\s*,\s*native_parser_version\s*\)/i);
 assert.match(sql,/case_kind in \('positive','negative','blind_holdout'\)/i);
 assert.match(sql,/reviewed_by uuid not null/i);
+assert.match(sql,/raise exception 'native_learning_reviewer_not_authorized'/i);
+assert.match(sql,/a\.active = true and a\.revoked_at is null/i);
 assert.match(sql,/create function policy_learning_private\.reject_record_mutation\(\)/i);
 assert.match(sql,/create function policy_learning_private\.enforce_review_approval\(\)/i);
 assert.match(sql,/create function policy_learning_private\.enforce_approved_activation\(\)/i);
@@ -53,5 +55,5 @@ for(const unsafe of [
 
 ]) assert.equal(unsafe.test(executable),false,unsafe.toString());
 assert.equal(/(?:policy_number|insured_name|vehicle_registration|chassis_number|engine_number|customer_phone)\s+text/i.test(executable),false);
-assert.equal(names.length,8);
+assert.equal(names.length,9);
 console.log("private native-learning registry draft denial and table contracts: PASS");
