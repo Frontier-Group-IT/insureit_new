@@ -103,6 +103,129 @@ create table if not exists policy_learning_private.shadow_aggregates (
  unique(rule_version_id,bucket_start,parser_family,outcome)
 );
 
+
+-- Event and evidence records are append-only even if a future privileged
+-- runtime accidentally receives table UPDATE/DELETE grants.
+-- SECURITY INVOKER: these triggers do not acquire creator privileges.
+create function policy_learning_private.reject_record_mutation()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, policy_learning_private
+as $
+begin
+  raise exception 'policy_learning_record_immutable' using errcode = '23514';
+end;
+$;
+
+create trigger policy_learning_rule_version_immutable
+before update or delete on policy_learning_private.rule_versions
+for each row execute function policy_learning_private.reject_record_mutation();
+
+create trigger policy_learning_case_immutable
+before update or delete on policy_learning_private.evidence_cases
+for each row execute function policy_learning_private.reject_record_mutation();
+
+create trigger policy_learning_case_link_immutable
+before update or delete on policy_learning_private.rule_case_links
+for each row execute function policy_learning_private.reject_record_mutation();
+
+create trigger policy_learning_regression_immutable
+before update or delete on policy_learning_private.regression_runs
+for each row execute function policy_learning_private.reject_record_mutation();
+
+create trigger policy_learning_review_immutable
+before update or delete on policy_learning_private.review_decisions
+for each row execute function policy_learning_private.reject_record_mutation();
+
+create trigger policy_learning_activation_immutable
+before update or delete on policy_learning_private.activation_events
+for each row execute function policy_learning_private.reject_record_mutation();
+
+-- Privilege-separated review guard. Does NOT establish PDF authenticity or
+-- source authority; trusted server must still verify current original PDFs
+-- and reviewer identity. Count only *distinct, verifier-attested* source PDFs.
+create function policy_learning_private.enforce_review_approval()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, policy_learning_private
+as $
+declare
+  proposed_by_id uuid;
+  expected_content_hash text;
+  run_record record;
+  positive_documents integer;
+  negative_documents integer;
+begin
+  select rv.proposed_by, rv.content_sha256
+    into proposed_by_id, expected_content_hash
+    from policy_learning_private.rule_versions rv
+   where rv.id = new.rule_version_id;
+
+  if proposed_by_id is null then
+    raise exception 'rule_version_missing' using errcode = '23503';
+  end if;
+  if new.reviewed_by = proposed_by_id then
+    raise exception 'proposer_cannot_review' using errcode = '23514';
+  end if;
+  if new.candidate_content_sha256 <> expected_content_hash then
+    raise exception 'candidate_content_hash_mismatch' using errcode = '23514';
+  end if;
+
+  if new.decision = 'approved' then
+    select r.rule_version_id, r.content_sha256, r.passed,
+           r.cross_insurer_passed, r.field_consistency_passed,
+           r.premium_reconciled, r.issue_date_verified,
+           r.identity_guards_passed, r.holdout_sealed
+      into run_record
+      from policy_learning_private.regression_runs r
+     where r.id = new.regression_run_id;
+
+    if not found or run_record.rule_version_id <> new.rule_version_id
+       or run_record.content_sha256 <> expected_content_hash
+       or not (run_record.passed and run_record.cross_insurer_passed
+           and run_record.field_consistency_passed
+           and run_record.premium_reconciled
+           and run_record.issue_date_verified
+           and run_record.identity_guards_passed
+           and run_record.holdout_sealed)
+    then
+      raise exception 'approval_regression_gate_failed' using errcode = '23514';
+    end if;
+
+    select count(distinct ec.document_sha256)
+      into positive_documents
+      from policy_learning_private.rule_case_links l
+      join policy_learning_private.evidence_cases ec on ec.id = l.evidence_case_id
+     where l.rule_version_id = new.rule_version_id
+       and l.case_kind = 'positive'
+       and ec.source_identity_verified and ec.field_evidence_verified;
+
+    select count(distinct ec.document_sha256)
+      into negative_documents
+      from policy_learning_private.rule_case_links l
+      join policy_learning_private.evidence_cases ec on ec.id = l.evidence_case_id
+     where l.rule_version_id = new.rule_version_id
+       and l.case_kind = 'negative'
+       and ec.source_identity_verified and ec.field_evidence_verified;
+
+    if positive_documents < 2 or negative_documents < 1 then
+      raise exception 'insufficient_distinct_source_pdf_evidence' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+create trigger policy_learning_review_evidence_guard
+before insert on policy_learning_private.review_decisions
+for each row execute function policy_learning_private.enforce_review_approval();
+
+-- Explicitly revoke PUBLIC function execution defaults, not just table grants.
+revoke all on all functions in schema policy_learning_private
+  from public, anon, authenticated, service_role;
+
 -- No browser or API role may read or modify this schema, even if
 -- a deployment later grants schema USAGE accidentally.
 alter table policy_learning_private.rule_families enable row level security;
