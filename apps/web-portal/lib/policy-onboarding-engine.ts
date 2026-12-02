@@ -282,6 +282,32 @@ function validatePayload(payload: PolicyOnboardingPayload) {
   if (String(payload.policy.validUpto) < String(payload.policy.validFrom)) return "Policy Valid Upto cannot be before Valid From.";
   return null;
 }
+/**
+ * Read-only, deterministic subset of the canonical pre-booking validation.
+ * Does not resolve identity, ownership, duplicate policy or transaction state.
+ * The same validatePayload() routine is used by onboardPolicyForVerifiedActor,
+ * so this diagnostic cannot accidentally diverge from field validation.
+ */
+export function inspectCanonicalPolicyPayloadFields(payload: PolicyOnboardingPayload): {
+  valid: boolean;
+  fieldValidationMessage: string | null;
+  dateReviewRequired: boolean;
+} {
+  const validationError = validatePayload(payload);
+  const dateDecision = policyDateDecision(String(payload.policy.issuanceDate ?? ""));
+  return {
+    valid: !validationError && dateDecision !== "invalid"
+      && dateDecision !== "future" && dateDecision !== "otp_required",
+    fieldValidationMessage: validationError
+      ?? ((dateDecision === "invalid" || dateDecision === "future")
+        ? "Policy issuance date is invalid or in the future."
+        : (dateDecision === "otp_required"
+          ? "Existing policy issuance date approval is required."
+          : null)),
+    dateReviewRequired: dateDecision === "otp_required",
+  };
+}
+
 async function findCustomerCandidates(name: string, phone: string) {
   const admin = createSupabaseAdminClient();
   const select = "id, contact_name, company_name, phone, city, state";
