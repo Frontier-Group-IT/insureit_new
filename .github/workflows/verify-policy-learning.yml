@@ -44,5 +44,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-registration-pattern.test.mjs
       - name: Certified cross-insurer make model fuel evidence regression
         run: node packages/policy-learning/policy-learning-model-fuel.test.mjs
+      - name: Real Magma native parser result to privacy-safe learning diagnostics
+        run: node packages/policy-learning/policy-learning-native-result.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
