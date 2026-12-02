@@ -109,3 +109,12 @@ No actual bookings for these four were verified. The current queue and n8n execu
 **Verification:** Dedicated learning CI passed following the new evidence-gate tests. Full Web Portal CI was still running at the time of this entry. The PR head now advances beyond the historic SHA at the top of this handoff; always fetch the current GitHub head and checks.
 
 **Next missing implementation:** Secure isolated native-rule schema tested against disposable DB, then trusted private current-PDF and native-n8n provenance ingestion. No PDF attestation or model-generated metadata can authorize a rule without this.
+
+### Additional development: current PDF byte-source binding — 2 Dec 2026
+
+- **Committed:** `packages/policy-learning/policy-learning-source-binding.mjs` and `.test.mjs`, wired into dedicated CI.
+- The helper computes SHA-256 from the **actual supplied PDF bytes**, checks a trusted current-document SHA-256, UUID, revision, a matching n8n `document_id`/parser ID/version and a correlated existing server-side validation attestation; mismatches fail closed.
+- The result contains no original PDF bytes, source customer fields, policy identifiers or document hash, and always has `bookingAllowed:false` and `writeAllowed:false`.
+- **Critical limitation:** it only establishes the correlation of bytes and reported metadata. It does **not** parse a real PDF, verify cryptographic signatures, authenticate a trusted service, produce certified layout markers, or authorize booking. Do not label this module as a live connected ingestion pipeline.
+- Security design reference: `docs/INSUREIT_NATIVE_PDF_LEARNING_REGISTRY_SECURITY_DESIGN.md`.
+- The latest head at this time follows the initial verified SHA; fetch PR #5430 current head and GitHub CI before continuing. Full integration and non-production DB migration testing remain outstanding.
