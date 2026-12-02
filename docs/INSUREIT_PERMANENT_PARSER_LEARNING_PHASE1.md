@@ -66,3 +66,14 @@ The markers are **explicit enums**, not user-supplied arbitrary PDF text or unre
 Before connecting live: define a source-certified marker producer, verify published n8n contract and exact document SHA/canonical fingerprint semantics, test independently with private real PDFs, and compare actual current queue/draft/booking states. Do not use the adapter's `sourceVerified` flag as independent proof; its caller must establish this through existing trusted validation.
 
 This is deliberately not a policy booking path. Four previously blocked intakes remain open until individually resolved by their actual failing stage.
+
+## Failure-stage routing (read-only)
+
+`packages/policy-learning/policy-learning-failure-stage.mjs` distinguishes:
+- unsupported or untrained layouts → candidate parser training;
+- held source/identity evidence → verify current source, not retrain blindly;
+- n8n review → inspect extraction contract and discrepancy;
+- verified extraction with canonical booking review → trace preflight, financial/master/identity checks, not parsing;
+- verified extraction with no booking result → independently assess booking, never call this completed onboarding.
+
+The stage classifier is tested against sanitized synthetic examples corresponding to the four reported failure categories, without embedding private policy documents. It is not connected to live queue updates or automatic retries. Its recommendations are diagnostic only, and exceptions stay held until the actual failing stage is corrected and canonical validation succeeds.
