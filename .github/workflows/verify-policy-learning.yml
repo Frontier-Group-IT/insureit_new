@@ -59,6 +59,8 @@ jobs:
         run: node infra/policy-learning/tests/native-learning-private-schema.security.test.mjs
       - name: Trusted server-only native learning review orchestration
         run: node packages/policy-learning/policy-learning-review-service.test.mjs
+      - name: Private PostgreSQL review adapter transaction and rollback safety
+        run: node packages/policy-learning/policy-learning-review-postgres.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
 
