@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'packages/policy-learning/**'
+      - 'infra/policy-learning/**'
       - '.github/workflows/verify-policy-learning.yml'
   workflow_dispatch:
 
@@ -54,5 +55,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-evidence-gate.test.mjs
       - name: Current native PDF bytes and parser-source binding regressions
         run: node packages/policy-learning/policy-learning-source-binding.test.mjs
+      - name: Private native-learning schema deny-by-default security contract
+        run: node infra/policy-learning/tests/native-learning-private-schema.security.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
