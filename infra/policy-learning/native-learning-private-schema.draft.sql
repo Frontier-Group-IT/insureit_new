@@ -69,6 +69,7 @@ create table if not exists policy_learning_private.regression_runs (
  issue_date_verified boolean not null,
  identity_guards_passed boolean not null,
  holdout_sealed boolean not null,
+ passed_case_keys jsonb not null check (jsonb_typeof(passed_case_keys)='array' and jsonb_array_length(passed_case_keys) between 1 and 100),
  counts jsonb not null default '{}'::jsonb check (jsonb_typeof(counts)='object'),
  created_at timestamptz not null default now()
 );
@@ -181,7 +182,8 @@ begin
     select r.rule_version_id, r.content_sha256, r.passed,
            r.cross_insurer_passed, r.field_consistency_passed,
            r.premium_reconciled, r.issue_date_verified,
-           r.identity_guards_passed, r.holdout_sealed
+           r.identity_guards_passed, r.holdout_sealed,
+           r.passed_case_keys
       into run_record
       from policy_learning_private.regression_runs r
      where r.id = new.regression_run_id;
@@ -214,6 +216,22 @@ begin
        and l.case_kind = 'negative'
        and ec.source_identity_verified and ec.field_evidence_verified;
 
+    -- The regression must explicitly cover every linked training source,
+    -- and cannot claim the sealed blind holdout as training evidence.
+    if exists (
+       select 1 from policy_learning_private.rule_case_links l
+       join policy_learning_private.evidence_cases ec on ec.id = l.evidence_case_id
+       where l.rule_version_id = new.rule_version_id
+         and ((l.case_kind in ('positive','negative')
+               and not (run_record.passed_case_keys ? ec.case_key))
+              or (l.case_kind='blind_holdout'
+                  and run_record.passed_case_keys ? ec.case_key))
+    ) or exists (
+       select 1 from jsonb_array_elements_text(run_record.passed_case_keys) k(case_key)
+       group by k.case_key having count(*) > 1
+    ) then
+      raise exception 'regression_case_coverage_invalid' using errcode = '23514';
+    end if;
     if positive_documents < 2 or negative_documents < 1 then
       raise exception 'insufficient_distinct_source_pdf_evidence' using errcode = '23514';
     end if;
