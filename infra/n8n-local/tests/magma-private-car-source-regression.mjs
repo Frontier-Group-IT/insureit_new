@@ -81,6 +81,18 @@ for(const kia of [false,true]){
  assert.equal(movedCity.ok,true,'Other dynamically labelled RTO geography is optional');
  assert.equal(movedCity.fields.find(f=>f.key==='vehicle_rto_name')?.value,kia?'PUNE':'JAIPUR');
 }
+
+const delhiSingleDigit=mock().replace('Vehicle Registration No. HR30Z0885','Vehicle Registration No. DL9CBG1234');
+const delhiVerified=parse(delhiSingleDigit);
+assert.equal(delhiVerified.ok,true,'Verified Delhi class-C 1-digit RTO must pass without changing insurer premiums or fuel evidence');
+assert.equal(delhiVerified.checks.vehicle_registration_verified,true);
+assert.equal(delhiVerified.checks.vehicle_fuel_source_verified,true);
+assert.equal(delhiVerified.fields.find(f=>f.key==='vehicle_registration_number')?.value,'DL9CBG1234');
+for(const bad of ['DL0CBG1234','DL9SBG1234','MP9CBG1234','DL9C1234','DL9CBG12']){
+ const wrong=parse(delhiSingleDigit.replace('DL9CBG1234',bad));
+ assert.equal(wrong.ok,false,'Malformed or non-Delhi one-digit RTO cannot pass: '+bad);
+ assert.equal(wrong.checks.vehicle_registration_verified,false,bad);
+}
 const unknown=mock().replace('RENAULT / TRIBER RXE MT','RENAULT / UNKNOWN ELECTRIC MODEL');
 assert.equal(parse(unknown).ok,false,'Never infer Petrol merely from Renault make');
 console.log('Magma source parser: both tax layouts, 18 checks, optional RTO and negative source tests passed');
