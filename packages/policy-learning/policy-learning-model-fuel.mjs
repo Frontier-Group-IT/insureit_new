@@ -6,7 +6,7 @@
 const NAME=/^[a-zA-Z][a-zA-Z0-9 .()+/-]{1,90}$/;
 const clean=v=>typeof v==="string" && NAME.test(v.trim()) ? v.trim().replace(/\s+/g," ").toUpperCase() : null;
 const FUEL=new Set(["PETROL","DIESEL","CNG","LPG","ELECTRIC"]);
-export function proposeModelFuelFamily({make,model,capacityCc,fuel}) {
+export function proposeModelFuelFamily({make,model,capacityCc,fuel,yearFrom,yearTo}) {
   const m=clean(make), n=clean(model), f=typeof fuel==="string"?fuel.toUpperCase():null;
   if(!m || !n || !/^[1-9]\d{2,4}$/.test(String(capacityCc)) || !FUEL.has(f))
     throw new Error("invalid_model_fuel_candidate");
@@ -21,7 +21,7 @@ export function resolveModelFuelEvidence(input,registry) {
   if(!m || !n || !/^[1-9]\d{2,4}$/.test(String(input?.capacityCc)))
     return {status:"review",reason:"invalid_model_evidence"};
   const matches=(registry??[]).filter(rule=>rule?.status==="approved"
-    &&rule.make===m&&rule.model===n&&rule.capacityCc===String(input.capacityCc)
+    &&rule.make===m&&rule.model===n&&rule.capacityCc===String(input.capacityCc)\n    &&Number.isSafeInteger(rule.yearFrom)&&Number.isSafeInteger(rule.yearTo)\n    &&Number(input.manufactureYear)>=rule.yearFrom &&Number(input.manufactureYear)<=rule.yearTo
     &&FUEL.has(rule.fuel)&&Number.isSafeInteger(rule.version)
     &&rule.version>0&&rule.approval?.independentManufacturerEvidence===true
     &&Array.isArray(rule.approval?.regressionCases)
