@@ -2,6 +2,10 @@
    Shared structure applies to every protected Customer page without changing
    data, forms, scrolling, or fixed-size detail components. */
 .customer-compact .customer-viewport-main {
+  /* Uniform 0.5% gutter for protected Customer pages; mobile bottom space
+     remains in the layout for navigation. */
+  padding-inline: 0.5%;
+  padding-top: 0.5%;
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 66px);
@@ -9,6 +13,8 @@
 }
 .customer-compact .customer-viewport-content {
   width: 100%;
+  max-width: none;
+  margin-inline: 0;
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
