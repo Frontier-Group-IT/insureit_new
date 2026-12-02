@@ -29,5 +29,8 @@ assert.equal(toLearningShadowInput({...source,queueState:"exception"}).reason,"c
 assert.equal(toLearningShadowInput({...source,parserId:"unknown_dangerous_parser"}).reason,"invalid_or_untrained_snapshot");
 assert.equal(toLearningShadowInput({...source,layoutMarkers:["OWN DAMAGE SCHEDULE", "other arbitrary PDF text"]}).reason,"layout_markers_not_certified");
 assert.equal(toLearningShadowInput({...source,fields:[...source.fields,{key:"insurer_name",value:"Other Provider"}]}).reason,"unverified_or_ambiguous_identity");
-assert.equal(toLearningShadowInput({...source,layoutMarkers:[]}).reason,"layout_markers_not_certified");\nassert.equal(toLearningShadowInput({...source,checksPassed:17}).reason,"missing_verified_source_provenance");\nassert.equal(toLearningShadowInput({...source,documentFingerprint:"not-a-hash"}).reason,"missing_verified_source_provenance");\nassert.equal(toLearningShadowInput({...source,currentDocument:false}).reason,"missing_verified_source_provenance");
+assert.equal(toLearningShadowInput({...source,layoutMarkers:[]}).reason,"layout_markers_not_certified");
+assert.equal(toLearningShadowInput({...source,checksPassed:17}).reason,"missing_verified_source_provenance");
+assert.equal(toLearningShadowInput({...source,documentFingerprint:"not-a-hash"}).reason,"missing_verified_source_provenance");
+assert.equal(toLearningShadowInput({...source,currentDocument:false}).reason,"missing_verified_source_provenance");
 console.log("policy learning existing n8n adapter regressions: PASS");
