@@ -112,11 +112,11 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, policy_learning_private
-as $
+as $$
 begin
   raise exception 'policy_learning_record_immutable' using errcode = '23514';
 end;
-$;
+$$;
 
 create trigger policy_learning_rule_version_immutable
 before update or delete on policy_learning_private.rule_versions
@@ -150,7 +150,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, policy_learning_private
-as $
+as $$
 declare
   proposed_by_id uuid;
   expected_content_hash text;
@@ -235,7 +235,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger policy_learning_review_evidence_guard
 before insert on policy_learning_private.review_decisions
@@ -253,7 +253,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, policy_learning_private
-as $
+as $$
 begin
   if new.action in ('approved_for_extraction','rolled_back','shadow_enabled')
      and not exists (
@@ -266,7 +266,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger policy_learning_activation_requires_review
 before insert on policy_learning_private.activation_events
