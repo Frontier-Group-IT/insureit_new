@@ -33,6 +33,9 @@ assert.match(sql,/raise exception 'candidate_content_hash_mismatch'/i);
 assert.match(sql,/raise exception 'insufficient_distinct_source_pdf_evidence'/i);
 assert.match(sql,/raise exception 'contradictory_positive_negative_pdf_evidence'/i);
 assert.match(sql,/raise exception 'cannot_activate_unapproved_rule'/i);
+assert.match(sql,/raise exception 'regression_case_coverage_invalid'/i);
+assert.match(sql,/passed_case_keys jsonb not null/i);
+assert.match(sql,/blind_holdout/i);
 assert.match(sql,/create unique index policy_learning_only_one_approved_review/i);
 assert.match(sql,/revoke all on all functions in schema policy_learning_private\s+from public, anon, authenticated, service_role;/i);
 for(const name of ["rule_versions","evidence_cases","rule_case_links","regression_runs","review_decisions","activation_events"]) {
