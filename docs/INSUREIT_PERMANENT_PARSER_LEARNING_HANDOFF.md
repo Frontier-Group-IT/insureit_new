@@ -160,3 +160,18 @@ No actual bookings for these four were verified. The current queue and n8n execu
 **Remaining practical implementation:** authenticated server route and actual protected identity resolver; private, independently original-PDF-verified evidence ingestion; source provenance and audit; proper least-privilege database service configuration and non-production Supabase migration tests; read-only live shadow integration, private real-PDF holdout evaluations, explicit release activation and rollback. Do not infer that any previously blocked live intake has been booked.
 
 **Important:** Even though the repository adapter uses a serializable transaction, the route must never pass client-selected reviewer identities or unverified evidence into it. The database trigger is a second-line safeguard, not a replacement for authenticating the reviewer or verifying the actual current PDF.
+
+## Current development milestone — dedicated private reviewer authorization (2 Dec 2026)
+
+**Changes made to draft PR #5430 (development and disposable DB only):**
+- `infra/policy-learning/native-learning-private-schema.draft.sql`: a ninth private forced-RLS table, `policy_learning_private.review_authorizations`, containing separately granted active/revoked approval permission. The review trigger now rejects unlisted, inactive or revoked reviewers; self-review remains forbidden and is checked first. Broad Operations roles and user-modifiable JWT claims do **not** grant approval. No browser/API role has table or function privileges.
+- `infra/policy-learning/tests/native-learning-private-schema.postgres-smoke.sql`: disposable PostgreSQL negative cases for absent/revoked grants and existing positive approval. No real production grants were issued.
+- `packages/policy-learning/policy-learning-review-identity.mjs`: server-only identity resolver contract requiring verified Operations access token and protected private grant lookup; ignores session-provided actor IDs, role flags and approval booleans.
+- `packages/policy-learning/policy-learning-review-postgres.mjs`: parameterized `lookupApprovalGrant` private-schema read, linked into a test of the review service and SQL transaction adapter.
+- CI now checks spoofed reviewer identity, inactive/revoked authorization and transaction rollback.
+
+**Critical release boundaries still open:** There is no live HTTP route, no actual JWT verification dependency wired into the resolver, no independent secure grant-administration/audit workflow, no production Supabase migration or service connection, no private current-PDF ingestion, no n8n runtime reading approved rules and no rule activation. The SQL draft is not in `supabase/migrations`; a disposable Postgres test is not a production deployment. Explicitly design/review grant audit/revocation and least-privilege database roles before enabling any approval endpoint.
+
+**CI:** Fetch latest head/verification; the last code fix corrected a test fixture that lacked the required authenticated token in a rollback scenario. Run `Verify policy learning registry` and full Web Portal CI on the final head. All four held intake cases remain unresolved and must be rechecked independently.
+
+**Next agent action:** Implement a real, protected (non-production) server identity adapter using verified Operations authentication plus a privileged *read-only* reviewer grant service, and test the full approve flow in an isolated Supabase-compatible environment. Do not authorize approval based solely on `profiles.role` or any browser property.
