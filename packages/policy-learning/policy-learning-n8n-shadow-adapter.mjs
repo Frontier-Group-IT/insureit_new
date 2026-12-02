@@ -7,12 +7,12 @@ import { normalizeEvidence } from "./policy-learning-registry.mjs";
  * Do not treat a parser ID or checks count alone as independently verified.
  */
 const KNOWN_PARSER_IDS = Object.freeze({
-  icici_3005_n8n_native_pdf: "icici",
-  icici_3005_od_n8n_native_pdf: "icici",
-  tata_aig_private_car_saod_n8n_native_pdf: "tata_aig",
-  tata_aig_private_car_package_n8n_native_pdf: "tata_aig",
-  tata_aig_private_car_bundled_n8n_native_pdf: "tata_aig",
-  oriental_gccv_native_pdf: "oriental"
+  icici_3005_n8n_native_pdf: 13,
+  icici_3005_od_n8n_native_pdf: 13,
+  tata_aig_private_car_saod_n8n_native_pdf: 18,
+  tata_aig_private_car_package_n8n_native_pdf: 18,
+  tata_aig_private_car_bundled_n8n_native_pdf: 18,
+  oriental_gccv_native_pdf: 17
 });
 const MARKER_ENUM = new Set([
   "own_damage_schedule", "package_schedule", "liability_schedule",
@@ -26,6 +26,7 @@ const MARKER_TOKENS = Object.freeze({
   misc_class_d_schedule: "MISC CLASS D SCHEDULE"
 });
 const SAFE_ID = /^[a-z0-9_]{3,100}$/;
+const SHA256 = /^[a-f0-9]{64}$/;
 const ALLOWED_QUEUE_STATES = new Set(["verified","exception","unsupported","failed","processing","pending","duplicate"]);
 export function toLearningShadowInput(snapshot) {
   if (!snapshot || typeof snapshot !== "object" ||
@@ -49,6 +50,15 @@ export function toLearningShadowInput(snapshot) {
   const markers = [...new Set(snapshot.layoutMarkers)];
   if (markers.length === 0 || markers.some(m=>typeof m!=="string" || !MARKER_ENUM.has(m))) {
     return {status:"review",reason:"layout_markers_not_certified"};
+  }
+  // Accept source attestation only alongside immutable document evidence.
+  // This is still not an independent PDF verification: caller must use the
+  // already validated n8n bridge + current-document checks upstream.
+  if (snapshot.validationPassed !== true || snapshot.currentDocument !== true ||
+      snapshot.checksPassed !== KNOWN_PARSER_IDS[snapshot.parserId] ||
+      typeof snapshot.parserVersion !== "string" || !/^[a-zA-Z0-9._-]{1,80}$/.test(snapshot.parserVersion) ||
+      typeof snapshot.documentFingerprint !== "string" || !SHA256.test(snapshot.documentFingerprint)) {
+    return {status:"review",reason:"missing_verified_source_provenance"};
   }
   // The caller must explicitly attest that CURRENT PDF, field evidence and
   // insurer/product identity passed the existing validated extraction contract.
