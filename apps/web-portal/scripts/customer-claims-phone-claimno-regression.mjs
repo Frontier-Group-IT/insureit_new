@@ -18,3 +18,9 @@ assert.match(source,/getRegisterClaimAmount\(milestones_by_claim.get\(claim.id\)
 const styles=readFileSync("app/customer/(protected)/claims/customer-claims-motion.css","utf8");
 assert.match(styles,/repeat\(3,minmax\(0,1fr\)\)/);
 assert.ok(styles.includes('[data-customer-theme="dark"] .claims-reference-card'));
+
+const amountSource=readFileSync("app/customer/(protected)/claims/claim-register-amount.ts","utf8");
+assert.match(amountSource,/settled\?"payment_received_amount":"estimate_amount"/);
+assert.match(amountSource,/milestone_status==="completed"/);
+assert.match(amountSource,/matching.length===1/);
+assert.match(amountSource,/Number.isFinite\(value\)&&value>=0\?value:null/);
