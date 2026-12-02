@@ -1,0 +1,14 @@
+import {strict as assert} from "node:assert";
+import {proposeModelFuelFamily,resolveModelFuelEvidence as resolve} from "./policy-learning-model-fuel.mjs";
+const proposal=proposeModelFuelFamily({make:"Fictional Motors",model:"Sample 1200 X",capacityCc:1197,fuel:"PETROL"});
+assert.equal(proposal.status,"candidate");
+assert.equal(resolve({make:proposal.make,model:proposal.model,capacityCc:"1197"},[proposal]).reason,"uncertified_model_family");
+const certified={...proposal,status:"approved",version:1,approval:{independentManufacturerEvidence:true,regressionCases:["valid_model","wrong_fuel"]}};
+assert.equal(resolve({make:proposal.make,model:proposal.model,capacityCc:"1197"},[certified]).fuel,"PETROL");
+assert.equal(resolve({make:proposal.make,model:proposal.model,capacityCc:1197,printedFuel:"DIESEL"},[certified]).reason,"printed_fuel_conflicts_with_model_family");
+assert.equal(resolve({make:proposal.make,model:"Sample 1200 Y",capacityCc:1197},[certified]).reason,"uncertified_model_family");
+assert.equal(resolve({make:proposal.make,model:proposal.model,capacityCc:1497},[certified]).reason,"uncertified_model_family");
+assert.equal(resolve({make:proposal.make,model:proposal.model,capacityCc:1197},[certified,{...certified,version:2,fuel:"CNG"}]).reason,"conflicting_certified_model_fuels");
+assert.equal(resolve({make:"Maruti",model:"Baleno Sigma 1.2",capacityCc:1197},[certified]).status,"review");
+assert.throws(()=>proposeModelFuelFamily({make:"Fictional",model:"Sample",capacityCc:0,fuel:"PETROL"}));
+console.log("insurer independent certified model/fuel evidence tests: PASS");
