@@ -43,6 +43,10 @@ const poisoned={...badReg,fields:[...badReg.fields,{
 const report=JSON.stringify(analyze(poisoned));
 for(const secret of ["TOP SECRET","MR SAMPLE CUSTOMER","P0123456789","CHASSIS123456789"])
   assert.equal(report.includes(secret),false,secret);
+const substituted={...base.checks};
+delete substituted.vehicle_registration_verified;
+substituted.customer_identity_1234567890=false;
+assert.equal(analyze({...base,checks:substituted}).reason,"invalid_parser_check_contract");
 assert.equal(analyze({...base,checks:{...base.checks,extra_undocumented_check:true}}).reason,"invalid_parser_check_contract");
 assert.equal(analyze({...base,parser_id:"unknown_parser"}).reason,"unsupported_or_untrusted_parser_contract");
 assert.equal(analyze({...base,checks:{...base.checks,vehicle_registration_verified:"true"}}).reason,"invalid_parser_check_contract");
