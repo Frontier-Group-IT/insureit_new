@@ -180,15 +180,15 @@ begin
   if proposed_by_id is null then
     raise exception 'rule_version_missing' using errcode = '23503';
   end if;
+  if new.reviewed_by = proposed_by_id then
+    raise exception 'proposer_cannot_review' using errcode = '23514';
+  end if;
   if not exists (
      select 1 from policy_learning_private.review_authorizations a
      where a.actor_id = new.reviewed_by and a.can_approve = true
        and a.active = true and a.revoked_at is null
   ) then
     raise exception 'native_learning_reviewer_not_authorized' using errcode = '23514';
-  end if;
-  if new.reviewed_by = proposed_by_id then
-    raise exception 'proposer_cannot_review' using errcode = '23514';
   end if;
   if new.candidate_content_sha256 <> expected_content_hash then
     raise exception 'candidate_content_hash_mismatch' using errcode = '23514';
