@@ -154,12 +154,13 @@ as $
 declare
   proposed_by_id uuid;
   expected_content_hash text;
+  candidate_state text;
   run_record record;
   positive_documents integer;
   negative_documents integer;
 begin
-  select rv.proposed_by, rv.content_sha256
-    into proposed_by_id, expected_content_hash
+  select rv.proposed_by, rv.content_sha256, rv.state
+    into proposed_by_id, expected_content_hash, candidate_state
     from policy_learning_private.rule_versions rv
    where rv.id = new.rule_version_id;
 
@@ -174,6 +175,9 @@ begin
   end if;
 
   if new.decision = 'approved' then
+    if candidate_state not in ('candidate','under_review') then
+      raise exception 'rule_version_not_reviewable' using errcode = '23514';
+    end if;
     select r.rule_version_id, r.content_sha256, r.passed,
            r.cross_insurer_passed, r.field_consistency_passed,
            r.premium_reconciled, r.issue_date_verified,
@@ -213,6 +217,21 @@ begin
     if positive_documents < 2 or negative_documents < 1 then
       raise exception 'insufficient_distinct_source_pdf_evidence' using errcode = '23514';
     end if;
+    -- A PDF cannot simultaneously serve as positive and negative truth.
+    if exists (
+      select 1
+        from policy_learning_private.rule_case_links p
+        join policy_learning_private.evidence_cases ep on ep.id = p.evidence_case_id
+        join policy_learning_private.rule_case_links n
+          on n.rule_version_id = p.rule_version_id and n.case_kind = 'negative'
+        join policy_learning_private.evidence_cases en
+          on en.id = n.evidence_case_id
+       where p.rule_version_id = new.rule_version_id
+         and p.case_kind = 'positive'
+         and ep.document_sha256 = en.document_sha256
+    ) then
+      raise exception 'contradictory_positive_negative_pdf_evidence' using errcode = '23514';
+    end if;
   end if;
   return new;
 end;
@@ -221,6 +240,37 @@ $;
 create trigger policy_learning_review_evidence_guard
 before insert on policy_learning_private.review_decisions
 for each row execute function policy_learning_private.enforce_review_approval();
+
+-- One approved review per immutable rule revision.
+create unique index policy_learning_only_one_approved_review
+  on policy_learning_private.review_decisions(rule_version_id)
+  where decision = 'approved';
+
+-- No activation can reference an unapproved version; rollback must also
+-- point to a previously reviewed/approved rule revision.
+create function policy_learning_private.enforce_approved_activation()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, policy_learning_private
+as $
+begin
+  if new.action in ('approved_for_extraction','rolled_back','shadow_enabled')
+     and not exists (
+       select 1
+         from policy_learning_private.review_decisions d
+        where d.rule_version_id = new.rule_version_id
+          and d.decision = 'approved'
+     ) then
+    raise exception 'cannot_activate_unapproved_rule' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+create trigger policy_learning_activation_requires_review
+before insert on policy_learning_private.activation_events
+for each row execute function policy_learning_private.enforce_approved_activation();
 
 -- Explicitly revoke PUBLIC function execution defaults, not just table grants.
 revoke all on all functions in schema policy_learning_private
