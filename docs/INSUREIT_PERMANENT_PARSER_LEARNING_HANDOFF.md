@@ -229,3 +229,22 @@ No actual bookings for these four were verified. The current queue and n8n execu
 **Next priority:** (1) add privacy-safe *dry-run* canonical booking preflight to return exact field/code for `C5CCC9`, `083DC5`, `15C491` and other verified cases, without an irrevocable booking claim; (2) correct the underlying source/draft/canonical mapping and run new-current-document verification; (3) independently support non-motor PDFs; (4) retest insurer/product regressions and allow existing idempotent booking only after all gates pass. The database state was **read only** in this check; no policy booked or queue altered.
 
 **Reference:** `docs/INSUREIT_LIVE_INTAKE_TRIAGE_2026-12-02.md` remains the prior baseline (13 cases) and should be interpreted alongside this newer update.
+
+## Phase implementation — independent canonical booking diagnostics PR (2 Dec 2026)
+
+**Hotfix PR:** https://github.com/Frontier-Group-IT/insureit_new/pull/5435 (branch `fix/ai-intake-readonly-booking-diagnostics-20261202` from main). **Do not merge the larger, unfinished learning PR #5430 merely to deploy this hotfix.**
+
+**Implemented in the hotfix (9 isolated portal/CI files):**
+- Authorized IT-only `Diagnose booking` button in the AI Intake exception dialog. Read-only server action `diagnoseAiCanonicalBooking` in `app/development/ai-policy-onboarding/actions.ts`, using existing canonical `validatePayload` via the exported `inspectCanonicalPolicyPayloadFields` helper. SELECTs intake, parser queue, saved draft, immutable auto-booking ledger, and separately verifies the RM using the existing intermediary/partner mapping. **It never claims a booking ledger, reparses a PDF, retries, creates a customer, writes a draft or invokes `onboardPolicy`.**
+- `lib/policy-canonical-booking-reason.mjs` maps only **exact, server-owned, static canonical validation errors** into durable privacy-safe codes for future attempts (registration, class, fuel, chassis, capacity, CPA, date, intermediary, etc.). Unknown or dynamic messages remain generic; no text, phone, policy number or vehicle identity is logged.
+- Auto-booking review reason mapping preserves existing `classifyCanonicalHandoffReview` precedence, then tries `classifyCanonicalBookingReview`, then generic stable fields. Existing terminal review ledger records are **not** reset or rewritten.
+- Added focused no-write diagnostic and exact-code regression scripts to the full Web Portal CI. The previous regression expected only the old classifier; the static assertion was updated to verify new precedence instead. Dedicated n8n/learning PR #5430 remains draft and undeployed.
+
+**Production read-only investigation accompanying hotfix:**
+- `C5CCC9`, `083DC5`, `15C491` all have full ICICI 13/13 extraction, draft revision 1, immutable auto-booking ledger `review_required` / `canonical_booking_review`; none booked. Exact canonical transaction error has not been proven by the ledger.
+- 7 examined motor saved drafts have empty `rmName`, but the active partner intermediary for **each** has a partner application mapping to exactly **one assigned employee**. Thus empty draft RM is NOT proof of a missing RM assignment; the diagnostic uses the existing active source resolver to distinguish them. No forced RM assignment was performed.
+- All seven have current or previous-month-allowed issue dates under `policyDateDecision` as of 2 Dec, verified relevant main draft fields, and in limited read-only master checks no direct normalized existing policy-no, registration or chassis match. These are **partial checks**, not proof of canonical booking eligibility.
+- The three new non-motor `41FF80`, `9A7F7D`, `26A988` remain source-unsupported and require non-motor PDF ingestion/parser + canonical non-motor path. Do not apply motor booking diagnostics/financial splits to non-motor.
+- Final confirmed baseline: **16 unbooked nonduplicate open intakes** (4 verified, 7 exception, 5 unsupported) plus 3 duplicate queue records. No production policy booking or database update occurred in this development pass.
+
+**Next:** Wait for PR #5435 full Web Portal CI. Fix failures and release this *scoped hotfix* only once green and reviewed. Then run the new read-only diagnostic for the three ICICI and other saved motor drafts, capture exact stable reason category, and implement independently verified remediation per stage. Canonical `onboardPolicy` remains the sole booking transaction. PR #5430 needs separate security and real-PDF learning integration before merge.
