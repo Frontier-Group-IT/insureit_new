@@ -83,3 +83,15 @@ The stage classifier is tested against sanitized synthetic examples correspondin
 `packages/policy-learning/policy-learning-field-alias.mjs` supports controlled correction memory for insurer/product-specific **field labels**. For example, a verified source label `Engine No.` may propose mapping to the canonical `vehicle_engine_number` key. The proposal retains no engine number, personal name, VIN, policy identifier or raw document content. Unsupported/unsafe labels are rejected.
 
 Only approved aliases carrying regression references can be resolved, and conflicting target fields fail closed. Resolution returns `valueVerified:false` and `bookingAuthority:false`. It DOES NOT read the document, validate extracted values, map a financial bucket, or authorize policy registration. Any real auto-applied alias must first be integrated behind verified source-evidence and field-level tests.
+
+## Live Magma example — why reusable rules matter (2 Dec 2026)
+
+Read-only n8n execution 3772 (current queue still held) for intake PIR-261202-075015 used the Magma Private Car Package parser. Its two failed checks were `vehicle_registration_verified` and `vehicle_fuel_source_verified`, although other extracted fields were present. The registration is a **Delhi class-C, one-digit RTO** pattern, which INSUREIT's Tata AIG website validator already explicitly supports (DL9C-style). The Magma Code node currently accepts only a two-digit RTO pattern; therefore the same existing business format is incorrectly rejected in another insurer's parser.
+
+The model is Maruti Baleno Sigma 1.2. Magma's model-fuel verifier currently certifies only Renault Triber RXE MT 999cc and Kia Seltos G1.5 iMT HTK Plus 1497cc Petrol families. The Baleno fuel must NOT be inferred from the make or model name alone. Printed fuel or independently certified model/variant/capacity evidence is required.
+
+**New reusable candidate modules (not published):**
+- `packages/policy-learning/policy-learning-registration-pattern.mjs`: privately scoped syntax recognition for standard and Delhi class-C single-digit registration, with BH date evidence left in review. Matching syntax alone never authorizes policy booking.
+- `packages/policy-learning/policy-learning-model-fuel.mjs`: cross-insurer, exact make/model/capacity fuel evidence with independent-manufacturer-proof and negative-case requirements. Uncertified or conflicting variants remain held.
+
+These modules prove that we can avoid repeating a narrow format fix in every insurer's code, but are **not wired into the Magma live n8n node**, and intake 075015 remains unresolved. Before publishing, inspect the CURRENT private PDF and independently verify the engine/chassis, source labels, fuel, registration and premium. Run two positive variants, negative non-Delhi one-digit plate cases, and full Magma + Tata regression tests. Only then update Magma's isolated draft and coordinate website acceptance; do not modify published workflow prematurely.
