@@ -48,5 +48,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-native-result.test.mjs
       - name: Deduplicate native parser learning issues without self-approval
         run: node packages/policy-learning/policy-learning-candidate-aggregate.test.mjs
+      - name: Local n8n response metadata-only analyzer privacy tests
+        run: node packages/policy-learning/policy-learning-native-report.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
