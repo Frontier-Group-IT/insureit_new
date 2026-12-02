@@ -25,7 +25,7 @@ export default async function CustomerEChallanPage({
     <div className="space-y-5">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/e-challan" />
 
-      <section className="relative isolate overflow-hidden rounded-xl border border-[#E9E4FA] bg-[#F4F1FF] text-[#1C244A]">
+      <section className="customer-echallan-hero relative isolate overflow-hidden rounded-xl border border-[#E9E4FA] bg-[#F4F1FF] text-[#1C244A]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-full bg-[url('/assets/PT2.jpeg')] bg-right-center bg-no-repeat bg-[length:auto_100%] opacity-75" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F5F3FF] via-[#F5F3FF]/95 via-[40%] to-[#F5F3FF]/10" />
         <div className="relative flex min-h-[145px] items-center px-5 py-4 sm:min-h-[168px] sm:px-6">
