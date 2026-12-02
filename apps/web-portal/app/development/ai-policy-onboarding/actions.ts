@@ -3,6 +3,7 @@
 import { checkAiBookingReprocessHold } from "@/lib/ai-intake-reprocess-ledger-guard";
 import { preparePolicyIntakeHandoff, prepareVerifiedN8nIntakeHandoff, type PolicyIntakeDraft } from "@/app/policy-intakes/handoff-actions";
 import { onboardPolicy, type PolicyOnboardingPayload } from "@/app/policies/policy-onboarding-actions";
+import { inspectCanonicalPolicyPayloadFields } from "@/lib/policy-onboarding-engine";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
 import { requireCapability } from "@/lib/master-data-server";
@@ -231,6 +232,89 @@ function payloadFromDraft(d: PolicyIntakeDraft, id: string, revision: number, ma
     resolution: matchedCustomerId ? { selectedCustomerId: matchedCustomerId } : {},
     sourceIntakeId: id, draftRevision: revision,
   };
+}
+
+/**
+ * READ ONLY canonical booking diagnostics for an authorized IT operator.
+ * This action does not rerun an irreversible auto-booking ledger, renew a
+ * signed source URL, overwrite a draft, create a customer or book a policy.
+ * It checks the same canonical input validator used for actual onboarding.
+ * A green result is NOT booking eligibility: source/current-PDF, ownership,
+ * active policy history and intermediary decisions still require the live
+ * canonical transaction.
+ */
+export async function diagnoseAiCanonicalBooking(id: string): Promise<SemiAutoActionResult> {
+  await requireDevelopmentPolicyOperator(id);
+  const issues: SemiAutoIssue[] = [];
+  const admin = createSupabaseAdminClient();
+  const [intakeResult, queueResult, draftResult, ledgerResult] = await Promise.all([
+    admin.from("policy_intake_requests")
+      .select("id,processing_lane,policy_type,final_policy_id")
+      .eq("id", id).maybeSingle<{
+        id: string; processing_lane: string; policy_type: string | null;
+        final_policy_id: string | null;
+      }>(),
+    admin.from("policy_intake_ai_processing_queue")
+      .select("state,parser_id,checks_passed,document_id,extraction_fingerprint,exception_codes,last_error_code")
+      .eq("intake_id", id).maybeSingle<{
+        state: string; parser_id: string | null; checks_passed: number;
+        document_id: string | null; extraction_fingerprint: string | null;
+        exception_codes: string[] | null; last_error_code: string | null;
+      }>(),
+    admin.from("policy_intake_onboarding_drafts")
+      .select("draft_payload,revision").eq("intake_id", id)
+      .maybeSingle<DraftRow>(),
+    admin.from("policy_intake_ai_auto_booking_attempts")
+      .select("state,failure_code,document_id,extraction_fingerprint")
+      .eq("intake_id", id).maybeSingle<{
+        state: string; failure_code: string | null;
+        document_id: string | null; extraction_fingerprint: string | null;
+      }>(),
+  ]);
+  if(intakeResult.error||queueResult.error||draftResult.error||ledgerResult.error)
+    return {ok:false,ready:false,issues:[issue("Diagnostics","The private Intake state could not be read. No changes were made.")]};
+  const intake=intakeResult.data, queue=queueResult.data, draft=draftResult.data;
+  if(!intake||intake.processing_lane!=="automation"||intake.final_policy_id)
+    return {ok:false,ready:false,issues:[issue("Processing queue","This Intake is not an open, automation-owned policy.")]};
+  if(intake.policy_type!=="motor"){
+    return {ok:true,ready:false,issues:[issue("Parser coverage",
+      "This non-motor Intake requires an independently verified non-motor insurer/product parser and canonical policy flow. The motor booking validator does not apply.")]};
+  }
+  if(!queue||!queue.parser_id||!queue.document_id||!queue.extraction_fingerprint
+    ||!hasVerifiedN8nParserEvidence(queue.parser_id,queue.checks_passed,[])){
+    issues.push(issue("Source PDF","No complete source-verified n8n parser result is stored for this Intake."));
+  }
+  if(queue?.state==="duplicate"||(queue?.exception_codes??[]).includes("duplicate_policy"))
+    issues.push(issue("Duplicate policy","Duplicate-source review is required; do not create another policy."));
+  if(queue?.state==="unsupported")
+    issues.push(issue("Parser coverage","This policy layout has not passed insurer-specific native extraction."));
+  const ledger=ledgerResult.data;
+  if(ledger?.state==="uncertain"||ledger?.state==="claimed")
+    issues.push(issue("Booking status","The previous transaction outcome is unresolved. Confirm the Policy Register before any retry."));
+  else if(ledger?.state==="review_required")
+    issues.push(issue("Booking status","The immutable automatic booking attempt was held for review; reparse alone cannot retry it."));
+  if(ledger?.document_id&&queue?.document_id&&ledger.document_id!==queue.document_id)
+    issues.push(issue("Document revision","The booking attempt refers to a different PDF document. Source must be revalidated."));
+  if(ledger?.extraction_fingerprint&&queue?.extraction_fingerprint
+    &&ledger.extraction_fingerprint!==queue.extraction_fingerprint)
+    issues.push(issue("Extraction revision","The booking attempt and current parser fingerprint differ. A controlled recovery assessment is required."));
+  if(!draft||!draft.draft_payload||!Number.isSafeInteger(draft.revision)||draft.revision<1){
+    issues.push(issue("Canonical draft","No valid saved onboarding draft is available."));
+  }else{
+    const payload=payloadFromDraft(draft.draft_payload,id,draft.revision,null);
+    const validation=inspectCanonicalPolicyPayloadFields(payload);
+    if(validation.fieldValidationMessage)
+      issues.push(issue(validation.dateReviewRequired?"Date approval":"Canonical field validation",
+        validation.fieldValidationMessage));
+    if(!draft.draft_payload.policyNo?.trim())
+      issues.push(issue("Policy number","Saved draft lacks a policy number."));
+    if(!draft.draft_payload.rmName?.trim())
+      issues.push(issue("Assigned RM","Saved draft has no resolved RM; verify its intermediary assignment before booking."));
+  }
+  if(issues.length===0)
+    issues.push(issue("Canonical transaction",
+      "Saved draft field/date checks passed. Customer matching, vehicle ownership, policy history, duplicate checks and live current-PDF verification still need the existing canonical preflight. No booking was attempted."));
+  return {ok:true,ready:false,issues};
 }
 
 /**
