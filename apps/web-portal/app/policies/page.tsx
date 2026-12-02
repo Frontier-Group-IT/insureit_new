@@ -113,7 +113,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
 
     const { data, error } = await fetchAllPages<BackofficePolicyRow, unknown>((from, to) => admin
       .from("policies")
-      .select("id,policy_no,policy_type,business_line,start_date,end_date,insured_declared_value,premium_amount,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
+      .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,business_line,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
       .in("id", ownPolicyIds)
       .order("created_at", { ascending: false })
       .range(from, to)
@@ -164,7 +164,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
       fetchAllPages<BackofficePolicyRow, unknown>((from, to) => {
         let safeQuery = admin
           .from("policies")
-          .select("id,policy_no,policy_type,business_line,start_date,end_date,insured_declared_value,premium_amount,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
+          .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,business_line,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
           .order("created_at", { ascending: false })
           .range(from, to);
         if (accessibleRmEmployeeIds !== null) safeQuery = safeQuery.in("rm_employee_id", accessibleRmEmployeeIds);
