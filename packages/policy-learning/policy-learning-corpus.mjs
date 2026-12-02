@@ -42,12 +42,12 @@ export function runLearningCorpus(registry, corpus) {
   });
 }
 
-/** Deny approval unless positive, negative, and ambiguity examples all pass.
+/** Deny approval unless multiple positive examples and at least one negative example pass.\n * Ambiguity behavior is tested independently in engine-level regressions.
  * Passing this gate alone is NEVER sufficient to approve or publish a rule.
  */
 export function checkRulePromotionGate(registry, corpus) {
   const kinds = new Set(corpus.map(c=>c.kind));
-  if (!["positive", "negative", "ambiguity"].every(k=>kinds.has(k))) {
+  const positives = corpus.filter(c=>c.kind==="positive").length;\n  if (positives < 2 || !kinds.has("negative")) {
     return {eligibleForHumanReview:false, reason:"insufficient_fixture_coverage"};
   }
   const run = runLearningCorpus(registry, corpus);
