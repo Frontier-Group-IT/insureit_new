@@ -453,3 +453,18 @@
 .customer-compact[data-customer-theme="dark"] .customer-claim-ref-docs .customer-claim-ref-file { background: var(--customer-dark-inset); border-color: var(--customer-dark-border); }
 .customer-compact[data-customer-theme="dark"] .customer-claim-ref-docs .customer-claim-ref-file:hover { background: var(--customer-dark-tint); }
 /* Profile editor is portalled to body; its own theme scope is applied separately. */
+
+/* E-Challan uses a fixed light artwork and gradient, just like the Home banner. */
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero {
+  background-color:#F4F1FF !important;
+  color:#1C244A !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 {
+  color:#1C244A !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 span {
+  color:#7540D9 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero p {
+  color:#505777 !important;
+}
