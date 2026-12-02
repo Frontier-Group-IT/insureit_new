@@ -66,7 +66,7 @@ export default async function CustomerPolicyDetailPage({
   const idv = policy.insured_declared_value == null ? "—" : formatCustomerMoney(policy.insured_declared_value);
 
   return (
-    <div className="customer-policy-detail space-y-3 pb-6">
+    <div className="customer-policy-detail space-y-3">
       {/* The existing portal breadcrumb provides return navigation; no extra Back link above this hero. */}
       <section aria-labelledby="policy-detail-title" className="policy-detail-enter overflow-hidden rounded-2xl border border-[#DCE7F5] bg-white shadow-[0_8px_26px_rgba(20,55,105,.06)]">
         <div className="relative isolate overflow-hidden bg-[linear-gradient(108deg,#102D58_0%,#17549D_65%,#2184AF_100%)] px-4 py-4 text-white sm:px-5">
