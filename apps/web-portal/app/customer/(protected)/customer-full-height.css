@@ -73,3 +73,46 @@
 @media (max-width: 639px) {
   .customer-compact .customer-viewport-main { min-height: calc(100dvh - 66px); }
 }
+
+/* One outer gutter; actual sticky header height participates in the flex layout.
+   Keep the mobile navigation reservation from the protected layout. */
+.customer-compact .customer-navigation-content {
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100dvh;
+}
+.customer-compact .customer-navigation-content > header { flex:0 0 auto; }
+.customer-compact .customer-navigation-content > .customer-viewport-main {
+  flex:1 0 auto;
+  min-height:0;
+}
+@media (min-width:1024px) {
+  .customer-compact .customer-viewport-main { padding-bottom:0.5%; }
+}
+.customer-compact .customer-claims-page > .claims-motion-panel > :is(.claims-motion-results,.claims-motion-empty) {
+  flex:1 0 auto;
+}
+.customer-compact .customer-claims-page > .claims-motion-panel > :is(.claims-motion-toolbar,.claims-motion-pagination) {
+  flex:0 0 auto;
+}
+.customer-compact .claims-reference-grid { align-content:start; }
+.customer-compact[data-customer-theme="dark"] .customer-claims-page .claims-motion-results {
+  background:var(--customer-dark-inset) !important;
+}
+/* Exchange tabs and search stay compact; only result workspaces grow. */
+.customer-compact .customer-exchange-premium {
+  display:flex;
+  flex-direction:column;
+  flex:1 0 auto;
+  min-width:0;
+}
+.customer-compact .customer-exchange-premium > :is(.exchange-premium-tabs,.exchange-premium-search-section) { flex:0 0 auto; }
+.customer-compact .customer-exchange-premium > :is(.exchange-premium-listings,.exchange-premium-activity,.exchange-sell-v2,.exchange-viewport-empty) { flex:1 0 auto; min-width:0; }
+.customer-compact .customer-exchange-premium .exchange-reference-grid,
+.customer-compact .exchange-sell-v2 > .grid { align-content:start; }
+.customer-compact .exchange-premium-activity { display:flex;flex-direction:column; }
+.customer-compact .exchange-premium-activity > div:first-child { flex:1 0 auto; }
+.customer-compact .exchange-sell-v2 { display:flex;flex-direction:column; }
+.customer-compact .exchange-sell-v2 > .exchange-viewport-empty { flex:1 0 auto;display:flex;align-items:center;justify-content:center; }
+.customer-compact .customer-support-results { min-height:0; }
