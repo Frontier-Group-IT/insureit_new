@@ -61,6 +61,8 @@ jobs:
         run: node packages/policy-learning/policy-learning-review-service.test.mjs
       - name: Private PostgreSQL review adapter transaction and rollback safety
         run: node packages/policy-learning/policy-learning-review-postgres.test.mjs
+      - name: Private reviewer identity and spoofed authorization denial
+        run: node packages/policy-learning/policy-learning-review-identity.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
 
