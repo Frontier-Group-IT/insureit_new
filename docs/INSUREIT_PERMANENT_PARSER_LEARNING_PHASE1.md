@@ -28,3 +28,23 @@ Run: `node packages/policy-learning/policy-learning-registry.test.mjs`
 
 ## Safety
 No unverified auto-promotion, no unrestricted regex supplied by external models, no sensitive PDF text in logs, no changing past parsed evidence without explicit reparse semantics, no automatic retry of uncertain bookings. Rule selection does not itself imply successful extraction or booking.
+
+## Added in follow-up: audited shadow engine and corpus gate
+
+- `packages/policy-learning/policy-learning-shadow.mjs` validates versioned rule snapshots and compares rule-match status with the existing parser without changing or persisting its decision.
+- `packages/policy-learning/approved-registry.json` is deliberately empty. There is **no trained or automatically active policy layout** in the new registry.
+- `packages/policy-learning/policy-learning-corpus.mjs` evaluates synthetic/sanitized positive, negative and ambiguous examples. It produces only case IDs and match outcomes, never policy document text.
+- The corpus promotion preflight is a prerequisite for **human review**, not an automatic rule approval. Real, private current-document tests, parser contract review and regression results are separate necessary gates.
+- `.github/workflows/verify-policy-learning.yml` runs all dedicated tests on PR changes. Full website CI remains independently required.
+
+### Important limitations
+
+This is a reusable **foundation**, not production self-training. There is no PDF ingestion, learned-rule database, AI provider, feedback collection from real intake corrections, or portal/n8n integration in this PR. No actual outstanding policy is resolved by these files alone. A future integration must not use a layout match as a surrogate for field-level evidence, premium reconciliation, identity matching, or booking authorization.
+
+### Integration sequence after CI
+
+1. Capture a private, access-controlled corpus of actual PDF variations; publish only sanitized assertions to Git.
+2. Inventory currently certified parser families and their negative tests; register safe copies as candidates before promoting any rule.
+3. Develop a read-only adapter that can evaluate the real workflow output, with independent insurer/product identity corroboration from the PDF body.
+4. Report shadow divergences and categorize extraction, adapter, queue, draft and canonical-booking failures separately.
+5. Implement AI-assisted candidate suggestions and review workflow only after the above is measured. Do not let a model silently override an existing trusted parser.
