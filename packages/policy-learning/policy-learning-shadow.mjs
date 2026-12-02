@@ -18,7 +18,7 @@ export function validateRegistrySnapshot(snapshot) {
     if (rule.status === "approved") {
       if (!rule.approval || typeof rule.approval.approvedBy !== "string" ||
           !rule.approval.approvedBy.trim() ||
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(rule.approval.approvedOn ?? "") ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(rule.approval.approvedOn ?? "") ||
           !Array.isArray(rule.approval.regressionCases) ||
           rule.approval.regressionCases.length < 2 ||
           new Set(rule.approval.regressionCases).size !== rule.approval.regressionCases.length) {
