@@ -4,6 +4,7 @@ import { checkAiBookingReprocessHold } from "@/lib/ai-intake-reprocess-ledger-gu
 import { preparePolicyIntakeHandoff, prepareVerifiedN8nIntakeHandoff, type PolicyIntakeDraft } from "@/app/policy-intakes/handoff-actions";
 import { onboardPolicy, type PolicyOnboardingPayload } from "@/app/policies/policy-onboarding-actions";
 import { inspectCanonicalPolicyPayloadFields } from "@/lib/policy-onboarding-engine";
+import { classifyCanonicalBookingReview } from "@/lib/policy-canonical-booking-reason.mjs";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
 import { requireCapability } from "@/lib/master-data-server";
@@ -340,6 +341,7 @@ async function holdFailedAiConversion(id:string,issues:readonly SemiAutoIssue[]=
   const insuredMismatch=fields.has("Insured name");
   const ownershipConflict=fields.has("Vehicle ownership");
   const customerIdentity=fields.has("Customer identity");
+  const exactCanonical=issues.map(item=>classifyCanonicalBookingReview(item)).find(Boolean);
   const reviewCode=activeOverlap?"coverage_conflict"
     :ownershipConflict?"vehicle_ownership"
     :insuredMismatch?"insured_name_mismatch"
@@ -350,7 +352,7 @@ async function holdFailedAiConversion(id:string,issues:readonly SemiAutoIssue[]=
     :fields.has("Vehicle capacity")||fields.has("Vehicle identity")?"missing_field"
     :fields.has("Source only")?"source_only_extraction"
     :fields.has("Source PDF")||fields.has("Extraction")?"unverified_parser"
-    :"booking_review_required";
+    :exactCanonical??"booking_review_required";
   // A certified NIA review hold is not a parsing failure. Preserve a real
   // vehicle-history conflict rather than overwriting it with the generic
   // bulk booking review code. Keep all other insurer holds unchanged.
