@@ -8,6 +8,18 @@ begin;
 create schema if not exists policy_learning_private;
 revoke all on schema policy_learning_private from public, anon, authenticated, service_role;
 
+-- Privileged grants are managed only via audited, separate identity administration.
+-- A normal Operations profile or broad admin role does not imply approval rights.
+create table if not exists policy_learning_private.review_authorizations (
+ actor_id uuid primary key,
+ can_approve boolean not null default false,
+ active boolean not null default false,
+ granted_by uuid not null check (granted_by <> actor_id),
+ granted_at timestamptz not null default now(),
+ revoked_at timestamptz,
+ check (revoked_at is null or active = false)
+);
+
 create table if not exists policy_learning_private.rule_families (
  id uuid primary key default gen_random_uuid(),
  family_key text not null unique check (family_key ~ '^[a-z0-9_]{4,100}$'),
@@ -168,6 +180,13 @@ begin
   if proposed_by_id is null then
     raise exception 'rule_version_missing' using errcode = '23503';
   end if;
+  if not exists (
+     select 1 from policy_learning_private.review_authorizations a
+     where a.actor_id = new.reviewed_by and a.can_approve = true
+       and a.active = true and a.revoked_at is null
+  ) then
+    raise exception 'native_learning_reviewer_not_authorized' using errcode = '23514';
+  end if;
   if new.reviewed_by = proposed_by_id then
     raise exception 'proposer_cannot_review' using errcode = '23514';
   end if;
@@ -296,6 +315,7 @@ revoke all on all functions in schema policy_learning_private
 
 -- No browser or API role may read or modify this schema, even if
 -- a deployment later grants schema USAGE accidentally.
+alter table policy_learning_private.review_authorizations enable row level security;
 alter table policy_learning_private.rule_families enable row level security;
 alter table policy_learning_private.rule_versions enable row level security;
 alter table policy_learning_private.evidence_cases enable row level security;
@@ -305,6 +325,7 @@ alter table policy_learning_private.review_decisions enable row level security;
 alter table policy_learning_private.activation_events enable row level security;
 alter table policy_learning_private.shadow_aggregates enable row level security;
 
+alter table policy_learning_private.review_authorizations force row level security;
 alter table policy_learning_private.rule_families force row level security;
 alter table policy_learning_private.rule_versions force row level security;
 alter table policy_learning_private.evidence_cases force row level security;
