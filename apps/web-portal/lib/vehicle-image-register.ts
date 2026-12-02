@@ -1,7 +1,7 @@
 import type {vehicleFamily as FamilyResolver,familyKey as FamilyNormalizer} from "./vehicle-image-family";
 import type {CatalogItem} from "./vehicle-image-catalog";
 export type ImageMapping={id:string;manufacturer_id:string;model_key:string;variant_key:string|null;model_year:number|null;version:string;is_active:boolean};
-export type RegisterRow={key:string;manufacturerId:string;make:string;model:string;count:number;uploadable:boolean;mappings:ImageMapping[];preview:ImageMapping|null;status:"uploaded"|"pending"|"review"};
+export type RegisterRow={key:string;manufacturerId:string;make:string;model:string;count:number;uploadable:boolean;mappings:ImageMapping[];preview:ImageMapping|null;reviewReason?:string;status:"uploaded"|"pending"|"review"};
 export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMapping[],names:Record<string,string>,vehicleFamily:typeof FamilyResolver,familyKey:typeof FamilyNormalizer){
  const key=(id:string,model:string)=>JSON.stringify([id,model]);
  const rows=new Map<string,RegisterRow>();
@@ -20,6 +20,7 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
   ? exact.length===1?exact[0]:null
   : candidates.length===1?candidates[0]:null;
  row.status=row.preview?"uploaded":row.mappings.length?"review":"pending";
+ if(row.status==="review")row.reviewReason=general.length===0?"Only variant/year-specific images":row.make==="Bajaj"&&row.model==="chetak"&&exact.length===0?"Common Chetak image missing":"Multiple competing images; choose a default";
  }
  return [...rows.values()].sort((a,b)=>(a.make+" "+a.model).localeCompare(b.make+" "+b.model,"en",{numeric:true,sensitivity:"base"}));
 }
