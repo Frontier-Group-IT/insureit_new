@@ -34,5 +34,7 @@ jobs:
         run: node packages/policy-learning/learning-backlog.test.mjs
       - name: Reusable field-label alias candidate and approval regressions
         run: node packages/policy-learning/policy-learning-field-alias.test.mjs
+      - name: Legacy OCR verified cohort and blind holdout isolation
+        run: node packages/policy-learning/policy-learning-legacy-benchmark.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
