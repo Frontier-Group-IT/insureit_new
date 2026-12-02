@@ -23,6 +23,23 @@ assert.match(sql,/unique\s*\(\s*family_id\s*,\s*content_sha256\s*\)/i);
 assert.match(sql,/unique\s*\(\s*document_sha256\s*,\s*document_revision\s*,\s*native_parser_id\s*,\s*native_parser_version\s*\)/i);
 assert.match(sql,/case_kind in \('positive','negative','blind_holdout'\)/i);
 assert.match(sql,/reviewed_by uuid not null/i);
+assert.match(sql,/create function policy_learning_private\.reject_record_mutation\(\)/i);
+assert.match(sql,/create function policy_learning_private\.enforce_review_approval\(\)/i);
+assert.match(sql,/create function policy_learning_private\.enforce_approved_activation\(\)/i);
+assert.match(sql,/security invoker/ig);
+assert.equal((sql.match(/security invoker/gi)??[]).length,3);
+assert.match(sql,/raise exception 'proposer_cannot_review'/i);
+assert.match(sql,/raise exception 'candidate_content_hash_mismatch'/i);
+assert.match(sql,/raise exception 'insufficient_distinct_source_pdf_evidence'/i);
+assert.match(sql,/raise exception 'contradictory_positive_negative_pdf_evidence'/i);
+assert.match(sql,/raise exception 'cannot_activate_unapproved_rule'/i);
+assert.match(sql,/create unique index policy_learning_only_one_approved_review/i);
+assert.match(sql,/revoke all on all functions in schema policy_learning_private\s+from public, anon, authenticated, service_role;/i);
+for(const name of ["rule_versions","evidence_cases","rule_case_links","regression_runs","review_decisions","activation_events"]) {
+ assert.match(sql,new RegExp("before update or delete on policy_learning_private\\."+name,"i"));
+}
+assert.match(sql,/before insert on policy_learning_private\.review_decisions/i);
+assert.match(sql,/before insert on policy_learning_private\.activation_events/i);
 assert.match(sql,/source_identity_verified boolean not null check \(source_identity_verified\)/i);
 assert.match(sql,/field_evidence_verified boolean not null check \(field_evidence_verified\)/i);
 const executable=sql.replace(/--[^\n]*/g,"");
