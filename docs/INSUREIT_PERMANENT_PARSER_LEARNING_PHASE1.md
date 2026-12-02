@@ -101,3 +101,15 @@ These modules prove that we can avoid repeating a narrow format fix in every ins
 The Magma source PDF describes a 2018 vehicle, while many publicly available Baleno brochures describe later generations. Thus a contemporary fuel specification is not enough to certify this specific vehicle. The reusable model/fuel resolver now requires **exact make, model, engine capacity and manufacturing-year range**, plus independent manufacturer evidence and at least two regression references; an explicit conflicting printed fuel blocks resolution. The currently observed Maruti Baleno remains a candidate, **not approved**.
 
 Maruti's [official genuine-parts catalogue](https://www.marutisuzuki.com/genuine-parts/sitemap/baleno) distinguishes Sigma and separate CNG trim listings across year groups. That is useful discovery evidence but is not itself policy-specific fuel verification. For this 2018 policy, inspect the original current PDF plus a vehicle-specific authoritative source before supplying a certified fuel value; aftermarket fuel conversions and source contradictions must not be silently ignored.
+
+## Real native parser result bridge and deduplicated correction backlog (next milestone)
+
+The shared synthetic Magma document fixture was moved to `infra/n8n-local/tests/fixtures/magma-private-car-synthetic-fixture.mjs`, so source parser regression and learning tests reuse a single source rather than duplicate document samples.
+
+- `packages/policy-learning/policy-learning-native-result.mjs` consumes the **actual return shape** of the isolated native Magma parser, requires exactly the insurer's 18 named boolean checks and recognizes registration versus independently certified fuel evidence failures. The result contains only permitted check names and candidate types, never PDF text, policyholder values, n8n warnings, registration numbers, VIN, customer identity or signed URLs.
+- `packages/policy-learning/policy-learning-candidate-aggregate.mjs` deduplicates repeated diagnostic categories into a single reusable candidate type and lists affected parser families. The number of observations **cannot** be interpreted as independent PDFs or sufficient approval evidence: replays of the same policy may be duplicated.
+- A passing native extraction check-set is still only an extraction outcome, **never** a canonical booking approval.
+- These components run offline against existing synthetic fixture output. Neither module has a database connection, automatic rule promotion, booking writes, webhook, or production runtime call.
+
+### Next source-certification gates
+To make this live, a trusted current-PDF ingestion layer must verify original insurer identity, exact document fingerprint, per-field provenance and version-matched parser output **before** passing any normalized metadata to the learning service. A separate secured native-PDF rule store, human-reviewed rule promotion and tested n8n adapter integration will be required. A layout match or repeated failure category alone must not overwrite a working parser or resolve a held policy.
