@@ -175,3 +175,19 @@ No actual bookings for these four were verified. The current queue and n8n execu
 **CI:** Fetch latest head/verification; the last code fix corrected a test fixture that lacked the required authenticated token in a rollback scenario. Run `Verify policy learning registry` and full Web Portal CI on the final head. All four held intake cases remain unresolved and must be rechecked independently.
 
 **Next agent action:** Implement a real, protected (non-production) server identity adapter using verified Operations authentication plus a privileged *read-only* reviewer grant service, and test the full approve flow in an isolated Supabase-compatible environment. Do not authorize approval based solely on `profiles.role` or any browser property.
+
+## New milestone — private reviewer authorization and insurer/product evidence isolation (2 Dec 2026)
+
+**Latest verified code checkpoint:** `fbcfb2fc5c457146e2ef9d20de4802facdb1af77`. Dedicated `Verify policy learning registry` GitHub run **46853973615** passed **both** the offline safety-test job and actual disposable PostgreSQL 16 tests. Check a newer head and the Web Portal workflow before merging.
+
+**Implemented, development-only:**
+- Nine-table `infra/policy-learning/native-learning-private-schema.draft.sql` now includes `policy_learning_private.review_authorizations` (separately granted and revocable reviewer privileges, forced RLS, no browser or service-role grants). Database approval trigger fails closed if a reviewer is not independently authorized, inactive or revoked, and rejects self-approval.
+- Verified source cases record `insurer_code` and `product_code`; approval fails if even one linked PDF's certified codes differ from the intended rule family. Cross-insurer or cross-product training evidence cannot count toward approval.
+- `packages/policy-learning/policy-learning-review-identity.mjs` is a **server-side identity adapter contract**: requires a cryptographically verified token/active Operations profile from a trusted authenticator **and** an active, independent private grant. Browser-provided actor ID, role, and permission fields are ignored.
+- `packages/policy-learning/policy-learning-review-postgres.mjs` exposes parameterized private approval-grant lookup and checks every source case's insurer/product against the exact rule family, before returning an approval snapshot.
+- Tests cover spoofed roles, missing/revoked grants, stale source identity, mismatched insurer/product, correct review denial and rollback. The disposable PostgreSQL tests include a different-product PDF that would otherwise have been counted as verified evidence.
+- During testing an automated edit corrupted the SQL draft via a JavaScript dollar-sign replacement; the excess trailing content and malformed evidence case fields were corrected. Current schema has **one BEGIN, one COMMIT and exactly nine CREATE TABLE definitions**, and the actual PostgreSQL test succeeded.
+
+**Still not implemented/deployed:** actual Supabase Operations JWT verifier connected to this adapter, secure reviewer grant administration/audit service, least-privilege app DB identity, non-production Supabase migration, verified real-PDF field provenance, active n8n integration, live private approval endpoint, learning feedback automation, rule activation, dashboard, or canonical booking of the four held policies. The private database schema remains a GitHub **draft only**, outside production migration directories; no production grants, schema or bookings were changed.
+
+**Next recommended work:** implement grant-administration audit, true independent PDF source verification, and the authenticated Operations approval API in an isolated environment. Do not grant approval based only on a staff role. Verify full portal CI independently and keep PR #5430 draft until end-to-end safety review.
