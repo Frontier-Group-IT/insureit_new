@@ -57,6 +57,8 @@ jobs:
         run: node packages/policy-learning/policy-learning-source-binding.test.mjs
       - name: Private native-learning schema deny-by-default security contract
         run: node infra/policy-learning/tests/native-learning-private-schema.security.test.mjs
+      - name: Trusted server-only native learning review orchestration
+        run: node packages/policy-learning/policy-learning-review-service.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
 
