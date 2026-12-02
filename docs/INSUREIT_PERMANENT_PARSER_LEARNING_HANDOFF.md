@@ -209,3 +209,23 @@ No actual bookings for these four were verified. The current queue and n8n execu
 **What is still needed:** Reprocess exact **current** PDFs for the three ICICI cases through the original controlled worker (not directly overriding saved queue or immutable auto-booking ledger). Diagnose canonical preflight stage for other 3 verified and IFFCO. Train IFFCO D95 and SBI 148 layouts and Oriental Class D with original source positives/negatives. Verify vehicle-specific fuel; never invent plate, insured or date. Confirm booked only by `final_policy_id` in production after independent canonical engine and no duplicate.
 
 **Handoff release note:** This is a limited production read-only n8n parser publish, **not** a merge or deployment of the offline permanent-learning PR. PR #5430 remains draft and unmerged; new isolated private learning registry is not installed in production. Previously stated "no n8n production changes" applies to pre-2-Dec milestones only.
+
+## Fresh live production reparse outcome — 2 Dec 2026 (16 pending, 3 duplicates)
+
+**User action:** reran the current website's reparser across pending policies. Screenshots showed three ICICI action-required items separated from a list of 13 other pending intakes.
+
+**Read-only production verification:** In project `ilzhsfqqjyppzzvfscmh`, for intakes created since 1 Dec with no final policy and excluding rejected status, the queue now contains **4 verified**, **7 exception**, **5 unsupported**, **3 duplicate**. Exactly **16 non-duplicate pending**. Do not interpret the 3 duplicate entries as 3 more policies to create. This represents 3 newly added non-motor unsupported cases on top of the previous 13-case cohort, not 16 failures introduced by reparse.
+
+**Three corrected ICICI two-wheeler policies** `PIR-261202-C5CCC9`, `PIR-261202-083DC5`, `PIR-261202-15C491`: native n8n parser **13/13 checks**, saved onboarding draft revision 1, but after user's production reparse queue state **exception**, `last_error_code=bulk_conversion_review_required`, `exception_codes=['booking_review_required']`. Their unique immutable auto-booking ledgers each record `state=review_required`, `failure_code=canonical_booking_review`. **None booked; no recovery attempt recorded.** The remaining obstacle is *canonical booking*, not missing model recognition. Retrying the parser again will not fix this booking hold. Find exact field-level canonical engine error without invoking an irreversible repeat booking.
+
+**New non-motor** `PIR-261202-41FF80`, `PIR-261202-9A7F7D`, `PIR-261202-26A988`: all `policy_type=non_motor`, `processing_lane=automation`, one attached PDF each, zero `ocr_fields`, queue `state=unsupported` / `exception_codes=['unsupported_layout']`, no saved onboarding drafts and no auto-booking attempts. Each needs source-specific non-motor insurer/product classification, extraction rules, reconciliation and a non-motor canonical booking path; do not force a motor parser.
+
+**Other unchanged current source categories:**
+- Verified/unbooked (4): `797E39` IFFCO commercial `commercial_identity_review`; `62A411`, `0FC191` ICICI `canonical_booking_review`; `8D0360` Tata SAOD `canonical_booking_review`.
+- Exceptions (7): three ICICI above + SBI `148AAF` classifier miss, IFFCO `90CD57` missing field, Magma `075015` source/identity hold, Tata `4A0A08` n8n review required.
+- Unsupported (5): three non-motor above + IFFCO `D95E82` untrained current commercial layout + Oriental `C18AE5` miscellaneous Class D.
+- Duplicates (3): including `11F787` IFFCO and `7F266E`/`7D5BF4` ICICI; never create duplicate canonical policies.
+
+**Next priority:** (1) add privacy-safe *dry-run* canonical booking preflight to return exact field/code for `C5CCC9`, `083DC5`, `15C491` and other verified cases, without an irrevocable booking claim; (2) correct the underlying source/draft/canonical mapping and run new-current-document verification; (3) independently support non-motor PDFs; (4) retest insurer/product regressions and allow existing idempotent booking only after all gates pass. The database state was **read only** in this check; no policy booked or queue altered.
+
+**Reference:** `docs/INSUREIT_LIVE_INTAKE_TRIAGE_2026-12-02.md` remains the prior baseline (13 cases) and should be interpreted alongside this newer update.
