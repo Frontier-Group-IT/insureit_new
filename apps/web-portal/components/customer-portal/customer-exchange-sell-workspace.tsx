@@ -72,7 +72,7 @@ export function CustomerExchangeSellWorkspace({ vehicles, accountId }: { vehicle
           </div> : null}
         </div>
       </div>
-      {filtered.length === 0 ? <div className="rounded-xl border border-[#DFE7F3] bg-white p-10 text-center text-sm text-[#6D809B]">No vehicles match your search and filters.</div> : (
+      {filtered.length === 0 ? <div className="exchange-viewport-empty rounded-xl border border-[#DFE7F3] bg-white p-10 text-center text-sm text-[#6D809B]">No vehicles match your search and filters.</div> : (
         <div className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {filtered.map(vehicle => {
             const name = [vehicle.make, vehicle.model].filter(Boolean).join(" ") || vehicle.vehicle_type || "Commercial vehicle";
