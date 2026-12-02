@@ -18,7 +18,7 @@ type BulkCommercialInput = {
   note?: string;
 };
 
-type PremiumRow = { policy_id: string; od_premium: number | null; tp_premium: number | null; cpa_amount: number | null };
+type PremiumRow = { policy_id: string; od_premium: number | null; add_on_premium: number | null; tp_premium: number | null; cpa_amount: number | null };
 type PayinRow = {
   id: string;
   policy_id: string;
@@ -91,7 +91,7 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
 
   const admin = createSupabaseAdminClient();
   const [premiumResult, payinResult, payoutResult] = await Promise.all([
-    admin.from("policy_premium_details").select("policy_id,od_premium,tp_premium,cpa_amount").in("policy_id", policyIds).returns<PremiumRow[]>(),
+    admin.from("policy_premium_details").select("policy_id,od_premium,add_on_premium,tp_premium,cpa_amount").in("policy_id", policyIds).returns<PremiumRow[]>(),
     admin.from("policy_payin_details").select("id,policy_id,payout_basis,projected_od_percent,projected_tp_percent,insurer_scheme_amount,total_projected_payin,tds_percent,tds_amount,payin_after_tds,commercial_status,commercial_note").in("policy_id", policyIds).returns<PayinRow[]>(),
     admin.from("policy_intermediary_payouts").select("id,policy_id,od_payout_percent,tp_payout_percent,gross_payout,partner_payout_amount,retention_amount,commercial_status,commercial_note").in("policy_id", policyIds).order("created_at", { ascending: false }).returns<PayoutRow[]>(),
   ]);
@@ -108,7 +108,7 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
   for (const policyId of policyIds) {
     const premium = premiumByPolicy.get(policyId);
     if (!premium) continue;
-    const odPremium = Number(premium.od_premium ?? 0);
+    const odPremium = Number(premium.od_premium ?? 0) + Number(premium.add_on_premium ?? 0);
     const tpCpaPremium = Number(premium.tp_premium ?? 0) + Number(premium.cpa_amount ?? 0);
     const reviewedAt = input.status === "reviewed" ? new Date().toISOString() : null;
     const reviewedBy = input.status === "reviewed" ? String(profile.id) : null;
