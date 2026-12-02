@@ -8,6 +8,7 @@ declare
   unapproved_id uuid;
   regression_id uuid;
   contradictory_run_id uuid;
+  incomplete_run_id uuid;
   positive_a uuid;
   positive_b uuid;
   negative_a uuid;
@@ -107,6 +108,24 @@ begin
     raise exception 'missing regression unexpectedly succeeded';
   exception when check_violation then
     if sqlerrm <> 'approval_regression_gate_failed' then raise; end if;
+  end;
+
+  -- A passing run cannot hide omitted positive/negative source PDFs.
+  insert into policy_learning_private.regression_runs
+    (rule_version_id,content_sha256,code_commit_sha,parser_version,passed,
+     cross_insurer_passed,field_consistency_passed,premium_reconciled,
+     issue_date_verified,identity_guards_passed,holdout_sealed,passed_case_keys)
+    values(version_id,repeat('a',64),repeat('f',40),'v1',true,
+           true,true,true,true,true,true,
+           '["sample_positive_a","sample_positive_b"]'::jsonb)
+    returning id into incomplete_run_id;
+  begin
+    insert into policy_learning_private.review_decisions
+      (rule_version_id,reviewed_by,decision,reason_code,regression_run_id,candidate_content_sha256)
+      values(version_id,reviewer,'approved','all_gates_passed',incomplete_run_id,repeat('a',64));
+    raise exception 'incomplete case coverage unexpectedly approved';
+  exception when check_violation then
+    if sqlerrm <> 'regression_case_coverage_invalid' then raise; end if;
   end;
 
   -- Only independently reviewed version may be activated.
