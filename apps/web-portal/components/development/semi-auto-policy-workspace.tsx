@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { IntakeStatusBucket } from "@/lib/policy-intake-status-buckets";
 import { hasVerifiedN8nParserEvidence } from "@/lib/ai-policy-onboarding-eligibility";
 import { AlertCircle, ArrowUpRight, CheckCircle2, ClipboardCheck, FileSearch, Loader2, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Eye, RotateCcw, ArrowRight, X } from "lucide-react";
-import { applySemiAutoN8nIntake, bookSemiAutoIntake, convertVerifiedAiIntake, reassessVerifiedUiicHaryanaReview, checkSemiAutoIntake, continueVerifiedN8nIntakeToOnboarding, editSemiAutoIntake, previewSemiAutoN8nIntake, reprocessAiPolicyIntake, reparseAndReplaceAiPolicyIntakeDraft, sendAiIntakeForManualReview, reviewAiIntakeCustomerCandidates, reviewIciciVerifiedDraftRepair, applyReviewedIciciDraftRepair, type ReviewedIciciDraftComparison, type AiCustomerCandidateReview, type SemiAutoActionResult, type SemiAutoN8nResult } from "@/app/development/ai-policy-onboarding/actions";
+import { applySemiAutoN8nIntake, bookSemiAutoIntake, convertVerifiedAiIntake, diagnoseAiCanonicalBooking, reassessVerifiedUiicHaryanaReview, checkSemiAutoIntake, continueVerifiedN8nIntakeToOnboarding, editSemiAutoIntake, previewSemiAutoN8nIntake, reprocessAiPolicyIntake, reparseAndReplaceAiPolicyIntakeDraft, sendAiIntakeForManualReview, reviewAiIntakeCustomerCandidates, reviewIciciVerifiedDraftRepair, applyReviewedIciciDraftRepair, type ReviewedIciciDraftComparison, type AiCustomerCandidateReview, type SemiAutoActionResult, type SemiAutoN8nResult } from "@/app/development/ai-policy-onboarding/actions";
 
 export type SemiAutoIntakeRow = {
   id: string;
@@ -274,6 +274,8 @@ export function SemiAutoPolicyWorkspace({ rows, profileId, initialIntakeId, prim
   const [n8nNotice, setN8nNotice] = useState<string | null>(null);
   const [done, setDone] = useState<{ policyCode: string; policyId: string } | null>(null);
   const [exceptionRow,setExceptionRow]=useState<SemiAutoIntakeRow|null>(null);
+  const [bookingDiagnostic,setBookingDiagnostic]=useState<{intakeId:string;issues:SemiAutoActionResult["issues"]}|null>(null);
+  const [bookingDiagnosticBusy,setBookingDiagnosticBusy]=useState(false);
   const [processingOpen,setProcessingOpen]=useState(false);
   const [autoConvertRow,setAutoConvertRow]=useState<SemiAutoIntakeRow|null>(null);
   const [autoConvertMessage,setAutoConvertMessage]=useState<string|null>(null);
@@ -1298,6 +1300,39 @@ function canOfferManualQueueTransfer(row:SemiAutoIntakeRow):boolean {
                    className="rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50">
                    Prepare onboarding
                  </button>
+               </div>
+             ):null}
+             {primaryN8n && exceptionRow.policy_type==="motor" && !exceptionRow.is_duplicate
+               && exceptionRow.ocr_status==="completed" ? (
+               <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                 <div className="flex items-center justify-between gap-3">
+                   <div>
+                     <p className="text-[11px] font-bold text-slate-800">Canonical booking diagnostics</p>
+                     <p className="text-[10px] text-slate-600">Read-only checks against saved draft, source metadata and the existing booking ledger. No booking or retry.</p>
+                   </div>
+                   <button type="button" disabled={bookingDiagnosticBusy||isWaiting}
+                     onClick={async()=>{
+                       setBookingDiagnosticBusy(true);setBookingDiagnostic(null);
+                       try{
+                         const response=await diagnoseAiCanonicalBooking(exceptionRow.id);
+                         setBookingDiagnostic({intakeId:exceptionRow.id,issues:response.issues});
+                       }catch{
+                         setBookingDiagnostic({intakeId:exceptionRow.id,issues:[{
+                           section:"Intake",field:"Diagnostics",message:"Unable to read the diagnostic. No changes were made."
+                         }]});
+                       }finally{setBookingDiagnosticBusy(false);}
+                     }}
+                     className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 disabled:opacity-40">
+                     {bookingDiagnosticBusy?"Checking...":"Diagnose booking"}
+                   </button>
+                 </div>
+                 {bookingDiagnostic?.intakeId===exceptionRow.id ? (
+                   <ul className="space-y-1 text-[11px] text-slate-700" aria-live="polite">
+                     {bookingDiagnostic.issues.map((item,index)=><li key={index}>
+                       <strong>{item.field}:</strong> {item.message}
+                     </li>)}
+                   </ul>
+                 ):null}
                </div>
              ):null}
              {primaryN8n && canRetryReviewHeldPolicy(exceptionRow) ? (

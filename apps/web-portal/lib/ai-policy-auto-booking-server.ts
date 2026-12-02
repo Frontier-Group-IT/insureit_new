@@ -6,6 +6,7 @@ import { withVerifiedPartnerApiToken } from "@/lib/partner-ai-studio-api-context
 import { convertVerifiedAiIntake,reassessVerifiedUiicHaryanaReview } from "@/app/development/ai-policy-onboarding/actions";
 import { withAutomaticPolicyBooking } from "@/lib/ai-policy-auto-booking-context";
 import { classifyCanonicalHandoffReview } from "@/lib/policy-canonical-handoff-review.mjs";
+import { classifyCanonicalBookingReview } from "@/lib/policy-canonical-booking-reason.mjs";
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
@@ -85,7 +86,7 @@ async function verifiedOperatorToken(){
   return data.session.access_token;
 }
 function safeReason(fields:readonly {field:string;message?:string}[]):{state:FinalState;code:string}{
-  const candidate=fields.map(f=>classifyCanonicalHandoffReview(f) ?? ALLOWED_REVIEW_FIELDS.get(f.field)).find(Boolean);
+  const candidate=fields.map(f=>classifyCanonicalHandoffReview(f) ?? classifyCanonicalBookingReview(f) ?? ALLOWED_REVIEW_FIELDS.get(f.field)).find(Boolean);
   // A controlled validation rejection is review-required; an unclassified
   // result is uncertain and MUST NOT be replayed automatically.
   return candidate?{state:"review_required",code:candidate}:{state:"uncertain",code:"conversion_outcome_unknown"};
