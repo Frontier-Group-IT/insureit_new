@@ -48,3 +48,14 @@
 .customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#D0F5EB]"] {background:var(--customer-dark-success-bg) !important;color:var(--customer-dark-success) !important;}
 .customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#FFF0E9]"] {background:var(--customer-dark-danger-bg) !important;color:var(--customer-dark-danger) !important;}
 .customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#E5E3FF]"] {background:var(--customer-dark-tint) !important;color:var(--customer-dark-text) !important;}
+
+/* The welcome artwork stays light in both themes; do not inherit dark-surface text. */
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero {
+  color:#09183f !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero h1 {
+  color:#09183f !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero p {
+  color:#526783 !important;
+}
