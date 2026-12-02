@@ -24,5 +24,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-registry.test.mjs
       - name: Phase 2 snapshot and shadow regressions
         run: node packages/policy-learning/policy-learning-shadow.test.mjs
+      - name: Phase 3 corpus and promotion safety regressions
+        run: node packages/policy-learning/policy-learning-corpus.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
