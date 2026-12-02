@@ -19,7 +19,8 @@ async function flush(){
   const res=await fetch(prefix==="policy"?"/api/policies/artwork":"/api/vehicles/artwork",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(batch.map(key=>key.slice(key.indexOf(":")+1))),cache:"no-store"});
   const data=res.ok?await res.json() as Record<string,string>:null;
   for(const id of batch){
-   const url=typeof data?.[id]==="string"?data[id]:null;
+   const recordId=id.slice(id.indexOf(":")+1);
+   const url=typeof data?.[recordId]==="string"?data[recordId]:null;
    if(data)cache.set(id,{url,expires:Date.now()+(url?240000:30000)});
    for(const cb of pending.get(id)??[])cb(url);
   }
