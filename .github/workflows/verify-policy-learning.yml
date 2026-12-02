@@ -59,3 +59,40 @@ jobs:
         run: node infra/policy-learning/tests/native-learning-private-schema.security.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
+
+  policy-learning-postgres:
+    name: Disposable PostgreSQL approval / private RLS checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-temporary-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create Supabase-like API roles in disposable database
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            -c "create role anon nologin;" \
+            -c "create role authenticated nologin;" \
+            -c "create role service_role nologin;"
+      - name: Apply isolated native-learning schema draft to disposable database
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < infra/policy-learning/native-learning-private-schema.draft.sql
+      - name: Verify independent approval, immutable history and private roles
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < infra/policy-learning/tests/native-learning-private-schema.postgres-smoke.sql
