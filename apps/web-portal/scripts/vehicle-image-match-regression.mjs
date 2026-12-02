@@ -250,3 +250,19 @@ assert.deepEqual(euler.map(r=>[r.model,r.count]).sort((a,b)=>a[0].localeCompare(
  ["turbo ev 1000 range maxx fb",17],["turbo ev 1000 range maxx pv",43]
 ]);
 console.log("Verified model-only grouping and cross-manufacturer/variant isolation passed.");
+
+// A user-selected canonical mapping resolves competing legacy images without removing them.
+for(const [model,legacy] of [["civic",["civic / 1.8 sm t","civic 1.8 zx cvt (i-vtec)"]],["dream yuga",["honda/drea m yuga/selfdrumalloy","honda/dream yuga/cb 110 me"]]]){
+ const models=[observed("Honda",model,2)];
+ const mappings=legacy.map((model_key,i)=>({id:"legacy-"+i,manufacturer_id:"verified-maker-id",model_key,variant_key:null,model_year:null,version:"v",is_active:true}));
+ const build=(images)=>buildVehicleImageRegister(models,images,{"verified-maker-id":"Honda"},vehicleFamily,familyKey)[0];
+ assert.equal(build(mappings).status,"review");
+ assert.match(build(mappings).reviewReason,/Multiple competing/);
+ const canonical={...mappings[0],id:"default",model_key:model};
+ const resolved=build([...mappings,canonical]);
+ assert.equal(resolved.status,"uploaded");assert.equal(resolved.preview.id,"default");assert.equal(resolved.mappings.length,3);
+}
+const defaultRoute=source("../app/api/master-data/vehicle-images/resolve/route.ts");
+assert.ok(defaultRoute.includes('requireCapability("manage_master_data","edit")')&&defaultRoute.includes('row.status!=="review"')&&defaultRoute.includes('m.version===body.version'));
+assert.ok(defaultRoute.includes('upsert:false')&&defaultRoute.includes('variant_key:null,model_year:null')&&!defaultRoute.includes('.update(')&&!defaultRoute.includes('.remove('));
+assert.ok(registerSource.includes("Set as default image")&&registerSource.includes("row.reviewReason"));
