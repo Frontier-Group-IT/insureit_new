@@ -31,13 +31,13 @@ export function createNativeLearningPostgresRepository(pool) {
       const db=await pool.connect();
       try {
         const rule=only((await db.query({
-          text:"select rv.id,rv.version,rv.state,rv.content_sha256,rv.proposed_by,rv.signals,rf.family_key from policy_learning_private.rule_versions rv join policy_learning_private.rule_families rf on rf.id=rv.family_id where rv.id=$1",
+          text:"select rv.id,rv.version,rv.state,rv.content_sha256,rv.proposed_by,rv.signals,rf.family_key,rf.insurer_code,rf.product_code from policy_learning_private.rule_versions rv join policy_learning_private.rule_families rf on rf.id=rv.family_id where rv.id=$1",
           values:[ruleVersionId]
         })).rows);
         if(!rule || !["candidate","under_review"].includes(rule.state))
           throw Error("no_candidate_for_review");
         const cases=(await db.query({
-          text:"select ec.case_key,ec.document_sha256,ec.native_parser_version,ec.verified_by,ec.verified_at,l.case_kind from policy_learning_private.rule_case_links l join policy_learning_private.evidence_cases ec on ec.id=l.evidence_case_id where l.rule_version_id=$1 and l.case_kind in ('positive','negative') and ec.source_identity_verified=true and ec.field_evidence_verified=true",
+          text:"select ec.case_key,ec.insurer_code,ec.product_code,ec.document_sha256,ec.native_parser_version,ec.verified_by,ec.verified_at,l.case_kind from policy_learning_private.rule_case_links l join policy_learning_private.evidence_cases ec on ec.id=l.evidence_case_id where l.rule_version_id=$1 and l.case_kind in ('positive','negative') and ec.source_identity_verified=true and ec.field_evidence_verified=true",
           values:[ruleVersionId]
         })).rows;
         const run=only((await db.query({
@@ -47,7 +47,8 @@ export function createNativeLearningPostgresRepository(pool) {
         if(!run || !UUID.test(run.id??"") || !HASH.test(rule.content_sha256??"") ||
           !UUID.test(rule.proposed_by??"") || !Array.isArray(rule.signals) ||
           !Array.isArray(cases) || !Array.isArray(run.passed_case_keys) ||
-          cases.some(c=>!UUID.test(c.verified_by??"")||c.native_parser_version!==run.parser_version))
+          cases.some(c=>!UUID.test(c.verified_by??"")||c.native_parser_version!==run.parser_version ||
+            c.insurer_code!==rule.insurer_code || c.product_code!==rule.product_code))
           throw Error("incomplete_or_mismatched_private_evidence");
         return {
           ruleVersionId,contentSha256:rule.content_sha256,proposedBy:rule.proposed_by,
