@@ -32,5 +32,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-failure-stage.test.mjs
       - name: Non-active reusable learning backlog regression
         run: node packages/policy-learning/learning-backlog.test.mjs
+      - name: Reusable field-label alias candidate and approval regressions
+        run: node packages/policy-learning/policy-learning-field-alias.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
