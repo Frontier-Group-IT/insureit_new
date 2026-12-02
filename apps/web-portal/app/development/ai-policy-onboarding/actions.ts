@@ -250,10 +250,11 @@ export async function diagnoseAiCanonicalBooking(id: string): Promise<SemiAutoAc
   const admin = createSupabaseAdminClient();
   const [intakeResult, queueResult, draftResult, ledgerResult] = await Promise.all([
     admin.from("policy_intake_requests")
-      .select("id,processing_lane,policy_type,final_policy_id")
+      .select("id,processing_lane,policy_type,final_policy_id,lead_source_code,lead_source_type")
       .eq("id", id).maybeSingle<{
         id: string; processing_lane: string; policy_type: string | null;
-        final_policy_id: string | null;
+        final_policy_id: string | null; lead_source_code: string | null;
+        lead_source_type: "posp" | "misp" | "partner";
       }>(),
     admin.from("policy_intake_ai_processing_queue")
       .select("state,parser_id,checks_passed,document_id,extraction_fingerprint,exception_codes,last_error_code")
@@ -309,8 +310,11 @@ export async function diagnoseAiCanonicalBooking(id: string): Promise<SemiAutoAc
         validation.fieldValidationMessage));
     if(!draft.draft_payload.policyNo?.trim())
       issues.push(issue("Policy number","Saved draft lacks a policy number."));
-    if(!draft.draft_payload.rmName?.trim())
-      issues.push(issue("Assigned RM","Saved draft has no resolved RM; verify its intermediary assignment before booking."));
+    if(!draft.draft_payload.rmName?.trim()){
+      const rm=await resolveRmName(admin,intake.lead_source_code??"",intake.lead_source_type);
+      if(!rm.ok) issues.push(issue("Assigned RM",rm.message,"Source"));
+      else issues.push(issue("Saved RM","The active intermediary source resolves an assigned RM but the saved draft is empty. Check the current-source handoff before booking.","Source"));
+    }
   }
   if(issues.length===0)
     issues.push(issue("Canonical transaction",
