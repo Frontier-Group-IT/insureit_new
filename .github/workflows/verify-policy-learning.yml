@@ -50,5 +50,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-candidate-aggregate.test.mjs
       - name: Local n8n response metadata-only analyzer privacy tests
         run: node packages/policy-learning/policy-learning-native-report.test.mjs
+      - name: Native-PDF independent evidence and reviewer preflight
+        run: node packages/policy-learning/policy-learning-evidence-gate.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
