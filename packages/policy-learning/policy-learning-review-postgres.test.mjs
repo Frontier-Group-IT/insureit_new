@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {makeNativeReviewService} from "./policy-learning-review-service.mjs";
 import {createNativeLearningPostgresRepository} from "./policy-learning-review-postgres.mjs";
+import {createTrustedNativeReviewIdentity} from "./policy-learning-review-identity.mjs";
 const reviewer="11111111-1111-4111-8111-111111111111";
 const proposer="22222222-2222-4222-8222-222222222222";
 const ruleVersionId="33333333-3333-4333-8333-333333333333";
@@ -17,6 +18,7 @@ const pool={async connect(){return {
   async query(q){
     const sql=typeof q==="string"?q:q.text;
     log.push({sql,values:q.values??[]});
+    if(sql.startsWith("select actor_id,can_approve"))return {rows:[{actor_id:reviewer,can_approve:true,active:true,granted_by:proposer,revoked_at:null}]};
     if(sql.startsWith("select rv.id")) return {rows:[{
       id:ruleVersionId,version:1,state:"candidate",content_sha256:sha,proposed_by:proposer,
       family_key:"fictional_saod",signals:[
@@ -46,22 +48,30 @@ const pool={async connect(){return {
   release(){log.push({sql:"RELEASE",values:[]});}
 };}};
 const repository=createNativeLearningPostgresRepository(pool);
+const identity=createTrustedNativeReviewIdentity({
+ authenticateAccessToken:async token=>token==="z".repeat(30)?{userId:reviewer,profileActive:true,operationsAuthorized:true,tokenVerified:true}:null,
+ lookupApprovalGrant:id=>repository.lookupApprovalGrant(id)
+});
 const service=makeNativeReviewService({
- identity:{resolveActor:async()=>({id:reviewer,active:true,canApproveNativeLearning:true})},
+ identity,
  repository
 });
 const request={ruleVersionId,expectedContentSha256:sha,reasonCode:"verified_cases"};
-let out=await service.requestApproval({session:{},request});
+let out=await service.requestApproval({session:{serverAccessToken:"z".repeat(30)},request});
 assert.equal(out.approved,true);
 assert.equal(out.activated,false);
 assert.equal(out.bookingAllowed,false);
 assert.equal(log.some(x=>x.sql==="COMMIT"),true);
+assert.equal(log.some(x=>x.sql.includes("review_authorizations")),true);
 assert.equal(log.some(x=>x.sql.includes("activation_events")),false);
 const write=log.find(x=>x.sql.startsWith("insert into policy_learning_private.review_decisions"));
 assert.deepEqual(write.values,[ruleVersionId,reviewer,"verified_cases",regressionRunId,sha]);
 assert.equal(log.every(x=>!x.sql.includes("SECRET CUSTOMER")),true);
+const spoof=await service.requestApproval({session:{serverAccessToken:"invalid",role:"super_admin",canApproveNativeLearning:true},request});
+assert.equal(spoof.approved,false);
+assert.equal(spoof.reason,"reviewer_authentication_failed");
 state="stale";log.length=0;
-out=await service.requestApproval({session:{},request});
+out=await service.requestApproval({session:{serverAccessToken:"z".repeat(30)},request});
 assert.equal(out.approved,false);
 assert.equal(log.some(x=>x.sql==="ROLLBACK"),true);
 assert.equal(log.some(x=>x.sql==="COMMIT"),false);
