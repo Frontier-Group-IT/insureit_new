@@ -28,5 +28,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-corpus.test.mjs
       - name: Source-verified n8n adapter privacy regressions
         run: node packages/policy-learning/policy-learning-n8n-shadow-adapter.test.mjs
+      - name: Extraction versus canonical booking stage regressions
+        run: node packages/policy-learning/policy-learning-failure-stage.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
