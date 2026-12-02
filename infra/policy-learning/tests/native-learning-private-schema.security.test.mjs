@@ -24,6 +24,9 @@ assert.match(sql,/unique\s*\(\s*document_sha256\s*,\s*document_revision\s*,\s*na
 assert.match(sql,/case_kind in \('positive','negative','blind_holdout'\)/i);
 assert.match(sql,/reviewed_by uuid not null/i);
 assert.match(sql,/raise exception 'native_learning_reviewer_not_authorized'/i);
+assert.match(sql,/raise exception 'cross_insurer_or_product_evidence'/i);
+assert.match(sql,/ec\.insurer_code <> expected_insurer_code/i);
+assert.match(sql,/ec\.product_code <> expected_product_code/i);
 assert.match(sql,/a\.active = true and a\.revoked_at is null/i);
 assert.match(sql,/create function policy_learning_private\.reject_record_mutation\(\)/i);
 assert.match(sql,/create function policy_learning_private\.enforce_review_approval\(\)/i);
