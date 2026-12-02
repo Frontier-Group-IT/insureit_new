@@ -30,6 +30,14 @@ assert.match(layout, /import "\.\/customer-full-height\.css"/, "Shared page heig
 assert.match(layout, /customer-viewport-main/, "Customer main must fill viewport");
 assert.match(layout, /customer-viewport-content/, "Customer page container must stretch");
 assert.match(css, /min-height:\s*calc\(100dvh - 66px\)/, "Dynamic viewport height should account for shared header");
+assert.match(css, /padding-inline:\s*0\.5%/, "Customer outer horizontal gutter must be 0.5% on all devices");
+assert.match(css, /padding-top:\s*0\.5%/, "Customer top gap must be 0.5% beneath header");
+assert.match(css, /max-width:\s*none/, "Customer content must use full available workspace width");
+assert.match(css, /margin-inline:\s*0/, "Customer content must not add an extra auto margin");
+assert.doesNotMatch(layout, /max-w-\[1480px\]|mx-auto/, "Remove the 1480px limit and auto-centering");
+assert.doesNotMatch(layout, /\b(?:sm:|lg:)?px-(?:3|5|7)\b|\b(?:sm:|lg:)?pt-(?:3|4|5)\b/, "Remove old breakpoint-specific outer padding");
+assert.match(layout, /pb-24 lg:pb-6/, "Keep reserved bottom space for the mobile navigation");
+
 assert.match(css, /\.customer-viewport-content > \*/, "All customer pages should share viewport-height behavior");
 assert.doesNotMatch(css, /height:\s*(?:100vh|100dvh)/, "Never fix page height: long pages must grow and scroll");
 assert.doesNotMatch(css, /overflow:\s*hidden/, "Shared layout must not clip lengthy pages");

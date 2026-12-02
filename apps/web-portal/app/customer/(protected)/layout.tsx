@@ -23,8 +23,8 @@ export default async function CustomerProtectedLayout({ children }: { children: 
         breadcrumbs={<CustomerRouteBreadcrumbs />}
         headerActions={<CustomerHeaderActions name={profile.full_name || "Customer"} userId={user.id} />}
       >
-        <main className="customer-motion-page-enter customer-viewport-main min-h-[calc(100vh-66px)] px-3 pb-24 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-6 lg:pt-3">
-          <CustomerRouteMotion className="customer-content-container customer-viewport-content mx-auto w-full max-w-[1480px]">{children}</CustomerRouteMotion>
+        <main className="customer-motion-page-enter customer-viewport-main min-h-[calc(100vh-66px)] pb-24 lg:pb-6">
+          <CustomerRouteMotion className="customer-content-container customer-viewport-content w-full">{children}</CustomerRouteMotion>
         </main>
       </CustomerSidebarShell>
       </CustomerExperienceProvider>
