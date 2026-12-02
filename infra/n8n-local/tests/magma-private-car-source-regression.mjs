@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {assessPrivateCarPlateFormat} from '../../../packages/policy-learning/policy-learning-registration-pattern.mjs';
 import {fileURLToPath} from 'node:url';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const file=path.resolve(here,'../extensions/magma-private-car-package-source-candidate.js');
@@ -85,6 +86,7 @@ for(const kia of [false,true]){
 const delhiSingleDigit=mock().replace('Vehicle Registration No. HR30Z0885','Vehicle Registration No. DL9CBG1234');
 const delhiVerified=parse(delhiSingleDigit);
 assert.equal(delhiVerified.ok,true,'Verified Delhi class-C 1-digit RTO must pass without changing insurer premiums or fuel evidence');
+assert.equal(assessPrivateCarPlateFormat('DL9CBG1234').status,'format_recognized','shared learning rule and insurer parser must agree');
 assert.equal(delhiVerified.checks.vehicle_registration_verified,true);
 assert.equal(delhiVerified.checks.vehicle_fuel_source_verified,true);
 assert.equal(delhiVerified.fields.find(f=>f.key==='vehicle_registration_number')?.value,'DL9CBG1234');
@@ -92,6 +94,7 @@ for(const bad of ['DL0CBG1234','DL9SBG1234','MP9CBG1234','DL9C1234','DL9CBG12'])
  const wrong=parse(delhiSingleDigit.replace('DL9CBG1234',bad));
  assert.equal(wrong.ok,false,'Malformed or non-Delhi one-digit RTO cannot pass: '+bad);
  assert.equal(wrong.checks.vehicle_registration_verified,false,bad);
+ assert.equal(assessPrivateCarPlateFormat(bad).status,'review','shared learning rule and Magma parser must reject same malformed plate');
 }
 const unknown=mock().replace('RENAULT / TRIBER RXE MT','RENAULT / UNKNOWN ELECTRIC MODEL');
 assert.equal(parse(unknown).ok,false,'Never infer Petrol merely from Renault make');
