@@ -81,7 +81,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
     query: { account: account.id, ...(params.q ? { q: params.q } : {}), ...(statusFilter !== "all" ? { filter: statusFilter } : {}), ...changes },
   });
   return (
-    <div className="customer-claims-motion customer-claims-page space-y-4 pb-6">
+    <div className="customer-claims-motion customer-claims-page space-y-4">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/claims" />
 
       <section className="claims-motion-panel overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white">
