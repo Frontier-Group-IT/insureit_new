@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import fs from "node:fs";
+import vm from "node:vm";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {mockMagmaPrivateCar} from "../../infra/n8n-local/tests/fixtures/magma-private-car-synthetic-fixture.mjs";
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const source=fs.readFileSync(path.resolve(here,"../../infra/n8n-local/extensions/magma-private-car-package-source-candidate.js"),"utf8");
+const module={exports:{}}; vm.runInNewContext(source,{module,exports:module.exports});
+const parse=module.exports.parseMagmaPrivateCar;
+const bad=parse(mockMagmaPrivateCar().replace("RENAULT / TRIBER RXE MT","RENAULT / UNKNOWN ELECTRIC MODEL"));
+bad.fields.push({key:"insured_name",value:"TOP SECRET CUSTOMER",evidence:"TOP SECRET CHASSIS"});
+bad.warnings=["TOP SECRET POLICY NUMBER"];
+const cli=path.resolve(here,"policy-learning-native-report.mjs");
+const run=input=>spawnSync(process.execPath,[cli],{input,encoding:"utf8"});
+const r=run(JSON.stringify([bad,bad]));
+assert.equal(r.status,0,r.stderr);
+const data=JSON.parse(r.stdout);
+assert.equal(data.totalParserResponses,2);
+assert.equal(data.candidateCount,1);
+assert.equal(data.candidates[0].observations,2);
+assert.equal(data.autoPromote,false);
+for(const secret of ["TOP SECRET","CHASSIS123456789","P0123456789"])
+  assert.equal(r.stdout.includes(secret),false);
+const failed=run("{ malformed TOP SECRET }");
+assert.equal(failed.status,1);
+assert.equal(failed.stderr.trim(),"native_learning_diagnostic_rejected");
+assert.equal(failed.stderr.includes("SECRET"),false);
+console.log("local native parser diagnostic CLI rejects private data: PASS");

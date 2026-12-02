@@ -79,7 +79,7 @@ function parseMagmaPrivateCar(t){
   insured_name_verified:!!insured,
   issuance_date_printed:!!issue,
   policy_dates_verified:!!start&&!!end&&start<=end,
-  vehicle_registration_verified:/^[A-Z]{2}\d{2}[A-Z]{1,3}\d{3,4}$/.test(registration),
+  vehicle_registration_verified:(/^[A-Z]{2}\d{2}[A-Z]{1,3}\d{3,4}$/.test(registration) || /^DL[1-9]C[A-Z]{1,3}\d{3,4}$/.test(registration)),
   vehicle_engine_chassis_verified:!!engine&&!!chassis,
   manufacturer_model_printed:!!make&&!!model,
   vehicle_year_printed:!!year,

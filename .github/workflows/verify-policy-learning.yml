@@ -1,0 +1,104 @@
+name: Verify policy learning registry
+
+on:
+  pull_request:
+    paths:
+      - 'packages/policy-learning/**'
+      - 'infra/policy-learning/**'
+      - '.github/workflows/verify-policy-learning.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-learning:
+    name: Policy learning shadow safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Phase 1 matching regressions
+        run: node packages/policy-learning/policy-learning-registry.test.mjs
+      - name: Phase 2 snapshot and shadow regressions
+        run: node packages/policy-learning/policy-learning-shadow.test.mjs
+      - name: Phase 3 corpus and promotion safety regressions
+        run: node packages/policy-learning/policy-learning-corpus.test.mjs
+      - name: Source-verified n8n adapter privacy regressions
+        run: node packages/policy-learning/policy-learning-n8n-shadow-adapter.test.mjs
+      - name: Extraction versus canonical booking stage regressions
+        run: node packages/policy-learning/policy-learning-failure-stage.test.mjs
+      - name: Non-active reusable learning backlog regression
+        run: node packages/policy-learning/learning-backlog.test.mjs
+      - name: Reusable field-label alias candidate and approval regressions
+        run: node packages/policy-learning/policy-learning-field-alias.test.mjs
+      - name: Legacy OCR verified cohort and blind holdout isolation
+        run: node packages/policy-learning/policy-learning-legacy-benchmark.test.mjs
+      - name: Legacy OCR metadata-only CLI data privacy regression
+        run: node packages/policy-learning/policy-learning-legacy-report.test.mjs
+      - name: Legacy OCR query only exports safe metadata
+        run: node packages/policy-learning/legacy-metadata-query.test.mjs
+      - name: Shared private car registration syntax regression
+        run: node packages/policy-learning/policy-learning-registration-pattern.test.mjs
+      - name: Certified cross-insurer make model fuel evidence regression
+        run: node packages/policy-learning/policy-learning-model-fuel.test.mjs
+      - name: Real Magma native parser result to privacy-safe learning diagnostics
+        run: node packages/policy-learning/policy-learning-native-result.test.mjs
+      - name: Deduplicate native parser learning issues without self-approval
+        run: node packages/policy-learning/policy-learning-candidate-aggregate.test.mjs
+      - name: Local n8n response metadata-only analyzer privacy tests
+        run: node packages/policy-learning/policy-learning-native-report.test.mjs
+      - name: Native-PDF independent evidence and reviewer preflight
+        run: node packages/policy-learning/policy-learning-evidence-gate.test.mjs
+      - name: Current native PDF bytes and parser-source binding regressions
+        run: node packages/policy-learning/policy-learning-source-binding.test.mjs
+      - name: Private native-learning schema deny-by-default security contract
+        run: node infra/policy-learning/tests/native-learning-private-schema.security.test.mjs
+      - name: Trusted server-only native learning review orchestration
+        run: node packages/policy-learning/policy-learning-review-service.test.mjs
+      - name: Private PostgreSQL review adapter transaction and rollback safety
+        run: node packages/policy-learning/policy-learning-review-postgres.test.mjs
+      - name: Private reviewer identity and spoofed authorization denial
+        run: node packages/policy-learning/policy-learning-review-identity.test.mjs
+      - name: Validate shipping registry is empty until real evidence approved
+        run: node packages/policy-learning/validate-registry.mjs
+
+  policy-learning-postgres:
+    name: Disposable PostgreSQL approval / private RLS checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-temporary-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create Supabase-like API roles in disposable database
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            -c "create role anon nologin;" \
+            -c "create role authenticated nologin;" \
+            -c "create role service_role nologin;"
+      - name: Apply isolated native-learning schema draft to disposable database
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < infra/policy-learning/native-learning-private-schema.draft.sql
+      - name: Verify independent approval, immutable history and private roles
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < infra/policy-learning/tests/native-learning-private-schema.postgres-smoke.sql
