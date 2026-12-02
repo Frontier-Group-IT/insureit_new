@@ -118,3 +118,18 @@ No actual bookings for these four were verified. The current queue and n8n execu
 - **Critical limitation:** it only establishes the correlation of bytes and reported metadata. It does **not** parse a real PDF, verify cryptographic signatures, authenticate a trusted service, produce certified layout markers, or authorize booking. Do not label this module as a live connected ingestion pipeline.
 - Security design reference: `docs/INSUREIT_NATIVE_PDF_LEARNING_REGISTRY_SECURITY_DESIGN.md`.
 - The latest head at this time follows the initial verified SHA; fetch PR #5430 current head and GitHub CI before continuing. Full integration and non-production DB migration testing remain outstanding.
+
+## New milestone — persistent native rule schema draft with executable PostgreSQL security checks
+
+**Date:** 2 December 2026. **Development-only; no production Supabase schema was changed.**
+
+- Added `infra/policy-learning/native-learning-private-schema.draft.sql`, deliberately **outside** `supabase/migrations/`. It defines eight private-schema tables for versioned rules, verified document references, case links, regression runs, append-only reviewer decisions, activation events and shadow aggregate counters.
+- The SQL denies schema/table/function privileges to `PUBLIC`, `anon`, `authenticated` and `service_role`, enables and forces RLS on each table, and creates **no browser-access policies or privileged API functions**.
+- Added `SECURITY INVOKER` trigger guards against modifying approved/versioned records. Reviewer must differ from proposer; approval references the exact rule hash and successful cross-insurer/field/premium/date/identity/holdout regression; ≥2 distinct positive source PDFs and ≥1 negative PDF required; conflicting positive/negative document fingerprints rejected; activation requires an approved review.
+- Added `infra/policy-learning/tests/native-learning-private-schema.security.test.mjs` for static safety checks, plus `infra/policy-learning/tests/native-learning-private-schema.postgres-smoke.sql` exercising actual approval, RLS, append-only and activation contracts against **disposable PostgreSQL 16** in dedicated GitHub Actions CI.
+- An initial disposable PostgreSQL job passed after correcting a SQL dollar-quote syntax error. Subsequent tests also explicitly check contradictory source evidence and missing API grants; **check latest CI run before considering the current revision green**.
+- No trusted service identity, real current-PDF evidence attestation, append-only external approval API, migration, live n8n integration, or booking activation has been implemented yet. A privileged database owner can still bypass some protections by changing schema; the future production service must follow least privilege and audit access.
+
+**Immediate continuation:** monitor and fix the latest disposable Postgres and full portal CI; then implement a tested server-only source attestation/approval pathway connected to this isolated registry on a non-production database. Only after end-to-end tests should this draft be promoted to a formally generated migration.
+
+**Never** claim this draft or a passing CI means the production database was modified.
