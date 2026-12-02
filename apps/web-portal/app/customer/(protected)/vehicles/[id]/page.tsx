@@ -55,7 +55,7 @@ export default async function CustomerVehicleDetailPage({
   ];
 
   return (
-    <div className="space-y-3 pb-6">
+    <div className="space-y-3">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/vehicles" />
       <header className="relative isolate flex min-h-[105px] items-center overflow-hidden rounded-xl border border-[#244A7A] bg-[linear-gradient(110deg,#102A4F_0%,#164878_70%,#245F95_100%)] px-5 py-4 text-white sm:px-6">
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] overflow-hidden sm:block">

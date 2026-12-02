@@ -39,7 +39,7 @@ assert.doesNotMatch(layout, /\b(?:sm:|lg:)?px-(?:3|5|7)\b|\b(?:sm:|lg:)?pt-(?:3|
 assert.match(layout, /pb-24 lg:pb-6/, "Keep reserved bottom space for the mobile navigation");
 
 assert.match(css, /\.customer-viewport-content > \*/, "All customer pages should share viewport-height behavior");
-assert.doesNotMatch(css, /height:\s*(?:100vh|100dvh)/, "Never fix page height: long pages must grow and scroll");
+assert.doesNotMatch(css, /(?:^|[;{\s])height:\s*(?:100vh|100dvh)/, "Never fix page height: long pages must grow and scroll");
 assert.doesNotMatch(css, /overflow:\s*hidden/, "Shared layout must not clip lengthy pages");
 for (const [name, source, marker] of [
   ["Claims", claims, "customer-claims-page"],
@@ -87,3 +87,13 @@ assert.match(support, /No matching support requests.*No support requests yet/, "
 assert.match(support, /relative isolate shrink-0 min-h-\[172px\]/, "Support banner retains natural height");
 assert.match(support, /section className="shrink-0 space-y-2\.5"/, "Quick Help retains natural height");
 console.log("Customer Portal full-height layout regression passed.");
+
+assert.match(css,/\.customer-navigation-content\s*\{[^}]*display:flex;[^}]*min-height:100dvh;/s);
+assert.match(css,/\.customer-navigation-content > \.customer-viewport-main\s*\{[^}]*flex:1 0 auto;/s);
+assert.match(css,/padding-bottom:0\.5%/);
+assert.match(css,/\.claims-reference-grid \{ align-content:start; \}/);
+assert.match(css,/\.claims-motion-results,\.claims-motion-empty\)/);
+assert.match(css,/\.exchange-premium-listings,\.exchange-premium-activity,\.exchange-sell-v2,\.exchange-viewport-empty\)/);
+assert.doesNotMatch(claims,/customer-claims-page[^"]*pb-6/);
+assert.match(claims,/Track Claim/);
+assert.match(css,/\[data-customer-theme="dark"\] \.customer-claims-page \.claims-motion-results/);

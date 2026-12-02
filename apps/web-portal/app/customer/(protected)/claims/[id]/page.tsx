@@ -52,7 +52,7 @@ export default async function CustomerClaimDetailPage({
 
 
   return (
-    <div className="customer-claim-ref-page w-full min-w-0 space-y-4 pb-8">
+    <div className="customer-claim-ref-page w-full min-w-0 space-y-4">
       <CustomerClaimReuploadNotice requests={reuploadRequests} claimId={claim.id} accountId={account.id} />
       {!externalProjection ? <CustomerClaimStageStrip claimId={claim.id} accountId={account.id} selectedKey={editStage} currentKey={editStage} completedKeys={internalCompletedKeys} editMode claimSummary={{controlNo:claim.claim_no,policyNo:claim.policy_no,makeModel:[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" - ")||null,vehicleNo:claim.vehicle_no,status:claim.current_status,manufacturer:claim.vehicle_make,insurer:claim.insurer_name,policySource:claim.policy_service_source==="sibl"?"Sankalp Policy":claim.policy_service_source==="external"||claim.external_policy_id?"External Policy":"—"}} /> : null}
       <section className="overflow-hidden rounded-2xl border border-[#D9E3F0] bg-white shadow-[0_8px_35px_rgba(22,49,83,.05)]">

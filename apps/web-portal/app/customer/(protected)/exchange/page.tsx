@@ -135,7 +135,7 @@ export default async function CustomerExchangePage({
           {feedUnavailable ? (
             <ExchangeRecovery accountId={account.id} tab="buy" query={query} category={category} />
           ) : rows.length === 0 ? (
-            <EmptyCustomerState title="No Exchange listings found" body="Try another category or search term." />
+            <div className="exchange-viewport-empty flex flex-col justify-center"><EmptyCustomerState title="No Exchange listings found" body="Try another category or search term." /></div>
           ) : (
             <section className="exchange-premium-listings">
               <div className="exchange-reference-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

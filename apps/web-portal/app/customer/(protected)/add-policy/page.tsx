@@ -79,7 +79,7 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
     redirect("/customer/policies?account=" + encodeURIComponent(authorized.id));
   }
   const inputClass = "mt-1.5 block w-full min-h-10 rounded-xl border border-[#D6E0EF] bg-[#FBFDFF] px-3 py-2 text-[12px] text-[#1B3150] outline-none transition focus:border-[#2C70C5] focus:ring-2 focus:ring-[#DDEBFC]";
-  return <div className="w-full space-y-3 pb-8">
+  return <div className="w-full space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-xl font-black text-[#102B54]">Add Policy</h1>
       <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className="rounded-lg border border-[#CEDBEA] px-3 py-2 text-xs font-bold text-[#24538E] hover:bg-[#EEF5FE]">Back to My Policies</Link>
