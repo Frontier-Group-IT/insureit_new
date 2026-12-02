@@ -8,6 +8,8 @@ import { assertRule } from "./policy-learning-registry.mjs";
  */
 const HASH=/^[a-f0-9]{64}$/;
 const SAFE_ID=/^[a-z0-9_-]{4,100}$/;
+const ACTOR_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const validActor=value=>typeof value==="string"&&(SAFE_ID.test(value)||ACTOR_UUID.test(value));
 const SOURCES=new Set(["current_pdf_verified","independent_current_pdf_verified"]);
 const EVIDENCE_KEYS=new Set(["caseId","documentSha256","kind","source","verifiedBy","verifiedAt","cohort"]);
 const KINDS=new Set(["positive","negative"]);
@@ -46,7 +48,7 @@ export function preflightNativeRulePromotion({candidate,trainingCases,regression
   try { assertRule(candidate); } catch { return invalid("invalid_candidate_rule"); }
   if(candidate.status!=="candidate" || !safeSignal(candidate))
     return invalid("candidate_scope_or_signals_invalid");
-  if(!SAFE_ID.test(requestedBy??"") || !SAFE_ID.test(reviewerId??"") ||
+  if(!validActor(requestedBy) || !validActor(reviewerId) ||
     requestedBy===reviewerId)
     return invalid("independent_reviewer_required");
   if(!Array.isArray(trainingCases) || trainingCases.length<3 ||
