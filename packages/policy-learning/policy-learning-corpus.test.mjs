@@ -28,7 +28,7 @@ assert.equal(ambiguityRun.passed,true);
 const allRun=runLearningCorpus(ambiguousRegistry,corpus);
 assert.equal(allRun.passed,false); // overlap correctly breaks previously matched positives
 assert.equal(checkRulePromotionGate(ambiguousRegistry,corpus).eligibleForHumanReview,false);
-assert.equal(checkRulePromotionGate(snapshot,corpus.filter(c=>c.kind!=="ambiguity")).reason,"insufficient_fixture_coverage");
+assert.deepEqual(checkRulePromotionGate(snapshot,corpus.filter(c=>c.kind!=="ambiguity")),{eligibleForHumanReview:true,reason:"synthetic_corpus_passed"});\nassert.equal(checkRulePromotionGate(snapshot,corpus.filter(c=>c.id!=="sample_two")).reason,"insufficient_fixture_coverage");
 assert.throws(()=>runLearningCorpus(snapshot,[]),/empty_corpus/);
 assert.throws(()=>runLearningCorpus(snapshot,[corpus[0],corpus[0]]),/duplicate_case_id/);
 assert.deepEqual(Object.keys(normalRun.results[0]).sort(),["actualReason","actualRuleId","actualStatus","actualVersion","id","passed"].sort());
