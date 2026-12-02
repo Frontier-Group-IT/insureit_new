@@ -10,6 +10,22 @@ const only=rows=>Array.isArray(rows)&&rows.length===1?rows[0]:null;
 export function createNativeLearningPostgresRepository(pool) {
   if(!pool || typeof pool.connect!=="function") throw Error("private_pg_pool_required");
   return Object.freeze({
+    async lookupApprovalGrant(actorId) {
+      if(!UUID.test(actorId??"")) throw Error("invalid_approver_id");
+      const db=await pool.connect();
+      try {
+        const row=only((await db.query({
+          text:"select actor_id,can_approve,active,granted_by,revoked_at from policy_learning_private.review_authorizations where actor_id=$1",
+          values:[actorId]
+        })).rows);
+        if(!row) return null;
+        return {
+          actorId:row.actor_id,canApprove:row.can_approve===true,
+          active:row.active===true,grantedBy:row.granted_by,
+          revokedAt:row.revoked_at??null
+        };
+      } finally {db.release();}
+    },
     async loadReviewSnapshot({ruleVersionId}) {
       if(!UUID.test(ruleVersionId??"")) throw Error("invalid_rule_version_id");
       const db=await pool.connect();
