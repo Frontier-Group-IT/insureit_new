@@ -133,3 +133,15 @@ No actual bookings for these four were verified. The current queue and n8n execu
 **Immediate continuation:** monitor and fix the latest disposable Postgres and full portal CI; then implement a tested server-only source attestation/approval pathway connected to this isolated registry on a non-production database. Only after end-to-end tests should this draft be promoted to a formally generated migration.
 
 **Never** claim this draft or a passing CI means the production database was modified.
+
+## Milestone: trusted approval orchestration and exact regression source coverage — 2 Dec 2026
+
+**Code committed (development only):**
+- `packages/policy-learning/policy-learning-review-service.mjs` and its tests: server-side review orchestration *contract*, not a deployed HTTP route. Only three fields are accepted from a review request (`ruleVersionId`, `expectedContentSha256`, `reasonCode`). Reviewer identity and role must be resolved by a separately trusted, protected server identity provider; rule snapshot, verified original PDF case metadata and regressions must be loaded from a private repository. The caller cannot provide or override reviewer ID, evidence, test verdict or activation choice. It runs the existing independent native-evidence preflight and demands an **atomic SQL revalidation**; successful review returns `activated:false`, `bookingAllowed:false`.
+- `policy-learning-evidence-gate.mjs` now accepts server-authenticated **UUID** reviewer/proposer identities to match the PostgreSQL design, while preserving fail-closed source restrictions.
+- The eight-table private `infra/policy-learning/native-learning-private-schema.draft.sql` gained an explicit `regression_runs.passed_case_keys` array. The database approval trigger rejects a green regression if any linked positive/negative PDF case was omitted, if a sealed holdout was included, or if a case key appeared twice.
+- `infra/policy-learning/tests/native-learning-private-schema.postgres-smoke.sql` now includes a negative case proving omission of a negative PDF blocks approval, even with every regression boolean true.
+
+**CI verification:** At commit `2b43294474f1f046abe994f22d6c3e8cd346cef4`, dedicated `Verify policy learning registry` succeeded in both jobs: `Policy learning shadow safety tests` and actual disposable `PostgreSQL approval / private RLS checks`. Other commits or Web Portal jobs after this date must be rechecked before merge.
+
+**What remains:** These are server-adapter *interfaces* and verified SQL gates, not an installed server route. No trusted authenticated repository implementation, non-production Supabase migration, original-PDF private store, real ingestion, active n8n rule evaluation, or production approval path has been deployed. Develop an actual server-only identity-aware DB adapter next, test transaction atomicity and RLS against an isolated environment; then add trusted PDF provenance, holdout and safe live shadow integration. Preserve the existing insurer parser, duplicate, issuance-date and canonical booking checks.
