@@ -1,6 +1,6 @@
 # INSUREIT Production Intake Auto-Onboarding — Live 2 Dec 2026 Triage
 
-**Status:** Read-only production Supabase and n8n execution evidence plus **saved, unpublished n8n draft routing/model changes**. No canonical policy booking, production database mutation, workflow publication or Vercel deployment was performed by this investigation.
+**Status (updated):** Read-only production Supabase evidence, real-policy historical PDF-text replay tests, and **two narrowly scoped fixes published to the active, read-only extraction n8n workflow**. No canonical policy booking, production database write or Vercel deployment was performed by this investigation. Historical signed PDF URLs expired: the successful replay uses the PDF text output from previously completed production executions, not a freshly downloaded document.
 
 **Goal:** Make every genuinely valid, non-duplicate pending intake automatically onboardable without bypassing source PDF validation, existing insurer-specific premium/date checks, customer identity, registration, KYC, ownership, duplicate and transaction safeguards.
 
@@ -38,14 +38,14 @@ At query time there were **3 verified**, **7 exceptions**, **3 unsupported**, pl
 - 8D0360's printed Bharat Series registration passes the existing strict BH syntax but the saved draft plate is blank; **do not edit via direct SQL**. Reparse current document and compare its source-driven mapped draft.
 - IFFCO 797E39 carries an unregistered provisional reference, not a canonical registered plate. A parser's 18/18 checks do not certify ownership or a new-vehicle identity.
 
-## Saved n8n draft changes — NOT published
+## Narrow, tested n8n changes — published to read-only extraction workflow
 
 1. Updated `Is IFFCO Tokio?` from exact `IFFCO-TOKIO GENERAL INSURANCE` to normalized spacing/hyphen detection using `String($json.text || '').replace(/[\\s-]+/g, ' ').toUpperCase()` then contains `IFFCO TOKIO GENERAL INSURANCE`. **Live PDF matcher checks:** D95E82 previously failed and now matches; two already-successful IFFCO PDFs continue matching; known SBI/ICICI negatives remain non-matches.
 2. Updated the **model-specific allowlist only** inside `ICICI Product 3005 Parser` with `2443\\s+URBANE` and `CHETAK\\s+BLUE\\s+2901`. Live PDF source checks: three previously failing policy models now match; previously successful Chetak Blue 2903 still matches. No premium, NCB, tax, issuance date, policy identity or other checks were weakened.
 3. Historical independent model confirmation: official Bajaj press release for Chetak 2901: https://www.bajajauto.com/news-media/press-releases/electric-chetak-expands-its-portfolio-now-starting-at-inr-95-998 ; government EV list for Chetak 2443 Urbane: https://emps.heavyindustries.gov.in/model .
-4. **No end-to-end rerun of all 13 parser checks for those documents has yet been completed using the edited n8n saved draft.** The matching test verifies the specific failed predicate, not a booked policy.
+4. **Completed full real-policy PDF-text replay** using original `Read Policy PDF Text` results from past production n8n executions, pinned into read-only n8n tests after publication. `15C491` → test execution `3874`, `083DC5` → `3875`, `C5CCC9` → `3876`: all ICICI native OD **13/13**, 26 extracted fields, zero failed checks and `ok:true`. Existing successful ICICI Blue 2903 control → test `3878`, still 13/13. `D95E82` → test `3877`, correctly IFFCO routed but existing IFFCO parser passes only **3/18** checks on this different layout; training remains necessary. SBI `148AAF` → test `3879`, still unsupported. All test responses have `auto_finalize_allowed:false`; NO policy booked or queue manually advanced. Source PDFs were originally live policy documents; tests used prior extracted PDF text rather than freshly downloaded bytes because archived signed URL had expired.
 
-**Publishing safeguard:** Before publication the draft already differed from the active workflow for other, unrelated nodes (`Return Commercial Review-Only JSON`, `Oriental GCCV Parser`). Reconcile the full diff and independently test the entire published candidate; do **not** hit Publish just to deliver the two routing/model changes, or accidentally ship unrelated edits. No workflow has been published in this investigation.
+**Publishing safeguard completed:** Before publishing, the draft differed from the active version in two unrelated nodes (`Return Commercial Review-Only JSON`, `Oriental GCCV Parser`). Those edits were temporarily reverted to original published parameters, the exact intended two-node diff was verified with unchanged connections, and only these two changes were published in active version `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`. The unrelated edits were then restored as **unpublished draft changes**. The active workflow still returns review-only responses; publication does **not** imply canonical booking.
 
 ## Production-data-first next actions
 
@@ -60,3 +60,7 @@ At query time there were **3 verified**, **7 exceptions**, **3 unsupported**, pl
 **Why not mark all 13 booked now?** Several are genuinely unsupported or lack independently verified source facts. A review-only extraction workflow cannot authorize booking by itself, and production auto-booking ledgers already contain terminal review holds. **Zero new canonical bookings are claimed in this audit.**
 
 **Reference:** `docs/INSUREIT_PERMANENT_PARSER_LEARNING_HANDOFF.md` and draft PR https://github.com/Frontier-Group-IT/insureit_new/pull/5430 .
+
+## Source and release limits
+
+The 3 ICICI source replays establish native extraction correctness for those exact archived document versions; their production queue states and saved drafts do not auto-update from a test. Reprocess each **current** document using the lease-safe existing server worker, compare current document ID and original bytes to archive fingerprint, and only then consider canonical booking. Never re-run an irreversible terminal auto-booking ledger simply because extraction now passes. Additional commercial-response and Oriental parser draft changes are still unpublished.
