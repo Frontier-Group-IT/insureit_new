@@ -38,5 +38,7 @@ jobs:
         run: node packages/policy-learning/policy-learning-legacy-benchmark.test.mjs
       - name: Legacy OCR metadata-only CLI data privacy regression
         run: node packages/policy-learning/policy-learning-legacy-report.test.mjs
+      - name: Legacy OCR query only exports safe metadata
+        run: node packages/policy-learning/legacy-metadata-query.test.mjs
       - name: Validate shipping registry is empty until real evidence approved
         run: node packages/policy-learning/validate-registry.mjs
