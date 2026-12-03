@@ -61,6 +61,8 @@ jobs:
         run: node scripts/ai-icici-834132-automatic-recovery-regression.mjs
       - name: ICICI 3005 verified handoff and isolated recovery regression
         run: node scripts/ai-booking-icici-verified-handoff-recovery-regression.mjs
+      - name: ICICI OD current-document handoff remains verified through canonical authorization
+        run: node scripts/icici-od-handoff-verification-regression.mjs
       - name: Four canonical booking authorization recovery and Tata exclusion regression
         run: node scripts/ai-booking-canonical-four-recovery-regression.mjs
       - name: Nine stranded Tata claimed-before-conversion recovery safety regression
