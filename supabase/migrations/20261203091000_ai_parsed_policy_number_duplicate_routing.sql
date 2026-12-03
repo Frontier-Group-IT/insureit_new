@@ -1,3 +1,19 @@
+-- Restore the earlier Intake's one-time recovery eligibility ONLY after
+-- the later Intake has a canonical duplicate marker. This modifies a single
+-- exclusion in the existing exact-five claim RPC; all other authorization,
+-- document, ledger, booking and current-source checks remain unchanged.
+do $claim_drift$
+declare v_definition text;
+begin
+ select pg_get_functiondef(p.oid) into v_definition
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='claim_ai_auto_booking_icici_od_second_stage_v1';
+ if v_definition is null or md5(v_definition)<>'4a71c882af72cc2ec9cefd083955fd2d' then
+   raise exception 'icici_od_second_stage_claim_definition_drift';
+ end if;
+end;
+$claim_drift$;
+
 -- Route later Policy Intakes to the existing AI Studio Duplicate section once
 -- a verified/parsed policy number repeats an earlier Intake (or a booked policy).
 -- No new stored Intake status, no deletion and no OCR/parser changes.
@@ -171,3 +187,86 @@ begin
  if v_rows<>1 then raise exception 'duplicate_pair_queue_not_updated'; end if;
 end;
 $incident$;
+
+CREATE OR REPLACE FUNCTION public.claim_ai_auto_booking_icici_od_second_stage_v1(p_operator_profile_id uuid, p_limit integer DEFAULT 1)
+ RETURNS TABLE(intake_id uuid, document_id uuid, extraction_fingerprint text)
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_catalog'
+AS $function$
+begin
+ if current_user <> 'service_role' then raise exception 'service_role_required'; end if;
+ if p_operator_profile_id is null or p_limit<>1 then raise exception 'invalid_claim_parameters'; end if;
+ return query
+ with eligible as (
+  select i.id as intake_id,q.document_id,q.extraction_fingerprint
+  from public.policy_intake_requests i
+  join public.policy_intake_ai_processing_queue q on q.intake_id=i.id
+  join public.policy_intake_documents d on d.id=q.document_id and d.intake_id=i.id
+    and d.is_current=true and d.storage_bucket=i.storage_bucket and d.storage_path=i.storage_path
+  join public.policy_intake_ai_auto_booking_attempts a on a.intake_id=i.id
+  join public.policy_intake_ai_canonical_recovery_attempts c on c.intake_id=i.id
+  join public.policy_intake_onboarding_drafts draft on draft.intake_id=i.id
+  where i.intake_number in (
+   'PIR-261202-C5CCC9','PIR-261202-083DC5','PIR-261202-15C491',
+   'PIR-261202-62A411','PIR-261202-0FC191'
+  )
+   and i.processing_lane='automation' and i.policy_type='motor'
+   and i.status='in_review' and i.assigned_to_profile_id is null
+   and i.final_policy_id is null
+   and q.state='verified' and cardinality(q.exception_codes)=0
+   and q.parser_id='icici_3005_od_n8n_native_pdf' and q.checks_passed=13
+   and q.extraction_fingerprint ~ '^[a-fA-F0-9]{64}$'
+   and a.operator_profile_id=p_operator_profile_id
+   and a.state='review_required' and a.finished_at is not null
+   and a.failure_code='canonical_booking_review' and a.policy_id is null
+   and a.document_id=q.document_id and a.extraction_fingerprint=q.extraction_fingerprint
+   and c.operator_profile_id=p_operator_profile_id
+   and c.state='review_required' and c.finished_at is not null
+   and c.failure_code='canonical_booking_review' and c.policy_id is null
+   and c.recovery_reason='canonical_claim_authorization_fix'
+   and c.document_id=q.document_id and c.extraction_fingerprint=q.extraction_fingerprint
+   and draft.revision>=1
+   and coalesce(nullif(trim(draft.draft_payload->>'policyNo'),''),'')<>''
+   and coalesce(nullif(trim(draft.draft_payload->>'insuredName'),''),'')<>''
+   and coalesce(nullif(trim(draft.draft_payload->>'chassisNo'),''),'')<>''
+   and coalesce(nullif(trim(draft.draft_payload->>'engineNo'),''),'')<>''
+   and not exists (select 1 from public.policies p where p.policy_no_normalized
+     =upper(regexp_replace(draft.draft_payload->>'policyNo','[^A-Za-z0-9]','','g')))
+   -- Two of the five source-verified intakes can carry the same policy number.
+   -- Do not arbitrarily select a winner; the duplicate must be reconciled
+   -- before either can get a second-stage authorization.
+   and not exists (
+     select 1 from public.policy_intake_requests peer
+     join public.policy_intake_onboarding_drafts peer_draft on peer_draft.intake_id=peer.id
+     where peer.id<>i.id and peer.status not in ('rejected','completed')
+       -- A later Intake already marked as a verified duplicate by the shared
+       -- AI queue is no longer a competing first-to-book candidate.
+       -- Earlier/unclassified same-number Intakes remain blockers.
+       and not exists (
+         select 1 from public.policy_intake_ai_processing_queue peer_q
+         where peer_q.intake_id=peer.id
+           and (peer.created_at,peer.id)>(i.created_at,i.id)
+           and peer_q.state='duplicate'
+           and peer_q.exception_codes @> array['duplicate_policy']::text[]
+       )
+       and upper(regexp_replace(peer_draft.draft_payload->>'policyNo','[^A-Za-z0-9]','','g'))
+         =upper(regexp_replace(draft.draft_payload->>'policyNo','[^A-Za-z0-9]','','g'))
+   )
+   and not exists (select 1 from public.policy_intake_ai_icici_recovery_attempts x where x.intake_id=i.id)
+   and not exists (select 1 from public.policy_intake_ai_auto_booking_recovery_attempts x where x.intake_id=i.id)
+   and not exists (select 1 from public.policy_intake_ai_stranded_claim_recovery x where x.intake_id=i.id)
+   and not exists (select 1 from public.policy_intake_ai_icici_od_second_stage_attempts x where x.intake_id=i.id)
+  order by i.created_at,i.id limit p_limit
+ ), inserted as (
+  insert into public.policy_intake_ai_icici_od_second_stage_attempts as s
+    (intake_id,operator_profile_id,document_id,extraction_fingerprint)
+  select e.intake_id,p_operator_profile_id,e.document_id,e.extraction_fingerprint from eligible e
+  on conflict on constraint policy_intake_ai_icici_od_second_stage_attempts_pkey do nothing
+  returning s.intake_id,s.document_id,s.extraction_fingerprint
+ )
+ select inserted.intake_id,inserted.document_id,inserted.extraction_fingerprint from inserted;
+end;
+$function$
+;
+revoke all on function public.claim_ai_auto_booking_icici_od_second_stage_v1(uuid,integer) from public,anon,authenticated;
+grant execute on function public.claim_ai_auto_booking_icici_od_second_stage_v1(uuid,integer) to service_role;
