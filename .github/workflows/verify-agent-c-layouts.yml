@@ -27,6 +27,7 @@ jobs:
           node --test infra/n8n-local/tests/agent-c-canonical-source-enrichment.test.mjs
           node --test infra/n8n-local/tests/agent-c-inactive-n8n-preview.test.mjs
           node --test infra/n8n-local/tests/agent-c-web-review-candidate.test.mjs
+          node --test infra/n8n-local/tests/agent-c-non-motor-manual-contract.test.mjs
   admission-integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
