@@ -71,6 +71,15 @@ jobs:
           set -e
           a="$(cat "${RUNNER_TEMP}/uiic-concurrent-1.rc")"
           b="$(cat "${RUNNER_TEMP}/uiic-concurrent-2.rc")"
+          echo "Parallel SQL exit codes (synthetic only): $a, $b"
+          completed="$(grep -l '"ok": true' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | wc -l || true)"
+          refused="$(grep -l 'POLICY_COVERAGE_OVERLAP' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | wc -l || true)"
+          echo "Completed successful RPC results: $completed; rejected overlap results: $refused"
+          if ! { test "$completed" = 1 && test "$refused" = 1; }; then
+            echo "Concurrent booking response evidence failed"
+            sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27,}/[UUID]/g' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | tail -16
+            exit 1
+          fi
           if ! { test "$a" = 0 && test "$b" != 0 || test "$b" = 0 && test "$a" != 0; }; then
             echo "FAIL: expected one successful booking and one duplicate denial"
             exit 1
