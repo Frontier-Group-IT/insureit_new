@@ -74,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5f002c5b58389fa19d15d53ad0c0369a9a437342
+          ref: 291be0efada677117a0c40ee9d6d5afe63a0687c
           path: agent-b
           persist-credentials: false
       - uses: actions/checkout@v4
