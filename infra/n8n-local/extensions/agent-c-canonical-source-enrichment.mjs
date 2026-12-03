@@ -49,13 +49,18 @@ export function enrichAgentCSource(pages,candidate){
  if(L==="iffco_cpm"){
   x={
    machineType:text(pages,/MACHINE\s+(Excavator|Crane|Loader|Backhoe|[A-Za-z]{4,30})/i),
-   equipmentYear:text(pages,/Year of Manufacture\s+(\d{4})/i),
+   equipmentYear:text(pages,/(?:Year of Manufacture|Mfg\. Year:)\s*(\d{4})/i),
    equipmentModel:text(pages,/Model:\s*(JCB[^\r\n]+(?:\n\s*2SPNAB RBC)?)/i),
-   equipmentEngineNumber:text(pages,/Engine No\.?\s*:?\s*([A-Z0-9]{6,25})/i),
+   equipmentEngineNumber:text(pages,/Engine No:\s*([A-Z0-9]{6,25})/i),
    machineCondition:text(pages,/Machine Type:\s*(NEW|USED)/i),
    equipmentSerial:text(pages,/Serial No:\s*([A-Z0-9]{8,26})/i),
+   floaterCoverLimitPaise:amount(pages,/FLOATER_COVER\s*-\s*([\d,]+\.\d{2})/i),
+   thirdPartyLiabilityLimitPaise:amount(pages,/THIRD_PARTY_LIABILITY\s*-\s*([\d,]+\.\d{2})/i),
+   ownerSurroundingPropertyLimitPaise:amount(pages,/OWNER_SURROUNDING_PROPERTY\s*-\s*([\d,]+\.\d{2})/i),
+   debrisRemovalLimitPaise:amount(pages,/CLEARANCE_REMOVAL_OF_DEBRIS\s*-\s*([\d,]+\.\d{2})/i),
+   excludedActivities:text(pages,/Warranted that equipment should not be used in following:\s*([\s\S]*?)\n\s*_{6,}/i),
    projectLocation:text(pages,/Premises \/ Work Address\s+([^\r\n]+)/i),
-   financier:text(pages,/Hypothecation(?: Agreement with)?\s*:?\s*([^\r\n]+)/i),
+   financier:text(pages,/Hypothecation:\s*([^\r\n]+)/i),
    taxableNetPaise:amount(pages,/Amount\s+([\d,]+\.\d{2})\s+0\.00\s+0\.00\s+[\d,.]+\s+0\.00/i),
    igstPaise:amount(pages,/Amount\s+[\d,]+\.\d{2}\s+0\.00\s+0\.00\s+([\d,.]+)\s+0\.00/i)
   };
@@ -117,6 +122,8 @@ export function enrichAgentCSource(pages,candidate){
    cngTpPaise:amount(sp,/Basic TP Premium\s+[\d,]+[\s\S]{0,220}?Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)/i),
    paidDriverLiabilityPaise:amount(sp,/Legal Liablity to paid driver \(IMT28\)\s+([\d,]+)/i),
    vehicleIdvPaise:amount(sp,/^\s*([\d,]+)\s+0\s+0\s+0\s+0\s+[\d,]+\s*$/m),
+   depreciationAddOnPaise:amount(pages,/Depreciation Plan A\s+IRDAN\w+\s+0\s+([\d,.]+)/i),
+   consumablesAddOnPaise:amount(pages,/Cost Of Consumables\s+IRDAN\w+\s+0\s+([\d,.]+)/i),
    splitTaxHead:text(sp,/GST 18% : CGST \(9%\)\s*(""|[\d,.]+)\s*;\s*SGST/i)
   };
   risks={riskCategory:"motor_private_car_package",ownerDriverCPAExplicitZero: candidate.motor?.cpaPaise===0};
