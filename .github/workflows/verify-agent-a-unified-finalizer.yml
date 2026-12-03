@@ -5,6 +5,9 @@ on:
       - 'infra/policy-learning/candidates/agent-a-iffco-tata-unified-motor-finalizer.sql'
       - 'infra/policy-learning/tests/agent-a-unified-*'
       - 'apps/web-portal/scripts/agent-a-unified-finalizer-source-integrity.test.mjs'
+      - 'apps/web-portal/scripts/agent-a-unified-app-dispatch.test.mjs'
+      - 'apps/web-portal/app/development/ai-policy-onboarding/actions.ts'
+      - 'apps/web-portal/lib/ai-policy-auto-booking-server.ts'
       - 'infra/policy-learning/tests/agent-a-eight-intake-disposition-readonly.sql'
       - '.github/workflows/verify-agent-a-unified-finalizer.yml'
   workflow_dispatch:
@@ -28,6 +31,13 @@ jobs:
         first: [iffco, tata]
     steps:
       - uses: actions/checkout@v4
+      - name: Verify BOTH IFFCO and Tata application recovery dispatch and scheduler guards
+        run: |
+          node --test apps/web-portal/scripts/agent-a-unified-app-dispatch.test.mjs
+          node --test apps/web-portal/scripts/agent-a-iffco-recovery-dispatch-order.test.mjs
+          node --test apps/web-portal/scripts/agent-a-iffco-auto-scheduler-regression.test.mjs
+          node --test apps/web-portal/scripts/agent-a-tata-recovery-dispatch-order.test.mjs
+          node --test apps/web-portal/scripts/agent-a-tata-auto-scheduler-regression.test.mjs
       - name: Byte-for-byte authoritative Motor finalizer drift preservation
         run: node --test apps/web-portal/scripts/agent-a-unified-finalizer-source-integrity.test.mjs
       - name: Install isolated PostgreSQL client
