@@ -12,6 +12,7 @@ on:
       - 'scripts/ai-intake-agent-b/original-pdf-binary-replay-adapter*.mjs'
       - 'scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract*.mjs'
       - 'scripts/ai-intake-agent-b/protected-original-pdf-storage-reader*.mjs'
+      - 'scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner*.mjs'
   workflow_dispatch:
 
 permissions:
@@ -92,6 +93,8 @@ jobs:
         run: node scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract.test.mjs
       - name: Verify protected original PDF private bytes acquisition and TOCTOU guards
         run: node scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
+      - name: Verify connected inactive n8n SHA and page identity adapter
+        run: node scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner.test.mjs
       - name: Prove source-to-canonical bundled CPA expiry hold
         run: node scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs
       - name: Concurrent identical policy attempts on disposable PG16
