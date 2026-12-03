@@ -10,7 +10,8 @@ const sompo="Certificate of Insurance cum Policy Schedule\nWAGON R\nMA3JMTB1SN M
 const oriental="HR 30 W 6913 RTO Palwal 3105NH14A994123F SONALIKA DI 50 OPEN BODY 2760 2021 0 + 1 2893\nBS-IV DIESEL\nBASIC OD COVER 4,636.00\nLESS :SIP DISCOUNT 4,265.00\nADD :PA FOR OWNER DRIVER-GR36A 320.00\nADD :IGST 1,567.00\nSTAMP DUTY 0.50\nHypothecation Agreement with: TEST BANK";
 test("all five return source evidence while keeping auto-booking forbidden",()=>{
  for(const [l,t] of Object.entries({iffco_cpm:cpm,iffco_flexi:property,iffco_marine:marine,sompo_car:sompo,oriental_class_d:oriental})){
-  const v=enrichAgentCSource([t],base(l));
+  const fields=l==="iffco_cpm"?{equipmentSerial:"SYNTHSERIAL12345"}:l==="iffco_flexi"?{sumInsuredPaise:78470000}:l==="sompo_car"?{idvPaise:38600000}:{};
+  const v=enrichAgentCSource([t],base(l,fields));
   assert.equal(v.ok,true,l);assert.equal(v.autoBookAllowed,false);
   assert.equal(typeof v.sourceEvidence,"object");
  }
