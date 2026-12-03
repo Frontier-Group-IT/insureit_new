@@ -21,6 +21,9 @@ test('18 live queue codes are passed to Studio without turning n8n parsing into 
  assert.match(workspace,/unsupported_layout:"Parser not trained"/);
  assert.match(workspace,/extraction_failed:"n8n extraction failed"/);
  assert.match(queue,/last_error_code/);
+ assert.match(queue,/r\\.last_error_code==="held_source_or_identity_unverified"/);
+ assert.match(workspace,/held_source_or_identity_unverified:"Source or vehicle identity unverified"/);
+ assert.match(workspace,/The current Magma policy is held because required original-document vehicle fuel or identity evidence is not independently verified/);
  assert.match(queue,/diagnostic_code:/);
  assert.match(workspace,/ai_diagnostic_code/);
  for(const r of snapshot.records){
