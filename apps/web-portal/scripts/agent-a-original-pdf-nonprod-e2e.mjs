@@ -171,10 +171,9 @@ export async function execute({config,manifest,fetchImpl=fetch,readImpl=readFile
     ||typeof config.workerToken!=="string"||config.workerToken.length<32)
     throw Error("isolated_exact_case_execution_not_authorized");
   const before=manifest.map(x=>x.intakeId);
-  // DO NOT accept an arbitrary client intake ID. The server's existing
-  // authenticated worker signs in as the registered IT operator, and its
-  // default-OFF exact-case flags admit only these 2 source-certified claims.
-  const response=await fetchImpl(new URL("/api/internal/ai-policy-onboarding/auto-book",proof.localApp),{
+  // Dedicated LOCAL-only endpoint refuses the generic backlog scheduler.
+  // No client-selected intake ID can reach any other policy.
+  const response=await fetchImpl(new URL("/api/internal/ai-policy-onboarding/agent-a-stage-exact-book",proof.localApp),{
     method:"POST",redirect:"error",cache:"no-store",
     headers:{Authorization:"Bearer "+config.workerToken,"Content-Type":"application/json"},
     body:"{}",
