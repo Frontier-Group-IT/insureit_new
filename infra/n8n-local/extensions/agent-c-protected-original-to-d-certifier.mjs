@@ -57,9 +57,14 @@ export async function prepareAgentCOriginalNonMotorDProof({
     doc.storage_path!==intake.storage_path||
     doc.mime_type!=="application/pdf"||doc.file_size!==s.currentProtectedPdfBytes.length)
   return deny(intakeNumber,"current_document_registry_or_binary_mismatch");
+ // An untouched legacy unsupported row has no parser revision by design.
+ // A trusted v2 binary+page attestor supplies the FIRST exact versioned
+ // revision. A pre-existing verified queue MUST preserve its saved revision.
+ const revision=queue.state==="unsupported"&&queue.parser_revision==null
+   ?"agent_c_original_binary_v2":queue.parser_revision;
  if(queue.intake_id!==intake.id||queue.document_id!==doc.id||
     !["unsupported","verified"].includes(queue.state)||
-    !/^[a-zA-Z0-9_.-]{5,80}$/.test(queue.parser_revision??""))
+    !/^[a-zA-Z0-9_.-]{5,80}$/.test(revision??""))
   return deny(intakeNumber,"queue_document_or_revision_mismatch");
  if(queue.state==="unsupported"&&
     (queue.parser_id!=null||queue.extraction_fingerprint!=null||
@@ -72,7 +77,7 @@ export async function prepareAgentCOriginalNonMotorDProof({
   return deny(intakeNumber,"current_protected_storage_sha_does_not_match_n8n_original");
  if(n.workflowId!==WORKFLOW||n.intakeNumber!==intakeNumber||
     n.documentId!==doc.id||n.parserId!==rule.parser||
-    n.parserRevision!==queue.parser_revision||
+    n.parserRevision!==revision||
     !/^[1-9]\d{0,14}$/.test(String(n.executionId??""))||
     n.workflowInactive!==true)
   return deny(intakeNumber,"original_inactive_n8n_source_identity_not_verified");
@@ -102,7 +107,7 @@ export async function prepareAgentCOriginalNonMotorDProof({
   return deny(intakeNumber,"printed_policy_financials_do_not_reconcile");
  const fingerprint=sha(Buffer.from([
   "insureit-agent-c-original-v1",intake.id,doc.id,hash,
-  rule.parser,queue.parser_revision,...n.pageTextSha256
+  rule.parser,revision,...n.pageTextSha256
  ].join("|"),"utf8"));
  if(queue.state==="verified"&&
     (queue.extraction_fingerprint!==fingerprint||queue.parser_id!==rule.parser||
@@ -113,7 +118,7 @@ export async function prepareAgentCOriginalNonMotorDProof({
   workflowId:WORKFLOW,executionId:String(n.executionId),
   documentId:doc.id,originalPdfSha256:hash,
   extractionFingerprint:fingerprint,parserId:rule.parser,
-  parserRevision:queue.parser_revision,
+  parserRevision:revision,
   pageTextSha256:[...n.pageTextSha256],
   pagesCount:n.pages.length
  };
@@ -122,7 +127,7 @@ export async function prepareAgentCOriginalNonMotorDProof({
  const rpc={
   p_intake_id:intake.id,p_document_id:doc.id,
   p_fingerprint:fingerprint,p_pdf_sha256:hash,
-  p_parser_id:rule.parser,p_parser_revision:queue.parser_revision,
+  p_parser_id:rule.parser,p_parser_revision:revision,
   p_operator_id:null,p_customer_id:null,p_insurer_id:null,
   p_policy_number:candidate.policy_number,
   p_product_key:rule.product,p_insured_name:candidate.insured_name,
