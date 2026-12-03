@@ -18,7 +18,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_ownership_review",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261202-797E39",
@@ -38,7 +48,17 @@
         "run": 47081061359,
         "job": 144164810372,
         "kind": "actual_motor_sql_synthetic_auth_and_source"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261202-083DC5",
@@ -55,7 +75,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261201-8D0360",
@@ -75,7 +105,17 @@
         "run": 47081061359,
         "job": 144164810259,
         "kind": "actual_motor_sql_synthetic_auth_and_source"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261127-863F68",
@@ -92,7 +132,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_ownership_review",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261127-7222F7",
@@ -109,7 +159,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_ownership_review",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261124-90C2DE",
@@ -126,7 +186,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_reconciliation",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261121-C4AE25",
@@ -143,7 +213,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_reconciliation",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
     },
     {
       "intake_id": "PIR-261202-265C52",
@@ -160,7 +240,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_amendment",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-A76C08",
@@ -177,7 +267,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-EF9191",
@@ -204,7 +304,20 @@
         "persisted_gross": 842.52,
         "run": 47081061359,
         "owner": "D"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "reason": "actual_sql_gst_128_52_vs_original_128_00",
+        "owner": "D",
+        "run": 47081061359
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-0801B5",
@@ -231,7 +344,20 @@
         "persisted_gross": 842.52,
         "run": 47081061359,
         "owner": "D"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "reason": "actual_sql_gst_128_52_vs_original_128_00",
+        "owner": "D",
+        "run": 47081061359
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-BC71C0",
@@ -258,7 +384,20 @@
         "persisted_gross": 842.52,
         "run": 47081061359,
         "owner": "D"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "reason": "actual_sql_gst_128_52_vs_original_128_00",
+        "owner": "D",
+        "run": 47081061359
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261201-4A0A08",
@@ -275,7 +414,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-148AAF",
@@ -292,7 +441,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_amendment",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-90CD57",
@@ -309,7 +468,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-075015",
@@ -326,7 +495,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261027-81042D",
@@ -343,7 +522,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
     },
     {
       "intake_id": "PIR-261202-41FF80",
@@ -363,7 +552,21 @@
         "run": 47081154866,
         "job": 144165143495,
         "kind": "candidate_atomic_nonmotor_sql_synthetic_source"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "running",
+        "source_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
+        "adapter_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
+        "run": 47085536370,
+        "source_evidence": "representative_C_page_fixture_not_private_pdf"
+      },
+      "remaining_owner": "C"
     },
     {
       "intake_id": "PIR-261202-9A7F7D",
@@ -383,7 +586,21 @@
         "run": 47081154866,
         "job": 144165143495,
         "kind": "candidate_atomic_nonmotor_sql_synthetic_source"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "running",
+        "source_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
+        "adapter_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
+        "run": 47085536370,
+        "source_evidence": "representative_C_page_fixture_not_private_pdf"
+      },
+      "remaining_owner": "C"
     },
     {
       "intake_id": "PIR-261202-D95E82",
@@ -400,7 +617,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "C"
     },
     {
       "intake_id": "PIR-261202-C18AE5",
@@ -417,7 +644,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "C"
     },
     {
       "intake_id": "PIR-261202-26A988",
@@ -434,7 +671,17 @@
       "automatic_booking_authorized": false,
       "canonical_fixture_transaction": {
         "status": "not_run"
-      }
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "marine_manual",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "C"
     }
   ]
 }
