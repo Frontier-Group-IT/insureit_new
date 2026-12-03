@@ -115,6 +115,20 @@ console.log('Disposable SQL copy: preserve named-user grant assertion only when 
 // definitions by exact text. When the isolated predecessor differs, report
 // safe Boolean shape evidence, never a full function definition or row data.
 // Keep the original fail-closed condition and migration behavior unchanged.
+// Historical 20261203 duplicate incident assumes two real ICICI intake rows.
+// In a completely empty disposable source catalog, there is no incident to
+// reconcile. Retain the full strict incident and claim-precommit checks if
+// ANY intake/policy records exist, while still installing new schema functions.
+const duplicateIncidentPath=join(local,'migrations','20261203091000_ai_parsed_policy_number_duplicate_routing.sql');
+const duplicateIncident=readFileSync(duplicateIncidentPath,'utf8');
+const incidentStart='begin\n select * into earlier from public.policy_intake_requests';
+const incidentEmpty="begin\n -- LOCAL EMPTY-DB ONLY: source production incident rows not present.\n if not exists (select 1 from public.policy_intake_requests)\n    and not exists (select 1 from public.policies) then return; end if;\n select * into earlier from public.policy_intake_requests";
+if(duplicateIncident.split(incidentStart).length!==2||
+ !duplicateIncident.includes('duplicate_pair_incident_preflight_failed'))
+ throw Error('Historic ICICI incident guard changed; refuse local-only rewrite');
+writeFileSync(duplicateIncidentPath,duplicateIncident.replace(incidentStart,incidentEmpty));
+console.log('Disposable SQL copy: skip exact source incident only for empty policy/intake catalogs');
+
 const claimStagePath=join(local,'migrations',
  '20261105170000_self_managed_claim_operations_stage_parity.sql');
 const claimStage=readFileSync(claimStagePath,'utf8');
