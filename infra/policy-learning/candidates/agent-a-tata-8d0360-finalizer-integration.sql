@@ -206,6 +206,7 @@ begin
     join public.policy_intake_ai_processing_queue q on q.intake_id=recovery.intake_id
     join public.policy_intake_documents doc on doc.id=recovery.document_id
     join public.policy_intake_ai_auto_booking_attempts original on original.intake_id=recovery.intake_id
+    join public.policy_intake_ai_tata_bh_repair_attempts prior on prior.intake_id=recovery.intake_id
     where recovery.intake_id=p_intake_id and v_intake.intake_number='PIR-261201-8D0360'
       and v_intake.processing_lane='automation' and v_intake.assigned_to_profile_id is null
       and v_intake.final_policy_id is null and recovery.operator_profile_id=v_actor
@@ -214,6 +215,10 @@ begin
       and repair.operator_profile_id=v_actor and repair.document_id=recovery.document_id
       and repair.extraction_fingerprint=recovery.extraction_fingerprint
       and repair.source_sha256=recovery.source_sha256 and repair.repaired_revision=recovery.draft_revision
+      and prior.operator_profile_id=v_actor and prior.state='review_required'
+      and prior.failure_code='extraction_review' and prior.finished_at is not null
+      and prior.policy_id is null and prior.document_id=recovery.document_id
+      and prior.extraction_fingerprint=recovery.extraction_fingerprint
       and original.operator_profile_id=v_actor and original.state='review_required'
       and original.finished_at is not null and original.failure_code='canonical_booking_review'
       and original.policy_id is null and original.document_id=recovery.document_id
