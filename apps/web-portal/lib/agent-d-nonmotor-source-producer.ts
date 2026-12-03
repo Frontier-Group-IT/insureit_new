@@ -9,6 +9,7 @@ import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { agentDSourceFieldDigest,verifyAgentDOriginalN8nExecution } from "@/lib/agent-d-nonmotor-n8n-original-proof";
 import { parseAgentCCanonicalSourcePages } from "../../../infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs";
 import {verifyAgentDIffcoOriginalCms} from "@/lib/agent-d-iffco-pdf-cms";
+import {mapAgentCToAgentDNonMotorEvidence} from "../../../infra/n8n-local/extensions/agent-c-agent-d-nonmotor-evidence.mjs";
 
 /**
  * Inert internal integration, never a browser action or user-data webhook.
@@ -145,6 +146,31 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(!issueParts||!pages[0]?.includes(
        issueParts[3]+"/"+issueParts[2]+"/"+issueParts[1]))
     return {ok:false,code:"printed_issuance_date_missing"};
+  // Agent C's separately maintained original Non-Motor certifier is a
+  // SECOND source-only compatibility gate, not an authorization/bypass.
+  // C must agree with the native binary PDF evidence on identity, dates,
+  // source risk, individual financial heads and actual signed rounding.
+  const ist=new Intl.DateTimeFormat("en-CA",{
+    timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"
+  }).formatToParts(new Date());
+  const datePart=(type:string)=>ist.find(p=>p.type===type)?.value??"";
+  const todayISO=[datePart("year"),datePart("month"),datePart("day")].join("-");
+  const mapped=mapAgentCToAgentDNonMotorEvidence(i.intake_number,pages,{todayISO});
+  const c=mapped.sourceEvidenceCandidate;
+  if(!mapped.ok||!mapped.moneySourceReconciled||
+      mapped.agentDSqlCompatibilityHolds?.length||!c)
+    return {ok:false,code:"agent_c_original_source_sql_compatibility_hold"};
+  if(c.product_key!==product||c.policy_number!==str(source.fields.policyNumber)||
+     c.insured_name!==str(source.fields.insuredName)||
+     c.issuance_date!==str(source.fields.issuanceDate)||
+     c.start_date!==str(source.fields.startDate)||
+     c.end_date!==str(source.fields.endDate)||
+     c.sum_insured_paise!==source.fields.sumInsuredPaise||
+     c.net_paise!==source.premium.netPaise||
+     c.igst_paise!==source.premium.taxPaise||
+     c.rounding_paise!==source.premium.roundingPaise||
+     c.gross_paise!==source.premium.grossPaise)
+    return {ok:false,code:"agent_c_independent_finance_identity_disagrees"};
   // The insurer broker's external code is NOT INSUREIT's internal POSP/MISP
   // lead-source code. Verify the exact printed IFFCO intermediary identity;
   // independently authorize the submitted lead source against database masters.
@@ -258,7 +284,8 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     p_source_evidence:{
       ...source.sourceEvidence,...source.baselineFieldEvidence,
       pdfSha256:sha,signatureIntegrity:signature.cmsIntegrity,signatureDate:signature.date,
-      verifier:"agent-d-private-current-original-v1",
+      verifier:"agent-d-private-current-original-v2",
+      agentCOriginalSourceEvidence:c.source_evidence,
       agentDOriginalN8nProof:{
         contract:originalProof.contract,workflowId:"Oum88IdV3q25yJwW",
         executionId:independent.executionId,documentId:originalProof.documentId,
