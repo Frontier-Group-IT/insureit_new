@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// Nonproduction Ubuntu GitHub Actions equivalent of Agent D Windows
+// Start-Insureit-Isolated.ps1. NEVER uses linked Supabase project or live keys.
+// Starts exact local Docker project, full source migrations, nonce DB proof,
+// authentic LOCAL Supabase Auth user, local-only service keys and candidate SQL.
+// No original PDFs, live customer data, n8n execution or booking is performed.
+import {spawnSync} from 'node:child_process';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {mkdirSync,copyFileSync,readdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
+const root=process.cwd();
+const work=join(root,'.agent-d-disposable','workspace');
+const local=join(work,'supabase');
+const container='supabase_db_insureit-agent-d-disposable';
+function command(exe,args,{cwd=root,input,timeout=540000}={}){
+ const x=spawnSync(exe,args,{cwd,input,encoding:'utf8',maxBuffer:10*1024*1024,timeout,
+  env:{...process.env,GIT_TERMINAL_PROMPT:'0'}});
+ if(x.status!==0||x.error)throw Error('ISOLATED_CI_STEP_FAILED '+exe+' '+args.slice(0,4).join(' ')+
+  ' '+String(x.stderr||x.error?.message).slice(0,300));
+ return x.stdout.trim();
+}
+if(!existsSync('AGENT_E_LOCAL_INTEGRATION_CONFLICTS.json'))
+ throw Error('Requires new disposable E integrated worktree');
+const report=JSON.parse(readFileSync('AGENT_E_LOCAL_INTEGRATION_CONFLICTS.json','utf8'));
+if(report.collisions?.length||report.productionReleaseApproved)throw Error('Unresolved integrated source');
+if(!process.env.CI||process.env.VERCEL_ENV||['ilzhsfqqjyppzzvfscmh','ubkwtjyvbdvepzbxoikq']
+ .some(x=>JSON.stringify({url:process.env.NEXT_PUBLIC_SUPABASE_URL,ref:process.env.SUPABASE_PROJECT_ID}).includes(x)))
+ throw Error('Not CI or a forbidden project URL');
+command('docker',['info','--format','{{.ServerVersion}}']);
+if(existsSync(join(local,'config.toml')))throw Error('Local Supabase already exists');
+mkdirSync(join(local,'migrations'),{recursive:true});
+const config=String.raw`
+project_id = "insureit-agent-d-disposable"
+[api]
+enabled = true
+port = 54321
+schemas = ["public","graphql_public"]
+extra_search_path = ["public","extensions"]
+max_rows = 1000
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+[studio]
+enabled = true
+port = 54323
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000"]
+enable_signup = false
+[storage]
+enabled = true
+file_size_limit = "30MiB"
+[inbucket]
+enabled = true
+port = 54324
+`;
+writeFileSync(join(local,'config.toml'),config);
+for(const name of readdirSync(join(root,'supabase','migrations')).filter(x=>x.endsWith('.sql')))
+ copyFileSync(join(root,'supabase','migrations',name),join(local,'migrations',name));
+const npx=process.platform==='win32'?'npx.cmd':'npx';
+const version=command(npx,['--no-install','supabase','--version']);
+console.log('CLI version:',version);
+try{
+ // Suppress raw logs because CLI may print local service keys; print ONLY a
+ // sanitized terminal migration failure (not sensitive source rows).
+ const started=spawnSync(npx,['--no-install','supabase','start'],{cwd:work,
+  encoding:'utf8',maxBuffer:2*1024*1024,timeout:480000});
+ if(started.status!==0){
+  const errs=String(started.stderr||started.stdout).split('\n')
+   .filter(x=>/error|failed|fatal|already exists|migration|cannot/i.test(x))
+   .slice(-12).map(x=>x.replace(/(postgres(?:ql)?:\/\/)[^\s]+/ig,'$1[REDACTED]'));
+  console.error('Local full-schema migration/start failed:',errs.join('\n').slice(0,1000));
+  throw Error('D_LOCAL_SUPABASE_FULL_MIGRATION_FAILED');
+ }
+}catch(e){throw e}
+const status=JSON.parse(command(npx,['--no-install','supabase','status','-o','json'],{cwd:work}));
+const api=status.API_URL??status.apiUrl??status.api_url;
+const db=status.DB_URL??status.dbUrl??status.db_url;
+const anon=status.ANON_KEY??status.PUBLISHABLE_KEY;
+const service=status.SERVICE_ROLE_KEY??status.SECRET_KEY;
+if(api!=='http://127.0.0.1:54321'||!db||!anon||!service)
+ throw Error('CLI isolated API/DB/Auth/Storage not configured');
+const dbUrl=new URL(db);
+if(!['127.0.0.1','localhost'].includes(dbUrl.hostname)||dbUrl.port!=='54322'||
+ dbUrl.pathname!=='/postgres'||['ilzhsfqqjyppzzvfscmh','ubkwtjyvbdvepzbxoikq']
+ .some(x=>db.includes(x)))throw Error('Remote DB forbidden');
+if(command('docker',['ps','--filter','name=^/'+container+'$','--format','{{.Names}}'])!==container)
+ throw Error('Exact disposable Docker PG container missing');
+const nonce=randomUUID();
+const sql=readFileSync(join(root,'infra','policy-learning','agent-d','local-isolated-attestation.sql'),'utf8');
+command('docker',['exec','-i',container,'psql','-X','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1',
+ '-v','nonce='+nonce,'-f','-'],{input:sql});
+const candidate=readFileSync(join(root,'infra','policy-learning','agent-d','atomic-nonmotor-candidate.sql'),'utf8');
+command('docker',['exec','-i',container,'psql','-X','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-f','-'],
+ {input:candidate});
+const email='agent-d-isolated@insureit.local';
+const password=randomBytes(36).toString('base64');
+const token=randomBytes(48).toString('base64');
+const text=[
+ 'NEXT_PUBLIC_SUPABASE_URL='+api,'NEXT_PUBLIC_SUPABASE_ANON_KEY='+anon,
+ 'SUPABASE_SERVICE_ROLE_KEY='+service,
+ 'INSUREIT_AGENT_D_ISOLATED_RUNTIME=local-cli',
+ 'INSUREIT_AGENT_D_LOCAL_RUNTIME_APPROVED=isolated-loopback-only',
+ 'INSUREIT_AGENT_D_LOCAL_INSTANCE_NONCE='+nonce,
+ 'INSUREIT_AGENT_D_NONMOTOR_CANDIDATE=enabled-in-isolated-test',
+ 'INSUREIT_AI_AUTO_BOOKING_ENABLED=false',
+ 'INSUREIT_AI_AUTO_BOOKING_OPERATOR_EMAIL='+email,
+ 'INSUREIT_AI_AUTO_BOOKING_OPERATOR_PASSWORD='+password,
+ 'INSUREIT_AGENT_D_ISOLATED_RUN_TOKEN='+token,
+ 'INSUREIT_AGENT_D_N8N_ORIGIN=http://127.0.0.1:5678'
+].join('\n')+'\n';
+const envFile=join(root,'apps','web-portal','.env.local');
+if(existsSync(envFile))throw Error('Do not overwrite pre-existing local .env');
+writeFileSync(envFile,text,{mode:0o600});
+// Seed LOCAL authenticated operator; no customer or policy data; no booking.
+const seed=spawnSync('node',[join(root,'infra','policy-learning','agent-d','seed-local-operator.mjs')],{
+ cwd:root,encoding:'utf8',timeout:40000,env:{...process.env,
+ NEXT_PUBLIC_SUPABASE_URL:api,NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,SUPABASE_SERVICE_ROLE_KEY:service,
+ INSUREIT_AGENT_D_OPERATOR_EMAIL:email,INSUREIT_AGENT_D_OPERATOR_PASSWORD:password}});
+if(seed.status!==0)throw Error('Actual local Auth/operator seed failed '+String(seed.stderr).slice(0,200));
+console.log('LOCAL D Docker Supabase Auth/Storage/PostgreSQL and exact instance-nonce created. Booking DISABLED.');
