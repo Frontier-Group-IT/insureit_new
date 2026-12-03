@@ -23,6 +23,7 @@ type CertifiedResult =
   | { ok:true; policyId:string; policyCode:string }
   | { ok:false; code:string };
 const UUID=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
+const LEGACY_UNSUPPORTED = new Set(["unsupported_layout", "n8n_untrained_layout"]);
 const SHA=/^[0-9a-f]{64}$/;
 const clean=(v:unknown)=>String(v??"").trim().replace(/\s+/g," ");
 const nameKey=(v:unknown)=>clean(v).normalize("NFKC").toUpperCase();
