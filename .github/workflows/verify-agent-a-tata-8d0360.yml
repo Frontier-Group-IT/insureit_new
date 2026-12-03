@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install isolated PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Assert private source PDF byte SHA and fingerprint identity
+        run: node --experimental-strip-types --test apps/web-portal/scripts/agent-a-current-pdf-attestation.test.mjs
       - name: Execute real disposable PostgreSQL CAS and claim matrix
         env:
           PGPASSWORD: test_only_password
