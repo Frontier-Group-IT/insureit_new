@@ -53,7 +53,9 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
           do $$begin
             if (select count(*) from public.policies)<>2 or
-               (select count(*) from public.policies where policy_type='Fire & Property')<>1 or
+               (select count(*) from public.policies where policy_type='Fire & Property' and premium_amount=963.00)<>1 or
+               (select count(*) from public.non_motor_policy_details where (additional_details->>'roundingPaise')::bigint=-46)<>1 or
+               (select count(*) from public.policy_premium_details where net_premium=816.49 and gst_amount=146.97 and gross_premium=963.00)<>1 or
                (select count(*) from public.non_motor_policy_details)<>2 or
                (select count(*) from public.policy_premium_details)<>2 or
                (select count(*) from public.policy_payin_details)<>2 or
