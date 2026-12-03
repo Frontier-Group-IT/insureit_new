@@ -7,6 +7,7 @@ on:
     paths:
       - 'infra/policy-learning/tests/agent-b-uiic-pg16-*.sql'
       - 'infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql'
+      - 'infra/policy-learning/tests/agent-b-uiic-source-bound-atomic-canonical.sql'
       - '.github/workflows/agent-b-uiic-pg16-canonical.yml'
       - 'apps/web-portal/lib/policy-uiic-canonical-coverage-guard.mjs'
       - 'scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs'
@@ -132,6 +133,8 @@ jobs:
           test "$(psql -Atc "select count(*) from public.policies where policy_no='2230003126P100000005'")" = 1
           test "$(psql -Atc "select count(*) from public.vehicles where vehicle_no_normalized='MH12AB1005'")" = 1
           echo "PASS: exactly one committed canonical Motor policy and one vehicle under concurrent attempts"
+      - name: Persist exact source-backed UIIC GST and bundled CPA through atomic canonical Motor SQL
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-source-bound-atomic-canonical.sql
       - name: Confirm no external database network or credentials involved
         if: always()
         run: |
