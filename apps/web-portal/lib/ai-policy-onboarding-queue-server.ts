@@ -101,7 +101,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
         source_verified:typeof r.parser_id==="string"
           &&Boolean(r.extraction_fingerprint)
           &&hasVerifiedN8nParserEvidence(r.parser_id,Number(r.checks_passed),[]),
-        diagnostic_code:typeof r.last_error_code==="string" && (/^n8n_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap") ? r.last_error_code : null,
+        diagnostic_code:typeof r.last_error_code==="string" && (/^n8n_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap" || r.last_error_code==="held_source_or_identity_unverified") ? r.last_error_code : null,
       });
     }
   }
