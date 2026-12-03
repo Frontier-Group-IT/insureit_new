@@ -1,7 +1,7 @@
 import {timingSafeEqual} from "node:crypto";
 import {NextResponse} from "next/server";
 import {createSupabaseAdminClient} from "@/lib/supabase-admin";
-import {agentDNonMotorIsolatedDatabase} from "@/lib/agent-d-isolated-database";
+import {agentDNonMotorIsolatedDatabase,agentDNonMotorAttestedRuntime} from "@/lib/agent-d-isolated-database";
 import {runAgentDNonMotorCandidateOnce} from "@/lib/ai-policy-auto-booking-server";
 
 export const runtime="nodejs";
@@ -35,6 +35,8 @@ export async function POST(req:Request){
   const number=(body as {intakeNumber?:unknown}).intakeNumber;
   if(typeof number!=="string"||!CASES.has(number))
     return reject("isolated_intake_not_allowlisted",400);
+  if(!(await agentDNonMotorAttestedRuntime()))
+    return reject("isolated_database_nonce_attestation_failed",503);
   const db=createSupabaseAdminClient();
   const lookup=await db.from("policy_intake_requests").select("id")
     .eq("intake_number",number).limit(2);
