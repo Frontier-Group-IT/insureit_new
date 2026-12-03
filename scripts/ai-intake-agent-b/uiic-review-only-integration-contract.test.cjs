@@ -12,7 +12,7 @@ function candidate(family){
  vehicle_make:tp?'BAJAJ AUTO LTD':'VOLKSWAGEN',vehicle_model:tp?'PLATINA':'VIRTUS',
  vehicle_chassis_number:'MD2A20BY4BC123456',vehicle_engine_number:'DZUBUH66643',
  vehicle_fuel_type:'Petrol',vehicle_manufacturing_year:'2011',vehicle_capacity:'100',
- idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115,net_premium:tp?714:37816,gst_premium:tp?128:6807,gross_premium:tp?842:44623,stamp_duty:1,cpa_premium:tp?null:325}};
+ idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115,net_premium:tp?714:37816,gst_premium:tp?128:6807,gross_premium:tp?842:44623,stamp_duty:1,cpa_premium:tp?0:325,cpa_disposition:tp?'removed_no_valid_driving_license':'charged_per_policy_schedule'}};
 }
 let tp=candidate('two_wheeler_liability_only'),pc=candidate('private_car_bundled');
 const r=build(tp,ids),p=build(pc,ids);
@@ -24,6 +24,7 @@ assert.equal(r.auto_finalize_allowed,false,'no auto finalize');
 assert.equal(p.review_required,true,'review required');
 assert.equal(r.error_code,'agent_b_parser_admission_pending','explicit admission blocker');
 assert.equal(r.fields.find(x=>x.key==='idv').value,'0','TP idv 0 retained');
+assert.equal(r.fields.find(x=>x.key==='cpa_premium').value,'0','verified removed CPA charge');
 assert.equal(r.fields.find(x=>x.key==='od_premium').value,'0','TP OD 0 retained');
 assert.equal(p.fields.find(x=>x.key==='idv').value,'1700516','bundled positive idv retained');
 assert.equal(r.fields.every(f=>f.confidence===null&&f.page===null&&typeof f.evidence==='string'),true,'n8n shape');
