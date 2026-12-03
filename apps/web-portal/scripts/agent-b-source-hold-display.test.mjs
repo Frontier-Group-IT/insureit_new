@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {displayProtectedIntakeHoldCode as show} from '../lib/agent-b-source-hold-display.mjs';
+assert.equal(show('held_source_or_identity_unverified'),'held_source_or_identity_unverified');
+assert.equal(show('existing_active_policy_overlap'),'existing_active_policy_overlap');
+assert.equal(show('n8n_review_required'),'n8n_review_required');
+assert.equal(show('extraction_failed'),null);
+assert.equal(show('source_verified'),null);
+assert.equal(show('<script>alert(1)</script>'),null);
+assert.equal(show(null),null);
+console.log('PASS: Magma 075015 current protected hold is visible; untrusted raw codes and client HTML remain rejected');
