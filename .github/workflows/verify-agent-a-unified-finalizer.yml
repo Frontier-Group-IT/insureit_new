@@ -4,6 +4,8 @@ on:
     paths:
       - 'infra/policy-learning/candidates/agent-a-iffco-tata-unified-motor-finalizer.sql'
       - 'infra/policy-learning/tests/agent-a-unified-*'
+      - 'apps/web-portal/scripts/agent-a-unified-finalizer-source-integrity.test.mjs'
+      - 'infra/policy-learning/tests/agent-a-eight-intake-disposition-readonly.sql'
       - '.github/workflows/verify-agent-a-unified-finalizer.yml'
   workflow_dispatch:
 jobs:
@@ -26,6 +28,8 @@ jobs:
         first: [iffco, tata]
     steps:
       - uses: actions/checkout@v4
+      - name: Byte-for-byte authoritative Motor finalizer drift preservation
+        run: node --test apps/web-portal/scripts/agent-a-unified-finalizer-source-integrity.test.mjs
       - name: Install isolated PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
       - name: Prepare one unified Motor engine and two intact original terminal claims
