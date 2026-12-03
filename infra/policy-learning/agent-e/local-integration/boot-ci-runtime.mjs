@@ -6,7 +6,7 @@
 // No original PDFs, live customer data, n8n execution or booking is performed.
 import {spawnSync} from 'node:child_process';
 import {randomUUID,randomBytes} from 'node:crypto';
-import {mkdirSync,copyFileSync,readdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {mkdirSync,copyFileSync,readdirSync,readFileSync,writeFileSync,existsSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
 const root=process.cwd();
 const work=join(root,'.agent-d-disposable','workspace');
@@ -74,6 +74,35 @@ if(newerSync.split(signature).length!==2)
 writeFileSync(newerSyncPath,newerSync.replace(signature,
  'drop function if exists public.sync_partner_intermediary(uuid);\n\n'+signature));
 console.log('Disposable migration copy: explicit historical return-type replacement');
+
+// Supabase CLI uniquely keys migrations by the numeric filename version.
+// This historical repo contains two distinct 202608190004_*.sql files.
+// In a fully disposable CI-only copy, assign strictly increasing 14-digit
+// surrogate versions to ALL files in their original filename order, so SQL
+// replay order is preserved and no production/source migration is renamed.
+// A one-to-one mapping is written for audit; SQL statement bytes are untouched.
+const names=readdirSync(join(local,'migrations')).filter(x=>x.endsWith('.sql')).sort();
+const seenVersions=new Set();
+let hasDuplicate=false;
+for(const name of names){
+ const m=/^([0-9]+)_(.+)\.sql$/.exec(name);
+ if(!m)throw Error('Unexpected migration filename, refusing isolated remap');
+ if(seenVersions.has(m[1]))hasDuplicate=true;
+ seenVersions.add(m[1]);
+}
+if(hasDuplicate){
+ const mappings=[];
+ for(let i=0;i<names.length;i++){
+   const oldName=names[i];
+   const surrogate=(20260101000000n+BigInt(i)).toString();
+   const newName=surrogate+'_'+oldName;
+   renameSync(join(local,'migrations',oldName),join(local,'migrations',newName));
+   mappings.push({source:oldName,isolated:newName});
+ }
+ writeFileSync(join(work,'isolated-migration-replay-map.json'),
+   JSON.stringify({scope:'disposable-local-only',sourceSqlUnchanged:true,migrations:mappings},null,2)+'\n');
+ console.log('Remapped '+names.length+' disposable migration filename versions; original SQL and ordering retained');
+}
 
 const npx=process.platform==='win32'?'npx.cmd':'npx';
 const version=command(npx,['--no-install','supabase','--version']);
