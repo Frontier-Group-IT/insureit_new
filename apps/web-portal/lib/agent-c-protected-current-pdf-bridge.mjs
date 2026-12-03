@@ -23,7 +23,9 @@ const onlyOne=(r,label)=>Array.isArray(r)&&r.length===1?r[0]:
 const snapshotKey=(intake,doc,queue)=>JSON.stringify({
  intakeId:intake.id,intakeNumber:intake.intake_number,status:intake.status,
  lane:intake.processing_lane,policy:intake.final_policy_id,owner:intake.assigned_to_profile_id,
+ intakeBucket:intake.storage_bucket,intakePath:intake.storage_path,
  doc:doc.id,current:doc.is_current,bucket:doc.storage_bucket,path:doc.storage_path,
+ mime:doc.mime_type,
  size:doc.file_size,queueId:queue.intake_id,queueDoc:queue.document_id,
  queueState:queue.state,parserId:queue.parser_id,revision:queue.parser_revision,
  fingerprint:queue.extraction_fingerprint,lease:queue.lease_id,
