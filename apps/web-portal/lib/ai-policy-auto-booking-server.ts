@@ -1,4 +1,5 @@
 import "server-only";
+import {approvedAgentALocalStageOrigins} from "@/lib/agent-a-local-stage-environment";
 
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseWithAccessToken } from "@/lib/auth";
@@ -647,4 +648,77 @@ export async function runAutoBookingBatch():Promise<{
     }
   }
   return{enabled:true,claimed:claims.length+agentANewClaims,booked,review,uncertain};
+}
+
+
+/**
+ * EXACTLY TWO original-source recoveries for a disposable LOCAL INSUREIT
+ * Auth/Storage/PostgreSQL + n8n staging stack.
+ *
+ * This method DOES NOT run runAutoBookingBatch() and never invokes the generic
+ * claim_ai_auto_booking_v1 backlog. It cannot be enabled in production/preview.
+ * One converted intake = one existing canonical Motor finalizer invocation;
+ * respective once-only IFFCO and Tata claims guard historical attempts.
+ */
+export async function runAgentAExactTwoLocalStage():Promise<{
+  ok:boolean;attempted:number;booked:number;review:number;uncertain:number;
+}>{
+  if(!approvedAgentALocalStageOrigins(process.env)
+     ||process.env.AGENT_A_NONPROD_EXACT_EXECUTION!=="ALLOW_EXACT_TWO_NONPROD_CASES"
+     ||process.env.INSUREIT_ENABLE_AGENT_A_IFFCO_797E39_RECOVERY!=="1"
+     ||process.env.INSUREIT_ENABLE_AGENT_A_TATA_8D0360_RECOVERY!=="1")
+    throw Error("agent_a_nonprod_exact_stage_disabled");
+  const token=await verifiedOperatorToken();
+  const actor=await withVerifiedPartnerApiToken(token,async()=>{
+    const x=await requireCapability("manage_system","approve");
+    if(x.role!=="it_super_user"&&x.role!=="super_admin")
+      throw Error("agent_a_nonprod_operator_not_it");
+    const reviewer=await requirePolicyIntakeReviewer();
+    const finalizer=await requirePolicyIntakeFinalizer();
+    const creator=await requirePolicyCreator();
+    if(!UUID.test(x.id)||x.id!==reviewer.id||x.id!==finalizer.id
+       ||x.id!==creator.id)
+      throw Error("agent_a_nonprod_actor_permissions_mismatch");
+    return x.id;
+  });
+  const admin=createSupabaseAdminClient();
+  const cases=["PIR-261202-797E39","PIR-261201-8D0360"] as const;
+  const candidates:{id:string;intake_number:string;status:string;
+    processing_lane:string;final_policy_id:string|null;
+    assigned_to_profile_id:string|null}[]=[];
+  for(const exact of cases){
+    const {data,error}=await admin.from("policy_intake_requests")
+      .select("id,intake_number,status,processing_lane,final_policy_id,assigned_to_profile_id")
+      .eq("intake_number",exact).maybeSingle<{
+        id:string;intake_number:string;status:string;processing_lane:string;
+        final_policy_id:string|null;assigned_to_profile_id:string|null;
+      }>();
+    if(error||!data||data.intake_number!==exact||!UUID.test(data.id)
+       ||data.status!=="in_review"||data.processing_lane!=="automation"
+       ||data.final_policy_id||data.assigned_to_profile_id)
+      throw Error("agent_a_nonprod_exact_intake_not_unbooked");
+    candidates.push(data);
+  }
+  // Lock out any additional queue backlog. Source preflights occur in each
+  // insurer-specific existing convertVerifiedAiIntakeCore path.
+  const all=await admin.from("policy_intake_requests")
+    .select("id").eq("status","in_review").limit(3);
+  if(all.error||all.data?.length!==2)
+    throw Error("agent_a_nonprod_other_open_intakes_detected");
+
+  let booked=0,review=0,uncertain=0;
+  for(const one of candidates){
+    try{
+      const result=await withAutomaticPolicyBooking(()=>
+        withVerifiedPartnerApiToken(token,()=>
+          convertVerifiedAiIntake(one.id,true)));
+      if(result.ok&&result.policyId&&UUID.test(result.policyId))booked++;
+      else review++;
+    }catch{
+      // Unknown canonical outcome MUST be reconciled; no retry even locally.
+      uncertain++;
+    }
+    if(review>0||uncertain>0)break;
+  }
+  return{ok:booked===2,attempted:booked+review+uncertain,booked,review,uncertain};
 }
