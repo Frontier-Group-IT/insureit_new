@@ -63,6 +63,15 @@ function mock(override={}){
    if(u.origin!=="http://127.0.0.1:3000"||u.pathname!=="/api/internal/ai-policy-onboarding/agent-a-stage-exact-book")throw Error("posted_outside_local");
    state.executed=true;state.posts++;return{ok:true,status:200};
   }
+  if(u.origin==="http://127.0.0.1:54321"
+     &&u.pathname.startsWith("/storage/v1/object/authenticated/")){
+    state.gets++;
+    assert.equal(opts.method,"GET");
+    assert.equal(opts.headers.apikey,cfg.readOnlyServiceKey);
+    const bytes=override.storageBytes??pdf;
+    return {ok:true,status:200,headers:{get:()=>String(bytes.length)},
+      arrayBuffer:async()=>Uint8Array.from(bytes).buffer};
+  }
   if(u.origin!=="http://127.0.0.1:54321")throw Error("read_outside_local");
   state.gets++;
   let rows=[];
@@ -117,6 +126,12 @@ test("preflight performs ONLY read requests, checks both current PDF SHA and ver
  const m=mock();const r=await preflight({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl});
  assert.equal(r.ok,true);assert.equal(r.caseCount,2);assert.equal(m.state.posts,0);
  assert.ok(m.state.gets>4);
+});
+test("current isolated Storage bytes must match the original local PDF before any booking",async()=>{
+ const m=mock({storageBytes:Buffer.from("%PDF-1.4\\nDifferent private object\\n%%EOF")});
+ await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
+   verifyTataSignature:fakeVerifiedSignature}),/storage_length_mismatch|storage_sha_mismatch/);
+ assert.equal(m.state.posts,0);
 });
 test("changed PDF blocks site booking before POST",async()=>{
  const m=mock();await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,
