@@ -79,6 +79,12 @@ console.log('Disposable migration copy: explicit historical return-type replacem
 // active employee profile. A clean isolated CI database intentionally has no
 // real employee accounts. Preserve the grant and its validation WHEN that
 // profile exists, without creating or impersonating a person in isolation.
+const localSql=readFileSync(join(local,'migrations','20261019173000_partner_claim_detail_internal_policy_precedence.sql'),'utf8');
+const fnSql=localSql.replace('\n$function$\n\ncommit;', '\n$function$;\n\ncommit;');
+if(fnSql===localSql||fnSql.split('$function$;').length!==2)throw Error('Historical claim function delimiter changed; refuse CI correction');
+writeFileSync(join(local,'migrations','20261019173000_partner_claim_detail_internal_policy_precedence.sql'),fnSql);
+console.log('Disposable SQL copy: restored missing claim function terminator');
+
 const personalGrantPath=join(local,'migrations',
  '20260924185500_varun_vehicle_transfer_permission.sql');
 const personalGrant=readFileSync(personalGrantPath,'utf8');
