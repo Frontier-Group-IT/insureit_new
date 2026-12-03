@@ -188,6 +188,7 @@ function parserDiagnostic(code:string|null|undefined): {title:string;detail:stri
     nia_missing_verified_gcv_cpa:"Historical NIA CPA hold: GCV owner-driver CPA is optional. Do not invent CPA; reparse the PDF to refresh review status.",
     go_digit_missing_verified_manufacturing_year:"The earlier Go Digit extraction had no manufacturing year or accepted registration-year fallback. Reparse the current policy PDF to apply the registration-year fallback rule; a missing or conflicting year will still require review.",
     go_digit_missing_verified_onboarding_fields:"Go Digit PDF is verified but does not independently provide all mandatory canonical policy fields. Review the listed missing vehicle or policy fields before booking.",
+    held_source_or_identity_unverified:"The current Magma policy is held because required original-document vehicle fuel or identity evidence is not independently verified. No automatic booking or inferred fuel is permitted.",
     existing_active_policy_overlap:"This is a canonical vehicle-history conflict, not an OCR failure. An active policy on this chassis overlaps the New India policy's dates. Review the existing policy and resolve its status before booking. Do not rerun n8n or create a duplicate vehicle.",
     n8n_review_required:"The n8n output failed the expected parser contract. This legacy code does not identify which check failed; run a fresh reparse to obtain the new diagnostics.",
     n8n_commercial_classifier_missed_layout:"The shared n8n webhook returned a commercial parser response, but the website routed it through ICICI validation. Inspect the commercial PDF recognition rule.",
@@ -203,6 +204,7 @@ function parserDiagnostic(code:string|null|undefined): {title:string;detail:stri
   };
   const titles:Record<string,string>={
     n8n_nia_intra_source_model_variant_conflict:"Conflicting printed vehicle model / variant",
+    held_source_or_identity_unverified:"Source or vehicle identity unverified",
     existing_active_policy_overlap:"Existing active policy",
     n8n_review_required:"n8n PDF verification needs review",
     n8n_shriram_issuance_not_verified:"Shriram PDF issue date not verified",
