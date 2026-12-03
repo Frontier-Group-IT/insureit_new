@@ -73,11 +73,11 @@ export function enrichAgentCSource(pages,candidate){
    propertyCategory:text(pages,/^\s*(Plant\s*&\s*Machinery)\s+[\d,.]+/im),
    propertyItemSumInsuredPaise:amount(pages,/^\s*Plant\s*&\s*Machinery\s+([\d,]+\.\d{2})/im),
    policyCategory:text(pages,/Type of Policy\s+([A-Z ]{8,60})/i),
-   addOnSelection:text(pages,/Add on Covers\s*\n\s*(No items)/i),
+   addOnSelection:text(pages,/Add on Covers[\s\S]{0,240}?\b(No items)\b/i),
    fireCover:text(pages,/Fire and Allied perils as per policy document\s+(Covered|Not Covered)/i),
    earthquakeCover:text(pages,/Earthquake[^\r\n]*\s+(Covered|Not Covered)/i),
    terrorismCover:text(pages,/Terrorism and Sabotage Damage\s+(Covered|Not Covered)/i),
-   stormFloodCover:text(pages,/Storm, Cyclone,[\s\S]{0,130}?Inundation\s+(Covered|Not Covered)/i),
+   stormFloodCover:text(pages,/Storm, Cyclone,[^\r\n]*Flood and\s+(Covered|Not Covered)\s+Inundation/i),
    igstPaise:amount(pages,/Amount \(Rs\.\)\s+0\.00\s+0\.00\s+0\.00\s+([\d,.]+)/i),
    basePremiumPaise:amount(pages,/Base Premium \(Rs\.\)\s+([\d,.]+)/i),
    addOnPremiumPaise:amount(pages,/Add On Premium \(Rs\.\)\s+([\d,.]+)/i)
@@ -119,7 +119,7 @@ export function enrichAgentCSource(pages,candidate){
    basicOdPaise:amount(sp,/Basic Own Damage\s+([\d,]+)\s+Basic TP Premium/i),
    basicTpPaise:amount(sp,/Basic TP Premium\s+([\d,]+)/i),
    cngOdPaise:amount(sp,/Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)\s+TOTAL BASIC THIRD-PARTY/i),
-   cngTpPaise:amount(sp,/Basic TP Premium\s+[\d,]+[\s\S]{0,220}?Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)/i),
+   cngTpPaise:amount(sp,/Add: % for Vehicles imported without custom duty[^\r\n]*?Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)/i),
    paidDriverLiabilityPaise:amount(sp,/Legal Liablity to paid driver \(IMT28\)\s+([\d,]+)/i),
    vehicleIdvPaise:amount(sp,/^\s*([\d,]+)\s+0\s+0\s+0\s+0\s+[\d,]+\s*$/m),
    depreciationAddOnPaise:amount(pages,/Depreciation Plan A\s+IRDAN\w+\s+0\s+([\d,.]+)/i),
@@ -160,7 +160,7 @@ export function enrichAgentCSource(pages,candidate){
  else if(mainTax!==candidate.premium.taxPaise)issues.push("source_tax_total_mismatch");
  if(L==="iffco_marine")issues.push("manual_marine_event_expiry_booking_restriction");
  if(L==="sompo_car")issues.push("gst_heads_not_numeric_on_printed_sompo_schedule");
- if(L==="iffco_cpm")issues.push("machinery_engine_financier_not_proven_by_schedule");
+ if(L==="iffco_cpm"&&(finance.equipmentEngineNumber===null||finance.financier===null))issues.push("machinery_engine_or_financier_missing_in_source");
  if(L==="oriental_class_d"&&finance.manufactureYear===null)issues.push("vehicle_year_missing");
  return {...y,sourceTaxHeads: L==="sompo_car"?null:taxHeads,
    riskClassification:risks,
