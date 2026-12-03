@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
-create role anon nologin; create role authenticated nologin; create role service_role nologin;
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; -- Supabase service_role privilege; fixture never connects to production.
 create table public.policy_intake_requests(id uuid primary key,intake_number text,status text,policy_type text,processing_lane text,assigned_to_profile_id uuid,final_policy_id uuid,storage_bucket text,storage_path text,ocr_fields jsonb);
 create table public.policy_intake_ai_processing_queue(intake_id uuid,document_id uuid,extraction_fingerprint text,state text,parser_id text,checks_passed int,exception_codes text[]);
 create table public.policy_intake_documents(id uuid primary key,intake_id uuid,is_current boolean,storage_bucket text,storage_path text);
