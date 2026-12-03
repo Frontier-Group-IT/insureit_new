@@ -5,13 +5,19 @@ export class AgentBReplayError extends Error { constructor(code) { super('AGENT_
 const fail=code=>{throw new AgentBReplayError(code)};
 const hex=/^[a-f0-9]{64}$/;
 const node=(runs,name)=>runs?.[name]?.[0]?.data?.main?.[0]?.[0]?.json;
-export async function runInactiveOriginalPdfIntegration({intakeNumber,loadPrivatePdf,n8n,expectedCurrentSha256,expectedParserRevision,expectedDocumentId}){
+export async function runInactiveOriginalPdfIntegration({intakeNumber,loadPrivatePdf,n8n,expectedCurrentSha256,expectedParserRevision,expectedDocumentId,replayLedger}){
   if(typeof loadPrivatePdf!=='function'||!n8n||!['getWorkflowDetails','testWorkflow','getWorkflowExecution'].every(k=>typeof n8n[k]==='function'))fail('EXECUTION_CAPABILITIES_NOT_AVAILABLE');
   if(!hex.test(expectedCurrentSha256||'')||typeof expectedParserRevision!=='string'||!expectedParserRevision.trim()||!/^[a-f0-9-]{36}$/i.test(expectedDocumentId||''))fail('INDEPENDENT_SOURCE_ATTESTATION_REQUIRED');
   const meta=await n8n.getWorkflowDetails({workflowId:NONPRODUCTION_TARGET,detailLevel:'execution'});
   if(meta?.workflow?.id!==NONPRODUCTION_TARGET||meta.workflow.active!==false||meta.workflow.activeVersionId!==null||meta.workflow.canExecute!==true)fail('WORKFLOW_NOT_INACTIVE_OR_UNAUTHORIZED');
   const source=await loadPrivatePdf(intakeNumber);
   if(source?.documentId!==expectedDocumentId||source?.parserRevision!==expectedParserRevision||source?.pdfSha256!==expectedCurrentSha256||source?.sourceDocumentIdentityChecked!==true||source?.autoBookAllowed!==false)fail('CURRENT_DOCUMENT_OR_REVISION_CHANGED');
+  // An external nonproduction ledger must atomically claim BEFORE n8n executes.
+  // A deterministic digest alone never provides at-most-once semantics.
+  if(!replayLedger||typeof replayLedger.claim!=='function'||typeof replayLedger.complete!=='function')fail('ATOMIC_REPLAY_LEDGER_REQUIRED');
+  const attemptKey=createHash('sha256').update(['agent-b-n8n-v1',intakeNumber,source.documentId,source.pdfSha256,source.parserRevision].join('|')).digest('hex');
+  const claim=await replayLedger.claim({key:attemptKey,intakeNumber,documentId:source.documentId,pdfSha256:source.pdfSha256,parserRevision:source.parserRevision});
+  if(claim?.claimed!==true||typeof claim.token!=='string'||claim.token.length<8)fail('DUPLICATE_OR_UNCERTAIN_REPLAY_CLAIM');
   const {pinData}=buildPrivateBytesInactiveReplayPin(source);
   const t=await n8n.testWorkflow({workflowId:NONPRODUCTION_TARGET,triggerNodeName:'Manual Only - No Production',pinData,timeout:90});
   if(t.status!=='success'||!/^\d+$/.test(String(t.executionId||'')))fail('ORIGINAL_BINARY_EXECUTION_FAILED');
@@ -30,6 +36,9 @@ export async function runInactiveOriginalPdfIntegration({intakeNumber,loadPrivat
   if(agentC){
     if(c?.intakeNumber!==intakeNumber||c.pageLevelProvenanceAvailable!==true||c.pagesSupplied!==pdf.numpages||c.autoBookAllowed!==false||c.canonicalBookingTestAllowed!==false)fail('AGENT_C_REVIEW_CONTRACT_INVALID');
   }else if(u?.bookingEligible===true||route?.autoFinalizeAllowed===true)fail('UIIC_UNAUTHORIZED_FINALIZER_FLAG');
-  const attemptKey=createHash('sha256').update(['agent-b-n8n-v1',intakeNumber,source.documentId,hash,source.parserRevision].join('|')).digest('hex');
+  // If n8n or verification failed, leave claim unresolved; an operator must
+  // reconcile the actual execution before permitting a new source-version claim.
+  const sealed=await replayLedger.complete({key:attemptKey,token:claim.token,executionId:String(t.executionId),documentId:source.documentId,pdfSha256:hash,parserRevision:source.parserRevision});
+  if(sealed?.completed!==true)fail('REPLAY_EVIDENCE_COMMIT_UNCERTAIN');
   return {intakeNumber,idempotencyKey:attemptKey,documentId:source.documentId,processingFingerprint:source.fingerprint||null,parserRevision:source.parserRevision,originalPdfSha256:hash,pages,executionId:String(t.executionId),sourceCheckPassed:agentC?c?.sourceTextChecksPassed===true:u?.sourceChecksPassed===true,sourceChecks:agentC?c?.sourceFieldEvidenceCount??0:u?.checksPassed??0,sourceTotalChecks:agentC?null:u?.checksTotal??0,sourceIssues:agentC?c?.sourceAccountingIssues||[]:u?.failedCheckNames||[],sourceAdmissionPassed:false,protectedCanonicalBookingAllowed:false,currentSourceIdentityChecked:true,independentOriginalPdfShaMatched:true,workflowInactive:true,verifiedN8nExecution:true};
 }
