@@ -12,7 +12,7 @@ function candidate(family){
  vehicle_make:tp?'BAJAJ AUTO LTD':'VOLKSWAGEN',vehicle_model:tp?'PLATINA':'VIRTUS',
  vehicle_chassis_number:'MD2A20BY4BC123456',vehicle_engine_number:'DZUBUH66643',
  vehicle_fuel_type:'Petrol',vehicle_manufacturing_year:'2011',vehicle_capacity:'100',
- idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115}};
+ idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115,net_premium:tp?714:37816,gst_premium:tp?128:6807,gross_premium:tp?842:44623,stamp_duty:1,cpa_premium:tp?null:325}};
 }
 let tp=candidate('two_wheeler_liability_only'),pc=candidate('private_car_bundled');
 const r=build(tp,ids),p=build(pc,ids);
@@ -46,4 +46,7 @@ assert.equal(build({...tp,evidence:{...tp.evidence,third_party_end_date:'2029-11
 assert.equal(build({...pc,evidence:{...pc.evidence,third_party_end_date:'2027-11-23'}},ids).candidate_source_checks_passed,false,'bundled three-year end missing');
 assert.equal(build(tp,{...ids,request_id:'00000000-0000-0000-0000-000000000003'}).candidate_source_checks_passed,false,'non-v4 uuid');
 
-console.log('PASS 29/29 review-only integration contract assertions');
+assert.equal(build({...tp,evidence:{...tp.evidence,gst_premium:129}},ids).candidate_source_checks_passed,false,'tax mismatch');
+assert.equal(build({...pc,evidence:{...pc.evidence,cpa_premium:0}},ids).candidate_source_checks_passed,false,'CPA premium missing');
+assert.equal(build(tp,ids).premium_components.gross,842,'gross premium source retained');
+console.log('PASS 32/32 review-only integration contract assertions');
