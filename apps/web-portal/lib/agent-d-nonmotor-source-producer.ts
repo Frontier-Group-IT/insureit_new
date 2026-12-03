@@ -139,7 +139,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   // baseline evidence string lookup only searches for the ISO representation.
   // Check the actual printed date on source page 1, independently of CMS.
   const isoIssue=str(source.fields.issuanceDate);
-  const issueParts=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(isoIssue);
+  const issueParts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(isoIssue);
   if(!issueParts||!pages[0]?.includes(
        issueParts[3]+"/"+issueParts[2]+"/"+issueParts[1]))
     return {ok:false,code:"printed_issuance_date_missing"};
