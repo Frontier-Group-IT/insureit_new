@@ -70,3 +70,28 @@ test("Unverified identity and cross-insurer or wrong PDF cannot be accepted as s
  assert.equal(wrong.autoBookAllowed,false);
  assert.equal(candidate("PIR-OTHER",files["PIR-261202-41FF80"],attestation).ok,false);
 });
+
+
+test("CPM productRisk is engineering, not a registered Motor risk",()=>{
+ const r=candidate("PIR-261202-41FF80",files["PIR-261202-41FF80"],attestation);
+ assert.equal(r.productRisk.type,"engineering_cpm");
+ assert.equal(r.productRisk.equipment.serial,"SYNTHCHASSIS12345");
+ assert.equal(r.productRisk.riskLocation,"ALL OVER INDIA");
+ assert.equal(r.motorRisk,null);
+ assert.equal(r.autoBookAllowed,false);
+});
+test("Flexi typed contract cannot silently infer unprinted property coverages",()=>{
+ const r=candidate("PIR-261202-9A7F7D",files["PIR-261202-9A7F7D"],attestation);
+ assert.equal(r.productRisk.type,"property_flexi");
+ assert.equal(r.productRisk.itemSumInsuredPaise,null);
+ assert.equal(r.productRisk.printedCoverages.fire,null);
+ assert.equal(r.productRisk.location!==null,true);
+ assert.equal(r.bookingAllowed,false);
+});
+test("Marine cargo risk retains event expiry, no booked date, no Motor data",()=>{
+ const r=candidate("PIR-261202-26A988",files["PIR-261202-26A988"],attestation);
+ assert.equal(r.productRisk.type,"marine_specific_voyage");
+ assert.equal(r.productRisk.expiry.endDate,null);
+ assert.equal(r.productRisk.bookedByAuto,false);
+ assert.equal(r.motorRisk,null);
+});
