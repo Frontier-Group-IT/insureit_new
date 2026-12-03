@@ -49,6 +49,7 @@ BEGIN
  OR v_intake.assigned_to_profile_id IS DISTINCT FROM p_actor
  OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_actor AND is_active)
  OR public._effective_privileged_rpc_access(p_actor,'create_policies')<>'approve'
+ OR public._effective_privileged_rpc_access(p_actor,'finalize_policy_intakes')<>'approve'
  THEN RAISE EXCEPTION 'authorized_assigned_reviewer_required';END IF;
 
  SELECT * INTO v_previous FROM public.policy_intake_ai_existing_policy_reconciliations WHERE intake_id=p_intake;
