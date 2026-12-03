@@ -22,7 +22,14 @@ The launcher:
 1. Creates ignored `.agent-d-disposable/workspace/supabase` — a separate
    non-linked CLI project `insureit-agent-d-disposable`, **not** existing
    INSUREIT production or Parts Connect.
-2. Copies **the repo's real migrations** and runs `supabase start` to create
+2. Copies **the repo's real migrations** into the ignored local workspace, then
+   performs an exact, narrowly verified **local-copy-only** compatibility
+   correction: historical `202607290007` defines
+   `sync_partner_intermediary(uuid) RETURNS void`, whereas
+   `202607290009` changes it to `RETURNS uuid`; PostgreSQL 42P13 requires
+   a DROP before CREATE. `Prepare-Local-Supabase-Migrations.mjs` patches
+   ONLY the local copied 009 file after verifying originals; no tracked
+   migration or production DB changes. Then runs `supabase start` to create
    local PostgreSQL/GoTrue Auth/Storage. An incompatible migration is a **hard
    failure**, not permission to substitute a synthetic partial schema.
 3. Checks the exact loopback API and PostgreSQL ports and the **exact** Docker
