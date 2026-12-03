@@ -125,11 +125,24 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(!source?.ok||source.businessLine!=="non_motor"||source.layout!==product||
      !source.fields||!source.premium||!source.sourceRisk)
     return {ok:false,code:"independent_source_parse_rejected"};
-  if(source.extractionIssues?.length||source.canonicalEnrichmentRequired?.length)
-    return {ok:false,code:"source_enrichment_incomplete"};
-  if(!source.baselineFieldEvidence?.issuanceDate||
-     !source.baselineFieldEvidence?.policyNumber||!source.baselineFieldEvidence?.insuredName)
-    return {ok:false,code:"printed_identity_or_issue_date_unverified"};
+  // Agent C also emits non-booking notes (e.g. missing machinery financier,
+  // supplementary cover details). Do not reject a source-verified policy
+  // merely because optional enrichment is absent; reject all known monetary
+  // and identity contradictions and recheck every required field below.
+  const fatalSourceIssue=/mismatch|conflict|source_tax_head_unverified|source_tax_total_mismatch|source_taxable_value_mismatch|source_base_addon_net_mismatch/i;
+  if((source.extractionIssues??[]).some(issue=>fatalSourceIssue.test(issue)))
+    return {ok:false,code:"source_extraction_conflict"};
+  if(!source.baselineFieldEvidence?.policyNumber||
+     !source.baselineFieldEvidence?.insuredName)
+    return {ok:false,code:"printed_identity_unverified"};
+  // Agent C normalizes dd/mm/yyyy on the PDF to ISO yyyy-mm-dd. Its generic
+  // baseline evidence string lookup only searches for the ISO representation.
+  // Check the actual printed date on source page 1, independently of CMS.
+  const isoIssue=str(source.fields.issuanceDate);
+  const issueParts=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(isoIssue);
+  if(!issueParts||!pages[0]?.includes(
+       issueParts[3]+"/"+issueParts[2]+"/"+issueParts[1]))
+    return {ok:false,code:"printed_issuance_date_missing"};
   // The insurer broker's external code is NOT INSUREIT's internal POSP/MISP
   // lead-source code. Verify the exact printed IFFCO intermediary identity;
   // independently authorize the submitted lead source against database masters.
