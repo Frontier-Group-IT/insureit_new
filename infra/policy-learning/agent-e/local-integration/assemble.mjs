@@ -2,7 +2,7 @@
 // Safe local assembler: Git fetch and disposable worktree only. NEVER merges,
 // deploys, modifies production/active n8n, or silently resolves conflicts.
 import {spawnSync} from 'node:child_process';
-import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {resolve,relative,dirname,join} from 'node:path';
 const branches=[
  ['A-unified','fix/agent-a-consolidated-motor-finalizer-20261203'],
@@ -58,6 +58,26 @@ for(const [owner,branch] of branches){
   owned.set(file,{owner,sha});
  }
 }
+// Resolve exactly one reviewed additive overlap: A's Motor stage and D's
+// separate Non-Motor handler, pinned to both original implementation blob SHAs.
+const shared='apps/web-portal/lib/ai-policy-auto-booking-server.ts';
+const currentA=git(['rev-parse','refs/remotes/origin/fix/agent-a-original-pdf-nonprod-harness-20261203:'+shared],root).stdout.trim();
+const currentD=git(['rev-parse','refs/remotes/origin/feat/agent-d-atomic-nonmotor-20261203:'+shared],root).stdout.trim();
+const expectedA='cd3131d678f46f931356b0a78a6c6accbfab2bc3';
+const expectedD='0a8004cdb5eceff31dfef2f43bdef1f006c47814';
+const combined=join(target,'infra','policy-learning','agent-e','local-integration','overlays','ai-policy-auto-booking-server.integrated.ts');
+const allowed=collisions.filter(c=>c.file===shared);
+if(allowed.length&&currentA===expectedA&&currentD===expectedD&&existsSync(combined)){
+ const source=readFileSync(combined,'utf8');
+ if(!source.includes('runAgentAExactTwoLocalStage')||
+    !source.includes('runAgentDNonMotorCandidateOnce')||
+    source.indexOf('export async function runAgentDNonMotorCandidateOnce')!==
+    source.lastIndexOf('export async function runAgentDNonMotorCandidateOnce'))
+   throw Error('Integrated shared worker missing exact additive handlers');
+ writeFileSync(join(target,shared),source);
+ for(let i=collisions.length-1;i>=0;i--)if(collisions[i].file===shared)collisions.splice(i,1);
+ console.log('Reviewed A + D nonconflicting worker handlers composed from pinned source SHA');
+}else if(allowed.length)console.error('BLOCKED: A or D shared source blob advanced; rebuild reviewed overlay');
 const refs=Object.fromEntries(branches.map(([o,b])=>[o,git(['rev-parse','refs/remotes/origin/'+b],root).stdout.trim()]));
 const report={kind:'LOCAL_ONLY_NOT_REVIEWED',base:git(['rev-parse','refs/remotes/origin/main'],root).stdout.trim(),
  refs,overlaidFiles:owned.size,collisions,readyForBooking:false,productionReleaseApproved:false};
