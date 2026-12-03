@@ -25,6 +25,7 @@ jobs:
       - name: Check runnable local Node scripts parse
         run: |
           set -euo pipefail
+          node --check infra/policy-learning/agent-d/Prepare-Local-Supabase-Migrations.mjs
           node --check infra/policy-learning/agent-d/seed-local-operator.mjs
           node --check infra/policy-learning/agent-d/stage-local-original.mjs
           node --check infra/policy-learning/agent-d/verify-local-canonical.mjs
