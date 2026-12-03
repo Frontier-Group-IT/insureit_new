@@ -70,3 +70,32 @@ test("rejects wrong details, tampered money or unsafe rounding",()=>{
  {...base,fields:{...base.fields,premium:{...base.fields.premium,roundingPaise:51}}},
  ])assert.equal(assess(c[0],e).eligible,false);
 });
+
+
+test("Motor native candidate IDV alone satisfies source amount admission without invented sum insured",()=>{
+ for(const index of [3,4]){
+  const c=fixtures[index],v=data(c);
+  delete v.fields.sumInsuredPaise;
+  v.fields.idvPaise=50000000;
+  const result=assess(c[0],v);
+  assert.equal(result.eligible,true,c[0]+": "+result.reason);
+  assert.equal(result.autoBookAllowed,false);
+  v.fields.idvPaise=0;
+  assert.equal(assess(c[0],v).reason,"motor_idv_not_verified");
+ }
+});
+test("conflicting Motor IDV and printed insured value cannot be silently conflated",()=>{
+ for(const index of [3,4]){
+  const c=fixtures[index],v=data(c);
+  v.fields.idvPaise=49999999;
+  assert.equal(assess(c[0],v).reason,"motor_idv_sum_insured_conflict");
+ }
+});
+test("Non Motor keeps sum insured required and never substitutes a vehicle IDV",()=>{
+ for(const index of [0,1,2]){
+  const c=fixtures[index],v=data(c);
+  delete v.fields.sumInsuredPaise;
+  v.fields.idvPaise=50000000;
+  assert.equal(assess(c[0],v).reason,"sum_insured_not_verified");
+ }
+});
