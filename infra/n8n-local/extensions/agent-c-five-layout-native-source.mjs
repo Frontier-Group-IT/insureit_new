@@ -138,7 +138,7 @@ export function parseAgentCNativePages(p){
   const basicTp=cash(sec,/ADD\s*:BASIC TP COVER\s+([\d,.]+)/i);
   const cpa=cash(sec,/ADD\s*:PA FOR OWNER DRIVER-GR36A\s+([\d,.]+)/i);
   const driver=cash(sec,/ADD\s*:LL-PAID DRIVER,[^\r\n]*?\s+([\d,.]+)\s+EXCLUSIONS/i);
-  const tp=cash(sec,/^\s*TP TOTAL\s+([\d,.]+)/im);
+  const tp=cash(sec,/LESS\s*:SIP DISCOUNT[^\r\n]*?\bTP TOTAL\s+([\d,.]+)/i);
   const net=cash(sec,/TOTAL PREMIUM\s+([\d,.]+)/i);
   const tax=cash(sec,/ADD\s*:IGST\s+([\d,.]+)/i);
   const stamp=cash(sec,/STAMP DUTY\s+([\d,.]+)/i);
