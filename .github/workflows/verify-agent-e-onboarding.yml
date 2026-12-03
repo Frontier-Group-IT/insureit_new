@@ -15,6 +15,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Syntax check executable nonproduction integration assembler and Docker Supabase verifier
+        run: |
+          node --check infra/policy-learning/agent-e/local-integration/assemble.mjs
+          node --check infra/policy-learning/agent-e/local-integration/verify-stack.mjs
+          node --check infra/policy-learning/agent-e/verify-persisted-original-n8n.mjs
+          node --check infra/policy-learning/agent-e/original-nonmotor-isolated-e2e.mjs
       - run: node --test infra/policy-learning/agent-e/readiness.test.mjs infra/policy-learning/agent-e/processing-18.test.mjs infra/policy-learning/agent-e/studio-18.test.mjs infra/policy-learning/agent-e/verify-original-binary.test.mjs infra/policy-learning/agent-e/original-nonmotor-isolated-e2e.test.mjs infra/policy-learning/agent-e/verify-persisted-original-n8n.test.mjs
   postgres:
     strategy:
