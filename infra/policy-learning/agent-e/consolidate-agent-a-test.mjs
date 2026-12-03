@@ -1,0 +1,31 @@
+// Test-only composition of exact pinned Agent A finalizer authorizations; never a deployment migration.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const a=fs.readFileSync('agent-a-iffco/infra/policy-learning/candidates/agent-a-iffco-797e39-finalizer-integration.sql','utf8');
+let b=fs.readFileSync('agent-a-tata/infra/policy-learning/candidates/agent-a-tata-8d0360-finalizer-integration.sql','utf8');
+const head='and not exists (\\n    -- Agent A: ONLY exact 797E39';
+const start=a.indexOf(head);
+assert(start>=0,'IFFCO exact authorization missing');
+const finish=a.indexOf('\\n   )) then\\n    raise exception',start);
+assert(finish>start,'IFFCO authorization boundary missing');
+const piece=a.slice(start,finish+5); // include one close ) of IFFCO not-exists, not the second if parenthesis
+assert(piece.includes('policy_intake_ai_iffco_797e39_recovery'));
+const old='and not exists (\\n    -- Agent A exact stale-BH';
+assert.equal(b.split(old).length-1,1,'Tata exact authorization anchor drift');
+b=b.replace(old,piece+' and not exists (\\n    -- Agent A exact stale-BH');
+const completionStart=a.indexOf(" if v_intake.intake_number='PIR-261202-797E39' then");
+const completionEnd=a.indexOf(' delete from public.policy_intake_onboarding_drafts',completionStart);
+assert(completionStart>0 && completionEnd>completionStart);
+const completion=a.slice(completionStart,completionEnd);
+assert(completion.includes("raise exception 'IFFCO recovery completion lacks a unique live authorization.'"));
+const cleanup=' delete from public.policy_intake_onboarding_drafts where intake_id=p_intake_id;';
+assert.equal(b.split(cleanup).length-1,1,'Tata cleanup anchor drift');
+b=b.replace(cleanup,completion+cleanup);
+assert(b.includes('policy_intake_ai_tata_8d0360_bh_recovery')&&b.includes('policy_intake_ai_iffco_797e39_recovery'));
+fs.writeFileSync('/tmp/agent-e-consolidated-finalizer.sql',b);
+const iffco=fs.readFileSync('agent-a-iffco/infra/policy-learning/tests/agent-a-iffco-797e39-fixture.sql','utf8');
+const inserts=iffco.split('\\n').filter(s=>s.startsWith('insert into public.'));
+assert.equal(inserts.length,5);
+const ids=inserts.map(s=>s.replaceAll('11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111112').replaceAll('22222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222223').replaceAll('intakes/synthetic.pdf','intakes/synthetic-iffco.pdf'));
+fs.writeFileSync('/tmp/agent-e-iffco-second-case.sql',ids.join('\\n')+'\\n');
+console.log('Combined function SQL generated, BOTH exact case gates + both post-book ledger completions preserved');
