@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Assert private source PDF byte SHA and fingerprint identity
+        run: node --experimental-strip-types --test apps/web-portal/scripts/agent-a-current-pdf-attestation.test.mjs
       - name: Test full current-PDF, insured, identity, RTO and CPA-split source preflight
         run: node --test apps/web-portal/scripts/agent-a-iffco-797e39-source-preflight.test.mjs
       - name: Run disposable real PostgreSQL authorization suite
