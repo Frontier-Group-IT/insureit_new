@@ -47,7 +47,7 @@ async function main(){
  wrong(tp,p=>p.booking_authorized=true,'uiic_source_flags_invalid');
  wrong(tp,p=>p.checks.tp_cpa_removed_per_source_and_zero_csi=false,'uiic_product_check_set_invalid');
  wrong(tp,p=>p.fields.find(f=>f.key==='cpa_premium').value='325','uiic_printed_premium_reconciliation_invalid');
- wrong(tp,p=>p.fields.find(f=>f.key==='cpa_premium').evidence='Unknown','uiic_cpa_evidence_invalid');
+ wrong(tp,p=>p.fields.find(f=>f.key==='cpa_premium').evidence='Unverified source description','uiic_cpa_evidence_invalid');
  wrong(tp,p=>p.premium_components.cpaSourceDisposition='unknown','uiic_product_specific_financial_evidence_invalid');
  wrong(tp,p=>p.premium_components.gross=843,'uiic_printed_premium_reconciliation_invalid');
  wrong(tp,p=>p.premium_components.tp=715,'uiic_printed_premium_reconciliation_invalid');
