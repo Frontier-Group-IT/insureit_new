@@ -108,9 +108,13 @@ begin
        lower(regexp_replace(trim(coalesce(nullif(x.company_name,''),x.contact_name)),'[[:space:]]+',' ','g'))=
        lower(regexp_replace(trim(e.insured_name),'[[:space:]]+',' ','g')))<>1
  then raise exception 'customer_identity_conflict'; end if;
- -- Stricter than manual OTP path: current month only, no date approval bypass.
- if e.issuance_date>today or date_trunc('month',e.issuance_date)<>date_trunc('month',today)
- then raise exception 'issuance_date_requires_review'; end if;
+ -- Match the existing canonical India-date rule: current month or prior
+ -- month through the 15th; older documents still require OTP review.
+ if e.issuance_date>today or not (
+   date_trunc('month',e.issuance_date)=date_trunc('month',today)
+   or (extract(day from today)<=15 and
+       date_trunc('month',e.issuance_date)=date_trunc('month',today-interval '1 month'))
+ ) then raise exception 'issuance_date_requires_review'; end if;
  if e.start_date>e.end_date or e.end_date<today then raise exception 'coverage_requires_review'; end if;
  if nullif(trim(e.risk->>'riskLocation'),'') is null or
     (category='Engineering' and (nullif(trim(e.risk->>'equipmentSerial'),'') is null or nullif(trim(e.risk->>'machineType'),'') is null)) or
