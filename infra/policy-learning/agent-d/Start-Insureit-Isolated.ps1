@@ -64,6 +64,8 @@ if (-not (Test-Path $targetMigrations)) {
  New-Item -ItemType Directory -Force $targetMigrations | Out-Null
  Copy-Item (Join-Path $sourceMigrations '*.sql') $targetMigrations -ErrorAction Stop
 }
+& node (Join-Path $PSScriptRoot 'Prepare-Local-Supabase-Migrations.mjs')
+if($LASTEXITCODE -ne 0){throw 'Historical local migration preparation failed; no database started.'}
 if ($ResetDisposable) {
  Write-Warning 'Resetting only the locally named disposable Supabase CLI database; never a remote target.'
 }
