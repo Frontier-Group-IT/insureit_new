@@ -23,6 +23,8 @@ function inspectUiicProductSource(raw){
  put('insured_printed',!!insured&&insured.length<105);
  const issue=date(one(text,/\bDate of Issue\s*:\s*(\d{2}\/\d{2}\/\d{4})/i));
  put('issuance_date_source',!!issue);
+ const printedReceiptDates=[...text.matchAll(/\bReceipt Date\s*:\s*(\d{2}\/\d{2}\/\d{4})/gi),...text.matchAll(/\bReceipt Date\s+(\d{2}\/\d{2}\/\d{4})/gi)].map(m=>date(m[1]));
+ put('receipt_issue_date_agreement',!!issue&&printedReceiptDates.length>=1&&printedReceiptDates.every(d=>d===issue));
  const period=tp?text.match(/Period of Insurance From\s+\d{2}:\d{2}\s+Hrs\s+of\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+Midnight\s+of\s+(\d{2}\/\d{2}\/\d{4})/i)
  :text.match(/Own Damage From\s+\d{2}:\d{2}\s+Hrs\s+of\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+Midnight\s+of\s+(\d{2}\/\d{2}\/\d{4})/i);
  const start=date(period?.[1]),end=date(period?.[2]);
@@ -30,6 +32,12 @@ function inspectUiicProductSource(raw){
  const liability=bundled?text.match(/Liability From\s+\d{2}:\d{2}\s+Hrs\s+of\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+Midnight\s+of\s+(\d{2}\/\d{2}\/\d{4})/i):null;
  const tpStart=bundled?date(liability?.[1]):start,tpEnd=bundled?date(liability?.[2]):end;
  put('liability_period',!!tpStart&&!!tpEnd&&tpEnd>=tpStart&&(!bundled||tpStart===start&&tpEnd>end));
+ if(bundled){
+  const cpa=text.match(/CPA Cover From\s+\d{2}:\d{2}\s+Hrs\s+of\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+Midnight\s+of\s+(\d{2}\/\d{2}\/\d{4})/i);
+  const premium=text.match(/Compulsory PA for Owner Driver\s*\(From\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+(\d{2}\/\d{2}\/\d{4})\)\s*([\d,]+\.\d{2})/i);
+  put('cpa_period_and_premium_source',!!cpa&&!!premium&&date(cpa[1])===start&&date(cpa[2])===end
+   &&date(premium[1])===start&&date(premium[2])===end&&Number(premium[3].replace(/,/g,''))>0);
+ }
  const ix=text.indexOf('Particulars of Vehicle Insured'),stop=text.indexOf('Registration Authority',ix);
  const sched=ix<0?'':text.slice(ix,stop>ix?stop:ix+1800);
  const di=text.indexOf('VEHICLE DETAILS'),detail=di<0?'':text.slice(di,di+1200);
