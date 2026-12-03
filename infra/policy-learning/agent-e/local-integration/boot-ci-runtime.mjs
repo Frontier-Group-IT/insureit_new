@@ -111,6 +111,19 @@ if(personalGrant.split(originalCheck).length!==2||
 writeFileSync(personalGrantPath,personalGrant.replace(originalCheck,qualifiedCheck));
 console.log('Disposable SQL copy: preserve named-user grant assertion only when user exists');
 
+// Diagnostic only: a later historical migration rewrites claim-stage trigger
+// definitions by exact text. When the isolated predecessor differs, report
+// safe Boolean shape evidence, never a full function definition or row data.
+// Keep the original fail-closed condition and migration behavior unchanged.
+const claimStagePath=join(local,'migrations',
+ '20261105170000_self_managed_claim_operations_stage_parity.sql');
+const claimStage=readFileSync(claimStagePath,'utf8');
+const originalFailure="RAISE EXCEPTION 'Unexpected trigger function definition: %', fn;";
+const diagnosticFailure="RAISE EXCEPTION 'Isolated trigger function mismatch: %, old=%, new=%, body=%, required_guard=%', fn, position(original_lookup IN coalesce(body,''))>0, position(new_lookup IN coalesce(body,''))>0, body IS NOT NULL, position(old_guard IN coalesce(body,''))>0;";
+if(claimStage.split(originalFailure).length!==2)
+ throw Error('Claim-stage trigger assertion changed; refuse diagnostic-only instrumentation');
+writeFileSync(claimStagePath,claimStage.replace(originalFailure,diagnosticFailure));
+
 // Supabase CLI uniquely keys migrations by the numeric filename version.
 // This historical repo contains two distinct 202608190004_*.sql files.
 // In a fully disposable CI-only copy, assign strictly increasing 14-digit
