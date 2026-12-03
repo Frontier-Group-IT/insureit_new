@@ -25,6 +25,8 @@ export function preflight(intake){
  if(['ilzhsfqqjyppzzvfscmh','ubkwtjyvbdvepzbxoikq'].includes(ref))deny('known_live_database_forbidden');
  if(get('NEXT_PUBLIC_SUPABASE_URL')!==`https://${ref}.supabase.co`)deny('isolated_application_database_mismatch');
  if(get('INSUREIT_AGENT_D_NONMOTOR_CANDIDATE')!=='enabled-in-isolated-test')deny('nonproduction_candidate_disabled');
+ if(get('INSUREIT_AI_AUTO_BOOKING_ENABLED')!=='true')deny('isolated_auto_booking_context_disabled');
+ if(!get('INSUREIT_AI_AUTO_BOOKING_OPERATOR_EMAIL')||get('INSUREIT_AI_AUTO_BOOKING_OPERATOR_PASSWORD').length<16)deny('isolated_real_operator_login_missing');
  const token=get('INSUREIT_AGENT_D_ISOLATED_RUN_TOKEN');
  if(token.length<32)deny('isolated_operator_token_missing');
  const originalPath=get('INSUREIT_AGENT_E_ORIGINAL_BINARY_PATH');
