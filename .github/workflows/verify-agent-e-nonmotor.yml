@@ -16,7 +16,7 @@ jobs:
           - version: baseline
             sha: 32308c6bc1a49ce9cc8ceec7729026b51678f322
           - version: source-money
-            sha: b281b66509031d23e9609f896be20f6977458852
+            sha: 16e764c2484359be4581027f0b2b8cf8dea58e7c
     runs-on: ubuntu-latest
     services:
       postgres:
