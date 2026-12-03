@@ -78,6 +78,27 @@ if(allowed.length&&currentA===expectedA&&currentD===expectedD&&existsSync(combin
  for(let i=collisions.length-1;i>=0;i--)if(collisions[i].file===shared)collisions.splice(i,1);
  console.log('Reviewed A + D nonconflicting worker handlers composed from pinned source SHA');
 }else if(allowed.length)console.error('BLOCKED: A or D shared source blob advanced; rebuild reviewed overlay');
+// Case-specific C/D source collision: real legacy UNSUPPORTED queue has NULL
+// parser_revision. D v2 derives a version only after checking original binary,
+// preserving the saved revision for previously verified queues.
+// Accept only independently reviewed pinned C and D source revisions.
+const bridge='infra/n8n-local/extensions/agent-c-protected-original-to-d-certifier.mjs';
+const expectedC='31ae77f9506b1ab18d37478f85549f8e65b022d1';
+const expectedBridgeD='30dabcbabfbf9660eb224f716354804b342530f3';
+const bridgeC=git(['rev-parse','refs/remotes/origin/fix/ai-intake-unsupported-agent-c-20261203:'+bridge],root).stdout.trim();
+const bridgeD=git(['rev-parse','refs/remotes/origin/feat/agent-d-atomic-nonmotor-20261203:'+bridge],root).stdout.trim();
+if(collisions.some(x=>x.file===bridge)){
+ if(bridgeC!==expectedC||bridgeD!==expectedBridgeD)
+  throw Error('Unreviewed C/D original-source bridge revision drift');
+ const corrected=git(['show','refs/remotes/origin/feat/agent-d-atomic-nonmotor-20261203:'+bridge],root).stdout;
+ if(!corrected.includes('queue.state==="unsupported"&&queue.parser_revision==null')||
+    !corrected.includes('"agent_c_original_binary_v2":queue.parser_revision')||
+    !corrected.includes('n.parserRevision!==revision'))
+  throw Error('D original-source guarded revision change missing');
+ writeFileSync(join(target,bridge),corrected);
+ for(let i=collisions.length-1;i>=0;i--)if(collisions[i].file===bridge)collisions.splice(i,1);
+ console.log('Reviewed D null-revision-safe original-source bridge, exact C/D blob SHA matched');
+}
 const refs=Object.fromEntries(branches.map(([o,b])=>[o,git(['rev-parse','refs/remotes/origin/'+b],root).stdout.trim()]));
 const report={kind:'LOCAL_ONLY_NOT_REVIEWED',base:git(['rev-parse','refs/remotes/origin/main'],root).stdout.trim(),
  refs,overlaidFiles:owned.size,collisions,readyForBooking:false,productionReleaseApproved:false};
