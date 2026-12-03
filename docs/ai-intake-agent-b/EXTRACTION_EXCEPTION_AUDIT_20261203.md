@@ -65,3 +65,12 @@ All candidate code is inert: not imported into application, CI or active n8n wor
 - Tata AIG **4056** → `bh_registration_year_or_date_conflict` (2026 BH code against printed 2025 registration date); existing review remains correct
 
 **Remaining required verification:** approved original source-PDF binaries and known-good insurer fixture suite in an *isolated inactive n8n candidate*, full end-to-end review-only response validation, and coordinator approval before any shared workflow change. No booked policies or queue rows altered. No branch merge, activation or deploy.
+
+## Inactive n8n candidate workflow — executed 3 December 2026
+
+- Created **new** isolated n8n workflow `Oum88IdV3q25yJwW`, name **Agent B - Isolated Parser Evidence Guards (INACTIVE)**, in personal project **Nishant Mishra <it@insureit.in>** (`Eu4byrc9vIMRi3WJ`), accessible at `https://mcp.nishant.uk/workflow/Oum88IdV3q25yJwW`.
+- Used n8n Workflow SDK validation and creation. Manual trigger → JavaScript Code guard test, with exact committed candidate guard logic embedded. Zero credentials, HTTP requests, webhook, database operations, policy booking or external side effects.
+- Read back settings: **active=false**, **activeVersion=null**, only two nodes and one manual trigger. The production shared workflow `0uGscm0WUegvxa6V` was **not** updated.
+- Executed **manual** run **4059** with success; Code output confirms `passed=10`, `total=10`, `failed=0`, `bookingAllowed=false`, `productionWrites=false`, `originalPdfReplay=false`. This establishes actual execution in the local n8n runtime, **not** source-PDF end-to-end parser coverage.
+- Previously, 54/54 standalone assertions passed, and nine original n8n executions' saved native text was used to evaluate the isolated JavaScript guards outside n8n (source IDs 4047–4053, 4055 and 4056). This is a **separate** validation layer. Do not misreport synthetic n8n execution as an original-PDF n8n replay.
+- Next coordinator gate: authorize safe original source-PDF replay into the inactive candidate, then compare payload/checks against historically working insurer routes, followed by specific candidate corrections in existing shared parser routes and explicit serial integration approval. New workflow stays inactive until that process finishes.
