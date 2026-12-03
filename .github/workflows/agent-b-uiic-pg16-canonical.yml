@@ -55,6 +55,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260814114500_single_active_policy_per_vehicle.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260815161500_policy_coverage_aware_overlap.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260815170000_harden_policy_coverage_functions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261029132500_motor_bundled_cover_validity.sql
       - name: Execute real canonical Motor booking and negative SQL transactions
         run: |
           set -euo pipefail
