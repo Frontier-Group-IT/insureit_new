@@ -15,6 +15,29 @@ const RULES=Object.freeze({
 });
 const asText=value=>typeof value==="string"&&value.trim()?value.trim():null;
 const asPaise=value=>Number.isSafeInteger(value)?value:null;
+const isoDate=value=>{
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+ const d=new Date(value+"T00:00:00.000Z");
+ return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===value?d:null;
+};
+/**
+ * Mirrors Agent D's authenticated issuance window for SOURCE COMPATIBILITY.
+ * This does NOT authorize booking, change the signed issuance date or certify
+ * that a live PDF is the current source.
+ */
+export function evaluateAgentDIssuanceWindow(issuanceISO,todayISO){
+ const issued=isoDate(issuanceISO),today=isoDate(todayISO);
+ if(!issued||!today)return {compatible:false,reason:"issuance_window_date_invalid"};
+ if(issued.valueOf()>today.valueOf())
+  return {compatible:false,reason:"issuance_date_in_future"};
+ if(issuanceISO.slice(0,7)===todayISO.slice(0,7))
+  return {compatible:true,reason:null};
+ const previousMonth=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()-1,1))
+  .toISOString().slice(0,7);
+ if(issuanceISO.slice(0,7)===previousMonth&&today.getUTCDate()<=15)
+  return {compatible:true,reason:null};
+ return {compatible:false,reason:"agent_d_issuance_outside_approved_window"};
+}
 const riskProof=(source,key)=>{
  const p=source.sourceEvidence?.[key];
  return p&&Number.isInteger(p.page)?{page:p.page,label:p.label??null}:null;
@@ -108,12 +131,12 @@ export function mapAgentCToAgentDNonMotorEvidence(intakeNumber,pages,options={})
    sqlCompat.push("agent_d_source_rounding_outside_approved_range_or_total");
  if(layout==="iffco_flexi"&&!asText(r.propertyCategory))
    sqlCompat.push("agent_d_property_risk_title_missing");
- // The existing SQL only allows current-month issuance. Source issue dates
- // for both originals are in November 2026, while release is December 2026.
- if(options.todayISO && /^\d{4}-\d\d-\d\d$/.test(options.todayISO) &&
-    typeof f.issuanceDate==="string"&&
-    f.issuanceDate.slice(0,7)!==options.todayISO.slice(0,7))
-   sqlCompat.push("agent_d_current_month_only_issuance_gate_rejects_original");
+ // Agent D permits current-month issue dates and prior-month dates only
+ // through the 15th inclusive. This check never sets booking authorization.
+ if(options.todayISO!==undefined){
+  const window=evaluateAgentDIssuanceWindow(f.issuanceDate,options.todayISO);
+  if(!window.compatible)sqlCompat.push(window.reason);
+ }
  const missingSource=[];
  for(const key of ["policy_number","insured_name","issuance_date","start_date",
   "end_date","sum_insured_paise","net_paise","igst_paise","gross_paise"]){
