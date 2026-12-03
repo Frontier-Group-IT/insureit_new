@@ -61,6 +61,7 @@ jobs:
           psqlq -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;"
           psqlq -f "$c/${{ matrix.candidate }}"
           psqlq -f "$t/agent-a-real-motor-production-functions.sql"
+          psqlq -f "$c/${{ matrix.stem }}-terminal-finish.sql"
           psqlq -f "$c/${{ matrix.stem }}-finalizer-integration.sql"
           psqlq -f "$t/${{ matrix.regression }}"
           psqlq -c "SELECT count(*) AS committed_policy_count FROM public.policies;"
