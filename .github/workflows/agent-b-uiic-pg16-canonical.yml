@@ -20,6 +20,7 @@ on:
       - 'apps/web-portal/lib/agent-b-original-pdf-independent-source*.mjs'
       - 'apps/web-portal/lib/insureit-shared-original-binary-evidence-v2.mjs'
       - 'apps/web-portal/scripts/insureit-shared-original-binary-evidence-v2.test.mjs'
+      - 'apps/web-portal/scripts/agent-b-shared-original-n8n-producer-v2.test.mjs'
       - 'infra/n8n-local/extensions/agent-b-shared-original-binary-evidence-v2-inactive.js'
       - 'docs/agent-b/SHARED_ORIGINAL_BINARY_EVIDENCE_V2.md'
       - 'apps/web-portal/lib/agent-b-uiic-agent-d-isolated-finalizer.mjs'
@@ -129,6 +130,8 @@ jobs:
         run: node scripts/ai-intake-agent-b/verified-amendment-and-source-resume.test.mjs
       - name: Verify read-only current original Storage binary versus saved inactive n8n evidence
         run: node apps/web-portal/scripts/agent-b-original-pdf-independent-source.test.mjs
+      - name: Verify exact saved v2 n8n producer uses original Unicode page SHA and rejects fake ids
+        run: node apps/web-portal/scripts/agent-b-shared-original-n8n-producer-v2.test.mjs
       - name: Verify shared v2 actual binary observation and independent Storage certification
         run: node apps/web-portal/scripts/insureit-shared-original-binary-evidence-v2.test.mjs
       - name: Verify source-certified original PDF to Agent D protected RPC integration boundary
