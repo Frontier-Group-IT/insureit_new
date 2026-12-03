@@ -33,7 +33,7 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
   let row=rows.get(k);
   if(!row){
    row={key:k,manufacturerId:mapping.manufacturer_id,make,model,count:0,
-    uploadable:Boolean(names[mapping.manufacturer_id])&&Boolean(legacyFamily),mappings:[],preview:null,status:"pending"};
+    uploadable:Boolean(names[mapping.manufacturer_id])&&matching.length<=1,mappings:[],preview:null,status:"pending"};
    rows.set(k,row);
   }
   if(mapping.is_active)row.mappings.push(mapping);
