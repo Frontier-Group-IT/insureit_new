@@ -73,6 +73,18 @@ writeFileSync(branchPath,branchSql.replace(branchMarker,branchLocal));
 console.log('LOCAL COMPAT: skip real-production branch backfill only in empty local catalogs');
 
 
+// Historical 20261105 claim-stage migration resolves all four functions as
+// pronargs=0. Production catalog confirms the two named public procedures
+// have two arguments. Correct only this local-copy lookup while retaining
+// each original source-body and authorization guard.
+const claimStageFile=resolve(target,'20261105170000_self_managed_claim_operations_stage_parity.sql');
+const claimStageOriginal=readFileSync(claimStageFile,'utf8');
+const oldArity='AND p.proname = fn AND p.pronargs = 0;';
+if(!claimStageOriginal.includes(oldArity))fail('historical_claim_stage_arity_drift');
+writeFileSync(claimStageFile,claimStageOriginal.replace(oldArity,
+ "AND p.proname = fn AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified','complete_spot_survey') THEN 2 ELSE 0 END;"));
+console.log('LOCAL COMPAT: corrected exact two-argument claim function lookup');
+
 const grantPath=resolve(target,'20260924185500_varun_vehicle_transfer_permission.sql');
 const grant=readFileSync(grantPath,'utf8');
 const oldAssertion='  if not exists (\n    select 1\n    from public.employee_permission_overrides epo';
