@@ -3,7 +3,7 @@ import { vehicleFamily } from "./vehicle-image-family";
 
 type Manufacturer = { id:string; name:string; display_name:string|null };
 type Alias = { manufacturer_id:string; alias:string };
-type Brand = { manufacturer_id:string; brand_name:string };
+type Brand = { manufacturer_id:string; brand_name:string; is_primary?:boolean };
 type Identity = { make:string|null; model:string|null; vehicle_type?:string|null };
 
 export function buildVehicleImageResolver(manufacturers:readonly Manufacturer[],aliases:readonly Alias[],brands:readonly Brand[]){
@@ -19,6 +19,24 @@ export function buildVehicleImageResolver(manufacturers:readonly Manufacturer[],
   byName.set(key(b.brand_name),b.brand_name);
   brandLabels.set(b.manufacturer_id,byName);
  }
+ // Canonicalize only approved same-brand synonyms. Never collapse distinct brands
+ // (Audi, Skoda and Volkswagen) merely because they share a legal company.
+ const synonyms:Record<string,string>={
+  "maruti":"maruti suzuki",
+  "mercedes":"mercedes-benz",
+  "cat":"caterpillar",
+  "bharat benz":"bharatbenz",
+ };
+ const preferredBrand=(id:string,raw:string|null)=>{
+  const brandMap=brandLabels.get(id);
+  if(!brandMap)return null;
+  const current=key(raw);
+  const canonical=synonyms[current]??current;
+  const direct=brandMap.get(canonical);
+  if(direct)return direct;
+  // A single-brand manufacturer's own legal name is not a second brand.
+  return brandMap.size===1?[...brandMap.values()][0]:null;
+ };
  const unique=(name:string)=>{const ids=names.get(key(name));return ids?.size===1?[...ids][0]:null;};
  const manufacturerId=(name:string|null,type?:string|null)=>{
   const k=key(name),ids=names.get(k),t=key(type);
@@ -45,7 +63,7 @@ export function buildVehicleImageResolver(manufacturers:readonly Manufacturer[],
   // One legal manufacturer may own Audi, Skoda and Volkswagen. Keep the exact
   // observed consumer brand instead of relabeling all its models with the parent.
   // A legal-company string is not evidence of a particular child brand.
-  const observedBrand=brandLabels.get(id)?.get(key(v.make));
+  const observedBrand=preferredBrand(id,v.make);
   return {manufacturerId:id,make:verifiedFamily?.make??observedBrand??display.get(id)??v.make??"",model:verifiedFamily?.model??model,family:verifiedFamily};
  };
  return {display,manufacturerId,resolve};
