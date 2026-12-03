@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { resolveVehicleImage } from "../lib/vehicle-image-match.ts";
+import { getStaticVehicleBrandLogo } from "../lib/vehicle-brand-logo.ts";
 const base = {manufacturerId:"make-a",model:"Ertiga",active:true,path:"general.webp"};
 const variant = {...base,variant:"ZXI",path:"variant.webp"};
 const year = {...base,year:2024,path:"year.webp"};
@@ -13,6 +14,8 @@ assert.equal(resolveVehicleImage({manufacturerId:"make-b",model:"Ertiga"},rows),
 assert.equal(resolveVehicleImage({manufacturerId:"make-a",model:"Ertig"},rows),null);
 assert.equal(resolveVehicleImage({manufacturerId:"make-a",model:"Ertiga"},[base,{...base,path:"duplicate.webp"}]),null);
 assert.equal(resolveVehicleImage({manufacturerId:"make-a",model:"Ertiga"},[{...base,active:false}]),null);
+assert.equal(getStaticVehicleBrandLogo("Audi"),"/assets/vehicle-brands/audi.svg");
+assert.equal(getStaticVehicleBrandLogo("Skoda Auto Volkswagen India"),null,"Do not choose a sibling brand logo from legal company name");
 console.log("Vehicle image matching regression passed.");
 
 import {readFileSync} from "node:fs";
