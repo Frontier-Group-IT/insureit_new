@@ -131,3 +131,66 @@ REVOKE ALL ON FUNCTION public.agent_a_review_existing_vehicle_owner_v1(uuid,uuid
  FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.agent_a_review_existing_vehicle_owner_v1(uuid,uuid,uuid,text,uuid,uuid,text,text)
  TO service_role;
+
+-- Read-only exact-case dossier. Caller must authenticate through the website;
+-- service key must NEVER be exposed to the browser.
+CREATE FUNCTION public.agent_a_owner_resolution_dossier_v1(
+ p_intake uuid,p_actor uuid
+) RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path TO public,pg_catalog
+AS $fn$
+DECLARE v_i public.policy_intake_requests%rowtype;
+ v_source_name text;v_chassis text;v_vehicles integer;v_v public.vehicles%rowtype;
+ v_master_name text;v_q public.policy_intake_ai_processing_queue%rowtype;
+BEGIN
+ IF current_user<>'service_role' THEN RAISE EXCEPTION 'service_role_required';END IF;
+ SELECT * INTO v_i FROM public.policy_intake_requests WHERE id=p_intake;
+ IF v_i.id IS NULL OR v_i.intake_number NOT IN (
+  'PIR-261202-8E1C54','PIR-261127-863F68','PIR-261127-7222F7')
+ OR v_i.status<>'in_review' OR v_i.final_policy_id IS NOT NULL
+ OR (v_i.assigned_to_profile_id IS NOT NULL AND v_i.assigned_to_profile_id<>p_actor)
+ OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_actor AND is_active)
+ OR public._effective_privileged_rpc_access(p_actor,'review_policy_intakes') NOT IN ('edit','approve')
+ THEN RAISE EXCEPTION 'reviewer_dossier_access_denied'; END IF;
+ IF v_i.assigned_to_profile_id IS NULL AND NOT EXISTS(
+  SELECT 1 FROM public.profiles WHERE id=p_actor AND is_active
+   AND role IN ('it_super_user','super_admin'))
+ THEN RAISE EXCEPTION 'unassigned_review_requires_it';END IF;
+ SELECT * INTO v_q FROM public.policy_intake_ai_processing_queue
+ WHERE intake_id=p_intake;
+ IF v_q.state<>'verified' OR v_q.checks_passed<>13
+ OR v_q.parser_id<>'icici_3005_n8n_native_pdf'
+ OR cardinality(v_q.exception_codes)<>0 OR
+ NOT EXISTS(SELECT 1 FROM public.policy_intake_documents d
+ WHERE d.id=v_q.document_id AND d.intake_id=p_intake AND d.is_current
+ AND d.storage_bucket=v_i.storage_bucket AND d.storage_path=v_i.storage_path)
+ THEN RAISE EXCEPTION 'dossier_source_not_current_verified';END IF;
+ SELECT f->>'value' INTO v_source_name
+ FROM jsonb_array_elements(coalesce(v_i.ocr_fields,'[]'::jsonb)) f
+ WHERE f->>'key'='insured_name' LIMIT 1;
+ SELECT upper(regexp_replace(f->>'value','[^A-Za-z0-9]','','g')) INTO v_chassis
+ FROM jsonb_array_elements(coalesce(v_i.ocr_fields,'[]'::jsonb)) f
+ WHERE f->>'key'='vehicle_chassis_number' LIMIT 1;
+ SELECT count(*) INTO v_vehicles FROM public.vehicles v
+ WHERE upper(regexp_replace(v.chassis_no,'[^A-Za-z0-9]','','g'))=v_chassis;
+ IF v_vehicles<>1 OR v_source_name IS NULL OR v_chassis IS NULL
+ THEN RAISE EXCEPTION 'dossier_chassis_or_insured_ambiguous';END IF;
+ SELECT * INTO v_v FROM public.vehicles v
+ WHERE upper(regexp_replace(v.chassis_no,'[^A-Za-z0-9]','','g'))=v_chassis;
+ SELECT coalesce(c.company_name,c.contact_name) INTO v_master_name
+ FROM public.customers c WHERE c.id=v_v.customer_id;
+ RETURN jsonb_build_object(
+  'intakeNumber',v_i.intake_number,
+  'sourceInsuredName',v_source_name,
+  'sourceChassis',v_chassis,
+  'vehicleId',v_v.id,
+  'registeredOwnerCustomerId',v_v.customer_id,
+  'registeredOwnerName',v_master_name,
+  'sourceAndMasterOwnerMatch',
+   upper(regexp_replace(v_source_name,'[^A-Za-z0-9]','','g'))=
+   upper(regexp_replace(coalesce(v_master_name,''),'[^A-Za-z0-9]','','g')),
+  'originalDocumentId',v_q.document_id,
+  'originalFingerprint',v_q.extraction_fingerprint);
+END $fn$;
+REVOKE ALL ON FUNCTION public.agent_a_owner_resolution_dossier_v1(uuid,uuid)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.agent_a_owner_resolution_dossier_v1(uuid,uuid) TO service_role;
