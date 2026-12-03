@@ -23,14 +23,16 @@ if($env:NEXT_PUBLIC_SUPABASE_URL -ne 'http://127.0.0.1:54321' -or
    $env:INSUREIT_AGENT_D_ISOLATED_RUNTIME -ne 'local-cli'){
  throw 'Production or nonlocal Supabase is forbidden.'
 }
-$env:INSUREIT_AGENT_D_N8N_ORIGIN='http://127.0.0.1:5678'
+# The running Next server must have been started AFTER the separate
+# Configure-Insureit-Isolated-Source.ps1 invocation. Never claim a later
+# environment setting in this process alters an already-running Next server.
 if($InactiveN8nExecutionId -notmatch '^[1-9][0-9]{0,14}$'){
- throw 'Only saved numeric inactive original-binary execution IDs are accepted.'
+ throw 'Saved numeric original n8n execution ID required.'
 }
-if($IntakeNumber -eq 'PIR-261202-41FF80'){
- $env:INSUREIT_AGENT_D_N8N_EXECUTION_41FF80=$InactiveN8nExecutionId
-}else{
- $env:INSUREIT_AGENT_D_N8N_EXECUTION_9A7F7D=$InactiveN8nExecutionId
+$caseKey=if($IntakeNumber.EndsWith('41FF80')){'41FF80'}else{'9A7F7D'}
+$expectedId=[Environment]::GetEnvironmentVariable('INSUREIT_AGENT_D_N8N_EXECUTION_'+$caseKey)
+if($expectedId -ne $InactiveN8nExecutionId){
+ throw 'Configure source pins BEFORE starting Next.js; execution mismatch.'
 }
 $manifest=(Resolve-Path $PrivateManifest).Path
 $private=(Resolve-Path (Join-Path $repo '.agent-d-disposable\private')).Path
@@ -42,13 +44,11 @@ if($m.intakeNumber -ne $IntakeNumber -or
  $m.expectedSha256 -notmatch '^[a-f0-9]{64}$'){
  throw 'Exact intake and independently authenticated original SHA missing.'
 }
-if($IntakeNumber -eq 'PIR-261202-41FF80'){
- $env:INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_41FF80=$m.expectedSha256
-}else{
- $env:INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_9A7F7D=$m.expectedSha256
-}
-if(-not $env:INSUREIT_AGENT_D_N8N_API_KEY){
- throw 'Set INSUREIT_AGENT_D_N8N_API_KEY in the current private process session only; never commit it.'
+$expectedHash=[Environment]::GetEnvironmentVariable('INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_'+$caseKey)
+if($expectedHash -ne $m.expectedSha256 -or
+   $env:INSUREIT_AGENT_D_N8N_ORIGIN -ne 'http://127.0.0.1:5678' -or
+   -not $env:INSUREIT_AGENT_D_N8N_API_KEY){
+ throw 'Source SHA/n8n credentials not configured for the app. Configure first, then restart web.'
 }
 # Guaranteed independent SHA, local source registry and private object parity.
 Push-Location $repo
