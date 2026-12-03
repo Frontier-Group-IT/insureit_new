@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {createHash} from "node:crypto";
+import {createHash,createHmac} from "node:crypto";
 import {guardIsolatedTargets,validateManifest,preflight,execute} from "./agent-a-original-pdf-nonprod-e2e.mjs";
 const pdf=Buffer.from("%PDF-1.4\nSynthetic data only\n%%EOF");
 const sha=createHash("sha256").update(pdf).digest("hex");
@@ -14,11 +14,21 @@ const entries=[
 const cfg={siteUrl:"http://127.0.0.1:3000/",dbUrl:"http://127.0.0.1:54321/",
  nodeEnv:"test",explicitIsolation:"I_CONFIRM_ISOLATED_LOCAL_DATABASE",
  readOnlyServiceKey:"fake-local-test-only-secret-000000000000",workerToken:"local-worker-secret-00000000000000000000000",
- executionApproval:"ALLOW_EXACT_TWO_NONPROD_CASES"};
+ executionApproval:"ALLOW_EXACT_TWO_NONPROD_CASES",siteAttestSecret:"synthetic-local-app-attestation-1234567890"};
 function mock(override={}){
  const state={executed:false,posts:0,gets:0};
  const fetchImpl=async(target,opts)=>{
   const u=new URL(target),table=u.pathname.split("/").pop(),filter=u.searchParams;
+  if(opts.method==="GET"&&u.origin==="http://127.0.0.1:3000"){
+    if(u.pathname!=="/api/internal/ai-policy-onboarding/agent-a-stage-attestation")
+      throw Error("bad_site_probe");
+    const nonce=opts.headers["x-agent-a-isolation-nonce"];
+    const v={nonce,supabaseOrigin:"http://127.0.0.1:54321",
+      n8nOrigin:"http://127.0.0.1:5678",exactCaseFlagsEnabled:true};
+    const msg=[nonce,v.supabaseOrigin,v.n8nOrigin,"enabled"].join("\n");
+    v.signature=createHmac("sha256",cfg.siteAttestSecret).update(msg).digest("hex");
+    return{ok:true,status:200,json:async()=>override.attestation?override.attestation(v):v};
+  }
   if(opts.method==="POST"){
    if(u.origin!=="http://127.0.0.1:3000"||u.pathname!=="/api/internal/ai-policy-onboarding/auto-book")throw Error("posted_outside_local");
    state.executed=true;state.posts++;return{ok:true,status:200};
@@ -96,6 +106,16 @@ test("unsigned or wrong-date Tata PDF blocks authenticated booking, even with co
    verifyTataSignature:async()=>fakeVerifiedSignature(pdf,"2026-11-29")}),
    /tata_original_pdf_signature_not_verified/);
  assert.equal(m.state.posts,0);
+});
+test("site staging DB mismatch and forged attestation stop booking before POST",async()=>{
+ const m=mock({attestation:v=>({...v,supabaseOrigin:"https://ilzhsfqqjyppzzvfscmh.supabase.co"})});
+ await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
+ verifyTataSignature:fakeVerifiedSignature}),/website_or_n8n_configuration_mismatch/);
+ assert.equal(m.state.posts,0);
+ const n=mock({attestation:v=>({...v,signature:"f".repeat(64)})});
+ await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:n.fetchImpl,readImpl,
+ verifyTataSignature:fakeVerifiedSignature}),/website_attestation_invalid/);
+ assert.equal(n.state.posts,0);
 });
 test("unapproved local booking stays disabled even with valid source",async()=>{
  const m=mock();
