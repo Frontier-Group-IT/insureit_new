@@ -42,6 +42,12 @@ function reviewOnlyUiicContract(candidate,identity={}){
  const fieldValid=requiredFields.every(k=>k in values && (k==='idv'||k==='od_premium'||k==='tp_premium'
   ?num(values[k]):complete(values[k])));
  const idv=values.idv,od=values.od_premium,tp=values.tp_premium;
+ const net=values.net_premium,gst=values.gst_premium,gross=values.gross_premium;
+ const stamp=values.stamp_duty,cpa=values.cpa_premium;
+ const near=(a,b)=>num(a)&&num(b)&&Math.abs(Math.round(a*100)-Math.round(b*100))<=1;
+ const premiumValid=num(net)&&num(gst)&&num(gross)&&num(stamp)
+  &&near(od+tp,net)&&near(net+gst,gross)
+  &&(family==='private_car_bundled'?num(cpa)&&cpa>0:cpa===null);
  const familyValid=family==='two_wheeler_liability_only' ? idv===0 && od===0 && num(tp)&&tp>0
   :family==='private_car_bundled'?num(idv)&&idv>0&&num(od)&&od>0&&num(tp)&&tp>0
   :false;
@@ -62,7 +68,7 @@ function reviewOnlyUiicContract(candidate,identity={}){
     &&values.third_party_end_date===values.policy_end_date
     :values.third_party_start_date===values.policy_start_date
     &&values.third_party_end_date>values.policy_end_date);
- const validated=Boolean(allChecks&&fieldValid&&familyValid&&coverageValid&&registrationValid&&idsValid&&insurerValid&&policyNumberValid);
+ const validated=Boolean(allChecks&&fieldValid&&familyValid&&coverageValid&&registrationValid&&idsValid&&insurerValid&&policyNumberValid&&premiumValid);
  const fields=validated
   ?Object.entries({...values,policy_product:family==='two_wheeler_liability_only'?'Third-Party Only':'Bundled',
     vehicle_class:family==='two_wheeler_liability_only'?'Two Wheeler':'Private Car'})
@@ -77,7 +83,7 @@ function reviewOnlyUiicContract(candidate,identity={}){
   candidate_source_checks_passed:validated,
   checks:flags,failed_checks:validated?[]:Object.keys(flags).filter(k=>!flags[k]),
   fields,warnings:validated?['Review required: parser_admission_pending']:['Review required: source_or_identity_unverified'],
-  premium_components:validated?{od,tp,idv,source_accounting_verified:true}:{},
+  premium_components:validated?{od,tp,net,gst,gross,stampDuty:stamp,...(family==='private_car_bundled'?{cpa}:{}),source_accounting_verified:true}:{},
   error_code:validated?'agent_b_parser_admission_pending':'agent_b_source_or_identity_unverified'};
 }
 module.exports={reviewOnlyUiicContract,CHECK_TP,CHECK_BUNDLED};
