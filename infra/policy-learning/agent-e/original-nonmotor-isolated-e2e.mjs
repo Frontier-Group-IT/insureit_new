@@ -76,12 +76,12 @@ export async function executeOriginalPdfNonMotorOnce(intake){
  where p.id='${r.policyId}'::uuid and i.intake_number='${intake}' and i.status='completed'
  and attempt.state='booked' and attempt.policy_id=p.id
  and doc.source_intake_id=i.id and doc.source_intake_document_id='${p.documentId}'::uuid
- and p.policy_type='${e.product}' and p.issuance_date='${e.issuance}'::date
+ and p.policy_type='${e.product}' and p.policy_product=case when '${e.product}'='Engineering' then 'iffco_cpm' else 'iffco_flexi' end and p.issuance_date='${e.issuance}'::date
  and p.insured_declared_value=${e.sum} and p.premium_amount=${e.gross}
  and m.net_premium=${e.net} and m.gst_amount=${e.igst} and m.gross_premium=${e.gross}
  and (n.additional_details->>'roundingPaise')::int=${e.round}`;
- const pg=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-c',sql],{
-  encoding:'utf8',timeout:30000,maxBuffer:8192,env:{...process.env,PGDATABASE:p.pg}
+ const pg=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-d',p.pg,'-c',sql],{
+  encoding:'utf8',timeout:30000,maxBuffer:8192,env:{...process.env,PGDATABASE:undefined}
  });
  if(pg.status!==0||pg.stdout?.trim()!=='1')deny('isolated_canonical_persistence_not_attested');
  return {intake,verified:true,protectedOriginalAndN8n:true,authenticatedApplication:true,canonicalPolicyFinanceDocumentAndLedger:true};
