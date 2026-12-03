@@ -17,7 +17,11 @@ jobs:
             if curl -s -o /dev/null http://127.0.0.1:18787; then exit 0; fi
             sleep 1
           done
-          echo "isolated echo proxy did not start"; exit 1
+          echo "isolated echo proxy did not start"
+          docker compose -f infra/policy-learning/tests/agent-a-083dc5-http-proxy.compose.yaml ps
+          docker compose -f infra/policy-learning/tests/agent-a-083dc5-http-proxy.compose.yaml logs --tail=80
+          curl -sv --max-time 5 http://127.0.0.1:18787 || true
+          exit 1
       - name: Test no-write response contract through real nginx
         run: node --test infra/policy-learning/tests/agent-a-083dc5-http-proxy.test.mjs
       - name: Verify upstream disconnect surfaces gateway error without any policy write
