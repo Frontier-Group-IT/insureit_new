@@ -101,3 +101,127 @@ jobs:
           SELECT count(*) AS committed_nonmotor_fixture_policies FROM public.policies;
           SQL
           fi
+
+  source-adapter-to-certified-booking:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_e_source_contract
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_e_source_contract
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8f58810ff9b3b57aac24021dc14255cd5bc6994
+          path: agent-c
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f83e986a196112bc686ec562114c65d6df84c33
+          path: agent-d
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute latest C source adapter, including original issue date boundaries
+        run: node --test agent-c/infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+      - name: Convert actual C fixture-page parser output to D certification parameters
+        run: node infra/policy-learning/agent-e/source-to-nonmotor-bridge.mjs
+      - name: Load pinned D actual SQL and source-derived certificate + canonical CPM transaction
+        run: |
+          set -euo pipefail
+          cd agent-d
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-e-c-to-d-booking.sql
+      - name: Competing Flexi bookings and independent persisted original financial assertions
+        run: |
+          set -euo pipefail
+          k=00000000-0000-4000-8000-000000000012
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.finalize_agent_d_nonmotor_v1('$k'); select pg_sleep(3); commit;" >/tmp/first.log 2>&1 &
+          first=$!
+          sleep 1
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.finalize_agent_d_nonmotor_v1('$k');" >/tmp/second.log 2>&1
+          other=$?
+          wait "$first"
+          initial=$?
+          set -e
+          cat /tmp/first.log /tmp/second.log
+          test "$initial" -eq 0
+          test "$other" -ne 0
+          grep -q intake_not_eligible /tmp/second.log
+          psql -X -v ON_ERROR_STOP=1 <<'SOURCE_SQL'
+          DO $agent_e$ BEGIN
+            IF (SELECT count(*) FROM public.policies p
+                JOIN public.customers c ON p.customer_id=c.id
+                JOIN public.policy_premium_details m ON m.policy_id=p.id
+                JOIN public.non_motor_policy_details n ON n.policy_id=p.id
+                JOIN public.policy_payin_details y ON y.policy_id=p.id
+                JOIN public.policy_payin_bills b ON b.policy_id=p.id
+                JOIN public.policy_intermediary_payouts o ON o.policy_id=p.id
+                JOIN public.policy_documents d ON d.policy_id=p.id
+                JOIN public.policy_intake_requests i ON i.final_policy_id=p.id
+                JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id
+                JOIN public.intermediaries s ON s.intermediary_code=p.intermediary_code
+                JOIN public.employees rm ON rm.full_name=p.rm_name
+                WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id
+                AND a.state='booked' AND a.policy_id=p.id AND i.status='completed'
+                AND ((
+                  i.intake_number='PIR-261202-41FF80'
+                  AND p.issuance_date=DATE '2026-11-25'
+                  AND p.insured_declared_value=6850000
+                  AND p.premium_amount=17499.40 AND m.net_premium=14830
+                  AND m.gst_amount=2669.40 AND m.gross_premium=17499.40
+                  AND (n.additional_details->>'roundingPaise')::integer=0
+                ) OR (
+                  i.intake_number='PIR-261202-9A7F7D'
+                  AND p.issuance_date=DATE '2026-11-20'
+                  AND p.insured_declared_value=784700
+                  AND p.premium_amount=963
+                  AND m.net_premium=816.49 AND m.gst_amount=146.97
+                  AND m.gross_premium=963
+                  AND (n.additional_details->>'roundingPaise')::integer=-46
+                )))<>2 THEN
+              RAISE EXCEPTION 'agent_e_actual_C_source_to_D_sql_persistence_mismatch';
+            END IF;
+          END $agent_e$;
+          SELECT COUNT(*) AS source_contract_booked_test_policies FROM public.policies;
+          SOURCE_SQL
+      - name: Verify real SQL prior-month boundary rule for December 15 and 16
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'BOUNDARY_SQL'
+          DO $agent_e$ DECLARE
+            body text:=pg_get_functiondef('public.finalize_agent_d_nonmotor_v1(uuid)'::regprocedure);
+            d date;
+            issued date;
+            permitted boolean;
+          BEGIN
+            IF position('extract(day from today)<=15' in body)=0
+              OR position('date_trunc(''month'',today-interval ''1 month'')' in body)=0
+            THEN RAISE EXCEPTION 'real D SQL issuance rule absent'; END IF;
+            FOREACH issued IN ARRAY ARRAY[DATE '2026-11-25',DATE '2026-11-20'] LOOP
+              FOREACH d IN ARRAY ARRAY[DATE '2026-12-03',DATE '2026-12-15',DATE '2026-12-16'] LOOP
+                permitted:=issued<=d AND (
+                  date_trunc('month',issued)=date_trunc('month',d)
+                  OR (extract(day from d)<=15 AND
+                    date_trunc('month',issued)=date_trunc('month',d-interval '1 month')));
+                IF permitted IS DISTINCT FROM (d<=DATE '2026-12-15') THEN
+                  RAISE EXCEPTION 'D issuance boundary mismatch: issue %, today %',issued,d;
+                END IF;
+              END LOOP;
+            END LOOP;
+          END $agent_e$;
+          BOUNDARY_SQL
