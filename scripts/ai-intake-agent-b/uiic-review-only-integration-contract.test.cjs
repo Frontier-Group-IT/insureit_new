@@ -12,7 +12,8 @@ function candidate(family){
  vehicle_make:tp?'BAJAJ AUTO LTD':'VOLKSWAGEN',vehicle_model:tp?'PLATINA':'VIRTUS',
  vehicle_chassis_number:'MD2A20BY4BC123456',vehicle_engine_number:'DZUBUH66643',
  vehicle_fuel_type:'Petrol',vehicle_manufacturing_year:'2011',vehicle_capacity:'100',
- idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115,net_premium:tp?714:37816,gst_premium:tp?128:6807,gross_premium:tp?842:44623,stamp_duty:1,cpa_premium:tp?0:325,cpa_disposition:tp?'removed_no_valid_driving_license':'charged_per_policy_schedule'}};
+ idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115,net_premium:tp?714:37816,gst_premium:tp?128:6807,gross_premium:tp?842:44623,stamp_duty:1,cpa_premium:tp?0:325,cpa_disposition:tp?'removed_no_valid_driving_license':'charged_per_policy_schedule',
+ cpa_start_date:tp?null:'2026-11-24',cpa_end_date:tp?null:'2027-11-23'}};
 }
 let tp=candidate('two_wheeler_liability_only'),pc=candidate('private_car_bundled');
 const r=build(tp,ids),p=build(pc,ids);
