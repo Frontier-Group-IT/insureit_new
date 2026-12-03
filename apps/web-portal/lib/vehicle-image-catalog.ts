@@ -7,7 +7,7 @@ export async function loadVehicleImageCatalog() {
  const [m,a,b]=await Promise.all([
   admin.from("vehicle_manufacturers").select("id,name,display_name").eq("is_active",true),
   admin.from("vehicle_manufacturer_aliases").select("manufacturer_id,alias").eq("is_active",true),
-  admin.from("vehicle_manufacturer_brands").select("manufacturer_id,brand_name").eq("is_active",true)
+  admin.from("vehicle_manufacturer_brands").select("manufacturer_id,brand_name,is_primary").eq("is_active",true)
  ]);
  if(m.error||a.error||b.error) throw new Error("Unable to load manufacturer master.");
  return {admin,...buildVehicleImageResolver(m.data??[],a.data??[],b.data??[])};
