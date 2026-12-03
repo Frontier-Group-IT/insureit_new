@@ -122,7 +122,16 @@ const originalFailure="RAISE EXCEPTION 'Unexpected trigger function definition: 
 const diagnosticFailure="RAISE EXCEPTION 'Isolated trigger function mismatch: %, old=%, new=%, body=%, required_guard=%', fn, position(original_lookup IN coalesce(body,''))>0, position(new_lookup IN coalesce(body,''))>0, body IS NOT NULL, position(old_guard IN coalesce(body,''))>0;";
 if(claimStage.split(originalFailure).length!==2)
  throw Error('Claim-stage trigger assertion changed; refuse diagnostic-only instrumentation');
-writeFileSync(claimStagePath,claimStage.replace(originalFailure,diagnosticFailure));
+
+const claimArityMarker='AND p.proname = fn AND p.pronargs = 0;';
+if(!claimStage.includes(claimArityMarker))
+ throw Error('Claim-stage migration original function arity lookup changed');
+const correctedClaimStage=claimStage.replace(claimArityMarker,
+ "AND p.proname = fn AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified','complete_spot_survey') THEN 2 ELSE 0 END;");
+if(correctedClaimStage===claimStage)
+ throw Error('Claim-stage local arity repair not applied');
+
+writeFileSync(claimStagePath,correctedClaimStage.replace(originalFailure,diagnosticFailure));
 
 // Supabase CLI uniquely keys migrations by the numeric filename version.
 // This historical repo contains two distinct 202608190004_*.sql files.
