@@ -40,4 +40,10 @@ assert.equal(build({...tp,evidence:{...tp.evidence,vehicle_registration_status:'
 assert.equal(build(tp,{...ids,request_id:'missing'}).candidate_source_checks_passed,false,'request identity malformed');
 assert.equal(build({...tp,family:'unsupported'},ids).candidate_source_checks_passed,false,'unsupported variant');
 assert.equal(build(null,ids).candidate_source_checks_passed,false,'null candidate');
-console.log('PASS 24/24 review-only integration contract assertions');
+assert.equal(build({...tp,evidence:{...tp.evidence,insurer_name:'Other Insurer'}},ids).candidate_source_checks_passed,false,'wrong insurer evidence');
+assert.equal(build({...tp,evidence:{...tp.evidence,policy_number:'INVALID'}},ids).candidate_source_checks_passed,false,'wrong policy number evidence');
+assert.equal(build({...tp,evidence:{...tp.evidence,third_party_end_date:'2029-11-23'}},ids).candidate_source_checks_passed,false,'TP date mismatch');
+assert.equal(build({...pc,evidence:{...pc.evidence,third_party_end_date:'2027-11-23'}},ids).candidate_source_checks_passed,false,'bundled three-year end missing');
+assert.equal(build(tp,{...ids,request_id:'00000000-0000-0000-0000-000000000003'}).candidate_source_checks_passed,false,'non-v4 uuid');
+
+console.log('PASS 29/29 review-only integration contract assertions');
