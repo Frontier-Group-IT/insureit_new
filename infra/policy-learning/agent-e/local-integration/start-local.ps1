@@ -36,6 +36,8 @@ try {
   Check-Exit "Supabase schema migrations: LOCAL ONLY"
   & node "infra\policy-learning\agent-e\local-integration\verify-stack.mjs" --write-local-env --install-local-overlay
   Check-Exit "Independent Auth Storage PostgreSQL loopback verification"
+  & node "infra\policy-learning\agent-e\local-integration\install-candidates.mjs"
+  Check-Exit "Isolated-only authoritative A and D candidate SQL installation"
   Write-Host "ISOLATED STACK VERIFIED. Candidate booking is still DISABLED." -ForegroundColor Green
   Write-Host "Location: $Target"
   Write-Host "Only after original binary, n8n evidence and local Auth profile are independently matched:"
