@@ -9,6 +9,7 @@ create table public.policy_intake_ai_auto_booking_attempts(intake_id uuid,operat
 grant usage on schema public to service_role;
 grant select on all tables in schema public to service_role;
 grant update on public.policy_intake_requests to service_role; -- required by SELECT ... FOR UPDATE; does not perform update.
+grant update on public.policy_intake_onboarding_drafts to service_role; -- required by BH revision-CAS test
 create table public.policy_intake_ai_tata_bh_repair_attempts(intake_id uuid primary key,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,state text,failure_code text,finished_at timestamptz,policy_id uuid);
 insert into public.policy_intake_requests values('11111111-1111-4111-8111-111111111111','PIR-261202-797E39','in_review','motor','automation',null,null,'policy-documents','intakes/synthetic.pdf','[{"key":"vehicle_registration_status","value":"registration_pending"}]');
 insert into public.policy_intake_documents values('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',true,'policy-documents','intakes/synthetic.pdf');
