@@ -38,11 +38,12 @@ const snapshotKey=(intake,doc,queue)=>JSON.stringify({
  * Return only a private incomplete D RPC request. No DB writes here.
  */
 export async function readCurrentAgentCNonMotorDRequest({
- intakeNumber,admin,originalN8nExecution,extractCurrentPdfPages,todayISO
+ intakeNumber,admin,loadTrustedInactiveN8nExecution,extractCurrentPdfPages,todayISO
 }={}){
  if(!EXACT.has(intakeNumber))
   return blocked(intakeNumber,"case_not_in_active_agent_c_nonmotor_scope");
- if(!admin?.from||!admin?.storage?.from||typeof extractCurrentPdfPages!=="function")
+ if(!admin?.from||!admin?.storage?.from||typeof extractCurrentPdfPages!=="function"||
+    typeof loadTrustedInactiveN8nExecution!=="function")
   return blocked(intakeNumber,"protected_server_read_capability_missing");
  const load=async()=>{
   const intake=onlyOne(required(await admin.from("policy_intake_requests")
@@ -73,6 +74,14 @@ export async function readCurrentAgentCNonMotorDRequest({
   if(snapshotKey(before.intake,before.doc,before.queue)!==
      snapshotKey(after.intake,after.doc,after.queue))
    return blocked(intakeNumber,"source_document_or_queue_changed_during_private_download");
+  // Never accept copied OCR, n8n text, execution IDs or hash claims as
+  // caller parameters. A trusted B server connector MUST fetch the actual
+  // saved INACTIVE execution after the current PDF/queue race check.
+  const trustedRun=await loadTrustedInactiveN8nExecution({
+   intakeNumber,documentId:after.doc.id,
+   currentPdfSha256:(await import('node:crypto')).createHash('sha256').update(bytes).digest('hex'),
+   parserRevision:after.queue.parser_revision
+  });
   return await prepareAgentCOriginalNonMotorDProof({
    intakeNumber,todayISO,protectedPageExtractor:extractCurrentPdfPages,
    sourceRecord:{intake:after.intake,document:after.doc,queue:after.queue,
@@ -80,7 +89,7 @@ export async function readCurrentAgentCNonMotorDRequest({
     // Computed locally from the private object actually downloaded;
     // NEVER copied from caller/n8n upload/Storage ETag metadata.
     independentOriginalPdfSha256:(await import("node:crypto")).createHash("sha256").update(bytes).digest("hex")},
-   n8nRun:originalN8nExecution
+   n8nRun:trustedRun
   });
  }catch{
   // Never leak private Storage paths, names, phone or signed URLs.
