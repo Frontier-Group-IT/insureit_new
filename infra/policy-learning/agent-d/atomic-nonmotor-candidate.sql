@@ -149,7 +149,7 @@ grant execute on function public.finalize_agent_d_nonmotor_v1(uuid) to service_r
 -- producer, NEVER n8n or an OCR result forwarded by an arbitrary user.
 -- SQL independently verifies live source lineage/masters before accepting it.
 create or replace function public.certify_agent_d_nonmotor_source_v1(p_intake_id uuid,p_document_id uuid,p_fingerprint text,p_pdf_sha256 text,p_parser_id text,p_parser_revision text,p_operator_id uuid,p_customer_id uuid,p_insurer_id uuid,p_policy_number text,p_product_key text,p_insured_name text,p_issuance_date date,p_issuance_provenance text,p_start_date date,p_end_date date,p_sum_insured_paise bigint,p_net_paise bigint,p_igst_paise bigint,p_rounding_paise bigint,p_gross_paise bigint,p_risk jsonb,p_source_evidence jsonb)
-returns boolean language plpgsql security definer set search_path=pg_catalog,public as $
+returns boolean language plpgsql security definer set search_path=pg_catalog,public as $function$
 declare i public.policy_intake_requests%rowtype; q public.policy_intake_ai_processing_queue%rowtype;
  d public.policy_intake_documents%rowtype; a public.profiles%rowtype;
  c public.customers%rowtype; s public.intermediaries%rowtype;
@@ -206,7 +206,7 @@ begin
   p_insured_name,p_policy_number,p_product_key,p_issuance_date,p_issuance_provenance,p_start_date,p_end_date,
   p_sum_insured_paise,p_net_paise,p_igst_paise,p_rounding_paise,p_gross_paise,p_risk,p_source_evidence);
  return true;
-end $;
+end $function$;
 revoke all on function public.certify_agent_d_nonmotor_source_v1(uuid,uuid,text,text,text,text,uuid,uuid,uuid,text,text,text,date,text,date,date,bigint,bigint,bigint,bigint,bigint,jsonb,jsonb) from public,anon,authenticated;
 grant execute on function public.certify_agent_d_nonmotor_source_v1(uuid,uuid,text,text,text,text,uuid,uuid,uuid,text,text,text,date,text,date,date,bigint,bigint,bigint,bigint,bigint,jsonb,jsonb) to service_role;
 
