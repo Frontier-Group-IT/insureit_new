@@ -2,6 +2,7 @@ import {redirect} from "next/navigation";
 import {requirePolicyIntakeReviewer} from "@/lib/policy-intake-server";
 import {createSupabaseAdminClient} from "@/lib/supabase-admin";
 import {recordAgentAOwnerReview} from "../../ownership-resolution-actions";
+import {resumeAgentAVerifiedOwner8E1C54} from "../../../ownership-resume-actions";
 
 export const dynamic="force-dynamic";
 type Dossier={
@@ -22,6 +23,11 @@ export default async function AgentAOwnerResolutionPage({
    return <main className="mx-auto max-w-3xl p-6"><h1 className="text-xl font-semibold">Ownership review unavailable</h1>
    <p className="mt-3 text-sm">Current source or reviewer authorization was not verified. No policy or vehicle was changed.</p></main>;
  const d=result.data as Dossier;
+ const proof=d.intakeNumber==="PIR-261202-8E1C54"
+  ?await db.from("policy_intake_ai_verified_owner_resolutions")
+   .select("event_id").eq("intake_id",intakeId).maybeSingle<{event_id:string}>()
+  :null;
+ const resumeReady=d.sourceAndMasterOwnerMatch&&Boolean(proof?.data?.event_id);
  const query=await searchParams;
  async function submit(form:FormData){
    "use server";
@@ -33,6 +39,12 @@ export default async function AgentAOwnerResolutionPage({
    });
    redirect("/development/ai-policy-onboarding/ownership-resolution/"
      +encodeURIComponent(intakeId)+"?result="+(outcome.ok?outcome.state:outcome.code));
+ }
+ async function resume(){
+   "use server";
+   const result=await resumeAgentAVerifiedOwner8E1C54(intakeId,true);
+   redirect("/development/ai-policy-onboarding/ownership-resolution/"
+     +encodeURIComponent(intakeId)+"?result="+(result.ok?"canonical_policy_booked":result.code));
  }
  return <main className="mx-auto max-w-3xl space-y-5 p-6">
   <header><h1 className="text-xl font-semibold">Verified vehicle ownership review</h1>
@@ -69,5 +81,16 @@ export default async function AgentAOwnerResolutionPage({
     Proof-backed correction through the existing authorized vehicle-master process is required before verification can continue.
    </p>:null}
   </form>
+  {d.intakeNumber==="PIR-261202-8E1C54"
+    ?<section className="rounded-xl border p-4">
+      <h2 className="font-medium">Authorized once-only canonical resume</h2>
+      <p className="my-2 text-sm">This becomes available only after a human has verified the corrected existing owner and the evidence has been recorded. The original failed booking attempt cannot be retried.</p>
+      <form action={resume}>
+       <button type="submit" disabled={!resumeReady}
+        className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+         Resume canonical onboarding once
+       </button>
+      </form>
+    </section>:null}
  </main>;
 }
