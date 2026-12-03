@@ -38,7 +38,21 @@ The launcher:
 6. Does not silently replace an existing `.env.local`, does not start active
    n8n workflows and never copies originals out of the ignored private folder.
 
-If setup succeeds, launch the real web portal from repo root:
+If setup succeeds, BEFORE starting the real web app, place the authentic
+approved original PDF and separately audited private JSON manifest under
+`.agent-d-disposable/private`, and export a read-only n8n REST API key
+only to the local shell. Once a REAL saved original-binary execution exists:
+
+```powershell
+$env:INSUREIT_AGENT_D_N8N_API_KEY = "<read-only-n8n-api-key>"
+powershell -ExecutionPolicy Bypass -File .\\infra\\policy-learning\\agent-d\\Configure-Insureit-Isolated-Source.ps1 -IntakeNumber PIR-261202-41FF80 -PrivateManifest .agent-d-disposable\\private\\cpm-source.json -InactiveN8nExecutionId <actual-saved-execution-id>
+```
+
+This writes sensitive, independently pinned SHA and n8n execution/key values
+**only** into the gitignored local `apps/web-portal/.env.local`. Never
+start Next beforehand: the one-attempt caller process cannot mutate a running
+server's environment. Stop/restart Next.js whenever those pins change.
+After source configuration, launch the real web portal from repo root:
 
 ```powershell
 npm run dev:web
