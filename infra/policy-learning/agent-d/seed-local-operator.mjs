@@ -1,0 +1,35 @@
+/**
+ * Provision ONE explicitly local, synthetic IT operator through genuine
+ * Supabase Auth. No production fallback and no customer/policy creation.
+ */
+import {createClient} from '@supabase/supabase-js';
+const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+const email=process.env.INSUREIT_AGENT_D_OPERATOR_EMAIL;
+const password=process.env.INSUREIT_AGENT_D_OPERATOR_PASSWORD;
+if(url!=='http://127.0.0.1:54321'||!key||!email?.endsWith('@insureit.local')||
+   !password||password.length<16)throw Error('local_operator_environment_invalid');
+const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+const users=await db.auth.admin.listUsers({page:1,perPage:100});
+if(users.error)throw Error('local_auth_unavailable');
+let u=users.data.users.find(x=>x.email===email);
+if(!u){
+ const made=await db.auth.admin.createUser({email,password,email_confirm:true,
+   user_metadata:{local_isolated_fixture:true}});
+ if(made.error||!made.data.user)throw Error('local_operator_auth_creation_failed');
+ u=made.data.user;
+}else{
+ const changed=await db.auth.admin.updateUserById(u.id,{password,email_confirm:true});
+ if(changed.error)throw Error('local_operator_password_refresh_failed');
+}
+const {error}=await db.from('profiles').upsert({
+ id:u.id,role:'it_super_user',full_name:'LOCAL ISOLATED IT OPERATOR',
+ email,is_active:true
+},{onConflict:'id'});
+if(error)throw Error('local_operator_profile_authorization_failed:'+String(error.code??'unknown'));
+const login=createClient(url,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||key,
+ {auth:{persistSession:false,autoRefreshToken:false}});
+const session=await login.auth.signInWithPassword({email,password});
+if(session.error||session.data.user?.id!==u.id||!session.data.session?.access_token)
+ throw Error('local_operator_authentication_failed');
+console.log('PASS: local Supabase Auth login and protected IT operator profile match');
