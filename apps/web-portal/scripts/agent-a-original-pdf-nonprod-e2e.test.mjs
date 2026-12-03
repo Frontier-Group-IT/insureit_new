@@ -60,7 +60,7 @@ function mock(override={}){
     return{ok:true,status:200,text:async()=>JSON.stringify(execution)};
   }
   if(opts.method==="POST"){
-   if(u.origin!=="http://127.0.0.1:3000"||u.pathname!=="/api/internal/ai-policy-onboarding/auto-book")throw Error("posted_outside_local");
+   if(u.origin!=="http://127.0.0.1:3000"||u.pathname!=="/api/internal/ai-policy-onboarding/agent-a-stage-exact-book")throw Error("posted_outside_local");
    state.executed=true;state.posts++;return{ok:true,status:200};
   }
   if(u.origin!=="http://127.0.0.1:54321")throw Error("read_outside_local");
