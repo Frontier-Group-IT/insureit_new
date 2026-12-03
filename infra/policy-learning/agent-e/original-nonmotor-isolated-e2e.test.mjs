@@ -18,7 +18,9 @@ test('No production, preview, unrelated hostname, or wrong DB ref can execute',(
   assert.throws(()=>preflight('PIR-261202-41FF80'),/nonloopback_application_forbidden/);
   process.env.INSUREIT_AGENT_E_ISOLATED_APP_ORIGIN='http://127.0.0.1:3000/';
   process.env.INSUREIT_AGENT_D_ISOLATED_SUPABASE_REF='ilzhsfqqjyppzzvfscmh';
-  assert.throws(()=>preflight('PIR-261202-41FF80'),/production_database_forbidden/);
+  assert.throws(()=>preflight('PIR-261202-41FF80'),/known_live_database_forbidden/);
+  process.env.INSUREIT_AGENT_D_ISOLATED_SUPABASE_REF='ubkwtjyvbdvepzbxoikq';
+  assert.throws(()=>preflight('PIR-261202-41FF80'),/known_live_database_forbidden/);
   process.env.INSUREIT_AGENT_D_ISOLATED_SUPABASE_REF='abcdefghijklmnopqrst';
   process.env.NEXT_PUBLIC_SUPABASE_URL='https://ilzhsfqqjyppzzvfscmh.supabase.co';
   assert.throws(()=>preflight('PIR-261202-9A7F7D'),/isolated_application_database_mismatch/);
