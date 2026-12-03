@@ -48,6 +48,19 @@ if(current===original){
  console.log('LOCAL COMPAT: historical return-type patch already present');
 }else fail('unknown_local_migration_copy_modified');
 
+// A historical named-user production grant fails on an empty clean local DB.
+// Preserve its INSERT and strong assertion if that employee truly exists;
+// do not seed a fake employee or change tracked production SQL.
+const grantPath=resolve(target,'20260924185500_varun_vehicle_transfer_permission.sql');
+const grant=readFileSync(grantPath,'utf8');
+const oldAssertion='  if not exists (\n    select 1\n    from public.employee_permission_overrides epo';
+const guardedAssertion="  if exists (select 1 from public.profiles where lower(coalesce(email, '')) = 'varun.sabharwal@insureit.in' and is_active = true)\n   and not exists (\n    select 1\n    from public.employee_permission_overrides epo";
+if(grant.split(oldAssertion).length!==2||
+   !grant.includes('Varun Sabharwal vehicle permission override was not created.'))
+ fail('historical_named_user_grant_drift');
+writeFileSync(grantPath,grant.replace(oldAssertion,guardedAssertion));
+console.log('LOCAL COMPAT: named-user permission assertion applies only when employee exists');
+
 // The repository has distinct historical SQL files sharing numeric migration
 // version 202608190004. Supabase migration history requires unique versions.
 // Only on this protected local COPY, rename all SQL migration files into
