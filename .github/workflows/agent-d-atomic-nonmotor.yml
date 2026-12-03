@@ -37,11 +37,11 @@ jobs:
         run: |
           set -euo pipefail
           k=00000000-0000-4000-8000-000000000012
-          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.finalize_agent_d_nonmotor_v1('$k'); select pg_sleep(3); commit;" > /tmp/agent-d-first.log 2>&1 &
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.agent_d_fixture_book('$k'); select pg_sleep(3); commit;" > /tmp/agent-d-first.log 2>&1 &
           first=$!
           sleep 1
           set +e
-          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.finalize_agent_d_nonmotor_v1('$k');" > /tmp/agent-d-second.log 2>&1
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.agent_d_fixture_book('$k');" > /tmp/agent-d-second.log 2>&1
           second_status=$?
           wait "$first"
           first_status=$?
@@ -49,7 +49,7 @@ jobs:
           cat /tmp/agent-d-first.log /tmp/agent-d-second.log
           test "$first_status" -eq 0
           test "$second_status" -ne 0
-          grep -q intake_not_eligible /tmp/agent-d-second.log
+          grep -q certification_intake_ineligible /tmp/agent-d-second.log
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
           do $$begin
             if (select count(*) from public.policies)<>2 or
