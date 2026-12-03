@@ -13,6 +13,7 @@
  * No PDF, customer details, bearer token, signed link or webhook response is logged.
  */
 import {readFile} from "node:fs/promises";
+import {verifyAgentALocalSavedN8nExecutions} from "./agent-a-verified-n8n-execution.mjs";
 import {createHash,createHmac,randomUUID,timingSafeEqual} from "node:crypto";
 import {isAbsolute,resolve} from "node:path";
 
@@ -135,7 +136,7 @@ async function attestIsolatedApplication({site,db,config,fetchImpl}){
   const expected=createHmac("sha256",key).update(message).digest("hex");
   if(!timingSafeEqual(Buffer.from(v.signature,"hex"),Buffer.from(expected,"hex")))
     throw Error("isolated_website_attestation_invalid");
-  return true;
+  return v.n8nOrigin;
 }
 async function verifyTataEvidenceWithProjectCode(pdf,receiptDate){
   // Uses INSUREIT's real CMS detached-signature integrity verifier. No copies
@@ -156,7 +157,16 @@ export async function execute({config,manifest,fetchImpl=fetch,readImpl=readFile
     ||signature.receiptDate!==tata.originalIssuanceDate
     ||signature.documentSha256!==tata.pdfSha256)
     throw Error("isolated_tata_original_pdf_signature_not_verified");
-  await attestIsolatedApplication({site:proof.localApp,db:proof.localDb,config,fetchImpl});
+  const n8nOrigin=await attestIsolatedApplication({
+   site:proof.localApp,db:proof.localDb,config,fetchImpl,
+  });
+  // Production n8n executions are NEVER copied or replayed. Isolated
+  // website/DB/active local n8n evidence must be bound to these two same
+  // source-verified documents in read-only completed execution records.
+  await verifyAgentALocalSavedN8nExecutions({
+    origin:n8nOrigin,workflowId:config.localN8nWorkflowId,
+    apiKey:config.localN8nApiKey,manifest,fetchImpl,
+  });
   if(config.executionApproval!=="ALLOW_EXACT_TWO_NONPROD_CASES"
     ||typeof config.workerToken!=="string"||config.workerToken.length<32)
     throw Error("isolated_exact_case_execution_not_authorized");
@@ -191,7 +201,7 @@ export async function execute({config,manifest,fetchImpl=fetch,readImpl=readFile
   }
   return{ok:true,localOnly:true,canonicalCompleted:created,
     source:"private_local_original_pdf_verified_by_sha",
-    note:"Tata signature and n8n published-version checks require independent evidence attachment"};
+    note:"Tata detached CMS and local completed n8n extraction checked before authenticated booking"};
 }
 if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
  const arg=process.argv.find(v=>v==="--execute");
@@ -206,6 +216,8 @@ if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
   readOnlyServiceKey:process.env.AGENT_A_NONPROD_SUPABASE_SERVICE_KEY,
   workerToken:process.env.AGENT_A_NONPROD_SITE_WORKER_TOKEN,
   siteAttestSecret:process.env.AGENT_A_NONPROD_SITE_ATTEST_SECRET,
+  localN8nApiKey:process.env.AGENT_A_LOCAL_N8N_API_KEY,
+  localN8nWorkflowId:process.env.AGENT_A_LOCAL_N8N_WORKFLOW_ID,
   executionApproval:process.env.AGENT_A_NONPROD_EXACT_EXECUTION,
  };
  const result=arg?await execute({config,manifest}):await preflight({config,manifest});
