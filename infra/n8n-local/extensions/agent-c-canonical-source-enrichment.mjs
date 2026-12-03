@@ -118,6 +118,7 @@ export function enrichAgentCSource(pages,candidate){
   const schedule=t.slice(t.indexOf("Certificate of Insurance cum Policy Schedule")).split(/PROPOSAL FORM CUM TRANSCRIPTION/i)[0];
   const sp=pages.slice(0,3).map(p=>p.includes("Certificate of Insurance cum Policy Schedule")?p.split(/PROPOSAL FORM CUM TRANSCRIPTION/i)[0]:p);
   x={
+   rtoLocation:text(sp,/RTO LOCATION\s+([A-Z ]{7,40})\s+HYPOTHECATION/i),
    printedBrokerCode:text(sp,/CODE\s+(20\d{10})/i),
    insuredAddressFragment:text(sp,/ACHHEJA BUJURG\s+([^\r\n]+)/i),
    make:text(sp,/\b(MARUTI)\s+1\.0 LXI/i),
@@ -126,7 +127,7 @@ export function enrichAgentCSource(pages,candidate){
    fuel:text(sp,/2022\/06-12-2022\s+(CNG)\b/i),
    manufactureYear:text(sp,/\b(2022)\/06-12-2022/i),
    engineDisplacementCc:text(sp,/\b(998)\s+2022\/06-12-2022/i),
-   seatingCapacity:text(sp,/\bCNG\s+(5)\s*\n/i),
+   seatingCapacity:text(sp,/\b2022\/06-12-2022\s+CNG\s+(\d{1,2})\b/i),
    basicOdPaise:amount(sp,/Basic Own Damage\s+([\d,]+)\s+Basic TP Premium/i),
    basicTpPaise:amount(sp,/Basic TP Premium\s+([\d,]+)/i),
    cngOdPaise:amount(sp,/Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)\s+TOTAL BASIC THIRD-PARTY/i),
@@ -142,8 +143,9 @@ export function enrichAgentCSource(pages,candidate){
    return {...candidate,ok:false,autoBookAllowed:false,reason:"motor_idv_source_conflict"};
  }else if(L==="oriental_class_d"){
   x={
+   sourceVehicleClassName:text(pages,/(MISCEL?LANEOUS CLASS D VEHICLES PACKAGE POLICY)/i),
    printedBrokerCode:text(pages,/Agent\/Broker\s*:\s*([A-Z0-9]{8,20})\s+M\/S/i),
-   insuredAddressFragment:text(pages,/Insured's Name[^\r\n]*\n\s*Address\s*:\s*([^\r\n]+)/i),
+   insuredAddressFragment:text(pages,/^\s*Address\s*:\s*(.*?)\s+Address\s*:/im),
    manufacturer:text(pages,/([A-Z]+)\s+DI 50\s+OPEN BODY/i),
    vehicleModel:text(pages,/SONALIKA\s+(DI 50)/i),
    bodyType:text(pages,/DI 50\s+(OPEN BODY)/i),
@@ -273,6 +275,8 @@ export function enrichAgentCSource(pages,candidate){
     variant:finance.variant??null,vehicleFuel:finance.fuel??null,
     manufacturingYear:finance.manufactureYear??null,
     vehicleClass:L==="sompo_car"?"Private Car":null,
+    sourceVehicleClassName:finance.sourceVehicleClassName??null,
+    sourceRtoLocation:finance.rtoLocation??finance.registrationLocation??null,
     bodyType:finance.bodyType??null,gvwKg:finance.gvwKg??null,
     seatingCapacity:finance.seatingCapacity??null,
     idvPaise:fields.idvPaise??null,
