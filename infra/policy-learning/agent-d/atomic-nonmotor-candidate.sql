@@ -188,7 +188,7 @@ begin
       or exists(select 1 from public.policy_intake_onboarding_drafts where intake_id=i.id)
       or exists(select 1 from public.policy_intake_ai_auto_booking_attempts where intake_id=i.id)
       or not (q.exception_codes <@ array['unsupported_layout','n8n_untrained_layout']::text[])
-      or p_source_evidence->'agentDOriginalN8nProof'->>'contract' is distinct from 'insureit-agent-d-original-pdf-v1'
+      or p_source_evidence->'agentDOriginalN8nProof'->>'contract' is distinct from 'insureit-agent-d-original-pdf-v2'
       or p_source_evidence->'agentDOriginalN8nProof'->>'workflowId' is distinct from 'Oum88IdV3q25yJwW'
       or p_source_evidence->'agentDOriginalN8nProof'->>'documentId' is distinct from p_document_id::text
       or p_source_evidence->'agentDOriginalN8nProof'->>'originalPdfSha256' is distinct from p_pdf_sha256
