@@ -114,8 +114,25 @@ export async function preflight({config,manifest,fetchImpl=fetch,readImpl=readFi
     n8nProof:"queue_verified_after_local_extraction",
     signedIssuanceProof:"must_be_independently_checked_from_Tata_source"};
 }
-export async function execute({config,manifest,fetchImpl=fetch,readImpl=readFile}){
+async function verifyTataEvidenceWithProjectCode(pdf,receiptDate){
+  // Uses INSUREIT's real CMS detached-signature integrity verifier. No copies
+  // or signing material are logged. Requires local installed dependencies.
+  const mod=await import("../lib/policy-issuance-signature-evidence.ts");
+  return mod.verifyTataAigSigningDateEvidence(Uint8Array.from(pdf),receiptDate);
+}
+export async function execute({config,manifest,fetchImpl=fetch,readImpl=readFile,
+ verifyTataSignature=verifyTataEvidenceWithProjectCode}){
   const proof=await preflight({config,manifest,fetchImpl,readImpl});
+  // Mandatory PRE-BOOKING Tata signature integrity: manifest date alone
+  // cannot authorize a repaired BH draft or mutate the issuance date.
+  const tata=manifest.find(x=>x.intakeNumber==="PIR-261201-8D0360");
+  const signedPdf=await readImpl(resolve(tata.localOriginalPdfPath));
+  const signature=await verifyTataSignature(signedPdf,tata.originalIssuanceDate);
+  if(!signature||signature.verification!=="detached_signature_integrity_verified"
+    ||signature.proposedDate!==tata.originalIssuanceDate
+    ||signature.receiptDate!==tata.originalIssuanceDate
+    ||signature.documentSha256!==tata.pdfSha256)
+    throw Error("isolated_tata_original_pdf_signature_not_verified");
   if(config.executionApproval!=="ALLOW_EXACT_TWO_NONPROD_CASES"
     ||typeof config.workerToken!=="string"||config.workerToken.length<32)
     throw Error("isolated_exact_case_execution_not_authorized");
