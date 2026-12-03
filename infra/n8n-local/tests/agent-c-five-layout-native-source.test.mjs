@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {classifyAgentCNativePages,parseAgentCNativePages} from "../extensions/agent-c-five-layout-native-source.mjs";
+import {classifyAgentCNativePages,parseAgentCNativePages} from "../extensions/agent-c-five-layout-native-source.mjs";;
+import {assessAgentCParsedOriginal} from "../extensions/agent-c-source-candidate.mjs"
 // Entirely synthetic documents. Never commit real policy-holder data or PDFs.
 const originals={
  cpm:["IFFCO - TOKIO GENERAL INSURANCE CO. LTD\nContractors Plant and Machinery - Policy Schedule\nInsured's name: SYNTHETIC CUSTOMER .\nPolicy No…………: 98765432\nDate of Issuance…………: 25/11/2026\nPolicy effective from 0 hrs 25/11/2026\nTo MidNight 24/11/2027\nAmount 14830.00 0.00 0.00 2669.40 0.00\nTotal Tax ₹2669.4 Total Value ₹17499.4\nTotal Sum Insured 6850000\nChassis Number SYNTHCHASSIS12345\nRisk Location: ALL OVER INDIA",""],
@@ -35,4 +36,64 @@ test("Oriental stamp is separately preserved, not counted twice",()=>{
  const result=parseAgentCNativePages(originals.oriental);
  assert.equal(result.motor.printedStampDutyPaise,50);
  assert.equal(result.premium.stampPaise,0);
+});
+
+
+const strictIds={
+ cpm:"PIR-261202-41FF80",flexi:"PIR-261202-9A7F7D",
+ marine:"PIR-261202-26A988",sompo:"PIR-261202-D95E82",
+ oriental:"PIR-261202-C18AE5"
+};
+const certifiedFixture=(key)=>({
+ pages:originals[key],sourceVerified:true,currentDocumentMatched:true,
+ signatureBytesVerified:true,currentPdfSha256:"a".repeat(64),
+ fingerprint:"b".repeat(64),documentId:"SYNTH-CURRENT-DOC",
+ businessLine:["sompo","oriental"].includes(key)?"motor":"non_motor"
+});
+test("strict original-source admission independently re-parses all five and never books",()=>{
+ for(const key of Object.keys(originals)){
+  const r=assessAgentCParsedOriginal(strictIds[key],certifiedFixture(key));
+  assert.equal(r.eligible,true,key+": "+r.reason);
+  assert.equal(r.sourceFieldsBoundToCurrentParser,true);
+  assert.equal(r.autoBookAllowed,false);
+  assert.ok(r.fieldEvidenceCount>0,key);
+  assert.equal(r.canonicalHandoffEligible,key!=="marine"&&key!=="sompo");
+  if(key==="marine")assert.equal(r.route,"marine_manual_review_extraction_only");
+ }
+});
+test("strict original-source admission rejects fake current-source signature or byte attestation",()=>{
+ const f=certifiedFixture("sompo");
+ for(const x of [
+  {...f,signatureBytesVerified:false},
+  {...f,currentDocumentMatched:false},
+  {...f,currentPdfSha256:"a".repeat(63)},
+  {...f,sourceVerified:false},
+  {...f,documentId:null},
+ ]){
+  assert.equal(assessAgentCParsedOriginal(strictIds.sompo,x).eligible,false);
+ }
+});
+test("strict original-source admission rejects caller-provided conflicting Motor IDV or accounting",()=>{
+ const f=certifiedFixture("sompo");
+ const original=parseAgentCNativePages(originals.sompo);
+ assert.equal(original.ok,true);
+ const a=assessAgentCParsedOriginal(strictIds.sompo,{
+  ...f,fields:{idvPaise:original.fields.idvPaise+100}
+ });
+ assert.equal(a.reason,"caller_field_differs_from_original_pdf");
+ const b=assessAgentCParsedOriginal(strictIds.sompo,{
+  ...f,premium:{grossPaise:original.premium.grossPaise+100}
+ });
+ assert.equal(b.reason,"caller_money_differs_from_original_pdf");
+});
+test("strict original-source admission rejects cross-intake layout even when attestation says true",()=>{
+ const f=certifiedFixture("flexi");
+ assert.equal(assessAgentCParsedOriginal(strictIds.cpm,f).eligible,false);
+});
+test("strict source-gated Marine never becomes a booked calendar policy",()=>{
+ const f=certifiedFixture("marine");
+ const r=assessAgentCParsedOriginal(strictIds.marine,f);
+ assert.equal(r.canonicalHandoffEligible,false);
+ assert.equal(r.autoBookAllowed,false);
+ assert.equal(r.route,"marine_manual_review_extraction_only");
 });
