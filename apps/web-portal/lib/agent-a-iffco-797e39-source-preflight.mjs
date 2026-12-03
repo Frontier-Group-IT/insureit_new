@@ -54,7 +54,9 @@ export function verifyIffco797e39SourcePreflight({intakeNumber,currentDocId,queu
  for(const [source,dest] of [["vehicle_chassis_number","chassisNo"],["vehicle_engine_number","engineNo"]]){
    if(!src(source)||norm(src(source))!==norm(draft[dest]))return fail("iffco_vehicle_identifier_mismatch");
  }
- if(!src("vehicle_make")||!src("vehicle_model")||norm(src("vehicle_make"))!==norm(draft.make)||norm(src("vehicle_model"))!==norm(draft.model))\n   return fail("iffco_vehicle_make_model_mismatch");\n if(String(draft.manufacturingYear)!==src("vehicle_manufacturing_year")||
+ if(!src("vehicle_make")||!src("vehicle_model")||norm(src("vehicle_make"))!==norm(draft.make)||norm(src("vehicle_model"))!==norm(draft.model))
+   return fail("iffco_vehicle_make_model_mismatch");
+ if(String(draft.manufacturingYear)!==src("vehicle_manufacturing_year")||
    String(draft.capacity)!==src("vehicle_capacity")||
    src("vehicle_fuel_type").toUpperCase()!==String(draft.fuelType??"").toUpperCase()||
    src("vehicle_rto_state")!==String(draft.rtoState??""))
