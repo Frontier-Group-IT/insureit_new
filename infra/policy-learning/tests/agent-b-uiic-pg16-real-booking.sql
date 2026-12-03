@@ -132,6 +132,46 @@ begin
  end if;
 end $$;
 
+-- The actual repository coverage trigger must prevent a new overlapping
+-- same-vehicle policy even with a DIFFERENT insurer policy number.
+do $
+declare changed jsonb;
+begin
+ begin
+  changed := jsonb_set(public.agent_b_synthetic_booking_payload(1),
+    '{policy,policyNumber}','"SYNTHETIC-NON-DUPLICATE-NEW-NUMBER"'::jsonb);
+  perform public.onboard_motor_policy(changed);
+  raise exception 'overlap unexpectedly allowed';
+ exception when unique_violation then
+  if sqlerrm not like 'POLICY_COVERAGE_OVERLAP:%'
+    then raise exception 'wrong uniqueness guard: %',sqlerrm; end if;
+  raise notice 'PASS: canonical same-vehicle overlapping coverage trigger rejects different policy numbers';
+ end;
+ if (select count(*) from public.policies)<>4 then
+   raise exception 'overlap guard left unauthorized policy';
+ end if;
+end $;
+
+-- The bundled NEW chassis is also a canonical vehicle identity; a second
+-- independently-numbered bundled policy cannot bypass overlap via a blank plate.
+do $
+declare changed jsonb;
+begin
+ begin
+  changed := jsonb_set(public.agent_b_synthetic_booking_payload(4),
+    '{policy,policyNumber}','"SYNTHETIC-SECOND-BUNDLED"'::jsonb);
+  perform public.onboard_motor_policy(changed);
+  raise exception 'NEW chassis overlap unexpectedly allowed';
+ exception when unique_violation then
+  if sqlerrm not like 'POLICY_COVERAGE_OVERLAP:%'
+    then raise exception 'wrong bundled overlap guard: %',sqlerrm; end if;
+  raise notice 'PASS: NEW/unregistered chassis-only vehicle cannot duplicate active bundled policy';
+ end;
+ if (select count(*) from public.policies)<>4 then
+   raise exception 'NEW chassis overlap inserted policy';
+ end if;
+end $;
+
 -- Real grant/RLS shape: non-service users have no direct RPC execute privilege.
 do $$
 begin
