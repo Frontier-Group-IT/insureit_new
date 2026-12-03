@@ -33,6 +33,7 @@ jobs:
           node --test infra/n8n-local/tests/agent-c-original-pdf-binary.test.mjs
           node --test infra/n8n-local/tests/agent-c-original-binary-to-agent-d.test.mjs
           node --test infra/n8n-local/tests/agent-c-inactive-protected-handoff.test.mjs
+          node --test infra/n8n-local/tests/agent-c-protected-original-to-d-certifier.test.mjs
   admission-integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
