@@ -25,12 +25,15 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
   );
   const candidate=matching.length===1?matching[0]:null;
   const make=candidate?.make??names[mapping.manufacturer_id]??"Unknown make";
-  const model=candidate?.model??mapping.model_key;
+  // Preserve established manufacturer-scoped canonical families for historical
+  // images even when there are no currently observed vehicles for that model.
+  const legacyFamily=candidate?null:vehicleFamily(mapping.model_key,make);
+  const model=candidate?.model??legacyFamily?.model??mapping.model_key;
   const k=key(mapping.manufacturer_id,make,model);
   let row=rows.get(k);
   if(!row){
    row={key:k,manufacturerId:mapping.manufacturer_id,make,model,count:0,
-    uploadable:false,mappings:[],preview:null,status:"pending"};
+    uploadable:Boolean(names[mapping.manufacturer_id])&&Boolean(legacyFamily),mappings:[],preview:null,status:"pending"};
    rows.set(k,row);
   }
   if(mapping.is_active)row.mappings.push(mapping);
