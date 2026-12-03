@@ -165,3 +165,41 @@ These three discrepancies were sent directly to **Agent D PR #5474** for owner-r
 | `26A988` Marine | PASS; voyage-event expiry, no invented calendar date | **None** | Coordinator Option B: **manual only**; authorized reviewer routing pending | Auto-booking MUST be rejected | MANUAL ONLY |
 
 **Last direct inactive n8n check:** Agent B workflow `Oum88IdV3q25yJwW` still inactive. Actual new executions **4153–4156** inspect as United India private-car bundled and two-wheeler liability tests, **not** these five C originals. No five actual Agent C execution IDs are known. Nonproduction original-PDF-to-policy completion remains **0/4 demonstrated**, no current-production-document SHA proof. No production mutations, live n8n edit, merge or deployment by Agent C.
+
+---
+
+## Latest source compatibility versus protected booking authorization — 3 December 2026
+
+**Authoritative correction to earlier issuance-blocker notes:** Agent D #5474 **actually changed its SQL** on branch commit `d6b4bbb25dba9cbb1dfd5c902cb1e7a2e3bd0fae` to accept issue dates in the current month, or the previous month if the current Asia/Kolkata calendar day is **1–15 inclusive**, provided the issuance date is not in the future. Earlier statements that CPM/Flexi are categorically blocked by November issuance on **December 3** are **superseded**. Agent C's stale month-equality logic has been replaced with `evaluateAgentDIssuanceWindow` in `extensions/agent-c-agent-d-nonmotor-evidence.mjs`. Source money, signed rounding, and source risk JSON are unchanged. Date compatibility is not evidence of a real booking.
+
+**Date test evidence (source compatibility only):**
+
+| Issue date from original | Test processing date (IST calendar date) | Agent D window source preflight | Authorized booking |
+|---|---|---|---|
+| CPM 2026-11-25 | **2026-12-03** | PASS | **NO** — current original PDF identity, signed/queue certification, customer/partner/actor/master and safe canonical transaction pending |
+| Flexi 2026-11-20 | **2026-12-03** | PASS | **NO** — same protected gates |
+| CPM 2026-11-25 | **2026-12-15** | PASS | **NO** — protected gates remain |
+| Flexi 2026-11-20 | **2026-12-15** | PASS | **NO** — protected gates remain |
+| CPM 2026-11-25 | **2026-12-16** | **REJECT** previous-month window | **NO** — needs proper human date approval/disposition |
+| Flexi 2026-11-20 | **2026-12-16** | **REJECT** previous-month window | **NO** |
+| Older 2026-10-31 | 2026-12-03 | **REJECT** older month | **NO** |
+| Future 2026-12-04 | 2026-12-03 | **REJECT** future source | **NO** |
+| Malformed Feb 29 2026 / Nov 31 2026 | 2026-12-03 | **REJECT** invalid calendar dates | **NO** |
+
+Both original **November** policy dates are retained exactly; no substitution of today's date. Unit tests additionally cover current-month validity, December→January rollover and 15/16 inclusion. The test suite calls the source adapter against synthetic text with the real issuance dates, and the pure date helper directly. These are **not** original-PDF n8n execution proofs.
+
+**Status per intake after this change:**
+
+| Intake | Original source mapping and money | Independent current live PDF SHA / signed-byte identity | Agent B original PDF inactive n8n execution ID | Agent D/E authenticated canonical PG booking | Precise remaining owner/blocker |
+|---|---|---|---|---|---|
+| CPM `41FF80` | PASS. Engineering risk, seven cover limits; net1483000/tax266940/rounding0/gross1749940 paise. **Date passes Dec 3/15** | **NOT verified** — coordinator/private verifier | **None returned** | **Not demonstrated on authenticated current PDF** | B: signed original inactive run with pages; D: certification/identity and actual Non-Motor transaction; E: independent exact-case disposable PG proof; coordinator: production bytes |
+| Flexi `9A7F7D` | PASS. Property/occupancy; net81649/tax14697/rounding−46/gross96300 paise. **Date passes Dec 3/15** | **NOT verified** | **None returned** | **Not demonstrated** | B/D/E/coordinator same, preserve -46 paise |
+| Sompo `D95E82` | PASS source Motor product/vehicle and exact total GST182000 paise; printed tax heads remain blank | **NOT verified** | **None returned** | **Not demonstrated** | D/coordinator: approved total-GST-only allocation rule or source invoice, TP coverage/verified master; B source n8n |
+| Oriental `C18AE5` | PASS source Motor, Class D text, printed IGST156700 paise, 50-paise stamp NOT re-added | **NOT verified** | **None returned** | **Not demonstrated** | D: canonical Class D vehicle/product master + ownership, B/E/coordinator source/transaction |
+| Marine `26A988` | PASS source Marine cargo/event expiry, no calendar endDate | **NOT verified** | **None returned** | **NOT allowed to auto-book** | Coordinator: authorized manual reviewer route; B: exact original inactive extraction; E: confirm no auto-book |
+
+**Boundary and execution:** Source compatibility `ok:true` is merely parsed source fields conforming to Agent D's current *shape and allowed date window*. Protected certification requires actual current-PDF Storage bytes/SHA and CMS, matching queue fingerprint/revision, authorized operator, resolved customer/partner/RM, insurer/product masters, duplicate/ownership checks and independently executed disposable PostgreSQL financial/document/ledger transaction. None of those can be inferred from local parser flags. Agent C has **not** invoked `certify_agent_d_nonmotor_source_v1` or `finalize_agent_d_nonmotor_v1`, installed an active n8n node, changed production, or provided fake privileged inputs.
+
+**Agent B inactive workflow** `Oum88IdV3q25yJwW` remained inactive at last read. Verified executions `4153–4156` cover Agent B's United India bundled/two-wheeler source cases, **not** these five PDFs; **0/5 actual Agent C original PDF n8n execution IDs** available. Requested actual executions and individual page provenance on Agent B #5461. Agent D #5474 and Agent E #5473 received the exact test matrix, with no fabricated booking claim.
+
+**Remaining objective:** 0/4 authenticated original-PDF→n8n→canonical PostgreSQL auto-booking proofs and 0/5 protected current-source identity checks. Marine remains manual under coordinator Option B. No deployment, merge, migration, database mutation or production booking authorized.
