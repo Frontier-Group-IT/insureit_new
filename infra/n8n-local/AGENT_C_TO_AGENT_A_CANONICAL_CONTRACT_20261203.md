@@ -1,0 +1,69 @@
+# Agent C → Agent A / Coordinator: canonical product admission contract (3 Dec 2026)
+
+**PROPOSAL ONLY.** No changes to Agent A's worker/finalizer, database schema, shared production policy code or active n8n. Parser success (`ok:true`) **never** means automatic booking eligibility. Candidate responses always `autoBookAllowed:false`.
+
+## Common sealed candidate
+
+The canonical consumer should accept one server-produced, verified candidate envelope (not client-defined input), with:
+```ts
+type SourceEvidence = {
+  intakeId: string; intakeNumber: string; documentId: string;
+  storageBucket: string; storagePath: string; storageVersion: string | null;
+  sha256: string; extractionFingerprint: string;
+  sourceSigner: string | null; signingInstant: string | null;
+  signatureBytesVerified: boolean; issuanceRuleVerified: boolean;
+  evidence: Record<string,{page: number; label: string; rawValue: string}>;
+};
+type Money = { netPaise: number; taxHeads: {CGST?:number; SGST?:number; IGST?:number; UGST?:number; CESS?:number};
+  stampPaise:number; stampIncludedInPayable:boolean; roundingPaise:number; grossPaise:number };
+type PolicyTerm = {startDate:string; expiry:
+  | {kind:"calendar_date"; endDate:string}
+  | {kind:"voyage_event"; event:"completion_of_insured_voyage"; actualEndDate:null}};
+type VerifiedCandidate = {
+  source:SourceEvidence; businessLine:"motor"|"non_motor";
+  insurerId:string; policyProductId:string; policyNumber:string;
+  insuredIdentity:{verifiedCustomerId:string|null; legalName:string; evidenceRef:string};
+  term:PolicyTerm; amount:Money; sumInsuredPaise:number;
+  risk:Record<string,unknown>; actorAuthorization:never; // resolved server-side
+  autoBookAllowed:false;
+};
+```
+
+This is an *interface proposal*, not a deployable payload. The actual type must be refined by Agent A to align with existing canonical tables, authorization and insurer master data. Do **not** equate an OCR string with a valid insurer/customer/vehicle FK. No unverified recipient ID, adviser/partner ownership or blank contact may be auto-filled. Source fingerprint is not a replacement for cryptographic current-PDF byte verification.
+
+## Per-product canonical mapping
+
+| Source layout | Canonical route | Never do | Additional admission checks |
+|---|---|---|---|
+| `iffco_cpm` | Non Motor → Engineering → Contractors Plant & Machinery | Do not create a Motor policy merely because excavator has chassis; do not misrepresent third-party-liability add-on as Motor TP | Identity and equipment ownership; serial/chassis/model/year, risk location all India, selected property/third-party sublimits and excluded activities, financier; exact tax |
+| `iffco_flexi` | Non Motor → Property / Fire → Flexi Property | Do not create vehicle or treat multi-cover property value as Motor IDV | Premises, occupancy, insured item category, covered perils, deducted excess; preserve −₹0.46 rounding |
+| `iffco_marine` | Non Motor → Marine → Inland Specific Voyage | **Do not invent annual/calendar expiry**; do not treat cargo vehicle as insured road vehicle | Actual voyage/consignment/invoice identity, start, origin/destination and cargo; event expiry and −₹0.02 rounding incl ₹1 stamp; hold until schema supports event term |
+| `sompo_car` | Motor → Private Car Package | Do not use proposal form as definitive certificate; do not default CPA | Registration, chassis, engine, fuel CNG, make/model/variant, owner identity and legal ownership; OD 7909/TP 2204, CPA 0, add-ons 2366; exact tax |
+| `oriental_class_d` | Motor → Miscellaneous Class D Package (verify vehicle category) | Do not map blindly to ordinary car/tractor policy without insurer/class master match; do not add printed stamp 0.50 twice | Source vehicle class, wrapped engine/chassis, IDV, seating/GVW, usage, nominee, deductible; explicit CPA 320, SIP discount, OD rounding −0.40 |
+
+## Canonical authorization / transaction requirements (Agent A ownership)
+- Resolve policy product master/insurer code, customer identity and authorized partner/source/office assignment on **server**; if ambiguous, manual review.
+- Enforce same-document identity `intake_id + document_id + storage version + sha256 + current fingerprint` at claim **and final commit**. Source may have been replaced between extraction and booking.
+- Use existing approved issuance-date rule with actual signed PDF verification. Signature integrity on a private uploaded sample is not evidence that the currently stored production object is identical.
+- Enforce duplicate normalized policy number across Motor and Non-Motor (including simultaneous attempts), existing booked intake and immutable once-only terminal ledger; actor/partner/customer ownership restrictions must remain.
+- Reject unknown tax heads, guessed coverage, missing insured contact, conflicting dates, invalid dates and missing product-specific risk fields. Zero (e.g. Sompo CPA=0) must be explicit, not a missing-value fallback.
+- Store tax/stamp/rounding components without introducing financial drift or hiding insurer schedule's displayed payable.
+- Existing manual Non-Motor creator requires `endDate` and a reviewer assigned to an `in_review` intake; **it is not an unattended auto-booking API**. A separate authorized engine or transaction-backed adapter is required.
+
+## Marine decision required
+The coordinator/Agent A must choose **either**:
+A. Introduce `expiry_kind='voyage_event'` and a separately nullable `end_date`/typed event term, updating validations, Policy Register display/search, renewal/report logic and claims semantics **without changing calendar-dated products**; or
+B. Explicitly designate Marine Specific Voyage **manual review** until full event-term support is delivered.
+
+Agent C recommends **B for this release** unless Agent A implements and independently tests A. Neither choice is user booking authorization. Do not synthesize `2027-11-18`, `2026-11-19`, or another calendar date as the Marine expiry.
+
+## Release negative tests
+- Two different customers with same phone but distinct names; name collision; mismatch between insurer policyholder and existing customer → refuse automatic association.
+- Same policy number in another intake or policies table; concurrent booking; already terminal ledger → refuse.
+- Product mismatch, source binary mutated between extraction and commit, absent signature verification, different current document ID → refuse.
+- Negative, missing, inferred or unbalanced tax/stamp/rounding, omitted product-specific sum insured, missing mode/route or equipment risk → refuse.
+- Marine `endDate` populated without source support or event expired incorrectly → refuse.
+- Motor chassis/registration mismatch vs ownership/master; CPM serial mistakenly treated as road-registration → refuse.
+- Re-run old insurer working variants and manual approvals before enabling any new intake family.
+
+**Coordinator release gate**: Only coordinator authorizes merge, migration, flags, production claim, deployment and end-to-end finalizer tests after Agent B isolated n8n and exact-current-PDF verification. Agent C only proposes this contract.
