@@ -75,3 +75,17 @@ test("Cross-policy source swaps fail without privileged state",()=>{
 test("Tampered source financial total cannot become a valid Motor candidate",()=>{
  assert.equal(map("PIR-261202-D95E82",[sompo.replace("11933","12000")]).ok,false);
 });
+
+
+test("actual n8n PDF extraction wrapping MARUTI / WAGON R / 1.0 LXI remains fully mapped",()=>{
+ const wrapped=sompo.replace("WAGON R\nMA3JMTB1SN MARUTI 1.0 LXI 998 2022/06-12-2022 CNG K 5",
+ "MARUTI\nWAGON R\n1.0 LXI\nCNG\n998 2022/06-12-2022 CNG\nHATCHBAC\nK\n5");
+ const x=map("PIR-261202-D95E82",[wrapped]);
+ assert.equal(x.ok,true,JSON.stringify(x.blockingRequirements));
+ assert.equal(x.sourceFields.vehicleMake,"MARUTI");
+ assert.equal(x.sourceFields.vehicleModel,"WAGON R");
+ assert.equal(x.dPreflight.money.netPaise,1011300);
+ assert.equal(x.dPreflight.money.grossPaise,1193300);
+ assert.equal(x.taxBasis,"total_only_heads_blank");
+ assert.equal(x.dPreflight.sourceCertified,false);
+});
