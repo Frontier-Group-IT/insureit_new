@@ -266,7 +266,7 @@ begin
   -- Exact new immutable claim finishes inside the same policy transaction.
   -- Existing older Tata repair claim path is intentionally unchanged.
   update public.policy_intake_ai_tata_8d0360_bh_recovery recovery
-  set state='booked',policy_id=v_policy_id
+  set state='booked',policy_id=v_policy_id,finished_at=now()
   where recovery.intake_id=p_intake_id and recovery.operator_profile_id=v_actor
     and recovery.state='claimed' and recovery.draft_revision=p_expected_revision
     and recovery.document_id=v_document.id;
