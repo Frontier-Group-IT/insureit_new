@@ -85,6 +85,31 @@ do $$begin
   raise exception 'Tata finance failure consumed claim';end if;
 end$$;
 
+-- Terminal failure is a distinct, no-booking transition; wrong actor refused.
+begin;
+set local role service_role;
+do $$declare finished boolean;begin
+ if public.finish_ai_tata_8d0360_bh_recovery_v1(
+ '11111111-1111-4111-8111-111111111111',
+ '55555555-5555-4555-8555-555555555555',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),
+ 'review_required','canonical_booking_review')
+ then raise exception 'wrong actor finished Tata BH recovery';end if;
+ finished:=public.finish_ai_tata_8d0360_bh_recovery_v1(
+ '11111111-1111-4111-8111-111111111111',
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),
+ 'review_required','canonical_booking_review');
+ if not finished then raise exception 'Tata terminal finish failed';end if;
+ if (select state from public.policy_intake_ai_tata_8d0360_bh_recovery)<>'review_required'
+ or (select failure_code from public.policy_intake_ai_tata_8d0360_bh_recovery)<>'canonical_booking_review'
+ then raise exception 'Tata terminal reason not persisted';end if;
+ if (select state from public.policy_intake_ai_auto_booking_attempts)<>'review_required'
+ or (select count(*) from public.policies)<>0 then
+  raise exception 'Tata original attempt mutated or a policy booked by finisher';end if;
+end$$;
+rollback;
+
 -- Success: real finalizer writes canonical policy, document and completed Intake,
 -- deletes repaired draft, closes only the distinct new claim; original terminal
 -- attempt is unchanged. Lower canonical transaction is a synthetic fixture.
