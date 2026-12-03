@@ -38,6 +38,8 @@ for(const clause of [
  "i.final_policy_id is null",
  "i.assigned_to_profile_id is null",
  "not exists (select 1 from public.policies p where p.policy_no_normalized",
+ "peer.id<>i.id and peer.status not in ('rejected','completed')",
+ "peer_draft.draft_payload->>'policyNo'",
  "policy_intake_ai_icici_recovery_attempts x where x.intake_id=i.id",
  "policy_intake_ai_auto_booking_recovery_attempts x where x.intake_id=i.id",
  "policy_intake_ai_stranded_claim_recovery x where x.intake_id=i.id",
