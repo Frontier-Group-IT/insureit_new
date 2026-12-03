@@ -7,10 +7,10 @@ import {createHash,timingSafeEqual} from 'node:crypto';
  * NEVER accepts caller-provided PDF hash, document ID, parser or execution ID.
  */
 const ALLOWED=Object.freeze({
- 'PIR-261202-A76C08':{executionId:'4159',checks:23},
- 'PIR-261202-EF9191':{executionId:'4160',checks:24},
- 'PIR-261202-BC71C0':{executionId:'4161',checks:24},
- 'PIR-261202-0801B5':{executionId:'4162',checks:24},
+ 'PIR-261202-A76C08':{executionId:'4167',checks:23},
+ 'PIR-261202-EF9191':{executionId:'4166',checks:24},
+ 'PIR-261202-BC71C0':{executionId:'4168',checks:24},
+ 'PIR-261202-0801B5':{executionId:'4169',checks:24},
  'PIR-261202-D95E82':{executionId:'4158',checks:null},
 });
 export const AGENT_B_PRIOR_ORIGINAL_EXECUTIONS=ALLOWED;
@@ -61,7 +61,16 @@ export async function certifyCurrentOriginalAgainstN8n({intakeNumber,sourceDb,lo
   if(!before.storage_path.startsWith('intakes/'+intake.id+'/')||
     before.storage_path.split('/').some(x=>x==='..'||x==='.'||x.includes('\\')))
      return deny('private_source_path_not_scoped');
-  const result=await sourceDb.storage.from('policy-documents').download(before.storage_path);
+  const fileApi=sourceDb.storage.from('policy-documents');
+  if(typeof fileApi?.info!=='function')return deny('storage_object_metadata_api_unavailable');
+  const beforeInfo=await fileApi.info(before.storage_path);
+  const object=beforeInfo?.data;
+  const eTag=object?.etag??object?.eTag;
+  if(beforeInfo?.error||!UUID.test(object?.id||'')||
+     !Number.isSafeInteger(object?.size)||object.size!==before.file_size||
+     typeof eTag!=='string'||eTag.length<6)
+     return deny('current_storage_object_identity_not_authoritative');
+  const result=await fileApi.download(before.storage_path);
   if(result.error||!result.data)return deny('private_storage_source_download_denied');
   const bytes=Buffer.from(await result.data.arrayBuffer());
   if(bytes.length!==before.file_size||bytes.subarray(0,5).toString('ascii')!=='%PDF-')
@@ -71,10 +80,20 @@ export async function certifyCurrentOriginalAgainstN8n({intakeNumber,sourceDb,lo
   const runData=extractRun(raw);
   if(String(raw?.id??raw?.execution?.id??raw?.data?.id)!==spec.executionId||
     (raw?.workflowId??raw?.execution?.workflowId??raw?.data?.workflowId)!=='Oum88IdV3q25yJwW'||
-    (raw?.status??raw?.execution?.status??raw?.data?.status)!=='success'||!runData)
+    (raw?.status??raw?.execution?.status??raw?.data?.status)!=='success'||
+    (raw?.mode??raw?.execution?.mode??raw?.data?.mode)!=='manual'||!runData)
     return deny('n8n_execution_identity_or_result_invalid');
   const origin=first(runData,'Manual Only - No Production');
   const resultHash=first(runData,'Agent B Original Binary SHA256 (INACTIVE ONLY)')?.original_pdf_sha256;
+  const persisted=first(runData,'Agent D Verified Original Binary Evidence');
+  if(!persisted||persisted.contract!=='insureit-original-binary-evidence-v2'||
+     persisted.verificationLevel!=='N8N_BINARY_OBSERVED'||
+     persisted.protectedSourceCertified!==false||persisted.autoBookAllowed!==false||
+     persisted.inactiveWorkflowId!=='Oum88IdV3q25yJwW'||
+     persisted.intakeNumber!==intakeNumber||persisted.documentId!==before.id||
+     persisted.originalByteLength!==before.file_size||
+     !sameHex(persisted.originalPdfSha256,sha))
+     return deny('saved_n8n_v2_binary_observation_not_valid');
   const pages=first(runData,'Agent C Extract Original PDF Pages (INACTIVE)');
   if(origin?.intake_number!==intakeNumber||origin.intake_id!==intake.id||
     origin.document_id!==before.id||!sameHex(resultHash,sha))
@@ -95,12 +114,13 @@ export async function certifyCurrentOriginalAgainstN8n({intakeNumber,sourceDb,lo
       check.autoBookAllowed!==false)
      return deny('agent_c_source_evidence_unverified');
   }
-  const [after,afterQueue,afterIntake]=await Promise.all([
+  const [after,afterQueue,afterIntake,afterInfo]=await Promise.all([
    unique(getDoc(),'source_document_changed_during_read'),
    unique(getQueue(),'source_queue_changed_during_read'),
    unique(sourceDb.from('policy_intake_requests')
      .select('id,intake_number,final_policy_id,status').eq('intake_number',intakeNumber).limit(2),
-     'source_intake_changed_during_read')
+     'source_intake_changed_during_read'),
+   fileApi.info(before.storage_path)
   ]);
   if(after.id!==before.id||after.storage_bucket!==before.storage_bucket||
     after.storage_path!==before.storage_path||after.file_size!==before.file_size||
@@ -109,11 +129,18 @@ export async function certifyCurrentOriginalAgainstN8n({intakeNumber,sourceDb,lo
     afterQueue.parser_revision!==queue.parser_revision||
     afterQueue.extraction_fingerprint!==queue.extraction_fingerprint||
     afterIntake.id!==intake.id||afterIntake.final_policy_id||
-    afterIntake.status!==intake.status)
+    afterIntake.status!==intake.status||afterInfo?.error||
+    afterInfo?.data?.id!==object.id||
+    (afterInfo?.data?.etag??afterInfo?.data?.eTag)!==eTag||
+    afterInfo?.data?.size!==object.size)
    return deny('current_original_document_revision_raced');
   const pageEvidence=pages.text.map((t,i)=>({
    page:i+1,chars:t.length,textSha256:createHash('sha256').update(t,'utf8').digest('hex')
   }));
+  if(!Array.isArray(persisted.pageEvidence)||persisted.pageEvidence.length!==pageEvidence.length||
+      !persisted.pageEvidence.every((p,i)=>p.page===i+1&&p.characters===pageEvidence[i].chars&&
+       sameHex(p.textSha256,pageEvidence[i].textSha256)))
+    return deny('saved_n8n_v2_individual_page_hash_mismatch');
   return {
    ok:true,code:'current_original_pdf_independently_matched',
    intakeNumber,documentId:before.id,originalPdfSha256:sha,
@@ -121,7 +148,9 @@ export async function certifyCurrentOriginalAgainstN8n({intakeNumber,sourceDb,lo
    originalPdfBytes:bytes.length,parserId:queue.parser_id||null,
    parserRevision:queue.parser_revision||null,
    processingFingerprint:queue.extraction_fingerprint||null,
-   pageEvidence,independentCurrentStorageShaVerified:true,
+   pageEvidence,storageObjectIdentity:{id:object.id,etag:eTag,bucket:before.storage_bucket,
+    path:before.storage_path,byteLength:bytes.length},
+   independentCurrentStorageShaVerified:true,
    sourceAdmitted:false,autoBookAllowed:false
   };
  }catch{
