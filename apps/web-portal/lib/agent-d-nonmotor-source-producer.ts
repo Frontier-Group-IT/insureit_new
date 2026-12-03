@@ -209,10 +209,10 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
       verifier:"agent-d-private-current-original-v1",
     },
   };
-  const certified=await admin.rpc("certify_agent_d_nonmotor_source_v1",rpcArgs);
-  if(certified.error||certified.data!==true)
-    return {ok:false,code:"atomic_certification_rejected"};
-  const booked=await admin.rpc("finalize_agent_d_nonmotor_v1",{p_intake_id:intakeId});
+  // One PostgreSQL RPC now owns source certificate, irreversible claim,
+  // canonical policy/financial/document writes and final intake status.
+  // This avoids a stranded certified-source record on any booking error.
+  const booked=await admin.rpc("certify_and_finalize_agent_d_nonmotor_v1",rpcArgs);
   if(booked.error||booked.data?.ok!==true)
     return {ok:false,code:"booking_unconfirmed_requires_reconciliation"};
   return {ok:true,policyId:String(booked.data.policyId),policyCode:String(booked.data.policyCode)};
