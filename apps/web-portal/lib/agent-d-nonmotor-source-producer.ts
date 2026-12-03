@@ -6,6 +6,7 @@ import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { requirePolicyIntakeReviewer, requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { previewSemiAutoN8nExtraction } from "@/lib/policy-intake-semi-auto-n8n";
+import { parseAgentCCanonicalSourcePages } from "../../../infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs";
 
 /**
  * Inert internal integration, never a browser action or user-data webhook.
@@ -78,16 +79,6 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(!expectedHash||!SHA.test(expectedHash)||sha!==expectedHash)
     return {ok:false,code:"independent_original_pdf_sha_mismatch"};
 
-  // No dynamic parser import from user input. This fixed trusted module is
-  // supplied by Agent C, never duplicated or reimplemented by Agent D.
-  const modulePath=["../../../infra/n8n-local/extensions",
-    "agent-c-five-layout-native-source.mjs"].join("/");
-  let parser: {parseAgentCCanonicalSourcePages:(pages:string[])=>unknown};
-  try {
-    parser=await import(modulePath) as typeof parser;
-  }catch{return {ok:false,code:"certified_agent_c_parser_not_installed"};}
-  if(typeof parser.parseAgentCCanonicalSourcePages!=="function")
-    return {ok:false,code:"certified_agent_c_parser_missing"};
   const pages=(await extractNativePdfTextPages(bytes,{maxTextPages:3,extendedTimeout:true}))
     .map(page=>page.text);
   if(pages.length<1||pages.some(p=>!p.trim()))
@@ -103,7 +94,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     extractionIssues:string[];
     canonicalEnrichmentRequired:string[];
   };
-  const source=parser.parseAgentCCanonicalSourcePages(pages) as Source;
+  const source=parseAgentCCanonicalSourcePages(pages) as Source;
   if(!source?.ok||source.businessLine!=="non_motor"||source.layout!==product||
      !source.fields||!source.premium||!source.sourceRisk)
     return {ok:false,code:"independent_source_parse_rejected"};
