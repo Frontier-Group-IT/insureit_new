@@ -1,0 +1,203 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { requireCapability } from "@/lib/master-data-server";
+import { requirePolicyCreator } from "@/lib/policy-access-server";
+import { requirePolicyIntakeReviewer, requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
+import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
+import { previewSemiAutoN8nExtraction } from "@/lib/policy-intake-semi-auto-n8n";
+
+/**
+ * Inert internal integration, never a browser action or user-data webhook.
+ * The server fetches the currently authoritative private PDF and re-parses its
+ * OWN bytes. No caller-supplied fields, SHA, signatures or verified booleans.
+ *
+ * Agent C's additive parser must first be reviewed/landed unchanged; an absent
+ * parser is a hard failure. Agent B's independent n8n current-PDF read must
+ * agree on document id and fingerprint. This function is NOT scheduled.
+ */
+type CertifiedResult =
+  | { ok:true; policyId:string; policyCode:string }
+  | { ok:false; code:string };
+const UUID=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
+const SHA=/^[0-9a-f]{64}$/;
+const clean=(v:unknown)=>String(v??"").trim().replace(/\s+/g," ");
+const nameKey=(v:unknown)=>clean(v).normalize("NFKC").toUpperCase();
+const str=(v:unknown)=>typeof v==="string"?v.trim():"";
+const safeInt=(n:unknown)=>Number.isSafeInteger(n);
+const expected=new Map([
+  ["PIR-261202-41FF80","iffco_cpm"],
+  ["PIR-261202-9A7F7D","iffco_flexi"],
+]);
+
+/** Code intentionally requires a server-only authenticated automation context. */
+export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<CertifiedResult>{
+  if(!UUID.test(intakeId))return {ok:false,code:"invalid_intake_id"};
+  if(process.env.INSUREIT_AGENT_D_NONMOTOR_CANDIDATE!=="enabled-in-isolated-test")
+    return {ok:false,code:"candidate_disabled"};
+  const actor=await requireCapability("manage_system","approve");
+  if(!["it_super_user","super_admin"].includes(actor.role))
+    return {ok:false,code:"actor_role_invalid"};
+  await requirePolicyIntakeReviewer();
+  await requirePolicyIntakeFinalizer();
+  await requirePolicyCreator();
+  const admin=createSupabaseAdminClient();
+  const [ir,dr,qr]=await Promise.all([
+    admin.from("policy_intake_requests").select("id,intake_number,status,policy_type,processing_lane,assigned_to_profile_id,final_policy_id,storage_bucket,storage_path,customer_mobile,lead_source_id,lead_source_name,lead_source_code,lead_source_type,matched_customer_id").eq("id",intakeId).maybeSingle(),
+    admin.from("policy_intake_documents").select("id,is_current,storage_bucket,storage_path,mime_type,file_size").eq("intake_id",intakeId).eq("is_current",true).maybeSingle(),
+    admin.from("policy_intake_ai_processing_queue").select("document_id,state,exception_codes,extraction_fingerprint,parser_id,parser_revision").eq("intake_id",intakeId).maybeSingle(),
+  ]);
+  const i=ir.data,d=dr.data,q=qr.data;
+  if(ir.error||dr.error||qr.error||!i||!d||!q)
+    return {ok:false,code:"current_source_unavailable"};
+  const product=expected.get(i.intake_number);
+  if(!product||i.policy_type!=="non_motor"||i.processing_lane!=="automation"||
+     i.final_policy_id||i.assigned_to_profile_id||!["processing","ready_for_review","in_review","needs_attention"].includes(i.status))
+    return {ok:false,code:"intake_not_eligible"};
+  if(d.id!==q.document_id||d.storage_bucket!==i.storage_bucket||
+     d.storage_path!==i.storage_path||d.is_current!==true||
+     d.mime_type!=="application/pdf"||!d.storage_path||
+     !Number.isSafeInteger(d.file_size)||d.file_size<1024||d.file_size>15*1024*1024||
+     q.state!=="verified"||q.exception_codes?.length!==0||
+     !SHA.test(str(q.extraction_fingerprint))||!str(q.parser_id))
+    return {ok:false,code:"source_lineage_unverified"};
+
+  // Server downloads original bytes itself. A provided metadata size is not a SHA.
+  const downloaded=await admin.storage.from(d.storage_bucket).download(d.storage_path);
+  if(downloaded.error||!downloaded.data)return {ok:false,code:"original_pdf_unavailable"};
+  const bytes=new Uint8Array(await downloaded.data.arrayBuffer());
+  if(bytes.byteLength!==d.file_size||bytes.byteLength<1024||
+     Buffer.from(bytes.subarray(0,5)).toString("ascii")!=="%PDF-")
+    return {ok:false,code:"original_pdf_mismatch"};
+  const sha=createHash("sha256").update(bytes).digest("hex");
+
+  // No dynamic parser import from user input. This fixed trusted module is
+  // supplied by Agent C, never duplicated or reimplemented by Agent D.
+  const modulePath=["../../../infra/n8n-local/extensions",
+    "agent-c-five-layout-native-source.mjs"].join("/");
+  let parser: {parseAgentCCanonicalSourcePages:(pages:string[])=>unknown};
+  try {
+    parser=await import(modulePath) as typeof parser;
+  }catch{return {ok:false,code:"certified_agent_c_parser_not_installed"};}
+  if(typeof parser.parseAgentCCanonicalSourcePages!=="function")
+    return {ok:false,code:"certified_agent_c_parser_missing"};
+  const pages=(await extractNativePdfTextPages(bytes,{maxTextPages:3,extendedTimeout:true}))
+    .map(page=>page.text);
+  if(pages.length<1||pages.some(p=>!p.trim()))
+    return {ok:false,code:"native_pdf_source_missing"};
+
+  type Source = {
+    ok:boolean;layout:string;businessLine:string;
+    fields:Record<string,unknown>;
+    premium:Record<string,number>;
+    sourceRisk:Record<string,unknown>;
+    sourceEvidence:Record<string,unknown>;
+    baselineFieldEvidence:Record<string,unknown>;
+    extractionIssues:string[];
+    canonicalEnrichmentRequired:string[];
+  };
+  const source=parser.parseAgentCCanonicalSourcePages(pages) as Source;
+  if(!source?.ok||source.businessLine!=="non_motor"||source.layout!==product||
+     !source.fields||!source.premium||!source.sourceRisk)
+    return {ok:false,code:"independent_source_parse_rejected"};
+  if(source.extractionIssues?.length||source.canonicalEnrichmentRequired?.length)
+    return {ok:false,code:"source_enrichment_incomplete"};
+  if(!source.baselineFieldEvidence?.issuanceDate||
+     !source.baselineFieldEvidence?.policyNumber||!source.baselineFieldEvidence?.insuredName)
+    return {ok:false,code:"printed_identity_or_issue_date_unverified"};
+  const money=source.premium;
+  if(![money.netPaise,money.taxPaise,money.roundingPaise,money.stampPaise,money.grossPaise,
+       source.fields.sumInsuredPaise].every(safeInt)||
+     money.stampPaise!==0||money.roundingPaise< -50||money.roundingPaise>50||
+     money.netPaise+money.taxPaise+money.roundingPaise!==money.grossPaise)
+    return {ok:false,code:"source_money_mismatch"};
+  if(source.sourceRisk.igstPaise!==money.taxPaise ||
+     source.sourceRisk.printedBrokerCode===null)
+    return {ok:false,code:"source_tax_or_broker_evidence_unverified"};
+  const risk=product==="iffco_cpm"
+    ?{
+      riskLocation:str(source.fields.riskLocation),
+      equipmentSerial:str(source.fields.equipmentSerial),
+      machineType:str(source.sourceRisk.machineType),
+      equipmentModel:str(source.sourceRisk.equipmentModel),
+      sourceRisk:source.sourceRisk,
+    }
+    :{
+      riskLocation:str(source.fields.riskLocation),
+      riskPremises:str(source.sourceRisk.riskPremises),
+      occupancy:str(source.fields.occupancy),
+      sourceRisk:source.sourceRisk,
+    };
+  if(Object.entries(risk).some(([key,v])=>key!=="sourceRisk"&&!v))
+    return {ok:false,code:"source_risk_incomplete"};
+
+  // Agent B n8n must independently re-read the current binary. The fingerprint
+  // must be equal to the queue, not a caller-supplied claimed hash.
+  const independent=await previewSemiAutoN8nExtraction(intakeId);
+  if(!independent.ok||independent.preview.documentId!==d.id||
+     independent.preview.fingerprint!==q.extraction_fingerprint||
+     independent.preview.parserId!==q.parser_id||
+     independent.preview.warnings.length!==0)
+    return {ok:false,code:"n8n_current_pdf_certification_missing"};
+  const pf=new Map(independent.preview.fields.map(f=>[f.key,f.value]));
+  const compact=(v:unknown)=>clean(v).replace(/[^A-Z0-9]/gi,"").toUpperCase();
+  if(compact(pf.get("policy_number"))!==compact(source.fields.policyNumber)||
+     nameKey(pf.get("insured_name"))!==nameKey(source.fields.insuredName)||
+     str(pf.get("policy_issuance_date"))!==str(source.fields.issuanceDate))
+    return {ok:false,code:"n8n_native_source_disagreement"};
+  // Source-certified identity is resolved ONLY against protected customer master.
+  const phone=str(i.customer_mobile);
+  if(!/^[6-9][0-9]{9}$/.test(phone))return {ok:false,code:"customer_contact_unverified"};
+  const [customers,insurers,partner]=await Promise.all([
+    admin.from("customers").select("id,phone,contact_name,company_name").eq("phone",phone).limit(100),
+    admin.from("insurance_companies").select("id,name,is_active").eq("is_active",true).ilike("name","%IFFCO%Tokio%"),
+    admin.from("intermediaries").select("id,intermediary_code,display_name,intermediary_type,account_status,associate_employee_id").eq("id",i.lead_source_id).maybeSingle(),
+  ]);
+  if(customers.error||insurers.error||partner.error||!partner.data)
+    return {ok:false,code:"protected_master_unavailable"};
+  const matching=(customers.data??[]).filter(c=>nameKey(c.company_name||c.contact_name)===nameKey(source.fields.insuredName));
+  if(matching.length!==1||(customers.data??[]).length===100||
+     (i.matched_customer_id&&i.matched_customer_id!==matching[0].id))
+    return {ok:false,code:"customer_identity_ambiguous"};
+  if((insurers.data??[]).length!==1)return {ok:false,code:"insurer_master_ambiguous"};
+  const p=partner.data;
+  if(p.account_status!=="active"||p.intermediary_code!==i.lead_source_code||
+     p.intermediary_type!==i.lead_source_type||nameKey(p.display_name)!==nameKey(i.lead_source_name)||
+     !p.associate_employee_id)
+    return {ok:false,code:"intermediary_rm_unverified"};
+  const rm=await admin.from("employees").select("id,department,employment_status").eq("id",p.associate_employee_id).maybeSingle();
+  if(rm.error||rm.data?.employment_status!=="active"||rm.data?.department?.toLowerCase()!=="sales")
+    return {ok:false,code:"rm_unverified"};
+
+  // Recheck immediately before the guarded SQL certification/finalization.
+  // The SQL itself repeats row locks, state/source and identity verification.
+  const confirmation=await admin.from("policy_intake_documents").select("id,storage_path").eq("intake_id",intakeId).eq("is_current",true).maybeSingle();
+  if(confirmation.error||confirmation.data?.id!==d.id||confirmation.data.storage_path!==d.storage_path)
+    return {ok:false,code:"document_changed_during_certification"};
+  const rpcArgs={
+    p_intake_id:intakeId,p_document_id:d.id,p_fingerprint:q.extraction_fingerprint,
+    p_pdf_sha256:sha,p_parser_id:q.parser_id,p_parser_revision:q.parser_revision,
+    p_operator_id:actor.id,p_customer_id:matching[0].id,p_insurer_id:insurers.data![0].id,
+    p_policy_number:str(source.fields.policyNumber),p_product_key:product,
+    p_insured_name:str(source.fields.insuredName),
+    p_issuance_date:str(source.fields.issuanceDate),
+    p_issuance_provenance:"verified_printed_issue_date",
+    p_start_date:str(source.fields.startDate),p_end_date:str(source.fields.endDate),
+    p_sum_insured_paise:source.fields.sumInsuredPaise,
+    p_net_paise:money.netPaise,p_igst_paise:money.taxPaise,
+    p_rounding_paise:money.roundingPaise,p_gross_paise:money.grossPaise,
+    p_risk:risk,
+    p_source_evidence:{
+      ...source.sourceEvidence,...source.baselineFieldEvidence,
+      pdfSha256:sha,
+      verifier:"agent-d-private-current-original-v1",
+    },
+  };
+  const certified=await admin.rpc("certify_agent_d_nonmotor_source_v1",rpcArgs);
+  if(certified.error||certified.data!==true)
+    return {ok:false,code:"atomic_certification_rejected"};
+  const booked=await admin.rpc("finalize_agent_d_nonmotor_v1",{p_intake_id:intakeId});
+  if(booked.error||booked.data?.ok!==true)
+    return {ok:false,code:"booking_unconfirmed_requires_reconciliation"};
+  return {ok:true,policyId:String(booked.data.policyId),policyCode:String(booked.data.policyCode)};
+}
