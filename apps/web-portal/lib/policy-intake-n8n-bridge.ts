@@ -1,4 +1,5 @@
 import "server-only";
+import {approvedAgentALocalStageOrigins} from "@/lib/agent-a-local-stage-environment";
 import { verifyTataAigSigningDateEvidence } from "@/lib/policy-issuance-signature-evidence";
 import { validateN8nPolicyIntakeResponse, type N8nOcrBridgeInput, type N8nOcrBridgeResponse } from "@/lib/policy-intake-n8n-validation";
 export { validateN8nPolicyIntakeResponse } from "@/lib/policy-intake-n8n-validation";
@@ -77,7 +78,11 @@ export async function requestN8nPolicyIntakeBySignedSource(
   let signed: URL;
   try { signed = new URL(input.signedUrl); }
   catch { throw new Error("n8n_signed_source_invalid"); }
-  if (signed.origin !== TRUSTED_STORAGE_ORIGIN
+  // Local test files can be signed by the isolated loopback Supabase
+  // only when the explicit development-only stage gate is satisfied.
+  const trustedSourceOrigin=approvedAgentALocalStageOrigins(process.env)?.supabaseOrigin
+    ??TRUSTED_STORAGE_ORIGIN;
+  if (signed.origin !== trustedSourceOrigin
       || !signed.pathname.startsWith(SIGNED_OBJECT_PREFIX + input.intakeId + "/")
       || signed.pathname.includes("..") || signed.username || signed.password || signed.hash
       || !signed.searchParams.get("token")) {
@@ -119,6 +124,17 @@ export async function requestN8nPolicyIntakeBySignedSource(
 }
 
 function n8nConfiguration(): { url: URL; secret: string } {
+  const local=approvedAgentALocalStageOrigins(process.env);
+  if(local){
+    const configuredUrl=process.env.INSUREIT_N8N_OCR_WEBHOOK_URL;
+    const secret=process.env.INSUREIT_N8N_OCR_HEADER_SECRET;
+    if(!configuredUrl||!secret||secret.length<32)throw Error("local_n8n_bridge_not_configured");
+    const url=new URL(configuredUrl);
+    if(url.origin!==local.n8nOrigin
+      ||url.pathname!==EXPECTED_WEBHOOK_PATH||url.search||url.hash
+      ||url.username||url.password)throw Error("local_n8n_origin_not_allowed");
+    return{url,secret};
+  }
   // Full provider cutover must NEVER silently select old n8n Cloud even if
   // an old env configuration remains; preserve n8n-only fail-closed semantics.
   if (process.env.INSUREIT_POLICY_OCR_PROVIDER === "n8n"
