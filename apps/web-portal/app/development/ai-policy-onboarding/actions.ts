@@ -17,6 +17,7 @@ import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-
 import { mapVerifiedGoDigitCommercialPremium, mapVerifiedIffcoCommercialPremium, mapVerifiedNiaCommercialPremium, mapVerifiedUiicGcvCommercialPremium, mapVerifiedN8nMotorPremium, verifiedCpaSelectionMatches } from "@/lib/policy-n8n-onboarding-premium";
 import { assessProductVariantDirectConversion, mapVerifiedProductVariantPremium, PRODUCT_VARIANT_PARSERS } from "@/lib/policy-product-variant-direct-eligibility";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
+import { verifyIffcoRtoHandoff } from "@/lib/policy-iffco-handoff-rto-evidence.mjs";
 import { assessNiaNamedAuthorityUnregisteredConversion, assessStandardCommercialDirectConversion, assessUiicGcvDirectConversion, assessUiicPrivateCarDirectConversion } from "@/lib/policy-commercial-direct-eligibility";
 import { resolveManufacturingYearEvidence } from "@/lib/policy-n8n-onboarding-enrichment";
 import { checkSemiAutoReadiness, type SemiAutoIssue } from "@/lib/policy-intake-semi-auto";
@@ -946,9 +947,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
         :forwarded.draft.registrationNo.replace(/[ -]/g,"").toUpperCase()
             !==pdfField("vehicle_registration_number").replace(/[ -]/g,"").toUpperCase())
       ||forwarded.draft.fuelType!==pdfField("vehicle_fuel_type")
-      ||!(pdfField("vehicle_registration_status")==="registration_pending"
-        ?forwarded.draft.remarks.includes("IFFCO_PROVISIONAL_RTO_FROM_INSURED_ADDRESS:")
-        :forwarded.draft.remarks.includes("IFFCO_REGISTERED_RTO_FROM_PLATE:"))
+      ||!verifyIffcoRtoHandoff({fields:extracted.preview.fields,draft:forwarded.draft}).ok
       ||!forwarded.draft.remarks.includes("IFFCO_FUEL_FROM_JCB_MODEL:")))))
     return fail("Verified commercial fields","The saved commercial identity, class, year, CC, any independently printed RTO value, fuel, registration status, source notes or Package selection differs from the verified PDF.");
   if(isOdElectricTwoWheeler
