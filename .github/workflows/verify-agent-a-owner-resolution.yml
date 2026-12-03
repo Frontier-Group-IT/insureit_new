@@ -1,0 +1,32 @@
+name: Agent A human-verified ownership resolution PostgreSQL 16
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/candidates/agent-a-owner-resolution-review.sql'
+      - 'infra/policy-learning/tests/agent-a-owner-resolution-*'
+      - '.github/workflows/verify-agent-a-owner-resolution.yml'
+  workflow_dispatch:
+jobs:
+  pg16:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_a_ownership
+        ports: [5432:5432]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Test real PG source mismatch hold, denied reassignment, auditor and verified owner
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/tests/agent-a-owner-resolution-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/candidates/agent-a-owner-resolution-review.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/tests/agent-a-owner-resolution-pg-regression.sql
