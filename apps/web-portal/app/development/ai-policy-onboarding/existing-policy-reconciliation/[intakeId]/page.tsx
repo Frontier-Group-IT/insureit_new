@@ -34,11 +34,12 @@ export default async function ExactExistingPolicyReconciliation({
  if(!matched.ok)return denied();
  const found=matched.matches.get(i.id);
  if(!found||found.kind!=="registered_policy")return denied();
+ const existingPolicyId=found.policyId;
  const source=(key:string)=>i.ocr_fields?.find(f=>f.key===key)?.value??"";
  const query=await searchParams;
  async function submit(){
    "use server";
-   const res=await reconcileAgentAExistingPolicy(intakeId,found.policyId);
+   const res=await reconcileAgentAExistingPolicy(intakeId,existingPolicyId);
    redirect("/development/ai-policy-onboarding/existing-policy-reconciliation/"
     +encodeURIComponent(intakeId)+"?result="+(res.ok?"existing_policy_linked":res.code));
  }
