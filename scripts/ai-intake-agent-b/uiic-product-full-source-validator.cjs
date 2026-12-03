@@ -81,7 +81,7 @@ function inspectUiicProductSource(raw){
  put('stamp_separately_disclosed',stamp!==null);
  const cpaRemoval=/as\s+per\s+the\s+declaration\s+given\s+in\s+the\s+proposal\s+form\s+by\s+owner\s+driver\s+Compulsory\s+Personal\s+Accident\s*\(CPA\)\s+cover\s+is\s+removed,?\s+since\s+he\/she\s+is\s+not\s+holding\s+a\s+valid\s+driving\s+license/i.test(text);
  const paSchedule=one(text,/PA Cover CSI\s*\(\s*\)\s*DEDUCTIBLES[\s\S]{0,145}?Owner Driver CSI[\s\S]{0,50}?\(Under Section III\)\s*(\d+)\s+Compulsory/i);
- const tpPaVerified=tp&&cpaRemoval&&paSchedule==='0'&&eq(liabilityPremium,714)&&eq(net,714)
+ const tpPaVerified=tp&&cpaRemoval&&paSchedule==='0'&&liabilityPremium>0&&eq(net,liabilityPremium)
    &&eq(od,0)&&!/Compulsory PA for Owner Driver\s+[1-9][\d,]*\.\d{2}/i.test(invoice);
  if(tp)put('tp_cpa_removed_per_source_and_zero_csi',tpPaVerified);
  const receipt=text.match(/Premium:\s*[\d,]+\.\d{2}[\s\S]{0,220}?Total\s*\(Rounded Off\)\s*:\s*[\d,]+\.\d{2}/i)?.[0]||'';
