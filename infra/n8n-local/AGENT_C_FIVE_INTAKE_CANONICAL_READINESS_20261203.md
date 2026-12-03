@@ -203,3 +203,41 @@ Both original **November** policy dates are retained exactly; no substitution of
 **Agent B inactive workflow** `Oum88IdV3q25yJwW` remained inactive at last read. Verified executions `4153–4156` cover Agent B's United India bundled/two-wheeler source cases, **not** these five PDFs; **0/5 actual Agent C original PDF n8n execution IDs** available. Requested actual executions and individual page provenance on Agent B #5461. Agent D #5474 and Agent E #5473 received the exact test matrix, with no fabricated booking claim.
 
 **Remaining objective:** 0/4 authenticated original-PDF→n8n→canonical PostgreSQL auto-booking proofs and 0/5 protected current-source identity checks. Marine remains manual under coordinator Option B. No deployment, merge, migration, database mutation or production booking authorized.
+
+---
+
+## Real uploaded binaries + first actual Agent B original-PDF execution (3 Dec 2026)
+
+**Executable source-side boundary now implemented**, NOT a new booking path:
+- `extensions/agent-c-original-pdf-binary.mjs`: takes real PDF **binary bytes**, computes local SHA-256, checks PDF header/EOF/size, extracts **each page separately** using Poppler `pdfinfo` + `pdftotext`, records private per-page text SHA-256 and local `pdfsig` status, and explicitly marks all current-Storage/queue/source-authority/booking flags **false**. CLI emits no policyholder/PDF/hash details and never calls a network endpoint.
+- `extensions/agent-c-original-binary-to-agent-d.mjs`: integrates binary → original page list → existing `parseAgentCCanonicalSourcePages` → **existing** Agent C-to-D Non-Motor or Motor source contract, while preserving Marine's typed manual-only expiry. CLI supports `--intake ... --pdf /private/path --today YYYY-MM-DD`; returns a redacted integration report with `n8nExecutionId:null` unless Agent B actually supplies one. **No Agent D SQL call, fake certification flags or booking side effects**.
+- New actual binary negative integration tests `tests/agent-c-original-pdf-binary.test.mjs` and `tests/agent-c-original-binary-to-agent-d.test.mjs`, added to the dedicated Node22 workflow. Fixtures are explicitly synthetic; not treated as authenticated original PDFs.
+
+**Independent local private-upload binary audit** (NOT production-object SHA proof): Compared all five uploaded original PDF **bytes** against their protected private upload manifest's SHA-256 and recorded file size, then ran real `pdfinfo`, per-page `pdftotext -raw`, and `pdfsig` locally. **5/5 upload file hashes and sizes matched**, with **48 actual source pages extracted**. No raw PDFs, private fingerprints, hashes, storage paths or policyholder details are committed. The results were:
+
+| Intake | Uploaded original PDF bytes vs protected upload SHA | Poppler individual text pages | Local PDF signature statuses | Actual Agent B inactive execution |
+|---|---|---:|---|---|
+| CPM `41FF80` | MATCH local upload manifest, **not live Storage** | 17/17 | 17 signature entries valid locally; trust chain unknown | **NONE** |
+| Flexi `9A7F7D` | MATCH local upload manifest, **not live Storage** | 16/16 | 16 entries valid locally; trust chain unknown | **NONE** |
+| Sompo `D95E82` | MATCH local upload manifest, **not live Storage** | 5/5 | 1 entry valid locally; trust chain unknown | **4157 success** (real original binary downloaded by the existing active source path and passed as **pin data** to INACTIVE workflow; see below) |
+| Oriental `C18AE5` | MATCH local upload manifest, **not live Storage** | 3/3 | 1 valid signature and 1 additional signature entry **without full validation result**; do not certify all signatures; trust chain unknown | **NONE** |
+| Marine `26A988` | MATCH local upload manifest, **not live Storage** | 7/7 | 7 entries valid locally; trust chain unknown | **NONE** |
+
+**The first actual original binary n8n run — independent live tool inspection**:
+- Agent B located the current Sompo document binary from **active source-download execution 3863**, matching its protected document UUID per Agent B's report. B pinned that original binary to the **inactive** workflow `Oum88IdV3q25yJwW`, execution **4157**, which **succeeded** and extracted **5 pages / 19,554 characters**.
+- Current inactive workflow's UIIC parser properly rejected `issuer_mismatch` for Sompo. This **is NOT** an Agent C parser execution in the n8n node and produced **no original-page boundaries**, because the B Extract From File node has `joinPages:true` and its output contains no page separators.
+- **Agent C independently ran its current real source parser and Motor-to-Agent-D adapter in memory against execution 4157's actual extracted full PDF text**, not copied manual text. This exposed a **real defect**: the Sompo make/variant regex assumed `MARUTI 1.0 LXI` on one line while actual PDF displays MARUTI / WAGON R / 1.0 LXI on separate lines. Fixed ONLY C's source enrichment regex and added an exact layout-wrapping regression without PII. Replaying **the same real n8n execution 4157 PDF text** now yields `layout=sompo_car`, `ok:true`, make/model/variant source-present, `canonicalEnrichmentRequired=[]`, total net=1011300/tax=182000/gross=1193300 paise, `Agent D Motor preflight ok:true` with **no missing source Motor fields**. Individual GST head amounts remain **unprinted/unverified**. This **is a cross-tool real-binary extraction-to-Agent-C-source-adapter smoke result**, not full original per-page signed source certification, and not a completed booking.
+- Recent inactive execution **4158** also returned 5 pages/19,554 characters, but per-document identity/queue fingerprint were **not independently established for that run** in this audit. Other latest inactive runs 4159–4162 were UIIC family and do not count as the other four C intakes.
+
+**Demonstrated input-path blocker for 4 remaining cases**: B's current manual-trigger workflow cannot receive an original PDF in the trigger payload through `execute_workflow` (manual triggers forbid external inputs). The approved path for Sompo was **pinning the saved filesystem-v2 binary reference** from a source-download execution into the inactive test. The other four need equally verified saved binary references and page-preserving extraction in the B-owned inactive workflow. Agent C's binary CLI can be run offline on the five private uploads, but those runs do NOT create genuine n8n execution IDs, or prove present protected Storage objects match the uploads. Do not replace B's protected input with invented JSON/page strings.
+
+**Remaining per-intake state:** CPM/Flexi source and Agent D field/date/money compatibility are established (November issuance passes Dec 3/15, rejects Dec 16); B original in-n8n execution/current source proof pending; D/E exact-current original→certifier→protected disposable PG transaction pending. Sompo has first actual 4157 binary extraction and Agent C source parsing **separately**, but no page-level attestation or approved total-GST accounting route. Oriental original upload bytes extracted locally, but current-product master and full-signature proof unresolved. Marine original upload binary extracted locally, **manual review only** and reviewer assignment still pending. **Authenticated full-path booking 0/4**; Marine manual disposition not yet executed.
+
+**Do not confuse statuses:**
+- `SOURCE PARSER VERIFIED` = C source facts and numeric reconciliation tested; local extraction may be real original.
+- `ORIGINAL BINARY VERIFIED` = exact **current protected** Storage bytes tied to queue document + independent SHA/CMS and page evidence; **NOT YET** established for any five in the complete integrated chain. Local private-upload SHA equality alone is NOT sufficient.
+- `CANONICAL CONTRACT VERIFIED` = producer mapping and synthetic isolated D contract tests, not authenticated certifier execution for these exact originals.
+- `AUTHENTICATED FULL-PATH VERIFIED` = n8n / backend / protected PostgreSQL complete policy, finance, copy, and final intake status; **0/4**.
+- `MANUAL ONLY` = Marine's release hold, not an executed reviewer-routing transaction.
+
+No production merge, migration, deployment, active workflow edit, database mutation, policy booking or paid provisioning.
