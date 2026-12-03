@@ -7,6 +7,8 @@ on:
     paths:
       - 'infra/policy-learning/tests/agent-b-uiic-pg16-*.sql'
       - '.github/workflows/agent-b-uiic-pg16-canonical.yml'
+      - 'apps/web-portal/lib/policy-uiic-canonical-coverage-guard.mjs'
+      - 'scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs'
   workflow_dispatch:
 
 permissions:
@@ -77,6 +79,8 @@ jobs:
           echo "PASS: anon/authenticated denied direct canonical RPC; policy state intact"
       - name: Prove exact UIIC source guard rejects tampering and missing evidence
         run: node scripts/ai-intake-agent-b/uiic-web-source-integration.test.cjs
+      - name: Prove source-to-canonical bundled CPA expiry hold
+        run: node scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs
       - name: Concurrent identical policy attempts on disposable PG16
         run: |
           set -euo pipefail
