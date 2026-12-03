@@ -5,6 +5,7 @@ create table public.policy_intake_ai_processing_queue(intake_id uuid,document_id
 create table public.policy_intake_documents(id uuid primary key,intake_id uuid,is_current boolean,storage_bucket text,storage_path text);
 create table public.policy_intake_onboarding_drafts(intake_id uuid,revision int,draft_payload jsonb);
 create table public.policy_intake_ai_auto_booking_attempts(intake_id uuid,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,state text,failure_code text,finished_at timestamptz,policy_id uuid);
+create table public.policy_intake_ai_tata_bh_repair_attempts(intake_id uuid primary key,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,state text,failure_code text,finished_at timestamptz,policy_id uuid);
 create table public.policies(policy_no_normalized text);
 create table public.vehicles(vehicle_no_normalized text);
 grant usage on schema public to service_role;
@@ -16,3 +17,4 @@ insert into public.policy_intake_documents values('22222222-2222-4222-8222-22222
 insert into public.policy_intake_ai_processing_queue values('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',repeat('a',64),'verified','tata_aig_private_car_saod_n8n_native_pdf',18,array[]::text[]);
 insert into public.policy_intake_onboarding_drafts values('11111111-1111-4111-8111-111111111111',1,'{"registrationMode":"registered","registrationNo":"","issuanceDate":"2026-11-30","policyNo":"TATA-TEST-001","insuredName":"Synthetic Customer","phoneNo":"9876543210","chassisNo":"SYNTH123456789","engineNo":"SYNTH987654321","insurerId":"33333333-3333-4333-8333-333333333333","validFrom":"2026-12-16","validUpto":"2027-12-15","policyProduct":"SAOD","vehicleClass":"PCP","od":"1000","tp":"0","cpa":"0"}');
 insert into public.policy_intake_ai_auto_booking_attempts values('11111111-1111-4111-8111-111111111111','44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),'review_required','canonical_booking_review',now(),null);
+insert into public.policy_intake_ai_tata_bh_repair_attempts values('11111111-1111-4111-8111-111111111111','44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),'review_required','extraction_review',now(),null);
