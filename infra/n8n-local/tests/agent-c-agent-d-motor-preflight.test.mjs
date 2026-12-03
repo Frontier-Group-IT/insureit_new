@@ -89,3 +89,19 @@ test("actual n8n PDF extraction wrapping MARUTI / WAGON R / 1.0 LXI remains full
  assert.equal(x.taxBasis,"total_only_heads_blank");
  assert.equal(x.dPreflight.sourceCertified,false);
 });
+
+
+test("real Sompo proposal page 4 seating proof is recovered with exact page index", async()=>{
+ const {parseAgentCCanonicalSourcePages}=await import("../extensions/agent-c-five-layout-native-source.mjs");
+ const pages=[sompo,"Page 2 continuation","Page 3 terms",
+  "PROPOSAL FORM CUM TRANSCRIPTION LETTER\nSEATING CAPACITY 5\n",
+  "Page 5 terms"];
+ const parsed=parseAgentCCanonicalSourcePages(pages);
+ assert.equal(parsed.ok,true);
+ assert.equal(parsed.sourceRisk.seatingCapacity,"5");
+ assert.equal(parsed.sourceEvidence.seatingCapacity.page,4);
+ const c=map("PIR-261202-D95E82",pages);
+ assert.equal(c.ok,true);
+ assert.equal(c.canonicalFinalizerAuthorized,false);
+ assert.equal(c.taxBasis,"total_only_heads_blank");
+});
