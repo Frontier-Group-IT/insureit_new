@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, CarFront, Truck, Bike, ChevronDown, Clipboard
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
 import { CustomerClaimLogo } from "@/components/customer-portal/customer-claim-logo";
 import { getRegisterClaimAmount } from "./claim-register-amount";
-import { CustomerClaimsSearch } from "./customer-claims-search";
+import { CustomerClaimsSearch, CustomerClaimsViewPanel, CustomerClaimsViewToggle } from "./customer-claims-search";
 import { INTERNAL_JOURNEY_STAGES, projectInternalClaim } from "@insureit/claim-journey";
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
@@ -84,7 +84,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
     <div className="customer-claims-motion customer-claims-page space-y-4">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/claims" />
 
-      <section className="claims-motion-panel overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white">
+      <CustomerClaimsViewPanel className="claims-motion-panel overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white">
         <div className="claims-motion-toolbar flex flex-wrap items-center gap-3 border-b border-[#E6ECF4] p-4">
           <h2 className="flex shrink-0 items-center gap-2 text-[17px] font-bold text-[#102B54]">
             <img src="/assets/Custom-Icons/optimized-128/claim-documents.png" alt="" aria-hidden="true" width={34} height={34} className="h-[34px] w-[34px] object-contain" />My Claims
@@ -92,7 +92,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
           <div className="min-w-[190px] flex-1 lg:ml-2 lg:max-w-[390px]">
             <CustomerClaimsSearch initialQuery={params.q ?? ""} accountId={account.id} suggestions={enriched.filter(item => matchesStatus(item, statusFilter)).flatMap(({claim,stage}) => [customerName, customerMobile, claim.vehicle_no, claim.claim_no, claim.insurer_claim_no, claim.policy_no, claim.insurer_name, claim.vehicle_make, claim.vehicle_model, stage].filter((v): v is string => Boolean(v)))} />
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <details className="group relative">
               <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-[#DCE4EE] bg-white px-3 py-2.5 text-[12px] font-semibold text-[#344767] [&::-webkit-details-marker]:hidden">
                 <span>{filterOptions.find((option) => option.key === statusFilter)?.label ?? "All"}</span>
@@ -107,6 +107,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
                 ))}
               </nav>
             </details>
+            <CustomerClaimsViewToggle />
             <Link href={{ pathname: "/customer/start-claim", query: { account: account.id } }} className="claims-motion-new-claim inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1769DC] px-3 py-2.5 text-[12px] font-semibold text-white hover:bg-[#1058BD]">
               <Plus className="h-4 w-4"/>Start a New Claim
             </Link>
@@ -130,14 +131,16 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
                 const amount = getRegisterClaimAmount(milestones_by_claim.get(claim.id)??[],settled&&!rejected);
                 return (
                   <article key={claim.id} className="claims-reference-card">
+                    <div className="claims-reference-status" data-tone={tone}><StatusIcon aria-hidden="true" size={12}/>{status}</div>
                     <div className="claims-reference-top">
                       <div className="claims-reference-art">
                         {artwork[claim.vehicle_id]?<FittedVehicleArtwork src={artwork[claim.vehicle_id]} alt={[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" ")||"Vehicle"} className="h-full w-full object-contain"/>:<Fallback aria-hidden="true" className="h-14 w-14 opacity-60"/>}
                       </div>
                       <div className="claims-reference-copy">
-                        <div className="claims-reference-status" data-tone={tone}><StatusIcon aria-hidden="true" size={12}/>{status}</div>
+                        <div className="claims-reference-identity">
                         <h3>{claim.vehicle_no || "Vehicle not recorded"}</h3>
                         <div className="claims-reference-model"><CustomerClaimLogo value={claim.vehicle_make} size={18}/><span>{[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" ")||"Vehicle claim"}</span></div>
+                        </div>
                         <dl className="claims-reference-details">
                           <div><dt><ClipboardList aria-hidden="true" size={13}/>Claim No.</dt><dd>{claim.claim_no || "—"}</dd></div>
                           <div><dt><Shield aria-hidden="true" size={13}/>Policy No.</dt><dd>{claim.policy_no || "—"}</dd></div>
@@ -179,7 +182,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
             {page < totalPages ? <Link href={href({ page: String(page + 1) })} className="rounded-lg border px-3 py-2">Next</Link> : <span className="rounded-lg border px-3 py-2 opacity-40">Next</span>}
           </div>
         </div>
-      </section>
+      </CustomerClaimsViewPanel>
     </div>
   );
 }

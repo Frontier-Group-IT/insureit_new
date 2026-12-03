@@ -1,9 +1,9 @@
 "use client";
 import { CustomerSearchAutocomplete } from "@/components/customer-portal/customer-search-autocomplete";
 
-import { Search } from "lucide-react";
+import { LayoutGrid, List, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from "react";
 
 export function CustomerClaimsSearch({ initialQuery, accountId, suggestions }: { initialQuery: string; accountId: string; suggestions: string[] }) {
   const [query, setQuery] = useState(initialQuery);
@@ -32,3 +32,27 @@ export function CustomerClaimsSearch({ initialQuery, accountId, suggestions }: {
   </label>;
 }
 
+
+type ClaimsView = "grid" | "list";
+const ClaimsViewContext = createContext<{ view: ClaimsView; setView: (view: ClaimsView) => void } | null>(null);
+
+export function CustomerClaimsViewPanel({ children, className }: { children: ReactNode; className: string }) {
+  const [view, setView] = useState<ClaimsView>("grid");
+  return (
+    <ClaimsViewContext.Provider value={{ view, setView }}>
+      <section className={className} data-claims-view={view}>{children}</section>
+    </ClaimsViewContext.Provider>
+  );
+}
+
+export function CustomerClaimsViewToggle() {
+  const context = useContext(ClaimsViewContext);
+  if (!context) return null;
+  const { view, setView } = context;
+  return (
+    <div className="claims-view-toggle" role="group" aria-label="Claim record layout">
+      <button type="button" aria-label="Grid view" title="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid size={17} aria-hidden="true" /></button>
+      <button type="button" aria-label="List view" title="List view" aria-pressed={view === "list"} onClick={() => setView("list")}><List size={17} aria-hidden="true" /></button>
+    </div>
+  );
+}
