@@ -1,0 +1,20 @@
+name: Agent A private original-PDF nonprod integration harness safety
+on:
+  pull_request:
+    paths:
+      - 'apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e*'
+      - '.github/workflows/verify-agent-a-original-pdf-nonprod-harness.yml'
+  workflow_dispatch:
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify local-only original PDF source and authenticated application contract
+        run: node --test apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.test.mjs
+      - name: Reject real execution without local private manifest
+        run: |
+          if node apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.mjs --execute >/tmp/agent-a-output 2>&1; then
+            echo 'missing local source manifest unexpectedly succeeded'; exit 1
+          fi
+          echo 'PASS: harness does not contact production without isolated local manifest'
