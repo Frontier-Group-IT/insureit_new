@@ -55,8 +55,8 @@ SELECT e.intake_number,e.policy_type,e.processing_lane,e.status,
  (e.draft->>'registrationMode') AS saved_registration_mode,
  (NULLIF(e.draft->>'registrationNo','') IS NOT NULL) AS saved_registration_number,
  -- Source-only boolean: never output registration characters.
- (UPPER(REGEXP_REPLACE(COALESCE(e.source_plate,''),'[^A-Za-z0-9]','','g'))
-     ~ '^[0-9]{2}BH[0-9]{4}[A-HJ-NP-Z]{1,2}
+ (length(UPPER(REGEXP_REPLACE(COALESCE(e.source_plate,''),'[^A-Za-z0-9]','','g')))=9
+  AND substring(UPPER(REGEXP_REPLACE(COALESCE(e.source_plate,''),'[^A-Za-z0-9]','','g')) from 3 for 2)='BH') AS source_is_bharat_registration,
  (e.source_registration_status='registered') AS source_says_registered,
  (e.source_rto_city_fields=0) AS source_rto_city_absent,
  (NULLIF(e.draft->>'rtoName','') IS NULL) AS draft_rto_city_absent,
