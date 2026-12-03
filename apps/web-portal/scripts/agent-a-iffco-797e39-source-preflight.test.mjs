@@ -10,7 +10,7 @@ const fields=[
  F("insured_name","Synthetic Insured"),F("policy_product","Commercial Vehicle Package"),
  F("vehicle_class","Commercial Vehicle - Miscellaneous Class D"),
  F("vehicle_registration_status","registration_pending"),
- F("vehicle_chassis_number","SYNTHCHASSIS123"),F("vehicle_engine_number","SYNTHENGINE123"),
+ F("vehicle_make","JCB"),F("vehicle_model","3DX"),\n F("vehicle_chassis_number","SYNTHCHASSIS123"),F("vehicle_engine_number","SYNTHENGINE123"),
  F("vehicle_manufacturing_year","2025"),F("vehicle_capacity","3800"),F("vehicle_fuel_type","DIESEL"),
  F("vehicle_rto_state","MP"),F("policy_issuance_date","2026-12-01"),
  F("policy_start_date","2026-12-01"),F("policy_end_date","2027-11-30"),
@@ -21,7 +21,7 @@ const draft={
  insurerId:"synthetic-insurer-id",policyNo:"SYNTH-POL-101",insuredName:"Synthetic Insured",
  policyProduct:"Package",vehicleClass:"MISD",registrationMode:"unregistered",registrationNo:"",
  rtoName:"",remarks:"IFFCO_FUEL_FROM_JCB_MODEL: source certified",
- chassisNo:"SYNTHCHASSIS123",engineNo:"SYNTHENGINE123",manufacturingYear:"2025",capacity:"3800",
+ make:"JCB",model:"3DX",chassisNo:"SYNTHCHASSIS123",engineNo:"SYNTHENGINE123",manufacturingYear:"2025",capacity:"3800",
  fuelType:"Diesel",rtoState:"MP",issuanceDate:"2026-12-01",validFrom:"2026-12-01",
  validUpto:"2027-11-30",tpValidUpto:"2027-11-30",od:"4845",tp:"7367",cpa:"330",idv:"550000"
 };
