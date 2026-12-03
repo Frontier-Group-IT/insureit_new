@@ -1,0 +1,60 @@
+\set ON_ERROR_STOP on
+insert into public.profiles values ('00000000-0000-4000-8000-000000000001','it_super_user',true);
+insert into public.customers(id,contact_name,phone) values ('00000000-0000-4000-8000-000000000002','Synthetic Customer','9876543210');
+insert into public.insurance_companies values ('00000000-0000-4000-8000-000000000003','IFFCO Tokio General Insurance',true);
+insert into public.employees values ('00000000-0000-4000-8000-000000000004','Synthetic RM','Sales','active');
+insert into public.intermediaries values ('00000000-0000-4000-8000-000000000005','partner','SYNTH','Synthetic Partner','active','00000000-0000-4000-8000-000000000004');
+-- Only the two real intake references identify routing; all other values synthetic.
+insert into public.policy_intake_requests(id,intake_number,submitted_by_profile_id,lead_source_id,lead_source_type,lead_source_name,lead_source_code,customer_mobile,storage_path,file_name,mime_type,policy_type)
+select ('00000000-0000-4000-8000-00000000001'||n)::uuid,case n when '1' then 'PIR-261202-41FF80' else 'PIR-261202-9A7F7D' end,
+ '00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000005','partner','Synthetic Partner','SYNTH','9876543210','synthetic/'||n||'.pdf',n||'.pdf','application/pdf','non_motor'
+from (values('1'),('2')) v(n);
+insert into public.policy_intake_documents(id,intake_id,source_kind,storage_path,file_name,mime_type,file_size)
+select ('00000000-0000-4000-8000-00000000002'||n)::uuid,('00000000-0000-4000-8000-00000000001'||n)::uuid,'original','synthetic/'||n||'.pdf',n||'.pdf','application/pdf',1024 from (values('1'),('2')) v(n);
+insert into public.policy_intake_ai_processing_queue(intake_id,document_id,state,parser_id,extraction_fingerprint)
+select intake_id,id,'verified','synthetic_fixture',repeat('a',64) from public.policy_intake_documents;
+insert into public.agent_d_nonmotor_certified_source(intake_id,document_id,extraction_fingerprint,pdf_sha256,parser_id,parser_revision,operator_profile_id,customer_id,insurer_id,intermediary_id,rm_employee_id,insured_name,policy_number,product_key,issuance_date,issuance_provenance,start_date,end_date,sum_insured_paise,net_paise,igst_paise,gross_paise,risk,source_evidence)
+select q.intake_id,q.document_id,q.extraction_fingerprint,repeat('b',64),q.parser_id,q.parser_revision,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000004','Synthetic Customer','SYNTH-'||i.intake_number,
+case when i.intake_number like '%41FF80' then 'iffco_cpm' else 'iffco_flexi' end,
+(now() at time zone 'Asia/Kolkata')::date,'verified_printed_issue_date',(now() at time zone 'Asia/Kolkata')::date,(now() at time zone 'Asia/Kolkata')::date+365,10000000,100000,18000,118000,
+case when i.intake_number like '%41FF80' then '{"projectName":"Synthetic excavator","equipmentSerial":"SYNTH123","riskLocation":"Fixture site"}'::jsonb else '{"riskTitle":"Synthetic property","occupancyType":"Factory","riskLocation":"Fixture site"}'::jsonb end,
+'{"fixture":"synthetic, not source-certified original"}'::jsonb
+from public.policy_intake_ai_processing_queue q join public.policy_intake_requests i on i.id=q.intake_id;
+-- Role cannot call or forge evidence.
+do $$begin
+ if has_function_privilege('authenticated','public.finalize_agent_d_nonmotor_v1(uuid)','EXECUTE') or has_table_privilege('authenticated','public.agent_d_nonmotor_certified_source','INSERT') or has_table_privilege('service_role','public.agent_d_nonmotor_certified_source','INSERT') then raise exception 'unsafe_grants';end if;
+end$$;
+-- Rejection: current queue mismatch, owner conflict, unauthorized role and duplicate.
+do $$declare k uuid:='00000000-0000-4000-8000-000000000011';begin
+ update public.policy_intake_ai_processing_queue set extraction_fingerprint=repeat('c',64) where intake_id=k;
+ begin perform public.finalize_agent_d_nonmotor_v1(k);raise exception 'unexpected_success';exception when others then if sqlerrm<>'queue_source_mismatch' then raise;end if;end;
+ update public.policy_intake_ai_processing_queue set extraction_fingerprint=repeat('a',64) where intake_id=k;
+ update public.customers set phone='9876543211';
+ begin perform public.finalize_agent_d_nonmotor_v1(k);raise exception 'unexpected_success';exception when others then if sqlerrm<>'customer_identity_conflict' then raise;end if;end;
+ update public.customers set phone='9876543210';
+ update public.profiles set is_active=false;
+ begin perform public.finalize_agent_d_nonmotor_v1(k);raise exception 'unexpected_success';exception when others then if sqlerrm<>'operator_not_authorized' then raise;end if;end;
+ update public.profiles set is_active=true;
+ if exists(select 1 from public.policies) or exists(select 1 from public.policy_intake_ai_auto_booking_attempts) then raise exception 'rejection_side_effect';end if;
+end$$;
+-- Inject a late failure after policy/financial rows are inserted.
+create function public.fixture_reject_document() returns trigger language plpgsql as $$begin raise exception 'fixture_document_failure';end$$;
+create trigger fixture_reject_document before insert on public.policy_documents for each row execute function public.fixture_reject_document();
+do $$begin
+ begin perform public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');raise exception 'unexpected_success';exception when others then if sqlerrm<>'fixture_document_failure' then raise;end if;end;
+ if exists(select 1 from public.policies) or exists(select 1 from public.non_motor_policy_details) or exists(select 1 from public.policy_premium_details) or exists(select 1 from public.policy_payin_details) or exists(select 1 from public.policy_payin_bills) or exists(select 1 from public.policy_intermediary_payouts) or exists(select 1 from public.policy_intake_ai_auto_booking_attempts) or exists(select 1 from public.policy_intake_requests where final_policy_id is not null or status='completed') then raise exception 'rollback_failed';end if;
+end$$;
+drop trigger fixture_reject_document on public.policy_documents;
+-- First actual canonical-register transaction.
+set role service_role;
+select public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');
+reset role;
+do $$begin
+ if (select count(*) from public.policies where business_line='Non Motor' and vehicle_id is null and policy_type='Engineering' and premium_amount=1180)<>1 or
+ (select count(*) from public.policy_premium_details where net_premium=1000 and gst_amount=180 and gross_premium=1180 and cpa_opted=false)<>1 or
+ (select count(*) from public.policy_intake_ai_auto_booking_attempts where state='booked')<>1 or
+ (select count(*) from public.policy_documents where source_intake_document_id is not null)<>1 or
+ (select count(*) from public.policy_intake_requests where status='completed' and final_policy_id is not null)<>1 then raise exception 'positive_assertion_failed';end if;
+ begin perform public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');raise exception 'unexpected_success';exception when others then if sqlerrm<>'intake_not_eligible' then raise;end if;end;
+end$$;
+-- second product is booked in two concurrent sessions by CI shell.
