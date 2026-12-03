@@ -108,3 +108,12 @@ Read-only checks after execution show the five ledger rows reference the same cu
 5. Record post-fix deployment commit and per-policy final policy IDs only once actually verified in the Policy Register.
 
 **No production database or policy writes performed during this investigation.** This handoff records the observed automatic recovery attempts, which were executed by the already configured worker after the user's deployment.
+
+
+### Root cause isolated and patch staged — 3 Dec 2026
+
+Inspection of `apps/web-portal/app/policy-intakes/handoff-actions.ts` identified a **specific verified-to-exception regression** in `prepareVerifiedN8nIntakeHandoff`: its `verifiedIcici3005` branch admitted `icici_3005_n8n_native_pdf` but omitted the already-trained `icici_3005_od_n8n_native_pdf`. After the automatic recovery claim was acquired, `convertVerifiedAiIntakeCore` re-read the current PDF and called this handoff with draft replacement; the handoff then marked OD queue rows `exception / booking_review_required`. The SQL finalizer accepts canonical recovery claims **only while the queue remains `verified` with no exceptions**, so the recovery authorization became invalid before policy save. This matches the observed PostgreSQL rejection and the exception updates, but is not yet an end-to-end replay proof.
+
+Fix branch `fix/icici-od-verified-handoff-20261203` adds the OD parser to the standard ICICI verified handoff eligibility while retaining `hasVerifiedN8nParserEvidence`, premium presence, all seven source-identifying fields, accepted issuance date, exact PDF identity, and the downstream canonical review checks. A new `icici-od-handoff-verification-regression.mjs` asserts both parser families and the existing preconditions; `verify-web-portal.yml` runs it. No production writes or ledger changes are included.
+
+**Recovery caveat:** all five 2026-12-02 OD one-time attempts are already terminal `review_required`; deploying the handoff correction alone will not rebook them. A separately designed **new exact-five second-stage authorization**, independently proving zero finalized policies, exact current source, no duplicates, and no other outstanding uncertain claims, is required before a new attempt. Do not reset these terminal rows or enable a broad replay.
