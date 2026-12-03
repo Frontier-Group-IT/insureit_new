@@ -51,10 +51,33 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/202607180001_vehicle_operational_compliance_fields.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260805182000_policy_onboarding_v2.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260812170500_policy_onboarding_unregistered_vehicle_mode.sql
+          psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-coverage-compat.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260814114500_single_active_policy_per_vehicle.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260815161500_policy_coverage_aware_overlap.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260815170000_harden_policy_coverage_functions.sql
       - name: Execute real canonical Motor booking and negative SQL transactions
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-real-booking.sql
+      - name: Prove exact UIIC source guard rejects tampering and missing evidence
+        run: node scripts/ai-intake-agent-b/uiic-web-source-integration.test.cjs
+      - name: Concurrent identical policy attempts on disposable PG16
+        run: |
+          set -euo pipefail
+          set +e
+          (psql -v ON_ERROR_STOP=1 -Atc "select public.onboard_motor_policy(public.agent_b_synthetic_booking_payload(5))" > "${RUNNER_TEMP}/uiic-concurrent-1.log" 2>&1; echo $? > "${RUNNER_TEMP}/uiic-concurrent-1.rc") &
+          (psql -v ON_ERROR_STOP=1 -Atc "select public.onboard_motor_policy(public.agent_b_synthetic_booking_payload(5))" > "${RUNNER_TEMP}/uiic-concurrent-2.log" 2>&1; echo $? > "${RUNNER_TEMP}/uiic-concurrent-2.rc") &
+          wait
+          set -e
+          a="$(cat "${RUNNER_TEMP}/uiic-concurrent-1.rc")"
+          b="$(cat "${RUNNER_TEMP}/uiic-concurrent-2.rc")"
+          if ! { test "$a" = 0 && test "$b" != 0 || test "$b" = 0 && test "$a" != 0; }; then
+            echo "FAIL: expected one successful booking and one duplicate denial"
+            exit 1
+          fi
+          test "$(psql -Atc "select count(*) from public.policies where policy_no='2230003126P100000005'")" = 1
+          test "$(psql -Atc "select count(*) from public.vehicles where vehicle_no_normalized='MH12AB1005'")" = 1
+          echo "PASS: exactly one committed canonical Motor policy and one vehicle under concurrent attempts"
       - name: Confirm no external database network or credentials involved
         if: always()
         run: |
