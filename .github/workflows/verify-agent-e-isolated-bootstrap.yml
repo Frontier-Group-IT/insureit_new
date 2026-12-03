@@ -1,0 +1,53 @@
+name: Agent E isolated migration Auth Storage bootstrap (no booking)
+on:
+  pull_request:
+    paths:
+      - "infra/policy-learning/agent-e/local-integration/**"
+      - ".github/workflows/verify-agent-e-isolated-bootstrap.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-e-bootstrap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-anon-key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Assemble reviewed A B C D E source
+        run: node infra/policy-learning/agent-e/local-integration/assemble.mjs "$RUNNER_TEMP/agent-e-combined-app"
+      - name: Install pinned integration dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+      - name: Replay full isolated SQL migrations and initialize Auth Storage and nonce
+        run: node infra/policy-learning/agent-e/local-integration/boot-ci-runtime.mjs
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        timeout-minutes: 12
+      - name: Independently verify exact isolated services
+        run: node infra/policy-learning/agent-e/local-integration/verify-stack.mjs
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+      - name: Install candidate canonical Motor Non-Motor SQL in disposable DB
+        run: node infra/policy-learning/agent-e/local-integration/install-candidates.mjs
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+      - name: Confirm no booking occurred
+        run: |
+          test "$(docker exec supabase_db_insureit-agent-d-disposable psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c 'select count(*) from public.policies;')" = "0"
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+      - name: Destroy disposable local Supabase without backup
+        if: always()
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: |
+          cd .agent-d-disposable/workspace || exit 0
+          npx --no-install supabase stop --no-backup >/dev/null 2>&1 || true
