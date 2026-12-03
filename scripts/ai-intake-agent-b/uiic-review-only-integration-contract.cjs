@@ -46,14 +46,23 @@ function reviewOnlyUiicContract(candidate,identity={}){
   :family==='private_car_bundled'?num(idv)&&idv>0&&num(od)&&od>0&&num(tp)&&tp>0
   :false;
  const allowedIds=['intake_id','document_id','request_id'];
- const idsValid=allowedIds.every(k=>typeof identity[k]==='string'&&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/.test(identity[k]));
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const idsValid=allowedIds.every(k=>typeof identity[k]==='string'&&uuid.test(identity[k]));
  const dateFields=['policy_issuance_date','policy_start_date','policy_end_date','third_party_start_date','third_party_end_date'];
  const datesValid=dateFields.every(k=>{const v=values[k];if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;
    const date=new Date(v+'T00:00:00Z');return !Number.isNaN(date.getTime())&&date.toISOString().slice(0,10)===v;});
  const registrationValid=values.vehicle_registration_status==='registered'
    ?/^[A-Z]{2}\d{2}[A-Z]{1,3}\d{3,4}$/.test(values.vehicle_registration_number||'')
    :values.vehicle_registration_status==='registration_pending'&&values.vehicle_registration_number==='NEW';
- const validated=Boolean(allChecks&&fieldValid&&familyValid&&datesValid&&registrationValid&&idsValid);
+ const insurerValid=values.insurer_name==='United India Insurance Company Limited';
+ const policyNumberValid=/^\d{6,12}P\d{9}$/.test(values.policy_number||'');
+ const coverageValid=datesValid&&values.policy_start_date<=values.policy_end_date
+  &&values.third_party_start_date<=values.third_party_end_date
+  &&(family==='two_wheeler_liability_only'?values.third_party_start_date===values.policy_start_date
+    &&values.third_party_end_date===values.policy_end_date
+    :values.third_party_start_date===values.policy_start_date
+    &&values.third_party_end_date>values.policy_end_date);
+ const validated=Boolean(allChecks&&fieldValid&&familyValid&&coverageValid&&registrationValid&&idsValid&&insurerValid&&policyNumberValid);
  const fields=validated
   ?Object.entries({...values,policy_product:family==='two_wheeler_liability_only'?'Third-Party Only':'Bundled',
     vehicle_class:family==='two_wheeler_liability_only'?'Two Wheeler':'Private Car'})
