@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {buildPrivateBytesInactiveReplayPin,NONPRODUCTION_TARGET} from './original-pdf-binary-replay-adapter.mjs';
 // Connector-backed execution. Never invoke active n8n or public HTTP emulators.
-const fail=code=>{throw Error('AGENT_B_N8N_INTEGRATION_'+code)};
+export class AgentBReplayError extends Error { constructor(code) { super('AGENT_B_N8N_INTEGRATION_'+code); this.name='AgentBReplayError'; this.code=code; this.retryable=false; } }
+const fail=code=>{throw new AgentBReplayError(code)};
 const hex=/^[a-f0-9]{64}$/;
 const node=(runs,name)=>runs?.[name]?.[0]?.data?.main?.[0]?.[0]?.json;
 export async function runInactiveOriginalPdfIntegration({intakeNumber,loadPrivatePdf,n8n,expectedCurrentSha256,expectedParserRevision,expectedDocumentId}){
@@ -29,5 +30,6 @@ export async function runInactiveOriginalPdfIntegration({intakeNumber,loadPrivat
   if(agentC){
     if(c?.intakeNumber!==intakeNumber||c.pageLevelProvenanceAvailable!==true||c.pagesSupplied!==pdf.numpages||c.autoBookAllowed!==false||c.canonicalBookingTestAllowed!==false)fail('AGENT_C_REVIEW_CONTRACT_INVALID');
   }else if(u?.bookingEligible===true||route?.autoFinalizeAllowed===true)fail('UIIC_UNAUTHORIZED_FINALIZER_FLAG');
-  return {intakeNumber,documentId:source.documentId,processingFingerprint:source.fingerprint||null,parserRevision:source.parserRevision,originalPdfSha256:hash,pages,executionId:String(t.executionId),sourceCheckPassed:agentC?c?.sourceTextChecksPassed===true:u?.sourceChecksPassed===true,sourceChecks:agentC?c?.sourceFieldEvidenceCount??0:u?.checksPassed??0,sourceTotalChecks:agentC?null:u?.checksTotal??0,sourceIssues:agentC?c?.sourceAccountingIssues||[]:u?.failedCheckNames||[],sourceAdmissionPassed:false,protectedCanonicalBookingAllowed:false,currentSourceIdentityChecked:true,independentOriginalPdfShaMatched:true,workflowInactive:true,verifiedN8nExecution:true};
+  const attemptKey=createHash('sha256').update(['agent-b-n8n-v1',intakeNumber,source.documentId,hash,source.parserRevision].join('|')).digest('hex');
+  return {intakeNumber,idempotencyKey:attemptKey,documentId:source.documentId,processingFingerprint:source.fingerprint||null,parserRevision:source.parserRevision,originalPdfSha256:hash,pages,executionId:String(t.executionId),sourceCheckPassed:agentC?c?.sourceTextChecksPassed===true:u?.sourceChecksPassed===true,sourceChecks:agentC?c?.sourceFieldEvidenceCount??0:u?.checksPassed??0,sourceTotalChecks:agentC?null:u?.checksTotal??0,sourceIssues:agentC?c?.sourceAccountingIssues||[]:u?.failedCheckNames||[],sourceAdmissionPassed:false,protectedCanonicalBookingAllowed:false,currentSourceIdentityChecked:true,independentOriginalPdfShaMatched:true,workflowInactive:true,verifiedN8nExecution:true};
 }
