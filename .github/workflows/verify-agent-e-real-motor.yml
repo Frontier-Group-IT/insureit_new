@@ -1,0 +1,82 @@
+name: Agent E actual Motor SQL independent verification
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/agent-e/**'
+      - '.github/workflows/verify-agent-e-real-motor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-motor:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iffco
+            sha: 53a700b913b8c248af2ee43bf2adc1640b7180d8
+            stem: agent-a-iffco-797e39
+            base: agent-a-iffco-797e39-fixture.sql
+            candidate: agent-a-iffco-797e39-claim.sql
+            regression: agent-a-iffco-real-motor-engine-regression.sql
+          - label: tata
+            sha: 810a4734c8532a2f234cd261d75cdebb6dc130e4
+            stem: agent-a-tata-8d0360
+            base: agent-a-tata-8d0360-bh-fixture.sql
+            candidate: agent-a-tata-8d0360-bh-repair-and-claim.sql
+            regression: agent-a-tata-real-motor-engine-regression.sql
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_e_real
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: agent-a
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Load pinned schema, real SQL and execute canonical transaction
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          set -euo pipefail
+          psqlq() { psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_real "$@"; }
+          t=agent-a/infra/policy-learning/tests
+          c=agent-a/infra/policy-learning/candidates
+          sed -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(chassis_no text);/d' -e '/^create table public.vehicles(vehicle_no_normalized text);/d' "$t/${{ matrix.base }}" >/tmp/base.sql
+          psqlq -f /tmp/base.sql
+          psqlq -f "$t/agent-a-real-motor-catalog-schema.sql"
+          psqlq -f "$t/agent-a-real-motor-ancillary-fixture.sql"
+          psqlq -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;"
+          psqlq -f "$c/${{ matrix.candidate }}"
+          psqlq -f "$t/agent-a-real-motor-production-functions.sql"
+          psqlq -f "$c/${{ matrix.stem }}-finalizer-integration.sql"
+          psqlq -f "$t/${{ matrix.regression }}"
+          psqlq -c "SELECT count(*) AS committed_policy_count FROM public.policies;"
+      - name: Independent actual engine adversarial checks and UIIC source financial diagnostic
+        if: matrix.label == 'iffco'
+        env:
+          PGPASSWORD: test_only_password
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_real -f infra/policy-learning/agent-e/real-motor-adversarial.sql
+  route-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4c766c3a685054ef45e162de5e55101c9fba8b32
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test apps/web-portal/scripts/agent-d-canonical-routing.test.mjs
