@@ -152,6 +152,29 @@ export function enrichAgentCSource(pages,candidate){
   risks={riskCategory:"motor_misc_class_d",printedStampIncludedInGross:false};
  }else return candidate;
  const y=riskFields(candidate,x);
+ // Printed original page evidence is not CMS or production byte proof.
+ const sourceDate=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)
+  ?v.slice(8,10)+"/"+v.slice(5,7)+"/"+v.slice(0,4):null;
+ const baseline={
+  policyNumber:candidate.fields.policyNumber,insuredName:candidate.fields.insuredName,
+  issuanceDate:sourceDate(candidate.fields.issuanceDate),
+  startDate:sourceDate(candidate.fields.startDate),
+  endDate:sourceDate(candidate.fields.endDate),
+  registration:candidate.fields.registration,
+  engineNumber:candidate.fields.engineNumber,
+  equipmentSerial:candidate.fields.equipmentSerial
+ };
+ const baselineFieldEvidence={};
+ for(const [key,value] of Object.entries(baseline)){
+  if(typeof value!=="string"||!value)continue;
+  for(let i=0;i<Math.min(pages.length,3);i++){
+   const index=pages[i].toLowerCase().indexOf(value.toLowerCase());
+   if(index<0)continue;
+   baselineFieldEvidence[key]={page:i+1,label:pages[i].slice(index,index+Math.min(value.length+20,130))};
+   break;
+  }
+ }
+ const printedSignDate=text(pages,/Date:\s*(20\d\d\.\d\d\.\d\d\s+\d\d:\d\d:\d\d\s+IST)/i);
  const finance=y.sourceRisk;
  const mainTax=finance.igstPaise ?? null;
  // Zero-value heads are only asserted when the PDF's actual printed
@@ -202,6 +225,11 @@ export function enrichAgentCSource(pages,candidate){
   "source_base_addon_net_mismatch","source_sompo_od_addon_mismatch",
   "source_sompo_tp_cng_mismatch"].includes(v));
  return {...y,ok:critical?false:y.ok,reason:critical??y.reason,
+   baselineFieldEvidence,
+   printedSignatureDateEvidence:printedSignDate.sourcePage===null?null:
+    {value:printedSignDate.value,page:printedSignDate.sourcePage,label:printedSignDate.sourceLabel},
+   signatureCryptographicallyVerified:false,
+   currentProductionPdfIdentityVerified:false,
    sourceTaxHeads: L==="sompo_car"?null:taxHeads,
    riskClassification:risks,
    extractionIssues:issues,
