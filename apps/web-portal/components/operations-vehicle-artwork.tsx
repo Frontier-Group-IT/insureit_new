@@ -16,7 +16,7 @@ async function flush(){
  if(!batch.length)return;
  for(const id of batch)inFlight.add(id);
  try{
-  const res=await fetch(prefix==="policy"?"/api/policies/artwork":"/api/vehicles/artwork",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(batch.map(key=>key.slice(key.indexOf(":")+1))),cache:"no-store"});
+  const res=await fetch(prefix==="external-policy"?"/api/policies/external/artwork":prefix==="policy"?"/api/policies/artwork":"/api/vehicles/artwork",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(batch.map(key=>key.slice(key.indexOf(":")+1))),cache:"no-store"});
   const data=res.ok?await res.json() as Record<string,string>:null;
   for(const id of batch){
    const recordId=id.slice(id.indexOf(":")+1);
@@ -39,7 +39,7 @@ function subscribe(id:string,cb:(url:string|null)=>void){
  const set=pending.get(id)??new Set();set.add(cb);pending.set(id,set);schedule();
  return ()=>{set.delete(cb);if(!set.size&&!inFlight.has(id))pending.delete(id);};
 }
-export function OperationsVehicleArtwork({id,type,scope="vehicle"}:{id:string;type:string|null;scope?:"vehicle"|"policy"}){
+export function OperationsVehicleArtwork({id,type,scope="vehicle"}:{id:string;type:string|null;scope?:"vehicle"|"policy"|"external-policy"}){
  const key=scope+":"+id;
  const ref=useRef<HTMLSpanElement>(null);
  const [image,setImage]=useState<{id:string;url:string|null}|null>(null);

@@ -19,7 +19,7 @@ type ExternalPolicyRow = {
   added_via: string;
   created_at: string;
   customers: { company_name: string | null; contact_name: string } | null;
-  vehicles: { vehicle_no: string } | null;
+  vehicles: { vehicle_no: string; vehicle_type: string | null } | null;
   insurance_companies: { name: string } | null;
 };
 type ClaimRow = { external_policy_id: string | null };
@@ -42,7 +42,7 @@ export default async function ExternalPoliciesPage() {
 
   let query = admin
     .from("external_policies")
-    .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,added_via,created_at,customers!inner(company_name,contact_name),vehicles(vehicle_no),insurance_companies(name)")
+    .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,added_via,created_at,customers!inner(company_name,contact_name),vehicles(vehicle_no,vehicle_type),insurance_companies(name)")
     .order("created_at", { ascending: false });
   if (accessibleCustomerIds !== null) query = query.in("customer_id", accessibleCustomerIds);
 

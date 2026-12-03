@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Funnel, Plus, RotateCcw, ShieldCheck } from "lucide-react";
@@ -26,7 +27,7 @@ type ExternalPolicyRow = {
   added_via: string;
   created_at: string;
   customers: { company_name: string | null; contact_name: string } | null;
-  vehicles: { vehicle_no: string } | null;
+  vehicles: { vehicle_no: string; vehicle_type: string | null } | null;
   insurance_companies: { name: string } | null;
   claim_count: number;
 };
@@ -221,10 +222,10 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
         <table className="w-full min-w-[930px] table-fixed text-left text-[11px] text-[#1E293B]">
           <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
             <tr>
-              <FilterableHeader label="Policy No." active={Boolean(columnFilters.policyNo)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[115px]" />
-              <FilterableHeader label="Customer" active={Boolean(columnFilters.customer)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[140px]" />
-              <FilterableHeader label="Vehicle" active={Boolean(columnFilters.vehicle)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[95px]" />
-              <FilterableHeader label="Insurer" active={columnFilters.insurer !== "all"} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[135px]" />
+              <FilterableHeader label="Policy No." active={Boolean(columnFilters.policyNo)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[130px]" />
+              <FilterableHeader label="Customer" active={Boolean(columnFilters.customer)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[155px]" />
+              <FilterableHeader label="Vehicle" active={Boolean(columnFilters.vehicle)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[145px]" />
+              <FilterableHeader label="Insurer" active={columnFilters.insurer !== "all"} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[55px] !px-1" />
               <FilterableHeader label="Validity" active={Boolean(columnFilters.validityFrom || columnFilters.validityTo)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[150px]" />
               <FilterableHeader label="Status" active={columnFilters.status !== "all"} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[90px]" />
               <FilterableHeader label="IDV" active={Boolean(columnFilters.idvMin)} onToggle={() => setShowColumnFilters((current) => !current)} className="w-[80px] text-right" align="right" />
@@ -237,7 +238,7 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
                 <th className="px-1.5 py-1.5"><ColumnInput value={columnFilters.customer} onChange={(value) => setColumnFilter("customer", value)} placeholder="Filter" /></th>
                 <th className="px-1.5 py-1.5"><ColumnInput value={columnFilters.vehicle} onChange={(value) => setColumnFilter("vehicle", value)} placeholder="Filter" /></th>
                 <th className="px-1.5 py-1.5">
-                  <ColumnSelect value={columnFilters.insurer} onChange={(value) => setColumnFilter("insurer", value)}>
+                  <ColumnSelect value={columnFilters.insurer} onChange={(value) => setColumnFilter("insurer", value)} label="Filter insurer">
                     <option value="all">All</option>
                     {insurers.map((item) => <option key={item} value={item}>{item}</option>)}
                   </ColumnSelect>
@@ -281,8 +282,8 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
                   <p className="truncate font-semibold text-[#334155]">{policy.customers?.contact_name ?? "-"}</p>
                   {policy.customers?.company_name ? <p className="truncate text-[9px] leading-4 text-[#64748B]">{policy.customers.company_name}</p> : null}
                 </td>
-                <td className="px-2.5 font-semibold">{policy.vehicles?.vehicle_no ?? "-"}</td>
-                <td className="px-2.5">
+                <td className="px-2.5 font-semibold"><ExternalVehicleCell policy={policy} /></td>
+                <td className="px-1">
                   {getInsurerLogo(policy.insurance_companies?.name) ? (
                     <Image
                       src={getInsurerLogo(policy.insurance_companies?.name)!}
@@ -339,8 +340,13 @@ function ColumnInput({ value, onChange, placeholder, type = "text" }: { value: s
   return <input type={type} min={type === "number" ? 0 : undefined} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="h-7 w-full min-w-0 rounded-md border border-[#D8E2EE] bg-white px-2 text-[9px] font-medium text-[#475569] outline-none placeholder:text-[#A3AEC0] focus:border-[#17365D]" />;
 }
 
-function ColumnSelect({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: React.ReactNode }) {
-  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-7 w-full min-w-0 rounded-md border border-[#D8E2EE] bg-white px-1.5 text-[9px] font-medium text-[#475569] outline-none focus:border-[#17365D]">{children}</select>;
+function ColumnSelect({ value, onChange, children, label }: { value: string; onChange: (value: string) => void; children: React.ReactNode; label?: string }) {
+  return <select aria-label={label} title={label ? (value === "all" ? "All insurers" : value) : undefined} value={value} onChange={(event) => onChange(event.target.value)} className="h-7 w-full min-w-0 rounded-md border border-[#D8E2EE] bg-white px-1.5 text-[9px] font-medium text-[#475569] outline-none focus:border-[#17365D]">{children}</select>;
+}
+
+function ExternalVehicleCell({ policy, missing = "-" }: { policy: ExternalPolicyViewRow; missing?: string }) {
+  if (!policy.vehicles) return <span>{missing}</span>;
+  return <span className="flex min-w-0 items-center gap-2"><OperationsVehicleArtwork scope="external-policy" id={policy.id} type={policy.vehicles.vehicle_type}/><span className="min-w-0 break-all leading-tight" title={policy.vehicles.vehicle_no}>{policy.vehicles.vehicle_no}</span></span>;
 }
 
 function ExternalPolicyMobileCard({ policy, canEdit }: { policy: ExternalPolicyViewRow; canEdit: boolean }) {
@@ -371,7 +377,7 @@ function ExternalPolicyMobileCard({ policy, canEdit }: { policy: ExternalPolicyV
       <div className="mt-3 grid gap-2 text-[12px] text-[#53627A]">
         <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{policy.customers?.contact_name ?? "Customer not linked"}</span>
         <div className="grid grid-cols-2 gap-2">
-          <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{policy.vehicles?.vehicle_no ?? "Vehicle not linked"}</span>
+          <span className="min-w-0 rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold"><ExternalVehicleCell policy={policy} missing="Vehicle not linked" /></span>
           <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{validityHint(policy.end_date)}</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
