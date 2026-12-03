@@ -14,17 +14,29 @@ for (const name of src) {
   assert(existsSync(fileURLToPath(new URL("public/assets/customer-3d-icons/" + name, root))), "Missing existing 3D artwork: " + name);
   assert(page.includes("/assets/customer-3d-icons/" + name), "Vehicle UI must reuse the existing " + name);
 }
-for (const heading of ["Vehicle Details", "Vehicle Ownership", "Vehicle Specification", "Compliance & Permit", "Insurance History"]) {
+for (const heading of ["Vehicle Details", "Ownership", "Specification", "Compliance & Permit", "Insurance History"]) {
   assert(page.includes(heading), "Missing heading: " + heading);
 }
 assert(!page.includes("vehicle_and_policy.png"), "Right-side header vehicle illustration should be removed");
-assert(!page.includes("ChevronDown") && !page.includes("section.icons") && !page.includes("<Icon "), "Read-only vehicle details must not show leading icons or dropdown chevrons");
+assert(page.includes("<details key={section.title} open"), "Information sections must be independently collapsible and expanded initially");
 assert(!page.includes("ArrowLeft"), "Redundant back arrow should be removed; breadcrumb supplies navigation");
 assert(!page.includes("SectionIcon"), "Old circular section icons should be removed");
 assert(!page.includes('padStart(2, "0")'), "Section number circles should not be rendered");
 assert(!page.includes('>13</span>'), "Hardcoded history count should be removed");
 assert(!page.includes('bg-[#F0F0FF]'), "Lavender section headers should be replaced with navy accents");
 assert(page.includes('bg-[#EAF1FA]') && page.includes('text-[#17365F]'), "Section headers should use light navy and navy text");
+assert(page.includes('loadCustomerHomeArtwork([vehicle])'), "Hero must use account-authorized model-specific vehicle artwork");
+assert(page.includes('FittedVehicleArtwork'), "Hero must display fitted image without cropping");
+assert(page.includes('w-full overflow-hidden rounded-2xl'), "Hero must take full available content width");
+assert(page.includes('lg:h-[390px]'), "Hero image must be large on desktop");
+assert(page.includes('sm:grid-cols-4'), "Hero summary must show four identity cards");
+assert(page.includes('lg:grid-cols-3'), "Detail sections must form three columns on desktop");
+assert(page.includes('pathname: "/customer/policies"'), "View Policy button must go to policy register");
+assert(page.includes('q: vehicleNo'), "View Policy button must filter by vehicle registration");
+assert(page.includes('View Policy'), "History header must show View Policy");
+assert(page.includes('vehicle.chassis_no') && page.includes('vehicle.engine_no'), "Existing specification data retained");
+assert(page.includes('policies.map(policy =>'), "Keep history rows and policy records");
+
 assert(page.includes('getStaticInsurerLogo(policy.insurer_name)'), "Insurer logo must resolve using the existing asset map");
 assert(page.includes('["Policy No.", "Insurer", "Valid Until", "Source", "Status"]'), "History table must have five columns without Action");
 assert(page.includes('source: policy.source') && page.includes('account: account.id'), "Policy navigation must retain source and account scope");
