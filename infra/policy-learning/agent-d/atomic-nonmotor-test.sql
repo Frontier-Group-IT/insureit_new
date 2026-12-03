@@ -68,7 +68,7 @@ end $unverified_original$;
 update public.agent_d_fixture_source
  set source_evidence=source_evidence||jsonb_build_object(
    'agentDOriginalN8nProof',jsonb_build_object(
-    'contract','insureit-agent-d-original-pdf-v1',
+    'contract','insureit-agent-d-original-pdf-v2',
     'workflowId','Oum88IdV3q25yJwW',
     'documentId','00000000-0000-4000-8000-000000000022',
     'originalPdfSha256',repeat('b',64),
