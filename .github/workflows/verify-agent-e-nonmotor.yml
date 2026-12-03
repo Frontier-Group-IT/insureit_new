@@ -262,6 +262,8 @@ jobs:
           node-version: '22'
       - name: Execute latest C source adapter, including original issue date boundaries
         run: node --test agent-c/infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+      - name: Independently assert protected D application original-PDF, n8n, actor and atomic RPC gates
+        run: node --test infra/policy-learning/agent-e/agent-d-producer-contract.test.mjs
       - name: Convert actual C fixture-page parser output to D certification parameters
         run: node infra/policy-learning/agent-e/source-to-nonmotor-bridge.mjs
       - name: Load pinned D actual SQL and source-derived certificate + canonical CPM transaction
