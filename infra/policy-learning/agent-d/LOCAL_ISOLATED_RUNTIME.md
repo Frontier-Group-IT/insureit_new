@@ -121,10 +121,7 @@ existing n8n on `127.0.0.1:5678` remains inactive for this workflow. Then,
 from a local PowerShell session with the secret n8n key set:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\infra\policy-learning\agent-d\Invoke-Insureit-Isolated-Once.ps1 \
-  -IntakeNumber PIR-261202-41FF80 \
-  -PrivateManifest .agent-d-disposable\private\cpm-source.json \
-  -InactiveN8nExecutionId <actual-saved-n8n-execution-number>
+powershell -ExecutionPolicy Bypass -File .\infra\policy-learning\agent-d\Invoke-Insureit-Isolated-Once.ps1 -IntakeNumber PIR-261202-41FF80 -PrivateManifest .agent-d-disposable\private\cpm-source.json -InactiveN8nExecutionId <actual-saved-n8n-execution-number>
 ```
 
 Do not run this against a mock original PDF. After real source and authorized
