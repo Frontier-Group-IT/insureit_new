@@ -1062,6 +1062,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   // feature gate. FIRST finish the source-derived draft revision, THEN claim it:
   // claiming before prepareVerifiedN8nIntakeHandoff would produce a stale CAS.
   // The independently reviewed PR #5460 RTO guard is still required.
+  let agentARecoveryClaimed=false;
   if(process.env.INSUREIT_ENABLE_AGENT_A_IFFCO_797E39_RECOVERY==="1"
     &&ownership.intake_number==="PIR-261202-797E39"){
     const docId=queued?.document_id;
@@ -1114,8 +1115,35 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     });
     if(claim.error||claim.data!==id)
       return fail("IFFCO recovery","The exact-once recovery claim was denied. Review the original terminal attempt; do not replay.");
+    agentARecoveryClaimed=true;
   }
-  const booked=await onboardPolicy(payload);
+  // The lower canonical engine is unchanged. A successful finalizer books
+  // and closes the IFFCO ledger atomically; failures end the *new* claim only.
+  const finishAgentA=async(state:"review_required"|"uncertain",failureCode:string)=>{
+    if(!agentARecoveryClaimed||!queued?.document_id)return false;
+    const out=await admin.rpc("finish_ai_iffco_797e39_recovery_v1",{
+      p_intake:id,p_actor:agentAActor.id,p_document:queued.document_id,
+      p_fingerprint:extracted.preview.fingerprint,
+      p_state:state,p_failure_code:failureCode,
+    });
+    return !out.error&&out.data===true;
+  };
+  let booked:Awaited<ReturnType<typeof onboardPolicy>>;
+  try {booked=await onboardPolicy(payload);}
+  catch{
+    await finishAgentA("uncertain","canonical_outcome_unknown");
+    return fail("Booking status","The canonical outcome was not confirmed; reconcile the Policy Register and immutable recovery ledger. Never retry this claim.");
+  }
+  if(agentARecoveryClaimed&&!booked.ok){
+    const deterministic=["validation","permission","customer_match","ownership_conflict","business_conflict"]
+      .includes(booked.kind);
+    const finished=await finishAgentA(
+      deterministic?"review_required":"uncertain",
+      deterministic?"canonical_booking_review":"canonical_outcome_unknown",
+    );
+    if(!finished)
+      return fail("Booking status","The recovery claim was not safely finalized. Reconcile the Policy Register and claim before any further action.");
+  }
   if(booked.ok){
     revalidatePath("/development/ai-policy-onboarding");
     revalidatePath("/policy-intakes");
