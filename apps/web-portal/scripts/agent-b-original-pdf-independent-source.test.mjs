@@ -51,7 +51,7 @@ assert.equal(ok.pageEvidence[0].textSha256,createHash('sha256').update('First so
 assert.equal(ok.autoBookAllowed,false);
 assert.equal(ok.sourceAdmitted,false);
 assert.equal(ok.parserRevision,null);
-assert.equal((await run(source({sourceBytes:Buffer.concat([Buffer.from('%PDF-1.7\n'),Buffer.alloc(1800,66)])}))).code,'original_pdf_sha_or_document_mismatch');
+assert.equal((await run(source({sourceBytes:Buffer.concat([Buffer.from('%PDF-1.7\n'),Buffer.alloc(1800,66)])}))).code,'saved_n8n_v2_binary_observation_not_valid');
 assert.equal((await run(source({etagAfter:'etag-swapped-after'}))).code,'current_original_document_revision_raced');
 assert.equal((await run(source({newDoc:{...document,id:'11111111-1111-4111-8111-111111111111'}}))).code,'current_original_document_revision_raced');
 assert.equal((await run(source({oldQueue:{...queue,document_id:'11111111-1111-4111-8111-111111111111'}}))).code,'current_document_or_queue_identity_mismatch');
