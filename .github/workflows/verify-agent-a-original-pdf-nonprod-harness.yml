@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e*'
+      - 'apps/web-portal/scripts/agent-a-exact-stage-route.test.mjs'
+      - 'apps/web-portal/scripts/agent-a-verified-n8n-execution.mjs'
+      - 'apps/web-portal/lib/ai-policy-auto-booking-server.ts'
+      - 'apps/web-portal/app/api/internal/ai-policy-onboarding/agent-a-stage-exact-book/route.ts'
       - 'apps/web-portal/scripts/agent-a-local-stage-environment.test.mjs'
       - 'apps/web-portal/lib/agent-a-local-stage-environment.ts'
       - 'apps/web-portal/lib/policy-intake-n8n-bridge.ts'
@@ -16,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify development-only private storage and n8n bridge isolation
         run: node --experimental-strip-types --test apps/web-portal/scripts/agent-a-local-stage-environment.test.mjs
+      - name: Prove local booking cannot claim generic INSUREIT backlog
+        run: node --test apps/web-portal/scripts/agent-a-exact-stage-route.test.mjs
       - name: Verify local-only original PDF source and authenticated application contract
         run: node --test apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.test.mjs
       - name: Reject real execution without local private manifest
