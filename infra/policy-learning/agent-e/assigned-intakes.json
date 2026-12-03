@@ -537,7 +537,7 @@
     {
       "intake_id": "PIR-261202-41FF80",
       "owner": "C",
-      "blocker": "nonmotor_engine",
+      "blocker": "current_original_pdf_unsupported_queue_no_fingerprint_and_unverified_private_pdf_sha",
       "source_status": "uploaded_source_replay",
       "extraction_complete": true,
       "n8n_integration_complete": false,
@@ -568,12 +568,24 @@
         "source_evidence": "representative_C_page_fixture_NOT_original_private_pdf",
         "note": "C parsed evidence into D certification and actual PG finalizer; synthetic IDs and PDF SHA"
       },
-      "remaining_owner": "C"
+      "remaining_owner": "B (inactive original PDF parser/queue); C (source adapter); D (protected certification); coordinator (release)",
+      "current_live_queue_snapshot": {
+        "checked_at": "2026-12-03",
+        "state": "unsupported",
+        "parser_id": null,
+        "checks_passed": 0,
+        "extraction_fingerprint": null,
+        "exception_codes": [
+          "unsupported_layout"
+        ],
+        "current_original_document_exists": true,
+        "document_size_bytes": 454151
+      }
     },
     {
       "intake_id": "PIR-261202-9A7F7D",
       "owner": "C",
-      "blocker": "nonmotor_engine",
+      "blocker": "current_original_pdf_unsupported_queue_no_fingerprint_and_unverified_private_pdf_sha",
       "source_status": "uploaded_source_replay",
       "extraction_complete": true,
       "n8n_integration_complete": false,
@@ -604,7 +616,19 @@
         "source_evidence": "representative_C_page_fixture_NOT_original_private_pdf",
         "note": "C parsed evidence into D certification and actual PG finalizer; synthetic IDs and PDF SHA"
       },
-      "remaining_owner": "C"
+      "remaining_owner": "B (inactive original PDF parser/queue); C (source adapter); D (protected certification); coordinator (release)",
+      "current_live_queue_snapshot": {
+        "checked_at": "2026-12-03",
+        "state": "unsupported",
+        "parser_id": null,
+        "checks_passed": 0,
+        "extraction_fingerprint": null,
+        "exception_codes": [
+          "unsupported_layout"
+        ],
+        "current_original_document_exists": true,
+        "document_size_bytes": 1487786
+      }
     },
     {
       "intake_id": "PIR-261202-D95E82",
