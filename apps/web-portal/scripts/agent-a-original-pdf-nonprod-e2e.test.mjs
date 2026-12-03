@@ -93,7 +93,7 @@ test("unsigned or wrong-date Tata PDF blocks authenticated booking, even with co
  await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
    verifyTataSignature:async()=>null}),/tata_original_pdf_signature_not_verified/);
  await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
-   verifyTataSignature:async()=>({...await fakeVerifiedSignature(pdf,"2026-11-29")})}),
+   verifyTataSignature:async()=>fakeVerifiedSignature(pdf,"2026-11-29")}),
    /tata_original_pdf_signature_not_verified/);
  assert.equal(m.state.posts,0);
 });
