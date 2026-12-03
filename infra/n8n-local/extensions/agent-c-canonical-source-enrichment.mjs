@@ -224,7 +224,75 @@ export function enrichAgentCSource(pages,candidate){
   "source_tax_total_mismatch","source_taxable_value_mismatch",
   "source_base_addon_net_mismatch","source_sompo_od_addon_mismatch",
   "source_sompo_tp_cng_mismatch"].includes(v));
+ // Product-specific source-to-canonical REVIEW mapping, never an authorized
+ // booking payload. Missing source/customer/master fields must stay null.
+ const canonicalReviewDraft={
+  businessLine:candidate.businessLine,
+  policy:{
+   insurerName:fields.insurer,productName:fields.product,
+   policyNumber:fields.policyNumber,issuanceDate:fields.issuanceDate,
+   startDate:fields.startDate,
+   expiry:L==="iffco_marine"
+    ?{kind:"voyage_event",endDate:null}
+    :{kind:"calendar_date",endDate:fields.endDate},
+   sumInsuredPaise:fields.sumInsuredPaise??fields.idvPaise??null,
+   netPremiumPaise:candidate.premium.netPaise,
+   taxPaise:candidate.premium.taxPaise,
+   taxHeads:L==="sompo_car"?null:taxHeads,
+   stampPaise:candidate.premium.stampPaise,
+   roundingPaise:candidate.premium.roundingPaise,
+   grossPremiumPaise:candidate.premium.grossPaise
+  },
+  insured:{
+   name:fields.insuredName,verifiedCustomerId:null,
+   verifiedContactNumber:null,verifiedContactEmail:null
+  },
+  motor:candidate.businessLine==="motor"?
+   {registrationNumber:fields.registration??null,
+    chassisNumber:fields.chassisNumber??null,
+    engineNumber:fields.engineNumber??null,
+    registrationStatus:fields.registration?"registered":null,
+    vehicleMake:finance.make??finance.manufacturer??null,
+    vehicleModel:finance.model??finance.vehicleModel??null,
+    variant:finance.variant??null,vehicleFuel:finance.fuel??null,
+    manufacturingYear:finance.manufactureYear??null,
+    vehicleClass:L==="sompo_car"?"Private Car":null,
+    bodyType:finance.bodyType??null,gvwKg:finance.gvwKg??null,
+    seatingCapacity:finance.seatingCapacity??null,
+    idvPaise:fields.idvPaise??null,
+    odPaise:candidate.motor?.odPaise??null,
+    tpPaise:candidate.motor?.tpPaise??null,
+    cpaPaise:candidate.motor?.cpaPaise??null}:null,
+  nonMotor:candidate.businessLine==="non_motor"?
+    {productCategory:risks.riskCategory,
+     riskSourceFields:finance,
+     sumInsuredPaise:fields.sumInsuredPaise??null}:null,
+  provenance:{
+   currentProductionPdfHashVerified:false,
+   cmsSignatureVerified:false,
+   sourceFieldPagesPresent:Object.keys(baselineFieldEvidence).length>0,
+   bookingActorAuthorized:false,intermediaryResolved:false,
+   insurerProductMasterResolved:false
+  },
+  autoBookAllowed:false
+ };
+ const canonicalExternalBlockers=[
+  "production_pdf_sha256_and_current_document_recheck",
+  "cms_signature_issuance_date_authorization",
+  "insured_customer_and_authorized_contact_matching",
+  "intermediary_partner_and_product_master_resolution",
+  "duplicate_policy_ownership_and_terminal_booking_ledger"
+ ];
+ if(candidate.businessLine==="non_motor")
+  canonicalExternalBlockers.push("independent_authorized_non_motor_auto_booking_engine");
+ if(L==="iffco_marine")
+  canonicalExternalBlockers.push("marine_manual_review_release_restriction");
+ if(L==="sompo_car")
+  canonicalExternalBlockers.push("sompo_printed_tax_head_split_unverified");
+ if(L==="oriental_class_d")
+  canonicalExternalBlockers.push("oriental_class_d_motor_master_category_not_authorized");
  return {...y,ok:critical?false:y.ok,reason:critical??y.reason,
+   canonicalReviewDraft,canonicalExternalBlockers,
    baselineFieldEvidence,
    printedSignatureDateEvidence:printedSignDate.sourcePage===null?null:
     {value:printedSignDate.value,page:printedSignDate.sourcePage,label:printedSignDate.sourceLabel},
