@@ -40,3 +40,23 @@ assert.equal((policyBack.match(/<OperationsVehicleArtwork scope="policy"/g)||[])
 assert.match(art,/scope\+": "\+id|scope\+": "\+id|scope\+":"\+id/);
 assert.match(art,/\/api\/policies\/artwork/);
 assert.match(art,/data\?\.\[recordId\]/);
+
+const externalRoute=read("../app/api/policies/external/artwork/route.ts");
+const externalPage=read("../app/policies/external/page.tsx");
+const external=read("../app/policies/external/external-policy-workspace.tsx");
+assert.ok(externalRoute.includes('requireCapability("view_policies")'));
+assert.ok(externalRoute.includes('getAccessibleCustomerIds(profile.id,profile.role,"view_policies")'));
+assert.ok(externalRoute.includes('.from("external_policies")')&&externalRoute.includes('.in("id",ids)'));
+assert.ok(externalRoute.includes('query.in("customer_id",accessibleCustomerIds)')&&externalRoute.includes('allowed.has(row.customer_id)'));
+assert.ok(externalRoute.includes('body.length>20')&&externalRoute.includes('private, no-store'));
+assert.ok(externalRoute.includes('loadCustomerHomeArtwork([...unique.values()])'));
+assert.ok(externalPage.includes('vehicles(vehicle_no,vehicle_type)'));
+assert.ok(art.includes('/api/policies/external/artwork')&&art.includes('"external-policy"'));
+assert.ok(external.includes('<OperationsVehicleArtwork scope="external-policy" id={policy.id}'));
+assert.ok(external.includes('if (!policy.vehicles) return <span>{missing}</span>'));
+assert.equal((external.match(/<ExternalVehicleCell /g)||[]).length,2);
+assert.match(external,/label="Vehicle"[^\n]*w-\[145px\]/);
+assert.match(external,/label="Insurer"[^\n]*w-\[55px\]/);
+assert.match(main,/w-\[160px\][^\n]*>Customer<\/th>/);
+assert.match(main,/w-\[240px\][^\n]*>Make \/ model<\/th>/);
+console.log("External policy artwork scope, responsive cells and compact column contracts passed.");
