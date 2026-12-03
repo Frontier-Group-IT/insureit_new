@@ -80,7 +80,7 @@ jobs:
             sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27,}/[UUID]/g' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | tail -16
             exit 1
           fi
-          if ! { test "$a" = 0 && test "$b" != 0 || test "$b" = 0 && test "$a" != 0; }; then
+          if ! { ( test "$a" = 0 && test "$b" != 0 ) || ( test "$b" = 0 && test "$a" != 0 ); }; then
             echo "FAIL: expected one successful booking and one duplicate denial"
             exit 1
           fi
