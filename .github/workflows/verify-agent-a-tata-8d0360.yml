@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install isolated PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Verify tata automated immutable terminal preflight before scheduling
+        run: node --test apps/web-portal/scripts/agent-a-tata-auto-scheduler-regression.test.mjs
       - name: Verify exact TATA case source, CAS, claim and canonical dispatch ordering
         run: node --test apps/web-portal/scripts/agent-a-tata-recovery-dispatch-order.test.mjs
       - name: Assert private source PDF byte SHA and fingerprint identity
