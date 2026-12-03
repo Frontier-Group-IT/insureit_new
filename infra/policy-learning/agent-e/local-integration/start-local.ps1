@@ -1,47 +1,38 @@
-# Agent E — disposable Windows PowerShell local integration bootstrap.
-# Requires Docker Desktop, Git, Node/npm and local PostgreSQL psql client.
-# NO production credentials, migrations, deployment, n8n activation or policy writes.
+# Agent E — safe local A/B/C/D/E INTEGRATION using Agent D's reviewed
+# Windows Docker Supabase Auth/Storage/PostgreSQL/operator bootstrap.
+# One NEW Git worktree, no production credentials, no remote DB or deployment.
 param([string]$Target = "")
 Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
-function Check-Exit([string]$Name) {
-  if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE); STOP, do not fall back to live Supabase." }
+$ErrorActionPreference="Stop"
+function Check([string]$Name) {
+ if($LASTEXITCODE -ne 0){throw "$Name failed: $LASTEXITCODE. Never substitute either live database."}
 }
-$repo = (& git rev-parse --show-toplevel).Trim()
-Check-Exit "git root"
-if (-not $repo -or -not (Test-Path (Join-Path $repo "infra\policy-learning\agent-e\local-integration\assemble.mjs"))) {
-  throw "Run from the Agent E INSUREIT Git checkout."
+$root=(& git rev-parse --show-toplevel).Trim()
+Check "INSUREIT Git checkout"
+if(-not (Test-Path (Join-Path $root "infra\policy-learning\agent-e\local-integration\assemble.mjs"))){
+ throw "Run inside the Agent E INSUREIT checkout."
 }
-if (-not $Target) {
-  $Target = Join-Path $env:TEMP ("insureit-agent-e-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
-}
-if (Test-Path $Target) { throw "Target already exists. Provide a new empty path." }
+if(-not $Target){$Target=Join-Path $env:TEMP ("insureit-agent-e-"+(Get-Date -Format "yyyyMMdd-HHmmss"))}
+if(Test-Path $Target){throw "Use a NEW empty target path."}
 & docker info --format "{{.ServerVersion}}" | Out-Null
-Check-Exit "Docker Desktop"
-& node (Join-Path $repo "infra\policy-learning\agent-e\local-integration\assemble.mjs") $Target
-Check-Exit "A/B/C/D/E integration: conflicts must be resolved by owners"
+Check "Docker engine"
+& node (Join-Path $root "infra\policy-learning\agent-e\local-integration\assemble.mjs") $Target
+Check "A/B/C/D/E exact source integration"
 Push-Location $Target
-try {
-  & npm install --no-audit --no-fund
-  Check-Exit "npm install"
-  if (-not (Test-Path "supabase\config.toml")) {
-    & npx --no-install supabase init
-    Check-Exit "Supabase local init"
-  }
-  & npx --no-install supabase start
-  Check-Exit "Supabase local Docker start"
-  # Explicit LOCAL reset only. Target is a newly created disposable worktree;
-  # never specify --linked, --remote, --db-url or project-ref.
-  & npx --no-install supabase db reset --local
-  Check-Exit "Supabase schema migrations: LOCAL ONLY"
-  & node "infra\policy-learning\agent-e\local-integration\verify-stack.mjs" --write-local-env --install-local-overlay
-  Check-Exit "Independent Auth Storage PostgreSQL loopback verification"
-  & node "infra\policy-learning\agent-e\local-integration\install-candidates.mjs"
-  Check-Exit "Isolated-only authoritative A and D candidate SQL installation"
-  Write-Host "ISOLATED STACK VERIFIED. Candidate booking is still DISABLED." -ForegroundColor Green
-  Write-Host "Location: $Target"
-  Write-Host "Only after original binary, n8n evidence and local Auth profile are independently matched:"
-  Write-Host ('  Set-Location -LiteralPath "'+$Target+'"; npm run dev')
-  Write-Host "Do NOT enable auto-booking flags or call the booking endpoint until Agent E proof is green."
-}
-finally { Pop-Location }
+try{
+ & npm install --no-audit --no-fund
+ Check "Integrated Next.js and Supabase CLI dependencies"
+ $dBootstrap=Join-Path $Target "infra\policy-learning\agent-d\Start-Insureit-Isolated.ps1"
+ if(-not (Test-Path $dBootstrap)){throw "Latest D genuine local Auth/Storage/PG bootstrap missing."}
+ # D installs the full real migrations, instance-nonce SQL, D atomic Non-Motor,
+ # local Auth IT operator and local service credentials. NOT the live projects.
+ & powershell -NoProfile -ExecutionPolicy Bypass -File $dBootstrap -NoWeb
+ Check "Agent D disposable Auth Storage PostgreSQL bootstrap"
+ & node "infra\policy-learning\agent-e\local-integration\verify-stack.mjs"
+ Check "Independent Agent E local DB nonce and Auth/Storage origin"
+ & node "infra\policy-learning\agent-e\local-integration\install-candidates.mjs"
+ Check "Actual unified A Motor and D protected UIIC SQL"
+ Write-Host "LOCAL A+B+C+D+E sources + Auth + Storage + Postgres + candidate SQL verified." -ForegroundColor Green
+ Write-Host "No real PDFs or customer/partner identity have been imported; NO BOOKING." -ForegroundColor Yellow
+ Write-Host ("Start the real Next app only after source proof: Set-Location -LiteralPath '"+$Target+"'; npm run dev:web")
+}finally{Pop-Location}
