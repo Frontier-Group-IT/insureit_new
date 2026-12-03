@@ -44,7 +44,7 @@ export function canonicalSourceFieldDigest({fields,premium,sourceRisk}){
   requireIt(!seen.has(v),'SOURCE_STRUCTURE_CIRCULAR');
   seen.add(v);
   const out=Array.isArray(v)?v.map(i=>walk(i,depth+1)):
-   Object.fromEntries(Object.keys(v).sort().map(k=>[k,walk(v[k],depth+1)]));
+   Object.fromEntries(Object.keys(v).sort((a,b)=>a.localeCompare(b)).map(k=>[k,walk(v[k],depth+1)]));
   seen.delete(v);
   return out;
  };
@@ -129,6 +129,7 @@ export async function certifySharedCurrentOriginalV2({
   const [d,q,o]=await Promise.all([fetchDoc(),fetchQueue(),storageObjectIdentity(intakeNumber)]);
   requireIt(UUID.test(d.id||'')&&d.intake_id===req.id&&d.is_current===true&&
    d.storage_bucket==='policy-documents'&&d.storage_path?.startsWith('intakes/'+req.id+'/')&&
+   !d.storage_path.split('/').some(x=>!x||x==='.'||x==='..'||x.includes('\\'))&&
    d.mime_type==='application/pdf'&&Number.isSafeInteger(d.file_size)&&d.file_size>=1024&&d.file_size<30_000_000&&
    q.document_id===d.id&&q.intake_id===req.id,'CURRENT_DOCUMENT_NOT_IN_QUEUE');
   requireIt(UUID.test(o?.id||'')&&o.bucket===d.storage_bucket&&o.path===d.storage_path&&
