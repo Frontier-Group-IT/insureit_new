@@ -587,5 +587,64 @@ export async function runAutoBookingBatch():Promise<{
       }
     }
   }
+  if(process.env.INSUREIT_ENABLE_AGENT_A_TATA_8D0360_RECOVERY==="1"){
+    const intakeResult=await admin.from("policy_intake_requests")
+      .select("id,status,processing_lane,policy_type,assigned_to_profile_id,final_policy_id")
+      .eq("intake_number","PIR-261201-8D0360").maybeSingle<{
+        id:string;status:string;processing_lane:string;policy_type:string;
+        assigned_to_profile_id:string|null;final_policy_id:string|null;
+      }>();
+    if(intakeResult.error)throw Error("agent_a_tata_intake_precheck_unavailable");
+    const intake=intakeResult.data;
+    if(intake&&intake.status==="in_review"&&intake.processing_lane==="automation"
+      &&intake.policy_type==="motor"&&!intake.assigned_to_profile_id
+      &&!intake.final_policy_id){
+      const [queue,original,prior,recovery]=await Promise.all([
+        admin.from("policy_intake_ai_processing_queue")
+          .select("state,parser_id,checks_passed,exception_codes,document_id,extraction_fingerprint")
+          .eq("intake_id",intake.id).maybeSingle<{
+            state:string;parser_id:string;checks_passed:number;exception_codes:string[];
+            document_id:string;extraction_fingerprint:string;
+          }>(),
+        admin.from("policy_intake_ai_auto_booking_attempts")
+          .select("state,failure_code,finished_at,policy_id,operator_profile_id,document_id,extraction_fingerprint")
+          .eq("intake_id",intake.id).maybeSingle<{
+            state:string;failure_code:string;finished_at:string|null;policy_id:string|null;
+            operator_profile_id:string;document_id:string;extraction_fingerprint:string;
+          }>(),
+        admin.from("policy_intake_ai_tata_bh_repair_attempts")
+          .select("state,failure_code,finished_at,policy_id,operator_profile_id,document_id,extraction_fingerprint")
+          .eq("intake_id",intake.id).maybeSingle<{
+            state:string;failure_code:string;finished_at:string|null;policy_id:string|null;
+            operator_profile_id:string;document_id:string;extraction_fingerprint:string;
+          }>(),
+        admin.from("policy_intake_ai_tata_8d0360_bh_recovery").select("state")
+          .eq("intake_id",intake.id).maybeSingle<{state:string}>(),
+      ]);
+      if(queue.error||original.error||prior.error||recovery.error)
+        throw Error("agent_a_tata_third_stage_precheck_unavailable");
+      const q=queue.data,a=original.data,b=prior.data;
+      if(!recovery.data&&q?.state==="verified"
+        &&q.parser_id==="tata_aig_private_car_saod_n8n_native_pdf"
+        &&q.checks_passed===18&&q.exception_codes?.length===0
+        &&HASH.test(q.extraction_fingerprint??"")
+        &&a?.state==="review_required"&&a.failure_code==="canonical_booking_review"
+        &&a.finished_at&&!a.policy_id&&a.operator_profile_id===operatorId
+        &&a.document_id===q.document_id&&a.extraction_fingerprint===q.extraction_fingerprint
+        &&b?.state==="review_required"&&b.failure_code==="extraction_review"
+        &&b.finished_at&&!b.policy_id&&b.operator_profile_id===operatorId
+        &&b.document_id===q.document_id&&b.extraction_fingerprint===q.extraction_fingerprint){
+        agentANewClaims++;
+        try{
+          const result=await withAutomaticPolicyBooking(()=>withVerifiedPartnerApiToken(
+            operatorToken,()=>convertVerifiedAiIntake(intake.id,true)));
+          if(result.ok&&result.policyId&&UUID.test(result.policyId))booked++;
+          else review++;
+        }catch{
+          uncertain++;
+        }
+      }
+    }
+  }
   return{enabled:true,claimed:claims.length+agentANewClaims,booked,review,uncertain};
 }
