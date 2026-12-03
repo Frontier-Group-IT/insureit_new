@@ -7,7 +7,7 @@
  * current source bytes + immutable extraction fingerprint, canonical product
  * admission, actor, dates, customer, duplicate and authorized transaction.
  */
-import {classifyAgentCNativePages} from "./agent-c-five-layout-native-source.mjs";
+import {classifyAgentCNativePages,parseAgentCCanonicalSourcePages} from "./agent-c-five-layout-native-source.mjs";
 
 const ALLOWED=Object.freeze({
  "PIR-261202-41FF80":{line:"non_motor",layout:"iffco_cpm",
@@ -90,4 +90,72 @@ export function assessAgentCCandidate(intakeNumber,evidence){
     ?"proposed_motor_verified_handoff":"proposed_non_motor_verified_handoff",
    reason:"requires_coordinator_canonical_integration",
    autoBookAllowed:false};
+}
+
+
+/**
+ * Agent B integration-only STRICT current-original-PDF admission.
+ * Never accepts caller-supplied parsed fields as the source of truth.
+ * Runs the parser again on authenticated current PDF native pages and
+ * compares any supplied draft attributes against that fresh result.
+ *
+ * Signature verification and source hash equality MUST be performed by
+ * the external trusted source verifier; this pure function cannot prove
+ * a checksum was computed on the actual live Storage bytes.
+ */
+export function assessAgentCParsedOriginal(intakeNumber,evidence){
+ const rule=ALLOWED[intakeNumber];
+ if(!rule)return fail("not_agent_c_intake");
+ const pages=evidence?.pages;
+ if(!Array.isArray(pages)||!pages.length||
+    pages.some(x=>typeof x!=="string"||x.length===0))
+   return fail("original_pdf_pages_missing");
+ if(evidence?.sourceVerified!==true||evidence?.currentDocumentMatched!==true||
+    evidence?.signatureBytesVerified!==true||
+    !/^[a-f0-9]{64}$/i.test(String(evidence?.currentPdfSha256??""))||
+    !present(evidence?.documentId)||!present(evidence?.fingerprint))
+   return fail("original_pdf_evidence_not_verified");
+ const extracted=parseAgentCCanonicalSourcePages(pages);
+ if(!extracted?.ok||extracted?.layout!==rule.layout||
+    extracted.businessLine!==rule.line)
+  return fail("current_pdf_parser_or_product_mismatch",extracted?.layout??null);
+ if(extracted.extractionIssues?.some(v=>[
+    "source_tax_total_mismatch","source_taxable_value_mismatch",
+    "source_base_addon_net_mismatch","source_sompo_od_addon_mismatch",
+    "source_sompo_tp_cng_mismatch"].includes(v)))
+   return fail("source_component_integrity_failed",rule.layout);
+ if(evidence.businessLine!==rule.line)
+   return fail("business_line_mismatch",rule.layout);
+ // Explicit caller-supplied draft values must agree with current parser,
+ // including falsey zero and null. Reject financial tampering even where
+ // the arithmetic still balances.
+ for(const [key,value]of Object.entries(evidence.fields??{})){
+  if(!Object.hasOwn(extracted.fields,key))continue;
+  if(extracted.fields[key]!==value)
+   return fail("caller_field_differs_from_original_pdf",rule.layout);
+ }
+ for(const [key,value]of Object.entries(evidence.premium??{})){
+  if(!Object.hasOwn(extracted.premium,key))continue;
+  if(extracted.premium[key]!==value)
+   return fail("caller_money_differs_from_original_pdf",rule.layout);
+ }
+ const a=assessAgentCCandidate(intakeNumber,{
+   ...evidence,
+   nativeText:pages.join("\n"),
+   fields:extracted.fields,
+   premium:extracted.premium
+ });
+ if(!a.eligible)return a;
+ return {
+  ...a,sourceFieldsBoundToCurrentParser:true,
+  fieldEvidenceCount:Object.keys(extracted.sourceEvidence??{}).length+
+    Object.keys(extracted.baselineFieldEvidence??{}).length,
+  sourceAccountingIssues:extracted.extractionIssues??[],
+  // Marine extraction may validate, but never become a canonical booking
+  // candidate during the coordinator's Option B manual release.
+  route:rule.layout==="iffco_marine"?"marine_manual_review_extraction_only":a.route,
+  canonicalHandoffEligible:rule.layout!=="iffco_marine"&&
+    !extracted.extractionIssues?.length,
+  autoBookAllowed:false
+ };
 }
