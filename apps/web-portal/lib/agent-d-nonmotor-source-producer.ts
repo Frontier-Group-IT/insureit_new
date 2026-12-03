@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { agentDNonMotorIsolatedDatabase } from "@/lib/agent-d-isolated-database";
+import { agentDNonMotorIsolatedDatabase, agentDNonMotorAttestedRuntime } from "@/lib/agent-d-isolated-database";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
@@ -63,6 +63,8 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   await requirePolicyIntakeReviewer();
   await requirePolicyIntakeFinalizer();
   await requirePolicyCreator();
+  if(!(await agentDNonMotorAttestedRuntime()))
+    return {ok:false,code:"isolated_database_nonce_attestation_failed"};
   const admin=createSupabaseAdminClient();
   const [ir,dr,qr]=await Promise.all([
     admin.from("policy_intake_requests").select("id,intake_number,status,policy_type,processing_lane,assigned_to_profile_id,final_policy_id,storage_bucket,storage_path,customer_mobile,lead_source_id,lead_source_name,lead_source_code,lead_source_type,matched_customer_id").eq("id",intakeId).maybeSingle(),
