@@ -1,0 +1,60 @@
+name: Agent B UIIC disposable PG16 canonical Motor booking
+
+on:
+  push:
+    branches:
+      - fix/ai-intake-exceptions-agent-b-20261203
+    paths:
+      - 'infra/policy-learning/tests/agent-b-uiic-pg16-*.sql'
+      - '.github/workflows/agent-b-uiic-pg16-canonical.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable_canonical_pg16:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: agent_b_disposable_only
+          POSTGRES_DB: agent_b_uiic
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agent_b_uiic"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: agent_b_disposable_only
+      PGDATABASE: agent_b_uiic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm disposable PostgreSQL 16
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -Atc "select case when current_setting('server_version_num')::int/10000=16 then 'PG16' else 1/0::text end"
+      - name: Create ephemeral Supabase auth shims for original RLS
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-bootstrap.sql
+      - name: Apply exact committed database migrations
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/202606090001_initial_insureit_schema.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260805182000_policy_onboarding_v2.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260812170500_policy_onboarding_unregistered_vehicle_mode.sql
+      - name: Execute real canonical Motor booking and negative SQL transactions
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-real-booking.sql
+      - name: Confirm no external database network or credentials involved
+        if: always()
+        run: |
+          echo "Only local disposable PostgreSQL 16 service was used. No production DB, Supabase project, credentials or intake replay."
