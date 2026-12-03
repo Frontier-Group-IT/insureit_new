@@ -306,4 +306,5 @@ CREATE TABLE public.vehicles (
   "rc_details_json" jsonb
 );
 CREATE UNIQUE INDEX test_policy_number ON public.policies(policy_no_normalized);
+CREATE UNIQUE INDEX test_document_storage ON public.policy_documents(storage_bucket,storage_path);
 CREATE UNIQUE INDEX test_vehicle_number ON public.vehicles(vehicle_no_normalized) WHERE vehicle_no_normalized IS NOT NULL;
