@@ -28,6 +28,24 @@ const clean=(v:unknown)=>String(v??"").trim().replace(/\s+/g," ");
 const nameKey=(v:unknown)=>clean(v).normalize("NFKC").toUpperCase();
 const str=(v:unknown)=>typeof v==="string"?v.trim():"";
 const safeInt=(n:unknown)=>Number.isSafeInteger(n);
+const DB_DETERMINISTIC_REJECTIONS=new Set([
+  "certification_intake_ineligible","certification_product_ineligible",
+  "certification_current_source_mismatch","original_n8n_source_admission_missing",
+  "certification_current_queue_not_verified","certification_evidence_invalid",
+  "certification_actor_invalid","certification_customer_invalid",
+  "certification_partner_invalid","certification_insurer_invalid",
+  "intake_not_eligible","certified_source_missing_or_stale",
+  "queue_source_mismatch","document_source_mismatch",
+  "existing_draft_requires_review","operator_not_authorized","insurer_not_verified",
+  "partner_source_conflict","rm_not_active","customer_identity_conflict",
+  "issuance_date_requires_review","coverage_requires_review",
+  "risk_mapping_incomplete","policy_number_missing","duplicate_policy",
+]);
+function deterministicSqlFailure(error:{code?:string|null;message?:string|null}|null):string|null{
+  if(error?.code!=="P0001")return null;
+  const value=error.message?.trim()??"";
+  return DB_DETERMINISTIC_REJECTIONS.has(value)?value:null;
+}
 const expected=new Map([
   ["PIR-261202-41FF80","iffco_cpm"],
   ["PIR-261202-9A7F7D","iffco_flexi"],
@@ -240,6 +258,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   // This avoids a stranded certified-source record on any booking error.
   const booked=await admin.rpc("certify_and_finalize_agent_d_nonmotor_v1",rpcArgs);
   if(booked.error||booked.data?.ok!==true)
-    return {ok:false,code:"booking_unconfirmed_requires_reconciliation"};
+    return {ok:false,code:deterministicSqlFailure(booked.error) ??
+       "booking_unconfirmed_requires_reconciliation"};
   return {ok:true,policyId:String(booked.data.policyId),policyCode:String(booked.data.policyCode)};
 }
