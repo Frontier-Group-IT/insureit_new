@@ -110,6 +110,24 @@ do $$declare finished boolean;begin
 end$$;
 rollback;
 
+-- Even after a new claim, a later change in the PREVIOUS terminal stage
+-- invalidates the finalizer; no new canonical policy can be committed.
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set
+ extraction_fingerprint=repeat('b',64);
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1('11111111-1111-4111-8111-111111111111',
+  '{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"}}',2);
+  raise exception 'prior Tata fingerprint drift allowed finalization';
+ exception when others then
+  if SQLERRM='prior Tata fingerprint drift allowed finalization' then raise;end if;
+  if SQLERRM not like '%active verified automation claim%' then raise;end if;
+ end;
+ if (select count(*) from public.policies)<>0 then
+  raise exception 'prior Tata drift committed policy';end if;
+end$$;
+rollback;
 -- Success: real finalizer writes canonical policy, document and completed Intake,
 -- deletes repaired draft, closes only the distinct new claim; original terminal
 -- attempt is unchanged. Lower canonical transaction is a synthetic fixture.
@@ -135,6 +153,10 @@ do $$declare v_result jsonb;begin
  if (select state from public.policy_intake_ai_auto_booking_attempts)<>'review_required'
  or (select policy_id from public.policy_intake_ai_auto_booking_attempts) is not null then
   raise exception 'Tata immutable original attempt altered';end if;
+ if (select state from public.policy_intake_ai_tata_bh_repair_attempts)<>'review_required'
+ or (select failure_code from public.policy_intake_ai_tata_bh_repair_attempts)<>'extraction_review'
+ or (select policy_id from public.policy_intake_ai_tata_bh_repair_attempts) is not null
+ then raise exception 'Tata second-stage terminal attempt altered';end if;
  if (select original_issuance_date from public.policy_intake_ai_tata_8d0360_bh_repairs)<>'2026-11-30'
  then raise exception 'original signature issuance date missing';end if;
 end$$;
