@@ -1,5 +1,8 @@
 -- Candidate only: exact Tata BH terminal recovery finish without policy booking.
 -- Only the actual Motor finalizer is permitted to mark 'booked'.
+alter table public.policy_intake_ai_tata_8d0360_bh_recovery
+ add column finished_at timestamptz,
+ add column failure_code text;
 create or replace function public.finish_ai_tata_8d0360_bh_recovery_v1(
  p_intake uuid,p_actor uuid,p_document uuid,p_fingerprint text,
  p_state text,p_failure_code text
