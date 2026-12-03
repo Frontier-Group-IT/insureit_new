@@ -14,6 +14,7 @@ on:
       - 'scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract*.mjs'
       - 'scripts/ai-intake-agent-b/protected-original-pdf-storage-reader*.mjs'
       - 'scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner*.mjs'
+      - 'scripts/ai-intake-agent-b/postgres-inactive-replay-ledger*.mjs'
       - 'scripts/ai-intake-agent-b/verified-amendment-and-source-resume*.mjs'
   workflow_dispatch:
 
@@ -97,6 +98,8 @@ jobs:
         run: node scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
       - name: Prove durable atomic original-PDF replay claim and duplicate protection on PostgreSQL 16
         run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql
+      - name: Verify nonproduction PostgreSQL claim coordinator adapter
+        run: node scripts/ai-intake-agent-b/postgres-inactive-replay-ledger.test.mjs
       - name: Verify connected inactive n8n SHA and page identity adapter
         run: node scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner.test.mjs
       - name: Verify protected endorsement and source-resume admission
