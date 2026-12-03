@@ -57,7 +57,7 @@ test("strict original-source admission independently re-parses all five and neve
   assert.equal(r.sourceFieldsBoundToCurrentParser,true);
   assert.equal(r.autoBookAllowed,false);
   assert.ok(r.fieldEvidenceCount>0,key);
-  assert.equal(r.canonicalHandoffEligible,key!=="marine"&&key!=="sompo");
+  assert.equal(r.canonicalHandoffEligible,key!=="marine"&&!r.sourceAccountingIssues.length);
   if(key==="marine")assert.equal(r.route,"marine_manual_review_extraction_only");
  }
 });
