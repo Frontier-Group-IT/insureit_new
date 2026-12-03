@@ -21,7 +21,7 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
   const matching=[...rows.values()].filter(row=>
    row.manufacturerId===mapping.manufacturer_id &&
    (familyKey(row.model)===familyKey(mapping.model_key) ||
-    vehicleFamily(mapping.model_key,row.make)?.model===row.model)
+    (vehicleFamily(mapping.model_key,row.make)??vehicleFamily(mapping.model_key))?.model===row.model)
   );
   const candidate=matching.length===1?matching[0]:null;
   const make=candidate?.make??names[mapping.manufacturer_id]??"Unknown make";
