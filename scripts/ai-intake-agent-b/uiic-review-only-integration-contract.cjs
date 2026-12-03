@@ -75,7 +75,11 @@ function reviewOnlyUiicContract(candidate,identity={}){
     vehicle_class:family==='two_wheeler_liability_only'?'Two Wheeler':'Private Car'})
    .filter(([k,v])=>ALLOWED.has(k)&&v!==null&&v!==undefined)
    .map(([key,value])=>({key,label:key,value:String(value),confidence:null,page:null,
-     evidence:'United India native PDF two-section product source'})):[];
+     evidence:key==='cpa_premium'
+       ?family==='two_wheeler_liability_only'
+         ?'UIIC policy: owner-driver CPA removed for no valid DL; CSI 0; TP-only invoice has no CPA charge'
+         :'UIIC policy: printed Compulsory PA for Owner Driver charge and CPA cover period'
+       :'United India native PDF two-section product source'})):[];
  return {contract_version:'1',parser_id:parserId||'united_india_unknown_product_review_only',
   parser_version:'agent-b-isolated-source-v1',extraction_method:'native_pdf_text',
   ...(idsValid?{intake_id:identity.intake_id,document_id:identity.document_id,request_id:identity.request_id}:{}),
