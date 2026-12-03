@@ -22,13 +22,14 @@ export async function POST(req:Request){
     return reject("isolated_database_or_candidate_disabled",503);
   const secret=process.env.INSUREIT_AGENT_D_ISOLATED_RUN_TOKEN;
   const received=req.headers.get("X-INSUREIT-AGENT-D-ISOLATED-TOKEN")??"";
-  if(!secret||secret.length<32||received.length!==secret.length||
+  if(!secret||secret.length<32||Buffer.byteLength(received)!==Buffer.byteLength(secret)||
      !timingSafeEqual(Buffer.from(secret),Buffer.from(received)))
     return reject("isolated_operator_token_invalid");
   if(Number(req.headers.get("content-length")||0)>256)
     return reject("isolated_request_too_large",413);
   let body:unknown;
-  try{body=await req.json();}catch{return reject("isolated_json_invalid",400);}
+  try{const raw=await req.text();if(raw.length>256)return reject("isolated_request_too_large",413);
+      body=JSON.parse(raw);}catch{return reject("isolated_json_invalid",400);}
   if(!body||typeof body!=="object"||Array.isArray(body)||
       Object.keys(body).length!==1)return reject("isolated_request_contract_invalid",400);
   const number=(body as {intakeNumber?:unknown}).intakeNumber;
