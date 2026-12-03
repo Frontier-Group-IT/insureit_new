@@ -38,8 +38,8 @@ export async function testEcho({ fetchImpl, url=CANARY_ENDPOINT, secret, id, tim
       headers:{"content-type":"application/json",[HEADER]:secret},
       body:canonical,
     });
-    const durationMs=Math.round(performance.now()-started);
     const body=await response.text();
+    const durationMs=Math.round(performance.now()-started);
     if(body.length>MAX_BODY)throw new Error("canary_response_too_large");
     let parsed;
     try{parsed=JSON.parse(body);}catch{throw new Error("canary_response_not_json");}
