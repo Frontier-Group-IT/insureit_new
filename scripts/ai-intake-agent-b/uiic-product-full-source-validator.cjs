@@ -73,6 +73,7 @@ function inspectUiicProductSource(raw){
  const sgst=tp?money(invoice,/\bSGST\(9%\)\s*([\d,]+\.\d{2})\b/i):0;
  const gross=money(invoice,/\bTOTAL PAYABLE PREMIUM\s*([\d,]+\.\d{2})\b/i);
  const stamp=money(invoice,/\bStamp Duty\s*([\d,]+\.\d{2})\b/i);
+ const cpaPremium=bundled?money(text,/Compulsory PA for Owner Driver\s*\(From\s*\d{2}\/\d{2}\/\d{4}\s+To\s*\d{2}\/\d{2}\/\d{4}\)\s*([\d,]+\.\d{2})/i):null;
  put('od_tp_product_rule',Number.isFinite(od)&&Number.isFinite(liabilityPremium)&&(tp?eq(od,0)&&liabilityPremium>0:od>0&&liabilityPremium>0));
  put('net_od_tp_reconciled',eq(net,(od??NaN)+(liabilityPremium??NaN)));
  put('tax_printed',gst!==null&&sgst!==null);
@@ -90,7 +91,8 @@ function inspectUiicProductSource(raw){
     vehicle_registration_number:plate?compact(plate):null,vehicle_registration_status:plate?compact(plate)==='NEW'?'registration_pending':'registered':null,
     vehicle_make:maker||null,vehicle_model:model||null,vehicle_engine_number:engine||null,vehicle_chassis_number:chassis||null,
     vehicle_fuel_type:sFuel||null,vehicle_manufacturing_year:year||null,vehicle_capacity:capacity||null,
-    idv,od_premium:od,tp_premium:liabilityPremium},
+    idv,od_premium:od,tp_premium:liabilityPremium,
+    net_premium:net,gst_premium:(gst!==null&&sgst!==null?gst+sgst:null),gross_premium:gross,stamp_duty:stamp,cpa_premium:cpaPremium},
    review_required:true,auto_finalize_allowed:false,booking_allowed:false};
 }
 module.exports={inspectUiicProductSource};
