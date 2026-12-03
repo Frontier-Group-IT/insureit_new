@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, CarFront, Car, ClipboardCheck, Gauge, Hash, Eye, ArrowRight } from "lucide-react";
+import { CalendarDays, CarFront, Car, ClipboardCheck, Gauge, Hash, Eye } from "lucide-react";
 import { ManufacturerMark } from "../customer-vehicles-register";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
@@ -87,7 +87,8 @@ export default async function CustomerVehicleDetailPage({
             <p className="mt-1 text-[11px] font-medium text-[#526988]">Complete information for your vehicle</p>
           </div>
         </div>
-        <div className="relative z-10 flex h-[180px] w-full items-center justify-center px-4 py-1 sm:h-[230px] sm:px-8 lg:h-[260px]">
+        <div className="relative z-10 grid min-w-0 items-center gap-2 px-3 pb-3 pt-2 sm:px-4 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
+        <div className="flex h-[180px] min-w-0 w-full items-center justify-center px-2 py-1 sm:h-[230px] lg:h-[230px]">
           {vehicleImage ? (
             <FittedVehicleArtwork src={vehicleImage} alt={[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle"} className="h-full w-full object-contain drop-shadow-[0_18px_14px_rgba(24,55,91,.16)]" />
           ) : (
@@ -97,27 +98,26 @@ export default async function CustomerVehicleDetailPage({
             </div>
           )}
         </div>
-        <dl className="relative z-10 grid grid-cols-2 gap-1.5 px-3 pb-2 sm:grid-cols-3 lg:grid-cols-5 sm:px-4">
+        <dl className="grid min-w-0 grid-cols-1 gap-1.5">
           {identity.map(({ label, value, Icon }) => (
-            <div key={label} className="flex min-w-0 items-center justify-center gap-2 rounded-lg border border-white/85 bg-white/75 px-2 py-1.5 text-center shadow-[0_2px_7px_rgba(40,84,138,.06)] backdrop-blur-sm">
+            <div key={label} className="grid min-w-0 grid-cols-[auto_minmax(0,2fr)_minmax(0,3fr)] items-center gap-2 rounded-lg border border-white/85 bg-white/75 px-2.5 py-2 shadow-[0_2px_7px_rgba(40,84,138,.06)] backdrop-blur-sm">
               <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-[#175DAD]"/>
-              <div className="min-w-0">
-                <dt className="text-[9px] font-medium leading-tight text-[#526988]">{label}</dt>
-                <dd className="break-words text-[11px] font-extrabold leading-tight text-[#153459] sm:text-[12px]">{value}</dd>
-              </div>
+              <dt className="min-w-0 break-words text-[11px] font-medium leading-tight text-[#526988]">{label}</dt>
+              <dd className="min-w-0 break-words text-right text-[12px] font-extrabold leading-tight text-[#153459]">{value}</dd>
             </div>
           ))}
         </dl>
+        </div>
       </header>
 
-      <div className="grid items-start gap-2 lg:grid-cols-2">
+      <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,35fr)_minmax(0,65fr)]">
         {sections.map(section => (
-          <section key={section.title} aria-label={section.title} className="min-w-0 rounded-xl border border-[#DEE8F5] bg-white p-2 shadow-[0_3px_12px_rgba(18,47,88,.05)]">
-            <div className="flex items-center gap-2 rounded-lg bg-[#EAF1FA] px-2 py-1 text-[#17365F]">
+          <section key={section.title} aria-label={section.title} className="flex min-w-0 flex-col rounded-xl border border-[#DEE8F5] bg-white p-2 shadow-[0_3px_12px_rgba(18,47,88,.05)]">
+            <div className="flex shrink-0 items-center gap-2 rounded-lg bg-[#EAF1FA] px-2 py-1 text-[#17365F]">
               <Image src={section.image} alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain"/>
               <h2 className="min-w-0 flex-1 text-[13px] font-bold">{section.title}</h2>
             </div>
-            <dl className={section.title === "Specification" ? "divide-y divide-[#E5EDF6] pt-1" : "grid grid-cols-2 gap-1 pt-1"}>
+            <dl className={section.title === "Specification" ? "grid flex-1 auto-rows-fr divide-y divide-[#E5EDF6] pt-1" : "grid flex-1 grid-cols-2 auto-rows-fr gap-1 pt-1 sm:grid-cols-3"}>
               {section.fields.map(({ label, value, icon: Icon }) => (
                 <div key={label} className={section.title === "Specification" ? "flex min-w-0 items-center gap-2 px-2 py-1.5" : "flex min-w-0 items-center gap-1.5 rounded-md bg-[#F2F5FA] px-2 py-1"}>
                   <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#496583]"/>
@@ -141,7 +141,7 @@ export default async function CustomerVehicleDetailPage({
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1769DC] px-3 py-2 text-[11px] font-bold text-white transition-colors hover:bg-[#1256B9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC]"
             aria-label={`View policies for ${vehicleNo}`}
           >
-            <Eye aria-hidden="true" className="h-4 w-4"/>View Policy<ArrowRight aria-hidden="true" className="h-3.5 w-3.5"/>
+            <Eye aria-hidden="true" className="h-4 w-4"/>View Policy
           </Link>
         </div>
         <div className="px-1 pb-1 pt-1.5">
