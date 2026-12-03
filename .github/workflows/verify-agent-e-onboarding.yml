@@ -74,12 +74,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fa906332979b8a2e13a2055b23d613e94a2caf31
+          ref: 5f002c5b58389fa19d15d53ad0c0369a9a437342
           path: agent-b
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 60735deb8b49fd32f7b9a4bbf41614e9b562f4f2
+          ref: 0cd97ab7079b3096391964037944ff365490eac1
           path: agent-c
           persist-credentials: false
       - uses: actions/checkout@v4
