@@ -107,13 +107,13 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   // The insurer broker's external code is NOT INSUREIT's internal POSP/MISP
   // lead-source code. Verify the exact printed IFFCO intermediary identity;
   // independently authorize the submitted lead source against database masters.
-  const firstPages=pages.slice(0,2).join("\\n");
+  const firstPages=pages.slice(0,2).join("\n");
   if(str(source.sourceRisk.printedBrokerCode)!=="D2000406"||
-     !/SANKALP\\s+INSURANCE\\s+BROKERS\\s+PRIV/i.test(firstPages))
+     !/SANKALP\s+INSURANCE\s+BROKERS\s+PRIV/i.test(firstPages))
     return {ok:false,code:"printed_broker_identity_unverified"};
   const printedSign=source.printedSignatureDateEvidence?.value;
   const signDay=typeof printedSign==="string"
-    ?/\\b(20\\d{2})\\.(\\d{2})\\.(\\d{2})\\b/.exec(printedSign):null;
+    ?/\b(20\d{2})\.(\d{2})\.(\d{2})\b/.exec(printedSign):null;
   if(!signDay||[signDay[1],signDay[2],signDay[3]].join("-")!==source.fields.issuanceDate)
     return {ok:false,code:"printed_signing_date_disagrees_with_issuance"};
   // A matching printed annotation is NOT cryptographic verification. Release
