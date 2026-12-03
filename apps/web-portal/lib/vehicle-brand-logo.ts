@@ -1,5 +1,6 @@
 const VEHICLE_BRAND_LOGOS: Record<string, string> = {
   ace: "/assets/vehicle-brands/ace.png",
+  audi: "/assets/vehicle-brands/audi.svg",
   ammann: "/assets/vehicle-brands/ammann.png",
   ashokleyland: "/assets/vehicle-brands/ashok-leyland.svg",
   ather: "/assets/vehicle-brands/ather.png",
