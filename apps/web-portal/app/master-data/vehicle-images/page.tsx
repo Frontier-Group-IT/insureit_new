@@ -14,7 +14,7 @@ export default async function VehicleImageMasterPage() {
  const mappings:ImageMapping[]=[];
  const admin=createSupabaseAdminClient();
  for(let offset=0;;offset+=500){
-  const result=await admin.from("vehicle_image_master").select("id,manufacturer_id,model_key,variant_key,model_year,is_active,version").eq("is_active",true).order("id").range(offset,offset+499);
+  const result=await admin.from("vehicle_image_master").select("id,manufacturer_id,model_key,variant_key,model_year,is_active,version").order("id").range(offset,offset+499);
   if(result.error)throw new Error("Vehicle Image Master is unavailable.");
   mappings.push(...(result.data??[]));if((result.data??[]).length<500)break;
  }
