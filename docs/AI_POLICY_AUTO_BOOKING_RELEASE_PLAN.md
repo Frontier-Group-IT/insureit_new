@@ -70,3 +70,41 @@ Vercel connected project `insureit_new` returned latest visible READY production
 - **Operational next action:** Run the existing GitHub Actions **Deploy INSUREIT to Vercel (Manual Only)** workflow against `main` with `confirmation=DEPLOY`; verify it publishes a READY production deployment for `976c54a` (or newer verified main) and the production domain resolves to it. Do **not** assume deployment succeeded from a GitHub merge or from the encrypted flag's existence.
 - This continuation has not dispatched the deployment because the accessible GitHub connector provides repository reads and PR writes but no `workflow_dispatch` action. Do not replace this release workflow with a direct Vercel Git build, because the project deliberately uses its prebuilt manual process.
 - Following verified deployment, watch cron / worker logs and read-only recovery ledger before taking further actions. Never manually reset original terminal attempts.
+
+
+## Post-deployment execution and incident — 3 December 2026, ~10:50 IST
+
+### Live deployment confirmed
+- Vercel production deployment `dpl_G2g3SMoPYaD3CWhHK3MkVfu4zwBH` is READY on merge commit `914fca9eaedccf1ddbdcf70fcde800b457cd1fb9`, containing PR #5442.
+- Deployment alias lookup confirms `portal.insureit.in` is attached to this new deployment. Early traffic on old `808631f` was during alias/cron transition. Later runtime logs explicitly show GET `/api/internal/ai-policy-onboarding/auto-book` on the new deployment.
+- Production variables `INSUREIT_AI_AUTO_BOOKING_ENABLED=true` and `INSUREIT_ENABLE_ICICI_OD_ONCE_RECOVERY=1` were verified via exact Boolean comparisons without printing secret values.
+- `public.claim_ai_auto_booking_icici_od_once_v1` is present and service-role-only.
+
+### Five-case recovery ledger after controlled batches (LIVE / read-only)
+| Intake | Recovery ledger state | Failure code | Intake policy booked? | Queue |
+|---|---|---|---|---|
+| PIR-261202-C5CCC9 | review_required | canonical_booking_review | No | exception / booking_review_required |
+| PIR-261202-083DC5 | review_required | canonical_booking_review | No | exception / booking_review_required |
+| PIR-261202-15C491 | review_required | canonical_booking_review | No | exception / booking_review_required |
+| PIR-261202-62A411 | review_required | canonical_booking_review | No | exception / booking_review_required |
+| PIR-261202-0FC191 | review_required | canonical_booking_review | No | exception / booking_review_required |
+
+All five were claimed only once and reached terminal review; no new policy ID. **Never reset or replay these records** while authorization/transaction evidence is unresolved.
+
+### Confirmed database rejection
+Supabase production PostgreSQL logs at 05:20:41 and 05:20:51 UTC explicitly state:
+
+> Policy Intake requires an explicitly assigned reviewer or an active verified automation claim.
+
+This is emitted by `public.finalize_policy_intake_motor_v1`, not the n8n PDF parser. The failure happens before the final policy-write transaction. The existing function checks a `claimed` canonical recovery row, reason `canonical_claim_authorization_fix`, operator equality to `p_payload.meta.requestedBy`, verified queue, exact document ID/fingerprint and current policy PDF. This path *exists*, but the database rejected the live call. We cannot yet tell which predicate was false inside the transaction. Do not imply that current terminal evidence proves a previous in-transaction state.
+
+Read-only checks after execution show the five ledger rows reference the same current PDF/fingerprint and operator as their original attempts, reason `canonical_claim_authorization_fix`, no conflicting registered policy number, and no final policy; after the failed attempts their queue is now `exception` (updated by the existing review-hold path), so current data cannot be used as if it were the pre-failure verified snapshot.
+
+### Safe repair required before any new recovery
+1. Add a **read-only, structured, source-safe finalizer authorization preflight** inside the same transaction or a strictly equivalent security-definer read-only function, returning booleans/category only for operator equality, recovery ledger state/reason, queue state, document/fingerprint and current source. Do not emit customer/policy identifying data or raw exception text in logs.
+2. Inspect the verified actor profile path, `meta.requestedBy` construction, and the effects of `prepareVerifiedN8nIntakeHandoff` on the queue state before finalization. Establish the exact failed predicate using evidence, not guesses.
+3. Apply any code/SQL correction only to this five-ID OD cohort; preserve all existing reviewer, signed-PDF, duplicate, policy coverage, and canonical finance guards. Require CI with a real PostgreSQL authorization fixture and a known-negative operator mismatch test.
+4. Because all five immutable once-only claims are now terminal, any future reattempt needs a **new separately controlled, distinct exact-case recovery authorization** after proven noncommit and current-source/duplicate checks. Do not mutate or reuse terminal rows.
+5. Record post-fix deployment commit and per-policy final policy IDs only once actually verified in the Policy Register.
+
+**No production database or policy writes performed during this investigation.** This handoff records the observed automatic recovery attempts, which were executed by the already configured worker after the user's deployment.
