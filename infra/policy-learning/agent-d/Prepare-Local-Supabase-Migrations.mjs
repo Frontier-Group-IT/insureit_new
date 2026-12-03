@@ -58,6 +58,21 @@ if(patchedClaim===claimSql||patchedClaim.split('$function$;').length!==2)fail('h
 writeFileSync(claimPath,patchedClaim);
 console.log('LOCAL COMPAT: restored missing historical claim function terminator');
 
+// Named historical branch backfill requires eight existing production policies.
+// A brand-new disposable schema contains no profiles, policies or branches;
+// preserve strong checks if ANY catalog is populated, and still install the
+// canonical function definitions following the historical data DO block.
+const branchPath=resolve(target,'20261031123000_partner_branch_completed_policy_reconciliation.sql');
+const branchSql=readFileSync(branchPath,'utf8');
+const branchMarker='BEGIN\n  IF NOT EXISTS (SELECT 1 FROM public.partner_branches b JOIN public.partner_branch_profiles old';
+const branchLocal="BEGIN\n  -- LOCAL DISPOSABLE ONLY: no historical records to reconcile.\n  IF NOT EXISTS (SELECT 1 FROM public.policies)\n     AND NOT EXISTS (SELECT 1 FROM public.profiles)\n     AND NOT EXISTS (SELECT 1 FROM public.partner_branches) THEN RETURN; END IF;\n  IF NOT EXISTS (SELECT 1 FROM public.partner_branches b JOIN public.partner_branch_profiles old";
+if(branchSql.split(branchMarker).length!==2||
+ !branchSql.includes('Expected 8 verified completed policies; got %'))
+ fail('historical_branch_backfill_drift');
+writeFileSync(branchPath,branchSql.replace(branchMarker,branchLocal));
+console.log('LOCAL COMPAT: skip real-production branch backfill only in empty local catalogs');
+
+
 const grantPath=resolve(target,'20260924185500_varun_vehicle_transfer_permission.sql');
 const grant=readFileSync(grantPath,'utf8');
 const oldAssertion='  if not exists (\n    select 1\n    from public.employee_permission_overrides epo';
