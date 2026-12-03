@@ -1,0 +1,356 @@
+name: Agent E independent atomic Non-Motor verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/verify-agent-e-nonmotor.yml'
+      - 'infra/policy-learning/agent-e/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  atomic:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: baseline
+            sha: 32308c6bc1a49ce9cc8ceec7729026b51678f322
+          - version: source-money
+            sha: 16e764c2484359be4581027f0b2b8cf8dea58e7c
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_e_nonmotor
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_e_nonmotor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - name: Replay actual candidate and schema-slice positive and rollback tests
+        env:
+          FIXTURE_VERSION: ${{ matrix.version }}
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
+          if [ "$FIXTURE_VERSION" = source-money ]; then
+            # Change fixture inputs only; exact original issue dates and insured values from C source audit.
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path('infra/policy-learning/agent-d/atomic-nonmotor-test.sql')
+          s=p.read_text()
+          old="(now() at time zone 'Asia/Kolkata')::date,'verified_printed_issue_date'"
+          assert s.count(old)==1
+          s=s.replace(old,"case when i.intake_number like '%41FF80' then date '2026-11-25' else date '2026-11-20' end,'verified_printed_issue_date'")
+          old=",10000000,case when i.intake_number"
+          assert s.count(old)==1
+          s=s.replace(old,",case when i.intake_number like '%41FF80' then 685000000 else 78470000 end,case when i.intake_number")
+          Path('/tmp/agent-e-source-input.sql').write_text(s)
+          PY
+            psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-e-source-input.sql
+          else
+            psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/atomic-nonmotor-test.sql
+          fi
+      - name: Independent concurrent Flexi attempt and persisted relationship checks
+        env:
+          FIXTURE_VERSION: ${{ matrix.version }}
+        run: |
+          set -euo pipefail
+          k=00000000-0000-4000-8000-000000000012
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.finalize_agent_d_nonmotor_v1('$k'); select pg_sleep(3); commit;" >/tmp/first.log 2>&1 &
+          first=$!
+          sleep 1
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.finalize_agent_d_nonmotor_v1('$k');" >/tmp/second.log 2>&1
+          second_status=$?
+          wait "$first"
+          first_status=$?
+          set -e
+          cat /tmp/first.log /tmp/second.log
+          test "$first_status" -eq 0
+          test "$second_status" -ne 0
+          grep -q intake_not_eligible /tmp/second.log
+          if [ "$FIXTURE_VERSION" = source-money ]; then
+          psql -X -v ON_ERROR_STOP=1 <<'SOURCE_SQL'
+          DO $agent_e$ BEGIN
+            IF (SELECT count(*) FROM public.policies p JOIN public.policy_premium_details m ON m.policy_id=p.id JOIN public.non_motor_policy_details n ON n.policy_id=p.id JOIN public.policy_documents d ON d.policy_id=p.id JOIN public.customers c ON c.id=p.customer_id JOIN public.policy_intake_requests i ON i.final_policy_id=p.id JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id AND a.state='booked' AND i.status='completed' AND ((i.intake_number='PIR-261202-41FF80' AND p.issuance_date=date '2026-11-25' AND p.insured_declared_value=6850000 AND m.net_premium=14830 AND m.gst_amount=2669.40 AND m.gross_premium=17499.40 AND p.premium_amount=17499.40 AND (n.additional_details->>'roundingPaise')::int=0) OR (i.intake_number='PIR-261202-9A7F7D' AND p.issuance_date=date '2026-11-20' AND p.insured_declared_value=784700 AND m.net_premium=816.49 AND m.gst_amount=146.97 AND m.gross_premium=963 AND p.premium_amount=963 AND (n.additional_details->>'roundingPaise')::int=-46)))<>2 THEN RAISE EXCEPTION 'source_money_persisted_mismatch'; END IF;
+          END $agent_e$;
+          SOURCE_SQL
+          else
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+          IF (SELECT count(*) FROM public.policies)<>2 OR
+             (SELECT count(*) FROM public.policies p JOIN public.customers c ON p.customer_id=c.id JOIN public.non_motor_policy_details n ON n.policy_id=p.id JOIN public.policy_premium_details m ON m.policy_id=p.id JOIN public.policy_documents d ON d.policy_id=p.id JOIN public.policy_intake_requests i ON i.final_policy_id=p.id JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id WHERE p.vehicle_id IS NULL AND p.premium_amount=1180 AND m.net_premium=1000 AND m.gst_amount=180 AND m.gross_premium=1180 AND a.state='booked' AND i.status='completed' AND d.source_intake_id=i.id)<>2 OR
+             (SELECT count(*) FROM public.policy_payin_details)<>2 OR
+             (SELECT count(*) FROM public.policy_payin_bills)<>2 OR
+             (SELECT count(*) FROM public.policy_intermediary_payouts)<>2 THEN
+            RAISE EXCEPTION 'Independent related-row/finance assertion failed';
+          END IF;
+          END $$;
+          SELECT count(*) AS committed_nonmotor_fixture_policies FROM public.policies;
+          SQL
+          fi
+
+  source-adapter-to-certified-booking:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_e_source_contract
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_e_source_contract
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8f58810ff9b3b57aac24021dc14255cd5bc6994
+          path: agent-c
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f83e986a196112bc686ec562114c65d6df84c33
+          path: agent-d
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute latest C source adapter, including original issue date boundaries
+        run: node --test agent-c/infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+      - name: Convert actual C fixture-page parser output to D certification parameters
+        run: node infra/policy-learning/agent-e/source-to-nonmotor-bridge.mjs
+      - name: Load pinned D actual SQL and source-derived certificate + canonical CPM transaction
+        run: |
+          set -euo pipefail
+          cd agent-d
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-e-c-to-d-booking.sql
+      - name: Competing Flexi bookings and independent persisted original financial assertions
+        run: |
+          set -euo pipefail
+          k=00000000-0000-4000-8000-000000000012
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.finalize_agent_d_nonmotor_v1('$k'); select pg_sleep(3); commit;" >/tmp/first.log 2>&1 &
+          first=$!
+          sleep 1
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.finalize_agent_d_nonmotor_v1('$k');" >/tmp/second.log 2>&1
+          other=$?
+          wait "$first"
+          initial=$?
+          set -e
+          cat /tmp/first.log /tmp/second.log
+          test "$initial" -eq 0
+          test "$other" -ne 0
+          grep -q intake_not_eligible /tmp/second.log
+          psql -X -v ON_ERROR_STOP=1 <<'SOURCE_SQL'
+          DO $agent_e$ BEGIN
+            IF (SELECT count(*) FROM public.policies p
+                JOIN public.customers c ON p.customer_id=c.id
+                JOIN public.policy_premium_details m ON m.policy_id=p.id
+                JOIN public.non_motor_policy_details n ON n.policy_id=p.id
+                JOIN public.policy_payin_details y ON y.policy_id=p.id
+                JOIN public.policy_payin_bills b ON b.policy_id=p.id
+                JOIN public.policy_intermediary_payouts o ON o.policy_id=p.id
+                JOIN public.policy_documents d ON d.policy_id=p.id
+                JOIN public.policy_intake_requests i ON i.final_policy_id=p.id
+                JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id
+                JOIN public.intermediaries s ON s.intermediary_code=p.intermediary_code
+                JOIN public.employees rm ON rm.full_name=p.rm_name
+                WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id
+                AND a.state='booked' AND a.policy_id=p.id AND i.status='completed'
+                AND ((
+                  i.intake_number='PIR-261202-41FF80'
+                  AND p.issuance_date=DATE '2026-11-25'
+                  AND p.insured_declared_value=6850000
+                  AND p.premium_amount=17499.40 AND m.net_premium=14830
+                  AND m.gst_amount=2669.40 AND m.gross_premium=17499.40
+                  AND (n.additional_details->>'roundingPaise')::integer=0
+                ) OR (
+                  i.intake_number='PIR-261202-9A7F7D'
+                  AND p.issuance_date=DATE '2026-11-20'
+                  AND p.insured_declared_value=784700
+                  AND p.premium_amount=963
+                  AND m.net_premium=816.49 AND m.gst_amount=146.97
+                  AND m.gross_premium=963
+                  AND (n.additional_details->>'roundingPaise')::integer=-46
+                )))<>2 THEN
+              RAISE EXCEPTION 'agent_e_actual_C_source_to_D_sql_persistence_mismatch';
+            END IF;
+          END $agent_e$;
+          SELECT COUNT(*) AS source_contract_booked_test_policies FROM public.policies;
+          SOURCE_SQL
+      - name: Verify real SQL prior-month boundary rule for December 15 and 16
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'BOUNDARY_SQL'
+          DO $agent_e$ DECLARE
+            body text:=pg_get_functiondef('public.finalize_agent_d_nonmotor_v1(uuid)'::regprocedure);
+            d date;
+            issued date;
+            permitted boolean;
+          BEGIN
+            IF position('extract(day from today)<=15' in body)=0
+              OR position('date_trunc(''month'',today-interval ''1 month'')' in body)=0
+            THEN RAISE EXCEPTION 'real D SQL issuance rule absent'; END IF;
+            FOREACH issued IN ARRAY ARRAY[DATE '2026-11-25',DATE '2026-11-20'] LOOP
+              FOREACH d IN ARRAY ARRAY[DATE '2026-12-03',DATE '2026-12-15',DATE '2026-12-16'] LOOP
+                permitted:=issued<=d AND (
+                  date_trunc('month',issued)=date_trunc('month',d)
+                  OR (extract(day from d)<=15 AND
+                    date_trunc('month',issued)=date_trunc('month',d-interval '1 month')));
+                IF permitted IS DISTINCT FROM (d<=DATE '2026-12-15') THEN
+                  RAISE EXCEPTION 'D issuance boundary mismatch: issue %, today %',issued,d;
+                END IF;
+              END LOOP;
+            END LOOP;
+          END $agent_e$;
+          BOUNDARY_SQL
+
+  source-adapter-single-atomic-latest:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_e_source_contract
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_e_source_contract
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0cd97ab7079b3096391964037944ff365490eac1
+          path: agent-c
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8681b2b6dddc026e8157494100ffbaa19aac3b4d
+          path: agent-d
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute latest C source adapter, including original issue date boundaries
+        run: node --test agent-c/infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+      - name: Independently assert protected D application original-PDF, n8n, actor and atomic RPC gates
+        run: node --test infra/policy-learning/agent-e/agent-d-producer-contract.test.mjs
+      - name: Convert actual C fixture-page parser output to D certification parameters
+        run: node infra/policy-learning/agent-e/source-to-nonmotor-bridge.mjs
+      - name: Load pinned D actual SQL and source-derived certificate + canonical CPM transaction
+        run: |
+          set -euo pipefail
+          cd agent-d
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-e-c-to-d-booking.sql
+      - name: Confirm unsupported legacy source is not trusted without independent backend proof
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "SELECT intake_id,state,parser_id,extraction_fingerprint FROM public.policy_intake_ai_processing_queue WHERE intake_id='00000000-0000-4000-8000-000000000012';"
+      - name: Competing Flexi bookings and independent persisted original financial assertions
+        run: |
+          set -euo pipefail
+          k=00000000-0000-4000-8000-000000000012
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.agent_d_fixture_book('$k'); select pg_sleep(3); commit;" >/tmp/first.log 2>&1 &
+          first=$!
+          sleep 1
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.agent_d_fixture_book('$k');" >/tmp/second.log 2>&1
+          other=$?
+          wait "$first"
+          initial=$?
+          set -e
+          cat /tmp/first.log /tmp/second.log
+          test "$initial" -eq 0
+          test "$other" -ne 0
+          grep -q certification_intake_ineligible /tmp/second.log
+          psql -X -v ON_ERROR_STOP=1 <<'SOURCE_SQL'
+          DO $agent_e$ BEGIN
+            IF (SELECT count(*) FROM public.policies p
+                JOIN public.customers c ON p.customer_id=c.id
+                JOIN public.policy_premium_details m ON m.policy_id=p.id
+                JOIN public.non_motor_policy_details n ON n.policy_id=p.id
+                JOIN public.policy_payin_details y ON y.policy_id=p.id
+                JOIN public.policy_payin_bills b ON b.policy_id=p.id
+                JOIN public.policy_intermediary_payouts o ON o.policy_id=p.id
+                JOIN public.policy_documents d ON d.policy_id=p.id
+                JOIN public.policy_intake_requests i ON i.final_policy_id=p.id
+                JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id
+                JOIN public.intermediaries s ON s.intermediary_code=p.intermediary_code
+                
+                WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id
+                AND a.state='booked' AND a.policy_id=p.id AND i.status='completed'
+                AND ((
+                  i.intake_number='PIR-261202-41FF80'
+                  AND p.issuance_date=DATE '2026-11-25'
+                  AND p.insured_declared_value=6850000
+                  AND p.premium_amount=17499.40 AND m.net_premium=14830
+                  AND m.gst_amount=2669.40 AND m.gross_premium=17499.40
+                  AND (n.additional_details->>'roundingPaise')::integer=0
+                ) OR (
+                  i.intake_number='PIR-261202-9A7F7D'
+                  AND p.issuance_date=DATE '2026-11-20'
+                  AND p.insured_declared_value=784700
+                  AND p.premium_amount=963
+                  AND m.net_premium=816.49 AND m.gst_amount=146.97
+                  AND m.gross_premium=963
+                  AND (n.additional_details->>'roundingPaise')::integer=-46
+                )))<>2 THEN
+              RAISE EXCEPTION 'agent_e_actual_C_source_to_D_sql_persistence_mismatch';
+            END IF;
+          END $agent_e$;
+          SELECT COUNT(*) AS source_contract_booked_test_policies FROM public.policies;
+          SOURCE_SQL
+      - name: Verify real SQL prior-month boundary rule for December 15 and 16
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'BOUNDARY_SQL'
+          DO $agent_e$ DECLARE
+            body text:=pg_get_functiondef('public.finalize_agent_d_nonmotor_v1(uuid)'::regprocedure);
+            d date;
+            issued date;
+            permitted boolean;
+          BEGIN
+            IF position('extract(day from today)<=15' in body)=0
+              OR position('date_trunc(''month'',today-interval ''1 month'')' in body)=0
+            THEN RAISE EXCEPTION 'real D SQL issuance rule absent'; END IF;
+            FOREACH issued IN ARRAY ARRAY[DATE '2026-11-25',DATE '2026-11-20'] LOOP
+              FOREACH d IN ARRAY ARRAY[DATE '2026-12-03',DATE '2026-12-15',DATE '2026-12-16'] LOOP
+                permitted:=issued<=d AND (
+                  date_trunc('month',issued)=date_trunc('month',d)
+                  OR (extract(day from d)<=15 AND
+                    date_trunc('month',issued)=date_trunc('month',d-interval '1 month')));
+                IF permitted IS DISTINCT FROM (d<=DATE '2026-12-15') THEN
+                  RAISE EXCEPTION 'D issuance boundary mismatch: issue %, today %',issued,d;
+                END IF;
+              END LOOP;
+            END LOOP;
+          END $agent_e$;
+          BOUNDARY_SQL

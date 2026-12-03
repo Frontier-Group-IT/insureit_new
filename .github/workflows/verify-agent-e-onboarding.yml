@@ -1,0 +1,121 @@
+name: Agent E independent PostgreSQL recovery verification
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/agent-e/**'
+      - '.github/workflows/verify-agent-e-onboarding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check executable nonproduction integration assembler and Docker Supabase verifier
+        run: |
+          node --check infra/policy-learning/agent-e/local-integration/assemble.mjs
+          node --check infra/policy-learning/agent-e/local-integration/verify-stack.mjs
+          node --check infra/policy-learning/agent-e/verify-persisted-original-n8n.mjs
+          node --check infra/policy-learning/agent-e/original-nonmotor-isolated-e2e.mjs
+      - run: node --test infra/policy-learning/agent-e/readiness.test.mjs infra/policy-learning/agent-e/processing-18.test.mjs infra/policy-learning/agent-e/studio-18.test.mjs infra/policy-learning/agent-e/verify-original-binary.test.mjs infra/policy-learning/agent-e/original-nonmotor-isolated-e2e.test.mjs infra/policy-learning/agent-e/verify-persisted-original-n8n.test.mjs
+  postgres:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iffco-797e39
+            sha: 048c7c2ebfff4cf5998b3b14528894f1b804d3a9
+            fixture: agent-a-iffco-797e39-fixture.sql
+            candidate: agent-a-iffco-797e39-claim.sql
+            regression: agent-a-iffco-797e39-pg-regression.sql
+            function: claim_ai_iffco_797e39_recovery_v1
+          - label: tata-8d0360
+            sha: df972e1389b21f01aa1e49438a022f6f6063d3af
+            fixture: agent-a-tata-8d0360-bh-fixture.sql
+            candidate: agent-a-tata-8d0360-bh-repair-and-claim.sql
+            regression: agent-a-tata-8d0360-bh-pg-regression.sql
+            function: repair_ai_tata_8d0360_bh_draft_v1
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_e_disposable
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - name: Checkout exact unmodified Agent A candidate SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: agent-a
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Execute Agent A actual PostgreSQL fixture and recovery functions
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_disposable -f "agent-a/infra/policy-learning/tests/${{ matrix.fixture }}"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_disposable -f "agent-a/infra/policy-learning/candidates/${{ matrix.candidate }}"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_disposable -c "BEGIN; SELECT id FROM public.policy_intake_requests WHERE intake_number IN ('PIR-261202-797E39','PIR-261201-8D0360') FOR UPDATE; SELECT pg_sleep(5); ROLLBACK;" > /tmp/lock-holder.log &
+          locker=$!
+          sleep 1
+          probe="$(psql -v ON_ERROR_STOP=1 -At -h 127.0.0.1 -U postgres -d agent_e_disposable -c "SET ROLE service_role; SELECT coalesce(public.${{ matrix.function }}('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)::text,'DENIED');" | tail -n 1)"
+          test "$probe" = "DENIED"
+          wait "$locker"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_disposable -f "agent-a/infra/policy-learning/tests/${{ matrix.regression }}"
+          echo "PASS: ${{ matrix.label }} real PG16 claim/CAS suite. This is NOT the canonical commercial booking finalizer."
+
+  insurer-source-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 291be0efada677117a0c40ee9d6d5afe63a0687c
+          path: agent-b
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0cd97ab7079b3096391964037944ff365490eac1
+          path: agent-c
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 91cf27298dd295c7a89ba33a3db29a970944217c
+          path: agent-a-harness
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: United India exact printed GST, CPA/TP split, private PDF evidence guards
+        run: |
+          set -euo pipefail
+          cd agent-b
+          node --test scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract.test.mjs
+          node --test scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs
+          node --test scripts/ai-intake-agent-b/original-pdf-binary-replay-adapter.test.mjs
+          node --test scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner.test.mjs
+          node --test scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
+          node scripts/ai-intake-agent-b/verified-amendment-and-source-resume.test.mjs
+      - name: Sompo, Oriental and Marine real-source rules and negative parser fixtures
+        if: always()
+        run: |
+          set -euo pipefail
+          cd agent-c
+          node --test infra/n8n-local/tests/agent-c-agent-d-motor-preflight.test.mjs
+          node --test infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+          node --test infra/n8n-local/tests/agent-c-coordinator-admission-contract.test.mjs
+      - name: Agent A real-binary local-only authenticated harness negative contracts
+        if: always()
+        run: |
+          cd agent-a-harness
+          node --test apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.test.mjs

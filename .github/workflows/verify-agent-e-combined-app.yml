@@ -1,0 +1,66 @@
+name: Agent E combined A B C D E application integration (disposable)
+
+on:
+  pull_request:
+    paths:
+      - "infra/policy-learning/agent-e/local-integration/**"
+      - ".github/workflows/verify-agent-e-combined-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-e-combined-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  combined-application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-anon-key
+      NEXT_PUBLIC_PORTAL_URL: https://portal.insureit.in
+    steps:
+      - name: Checkout E draft with full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Assemble exact A original Motor, B, C, D and E source without merging any PR
+        run: |
+          node infra/policy-learning/agent-e/local-integration/assemble.mjs "$RUNNER_TEMP/agent-e-combined-app"
+      - name: Install integrated application dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+      - name: Type-check actual combined A/B/C/D application and cross-module contracts
+        run: npm --workspace apps/web-portal run typecheck
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+      - name: Build actual combined web application without any deployment or source credentials
+        run: npm --workspace apps/web-portal run build
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+
+      - name: Bootstrap exact D Docker Supabase full migrations Auth Storage PG and local operator (no booking)
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        timeout-minutes: 12
+        run: node infra/policy-learning/agent-e/local-integration/boot-ci-runtime.mjs
+      - name: Independently attest D nonce, real local Auth, Storage, complete schema and site origin
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: node infra/policy-learning/agent-e/local-integration/verify-stack.mjs
+      - name: Apply authoritative A consolidated Motor and D UIIC SQL only inside verified isolated DB
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: node infra/policy-learning/agent-e/local-integration/install-candidates.mjs
+      - name: Assert real isolated DB remains policy-free (no booking)
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: |
+          docker exec supabase_db_insureit-agent-d-disposable psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c 'select count(*) from public.policies;' | grep -x '0'
+      - name: Tear down isolated Supabase without retaining database or secret material
+        if: always()
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: |
+          cd .agent-d-disposable/workspace || exit 0
+          npx --no-install supabase stop --no-backup >/dev/null 2>&1 || true

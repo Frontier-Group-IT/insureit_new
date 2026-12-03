@@ -1,0 +1,212 @@
+name: Agent E actual Motor SQL independent verification
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/agent-e/**'
+      - '.github/workflows/verify-agent-e-real-motor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-motor:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iffco
+            sha: 53a700b913b8c248af2ee43bf2adc1640b7180d8
+            stem: agent-a-iffco-797e39
+            base: agent-a-iffco-797e39-fixture.sql
+            candidate: agent-a-iffco-797e39-claim.sql
+            regression: agent-a-iffco-real-motor-engine-regression.sql
+          - label: tata
+            sha: 810a4734c8532a2f234cd261d75cdebb6dc130e4
+            stem: agent-a-tata-8d0360
+            base: agent-a-tata-8d0360-bh-fixture.sql
+            candidate: agent-a-tata-8d0360-bh-repair-and-claim.sql
+            regression: agent-a-tata-real-motor-engine-regression.sql
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_e_real
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: agent-a
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Load pinned schema, real SQL and execute canonical transaction
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          set -euo pipefail
+          psqlq() { psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_real "$@"; }
+          t=agent-a/infra/policy-learning/tests
+          c=agent-a/infra/policy-learning/candidates
+          sed -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(chassis_no text);/d' -e '/^create table public.vehicles(vehicle_no_normalized text);/d' "$t/${{ matrix.base }}" >/tmp/base.sql
+          psqlq -f /tmp/base.sql
+          psqlq -f "$t/agent-a-real-motor-catalog-schema.sql"
+          psqlq -f "$t/agent-a-real-motor-ancillary-fixture.sql"
+          psqlq -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;"
+          psqlq -f "$c/${{ matrix.candidate }}"
+          psqlq -f "$t/agent-a-real-motor-production-functions.sql"
+          psqlq -f "$c/${{ matrix.stem }}-terminal-finish.sql"
+          psqlq -f "$c/${{ matrix.stem }}-finalizer-integration.sql"
+          psqlq -f "$t/${{ matrix.regression }}"
+          psqlq -c "SELECT count(*) AS committed_policy_count FROM public.policies;"
+      - name: Independent actual engine adversarial checks and UIIC source financial diagnostic
+        if: matrix.label == 'iffco'
+        env:
+          PGPASSWORD: test_only_password
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_real -f infra/policy-learning/agent-e/real-motor-adversarial.sql
+  route-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4c766c3a685054ef45e162de5e55101c9fba8b32
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test apps/web-portal/scripts/agent-d-canonical-routing.test.mjs
+
+  consolidated-finalizer:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_e_consolidated
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      PGPASSWORD: test_only_password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9
+          path: agent-a-iffco
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25ad06eab88e18beced480b3338db847fa4ca4fc
+          path: agent-a-tata
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compose guarded A IFFCO + Tata source definition without modifying either agent
+        run: node infra/policy-learning/agent-e/consolidate-agent-a-test.mjs
+      - name: Actual shared PostgreSQL booking function with both exact recovery paths
+        run: |
+          set -euo pipefail
+          psqlq() { psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_consolidated "$@"; }
+          # Supabase global database roles; no other fixture database ran in this job.
+          psqlq -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;'
+          t=agent-a-tata/infra/policy-learning/tests
+          tc=agent-a-tata/infra/policy-learning/candidates
+          ic=agent-a-iffco/infra/policy-learning/candidates
+          sed -e '/^create role anon nologin;/d' -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(vehicle_no_normalized text);/d' "$t/agent-a-tata-8d0360-bh-fixture.sql" >/tmp/base.sql
+          psqlq -f /tmp/base.sql
+          psqlq -f /tmp/agent-e-iffco-second-case.sql
+          psqlq -f "$t/agent-a-real-motor-catalog-schema.sql"
+          psqlq -f "$t/agent-a-real-motor-ancillary-fixture.sql"
+          psqlq -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;"
+          psqlq -f "$tc/agent-a-tata-8d0360-bh-repair-and-claim.sql"
+          psqlq -f "$ic/agent-a-iffco-797e39-claim.sql"
+          psqlq -f "$tc/agent-a-tata-8d0360-terminal-finish.sql"
+          psqlq -f "$ic/agent-a-iffco-797e39-terminal-finish.sql"
+          psqlq -f "$t/agent-a-real-motor-production-functions.sql"
+          psqlq -f /tmp/agent-e-consolidated-finalizer.sql
+          psqlq -f infra/policy-learning/agent-e/consolidated-motor-regression.sql
+
+  official-agent-a-unified:
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [iffco, tata]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_e_a_official
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      PGPASSWORD: test_only_password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 85c28a2296ce0240d530ef3424c228024759e171
+          path: official-a
+          persist-credentials: false
+      - name: Authoritative single-finalizer source and application dispatch integrity
+        run: |
+          cd official-a
+          node --test apps/web-portal/scripts/agent-a-unified-finalizer-source-integrity.test.mjs apps/web-portal/scripts/agent-a-unified-app-dispatch.test.mjs
+      - name: Execute unmodified Agent A authoritative SQL and two transaction orders
+        run: |
+          set -euo pipefail
+          psqlq() { psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_a_official "$@"; }
+          cd official-a
+          psqlq -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;'
+          psqlq -f infra/policy-learning/tests/agent-a-unified-two-case-seed.sql
+          psqlq -f infra/policy-learning/tests/agent-a-real-motor-catalog-schema.sql
+          psqlq -f infra/policy-learning/tests/agent-a-unified-motor-ancillary.sql
+          psqlq -c 'GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;'
+          psqlq -f infra/policy-learning/candidates/agent-a-iffco-797e39-claim.sql
+          psqlq -f infra/policy-learning/candidates/agent-a-iffco-797e39-terminal-finish.sql
+          psqlq -f infra/policy-learning/candidates/agent-a-tata-8d0360-bh-repair-and-claim.sql
+          psqlq -f infra/policy-learning/candidates/agent-a-tata-8d0360-terminal-finish.sql
+          psqlq -f infra/policy-learning/tests/agent-a-real-motor-production-functions.sql
+          psqlq -f infra/policy-learning/candidates/agent-a-iffco-tata-unified-motor-finalizer.sql
+          psqlq -f infra/policy-learning/tests/agent-a-unified-motor-${{ matrix.first }}-first.sql
+      - name: Independent Agent E cross-ledger post-commit and financial parity assertions
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_a_official <<'SQL'
+          DO $agent_e$ BEGIN
+            IF (SELECT count(*) FROM public.policy_intake_requests WHERE status='completed' AND final_policy_id IS NOT NULL)<>2
+               OR (SELECT count(*) FROM public.policies)<>2
+               OR (SELECT count(*) FROM public.policy_documents)<>2
+               OR (SELECT count(*) FROM public.policy_premium_details)<>2
+               OR (SELECT count(*) FROM public.policy_party_snapshots)<>2
+               OR (SELECT count(*) FROM public.policy_payin_details)<>2
+               OR (SELECT count(*) FROM public.policy_payin_bills)<>2
+               OR (SELECT count(*) FROM public.policy_intermediary_payouts)<>2
+               OR (SELECT count(*) FROM public.policy_intake_ai_iffco_797e39_recovery WHERE state='booked' AND policy_id IS NOT NULL)<>1
+               OR (SELECT count(*) FROM public.policy_intake_ai_tata_8d0360_bh_recovery WHERE state='booked' AND policy_id IS NOT NULL)<>1
+               OR (SELECT count(*) FROM public.policy_intake_ai_auto_booking_attempts WHERE state='review_required' AND policy_id IS NULL)<>2
+               OR (SELECT count(*) FROM public.policy_intake_ai_tata_bh_repair_attempts WHERE state='review_required' AND policy_id IS NULL)<>1
+               OR (SELECT count(*) FROM public.policy_premium_details m JOIN public.policies p ON p.id=m.policy_id
+                   WHERE (p.policy_no_normalized='IFFCOTEST001' AND m.od_premium=4845 AND m.tp_premium=7367 AND m.cpa_amount=330)
+                     OR (p.policy_no_normalized='TATATEST001' AND m.od_premium=1000 AND m.tp_premium=0 AND m.cpa_amount=0))<>2
+               OR (SELECT count(*) FROM public.policies WHERE policy_no_normalized='TATATEST001' AND issuance_date=DATE '2026-11-30')<>1
+            THEN RAISE EXCEPTION 'agent_e_official_unified_records_or_immutable_history_failed'; END IF;
+            IF position('policy_intake_ai_iffco_797e39_recovery' in pg_get_functiondef('public.finalize_policy_intake_motor_v1(uuid,jsonb,integer)'::regprocedure))=0
+               OR position('policy_intake_ai_tata_8d0360_bh_recovery' in pg_get_functiondef('public.finalize_policy_intake_motor_v1(uuid,jsonb,integer)'::regprocedure))=0
+            THEN RAISE EXCEPTION 'agent_e_official_one_function_missing_case'; END IF;
+          END $agent_e$;
+          SELECT count(*) AS agent_e_authoritative_A_test_policies FROM public.policies;
+          SQL

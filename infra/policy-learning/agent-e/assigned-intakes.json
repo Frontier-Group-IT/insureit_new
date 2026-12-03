@@ -1,0 +1,758 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-03",
+  "verified_scope": "Assigned unique IDs only; candidate source replay does not prove booking",
+  "records": [
+    {
+      "intake_id": "PIR-261202-8E1C54",
+      "owner": "A",
+      "blocker": "ownership_conflict",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_ownership_review",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
+    },
+    {
+      "intake_id": "PIR-261202-797E39",
+      "owner": "A",
+      "blocker": "recovery_gate",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081061359,
+        "job": 144164810372,
+        "kind": "actual_motor_sql_synthetic_auth_and_source"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A",
+      "consolidated_same_sql_finalizer_test": {
+        "status": "passed",
+        "kind": "test_only_composed_A_function_uses_actual_motor_commercial_sql_synthetic_identity",
+        "run": 47086778910,
+        "job": 144184861222,
+        "committed_total_in_single_database": 2,
+        "pinned_iffco": "b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9",
+        "pinned_tata": "25ad06eab88e18beced480b3338db847fa4ca4fc",
+        "agent_A_authoritative_migration_reviewed": false
+      }
+    },
+    {
+      "intake_id": "PIR-261202-083DC5",
+      "owner": "A",
+      "blocker": "http502_recovery_gate",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
+    },
+    {
+      "intake_id": "PIR-261201-8D0360",
+      "owner": "A",
+      "blocker": "stale_draft",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081061359,
+        "job": 144164810259,
+        "kind": "actual_motor_sql_synthetic_auth_and_source"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A",
+      "consolidated_same_sql_finalizer_test": {
+        "status": "passed",
+        "kind": "test_only_composed_A_function_uses_actual_motor_commercial_sql_synthetic_identity",
+        "run": 47086778910,
+        "job": 144184861222,
+        "committed_total_in_single_database": 2,
+        "pinned_iffco": "b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9",
+        "pinned_tata": "25ad06eab88e18beced480b3338db847fa4ca4fc",
+        "agent_A_authoritative_migration_reviewed": false
+      }
+    },
+    {
+      "intake_id": "PIR-261127-863F68",
+      "owner": "A",
+      "blocker": "ownership_conflict",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_ownership_review",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
+    },
+    {
+      "intake_id": "PIR-261127-7222F7",
+      "owner": "A",
+      "blocker": "ownership_conflict",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_ownership_review",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
+    },
+    {
+      "intake_id": "PIR-261124-90C2DE",
+      "owner": "A",
+      "blocker": "existing_policy",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_reconciliation",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
+    },
+    {
+      "intake_id": "PIR-261121-C4AE25",
+      "owner": "A",
+      "blocker": "existing_policy",
+      "source_status": "verified",
+      "extraction_complete": true,
+      "n8n_integration_complete": true,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_reconciliation",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "A"
+    },
+    {
+      "intake_id": "PIR-261202-265C52",
+      "owner": "B",
+      "blocker": "endorsement_review",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_amendment",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-A76C08",
+      "owner": "B",
+      "blocker": "product_parser",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "run": 47087133415,
+        "job": 144186110339,
+        "expected": {
+          "net": 37816,
+          "gst": 6807,
+          "gross": 44623,
+          "od_cpa_end": "2027-11-11",
+          "tp_end": "2029-11-11"
+        },
+        "actual": {
+          "net": 37816,
+          "gst": 6806.88,
+          "gross": 44622.88,
+          "od_cpa_end": null,
+          "tp_end": null
+        },
+        "note": "actual_lower_motor_sql_synthetic_identity_no_production_triggers; diagnostic rolled back"
+      },
+      "remaining_owner": "D (source-GST and multi-term canonical SQL plus production triggers); B (original PDF current handoff)"
+    },
+    {
+      "intake_id": "PIR-261202-EF9191",
+      "owner": "B",
+      "blocker": "product_parser",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "financial_diagnostic": {
+        "status": "failed_source_parity",
+        "net": 714,
+        "printed_gst": 128,
+        "printed_gross": 842,
+        "persisted_gst": 128.52,
+        "persisted_gross": 842.52,
+        "run": 47081061359,
+        "owner": "D"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "reason": "actual_sql_gst_128_52_vs_original_128_00",
+        "owner": "D",
+        "run": 47081061359
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-0801B5",
+      "owner": "B",
+      "blocker": "product_parser",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "financial_diagnostic": {
+        "status": "failed_source_parity",
+        "net": 714,
+        "printed_gst": 128,
+        "printed_gross": 842,
+        "persisted_gst": 128.52,
+        "persisted_gross": 842.52,
+        "run": 47081061359,
+        "owner": "D"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "reason": "actual_sql_gst_128_52_vs_original_128_00",
+        "owner": "D",
+        "run": 47081061359
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-BC71C0",
+      "owner": "B",
+      "blocker": "product_parser",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "financial_diagnostic": {
+        "status": "failed_source_parity",
+        "net": 714,
+        "printed_gst": 128,
+        "printed_gross": 842,
+        "persisted_gst": 128.52,
+        "persisted_gross": 842.52,
+        "run": 47081061359,
+        "owner": "D"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "failed",
+        "reason": "actual_sql_gst_128_52_vs_original_128_00",
+        "owner": "D",
+        "run": 47081061359
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261201-4A0A08",
+      "owner": "B",
+      "blocker": "bh_date_conflict",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-148AAF",
+      "owner": "B",
+      "blocker": "endorsement_review",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "existing_policy_amendment",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-90CD57",
+      "owner": "B",
+      "blocker": "missing_fuel",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-075015",
+      "owner": "B",
+      "blocker": "missing_fuel",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261027-81042D",
+      "owner": "B",
+      "blocker": "manual_assigned",
+      "source_status": "original_source_inspected",
+      "extraction_complete": false,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "manual_or_source_exception",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "B"
+    },
+    {
+      "intake_id": "PIR-261202-41FF80",
+      "owner": "C",
+      "blocker": "current_original_pdf_unsupported_queue_no_fingerprint_and_unverified_private_pdf_sha",
+      "source_status": "uploaded_source_replay",
+      "extraction_complete": true,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081154866,
+        "job": 144165143495,
+        "kind": "candidate_atomic_nonmotor_sql_synthetic_source"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "passed",
+        "run": 47085684450,
+        "job": 144180973941,
+        "source_adapter_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
+        "nonmotor_candidate_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
+        "source_evidence": "representative_C_page_fixture_NOT_original_private_pdf",
+        "note": "C parsed evidence into D certification and actual PG finalizer; synthetic IDs and PDF SHA"
+      },
+      "remaining_owner": "B (inactive original PDF parser/queue); C (source adapter); D (protected certification); coordinator (release)",
+      "current_live_queue_snapshot": {
+        "checked_at": "2026-12-03",
+        "state": "unsupported",
+        "parser_id": null,
+        "checks_passed": 0,
+        "extraction_fingerprint": null,
+        "exception_codes": [
+          "unsupported_layout"
+        ],
+        "current_original_document_exists": true,
+        "document_size_bytes": 454151
+      },
+      "current_live_storage_object_present": true,
+      "current_live_object_matches_document_size_and_mime": true,
+      "current_live_etag_present": true
+    },
+    {
+      "intake_id": "PIR-261202-9A7F7D",
+      "owner": "C",
+      "blocker": "current_original_pdf_unsupported_queue_no_fingerprint_and_unverified_private_pdf_sha",
+      "source_status": "uploaded_source_replay",
+      "extraction_complete": true,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081154866,
+        "job": 144165143495,
+        "kind": "candidate_atomic_nonmotor_sql_synthetic_source"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "passed",
+        "run": 47085684450,
+        "job": 144180973941,
+        "source_adapter_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
+        "nonmotor_candidate_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
+        "source_evidence": "representative_C_page_fixture_NOT_original_private_pdf",
+        "note": "C parsed evidence into D certification and actual PG finalizer; synthetic IDs and PDF SHA"
+      },
+      "remaining_owner": "B (inactive original PDF parser/queue); C (source adapter); D (protected certification); coordinator (release)",
+      "current_live_queue_snapshot": {
+        "checked_at": "2026-12-03",
+        "state": "unsupported",
+        "parser_id": null,
+        "checks_passed": 0,
+        "extraction_fingerprint": null,
+        "exception_codes": [
+          "unsupported_layout"
+        ],
+        "current_original_document_exists": true,
+        "document_size_bytes": 1487786
+      },
+      "current_live_storage_object_present": true,
+      "current_live_object_matches_document_size_and_mime": true,
+      "current_live_etag_present": true
+    },
+    {
+      "intake_id": "PIR-261202-D95E82",
+      "owner": "C",
+      "blocker": "motor_mapping_tax",
+      "source_status": "uploaded_source_replay",
+      "extraction_complete": true,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "C"
+    },
+    {
+      "intake_id": "PIR-261202-C18AE5",
+      "owner": "C",
+      "blocker": "motor_class_mapping",
+      "source_status": "uploaded_source_replay",
+      "extraction_complete": true,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": false,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "new_policy_candidate",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "C"
+    },
+    {
+      "intake_id": "PIR-261202-26A988",
+      "owner": "C",
+      "blocker": "marine_manual_only",
+      "source_status": "uploaded_source_replay",
+      "extraction_complete": true,
+      "n8n_integration_complete": false,
+      "canonical_payload_accepted": false,
+      "real_database_booking_test": "not_run",
+      "production_release_approved": false,
+      "actual_production_disposition_verified": false,
+      "human_review_or_reconciliation_required": true,
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "current_private_pdf_sha256_verified": false,
+      "original_pdf_identity_verified": false,
+      "inactive_n8n_original_binary_execution_verified": false,
+      "authenticated_source_and_actor_verified": false,
+      "complete_original_pdf_to_booking_proven": false,
+      "canonical_path_type": "marine_manual",
+      "canonical_real_sql_source_money_test": {
+        "status": "not_run"
+      },
+      "remaining_owner": "C"
+    }
+  ]
+}
