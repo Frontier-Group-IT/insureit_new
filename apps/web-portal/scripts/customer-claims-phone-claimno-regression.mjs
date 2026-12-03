@@ -16,7 +16,17 @@ assert.match(source,/loadCustomerWebVehicles\(account.id\)/);
 assert.match(source,/loadCustomerHomeArtwork\(visibleVehicles\)/);
 assert.match(source,/getRegisterClaimAmount\(milestones_by_claim.get\(claim.id\)/);
 const styles=readFileSync("app/customer/(protected)/claims/customer-claims-motion.css","utf8");
-assert.match(styles,/repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(styles,/\.claims-reference-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+assert.doesNotMatch(styles,/\.claims-reference-grid\{grid-template-columns:repeat\(3,/);
+assert.match(styles,/\[data-claims-view="list"\] \.claims-reference-grid\{grid-template-columns:minmax\(0,1fr\)/);
+assert.match(styles,/\.claims-reference-details \{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(source,/<CustomerClaimsViewToggle \/>/);
+assert.match(source,/<CustomerClaimsViewPanel/);
+const viewSource=readFileSync("app/customer/(protected)/claims/customer-claims-search.tsx","utf8");
+assert.match(viewSource,/useState<ClaimsView>\("grid"\)/);
+assert.match(viewSource,/aria-pressed=\{view === "grid"\}/);
+assert.match(viewSource,/aria-pressed=\{view === "list"\}/);
+assert.match(viewSource,/onClick=\{\(\) => setView\("list"\)\}/);
 assert.ok(styles.includes('[data-customer-theme="dark"] .claims-reference-card'));
 
 const amountSource=readFileSync("app/customer/(protected)/claims/claim-register-amount.ts","utf8");
