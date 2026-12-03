@@ -22,7 +22,7 @@ export async function loadObservedVehicleModels(){
    const identity=resolve(v);
    if(!identity){unmatched++;continue;}
    const {manufacturerId:id,model,make}=identity;
-   const k=id+"|"+model;
+   const k=JSON.stringify([id,make,model]);
    const old=rows.get(k);
    if(old){old.count++;if(Number.isInteger(v.year)&&!old.years.includes(v.year))old.years.push(v.year);}else rows.set(k,{manufacturerId:id,make,model,type:v.vehicle_type??"",count:1,years:Number.isInteger(v.year)?[v.year]:[]});
   }
