@@ -92,3 +92,24 @@ All candidate code is inert: not imported into application, CI or active n8n wor
 - New inactive workflow code run **4061** succeeded **14/14** with zero failed checks after a deliberately caught incorrect negative fixture in run **4060** was fixed; the code now throws errors on failed tests to avoid false-green runs.
 - Final read-only production count for Agent B's ten exact intake numbers: **10 total, 10 without final_policy_id, one manual assigned**, no booking or assignment changes.
 - Integration state unchanged: source premium evidence is not vehicle/insured/date source verification; no active workflow update, no new insurer-compatible full parser, no original PDF binary replay, no CI, no deployment or policy onboarding. Exact fixes require source-validated product-specific parser and coordinator review.
+
+## 3 December continuation — full source-field validator for UIIC TP and bundled
+
+**Implemented** `scripts/ai-intake-agent-b/uiic-product-full-source-validator.cjs` and `.test.cjs` on the isolated branch. This is a *candidate source-field validator*, not an enabled n8n production parser, and it preserves `review_required=true`, `auto_finalize_allowed=false`, `booking_allowed=false`.
+
+**Actual validation gates:** exact United India issuer/product; independently printed policy/certificate match; insured-source label; valid printed issue date and independently consistent receipt date; correct primary coverage and separate three-year liability period where bundled; printed registration in schedule and vehicle details agrees; engine/chassis independently agree across two sections; manufacturer/model, petrol fuel, manufacturing year and capacity independently agree; TP-only IDV exactly zero versus bundled positive IDV; product-specific OD/TP; net, GST, gross and separate stamp reconciliation; certificate receipt independently agrees with TP invoice; bundled CPA has its own correctly matching coverage dates and positive printed premium.
+
+**Saved native text results (original historical n8n executions, NO new source PDF fetch or booking):**
+
+| Original execution | Product | Candidate strict source checks | Outcome |
+|---|---|---:|---|
+| 4048 | UIIC two-wheeler liability | 23 / 23 | Source checks pass, review-only |
+| 4051 | UIIC two-wheeler liability | 23 / 23 | Source checks pass, review-only |
+| 4052 | UIIC two-wheeler liability | 23 / 23 | Source checks pass, review-only |
+| 4047 | UIIC private car 1-year OD + 3-year TP bundled | 23 / 23 | Source checks pass, review-only |
+
+**Local source regression tests:** six independent suites now **98/98 assertions passed**, including **26/26** full validator positive/negative fixtures. Fail-closed tests cover mismatched policy/certificate, registration, chassis, engine, manufacturer, fuel, year, CC, issuer, invalid issuance/receipt dates, 3-year liability mismatch, bundled CPA premium, absent IDV, tax and gross discrepancies.
+
+**Actual inactive n8n regression:** updated `Oum88IdV3q25yJwW` with the exact full validator module and synthetic product fixtures. Manual run **4063** executed successfully with **22/22 checks passed**, zero failed assertions. Read-only test; **no original PDF binary replay, no external HTTP/database, no auto-book**.
+
+**Unfinished integration and safety:** The product-specific source candidate lacks approved complete n8n response/field-evidence contract, mapped finalizer mandatory-field treatment for liability-only IDV=0, and verified existing-insurer full regression PDF replay. A source checks pass result **does not mean production verified**. Keep all original ten intake rows and review statuses unchanged. The coordinator must review the candidate and schedule serialized integration after full original-PDF fixture tests and cross-insurer regression. NIA manual assignment remains untouched.
