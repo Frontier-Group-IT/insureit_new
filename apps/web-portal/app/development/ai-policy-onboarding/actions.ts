@@ -1127,7 +1127,45 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   // The canonical engine independently validates active/overlapping policies,
   // actual vehicle ownership, intermediary scope, date OTP, Intake revision
   // and duplicate booking. Never set replacement/coverage approval shortcuts.
-  const booked=await onboardPolicy(payload);
+  // Claim only AFTER the repair and source-confirmed handoff have finished.
+  // A new Tata BH claim does not reset, replay or alter the old terminal attempt.
+  let agentATataClaimed=false;
+  if(agentATataRecovery){
+    if(!queued?.document_id||!agentATataSha
+       ||agentATataRepairRevision!==forwarded.draftRevision)
+      return fail("Tata recovery","The repaired draft or source proof changed.");
+    const recovery=await admin.rpc("claim_ai_tata_8d0360_bh_recovery_v1",{
+      p_actor:agentAActor.id,p_doc:queued.document_id,
+      p_fp:extracted.preview.fingerprint,p_sha:agentATataSha,
+      p_revision:forwarded.draftRevision,
+    });
+    if(recovery.error||recovery.data!==id)
+      return fail("Tata recovery","The independent once-only booking claim was denied. Do not replay the original terminal attempt.");
+    agentATataClaimed=true;
+  }
+  const finishAgentATata=async(state:"review_required"|"uncertain",failureCode:string)=>{
+    if(!agentATataClaimed||!queued?.document_id)return false;
+    const out=await admin.rpc("finish_ai_tata_8d0360_bh_recovery_v1",{
+      p_intake:id,p_actor:agentAActor.id,p_document:queued.document_id,
+      p_fingerprint:extracted.preview.fingerprint,
+      p_state:state,p_failure_code:failureCode,
+    });
+    return !out.error&&out.data===true;
+  };
+  const booked=await onboardPolicy(payload).catch(async()=>{
+    await finishAgentATata("uncertain","canonical_outcome_unknown");
+    throw Error("agent_a_tata_canonical_outcome_unknown");
+  });
+  if(agentATataClaimed&&!booked.ok){
+    const deterministic=["validation","permission","customer_match","ownership_conflict","business_conflict"]
+      .includes(booked.kind);
+    const finished=await finishAgentATata(
+      deterministic?"review_required":"uncertain",
+      deterministic?"canonical_booking_review":"canonical_outcome_unknown",
+    );
+    if(!finished)
+      return fail("Booking status","The Tata recovery claim was not safely closed; reconcile the Policy Register and ledger. Never retry this claim.");
+  }
   if(booked.ok){
     revalidatePath("/development/ai-policy-onboarding");
     revalidatePath("/policy-intakes");
