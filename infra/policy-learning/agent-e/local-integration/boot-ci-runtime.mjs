@@ -237,7 +237,8 @@ const seed=spawnSync('node',[join(root,'infra','policy-learning','agent-d','seed
  NEXT_PUBLIC_SUPABASE_URL:api,NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,SUPABASE_SERVICE_ROLE_KEY:service,
  INSUREIT_AGENT_D_OPERATOR_EMAIL:email,INSUREIT_AGENT_D_OPERATOR_PASSWORD:password}});
 if(seed.status!==0){
- const reason=String(seed.stderr).match(/local_[a-z0-9_]+(?::[A-Z0-9]{5})?/i)?.[0]||'unknown';
+ const reason=String(seed.stderr).match(/local_[a-z0-9_]+:[A-Z0-9]{5}/i)?.[0]
+  ||String(seed.stderr).match(/local_[a-z0-9_]+/i)?.[0]||'unknown';
  throw Error('Actual local Auth/operator seed failed '+reason);
 }
 console.log('LOCAL D Docker Supabase Auth/Storage/PostgreSQL and exact instance-nonce created. Booking DISABLED.');
