@@ -114,3 +114,29 @@ New tracked safe integration documents:
 - `infra/n8n-local/tests/agent-c-private-pdf-sha256-compare.py`: offline, credential-free **read-only** byte comparison; requires an untracked private manifest and private copies.
 
 **Remaining blockers:** (1) real production PDF SHA-256 vs privately supplied original, (2) inactive real-PDF n8n round trips and previously-working-parser regressions (Agent B), (3) mandatory supplemental field extraction with source provenance, (4) canonical Motor and Non-Motor authorization and ownership/duplicate checks (Agent A), (5) coordinator decision to support event-based Marine term or keep Marine manual. No new automatic booking permission requested. No production data, active workflow, deployment, shared finalizer or main merge changed.
+
+
+---
+
+## FINAL Coordinator Marine disposition and head CI — 3 Dec 2026
+
+This section overrides any earlier statement that Marine `PIR-261202-26A988` awaits a product decision.
+
+**Coordinator review #5459, review ID `6165777143`: Option B approved for this release.** Marine Inland Specific Voyage is **extraction-validation only / manual review / not auto-bookable** until a genuinely typed voyage-event expiry schema, validation, policy display, reporting and claims contract is developed, tested and separately approved. Preserve the printed `Till the End of the Voyage` wording. Never fabricate an `endDate`, invent annual coverage, use the existing calendar-dated Non-Motor creator, or perform any production state change on the strength of this decision. Its independent parser remains available for Agent B's inactive, read-only PDF round trip, with no booking claim.
+
+**Final CI for prior code/document head `6b8e9feeca43905716021a356af98cb52625b9e6`:**
+- [Verify Agent C Node 22](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47062660111): **SUCCESS**.
+- [Verify web portal, run 47062660394](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47062660394): **SUCCESS**, completed at `2026-12-03T08:04:38Z`.
+- This final audit-only commit will need its **own** checks; the prior run is not proof of subsequent head validation.
+
+**Evidence and integration readiness**: Agent B contract is `infra/n8n-local/AGENT_C_TO_AGENT_B_INTEGRATION_CONTRACT_20261203.md`; Agent A's separate canonical contract is `infra/n8n-local/AGENT_C_TO_AGENT_A_CANONICAL_CONTRACT_20261203.md`. Five isolated layout candidates and synthetic positive/negative cases are available. C18AE5/Class D and D95E82/Sompo stay candidate-only until approved Motor authorization; CPM and Flexi remain candidate-only until a secure distinct Non-Motor engine is approved. Marine stays manual even if its source extraction passes. Agent B owns inactive n8n workflow; Agent A owns canonical finalizer. Agent C does not modify either.
+
+**Current blocking facts (unchanged)**: No actual production Storage PDF bytes were independently compared against privately supplied source SHA-256 values; source `extraction_fingerprint` is null for all five; same-size evidence does not establish byte identity. Current parser text candidates lack exhaustive risk/peril/vehicle/consignment and tax-head source mappings and do not themselves verify PDF CMS signature, field-to-PDF provenance, deduplication or ownership. Therefore **0/5 approved for production auto-booking**.
+
+**Outstanding release gates**:
+1. Coordinator or authorized private Storage reader: current exact PDF bytes vs privately held originals' SHA-256, followed by source version and signed-date verification; do not disclose sensitive byte paths/hashes publicly.
+2. Agent B: protected inactive n8n PDF round trips with all five, field-level proof, negative tamper/mismatch fixtures and unchanged known-good parser routes.
+3. Agent A: separate Motor/Non-Motor canonical product and authorization/ownership/duplicate/financial contracts for four candidates; confirm Marine remains manual only.
+4. Coordinator: release review and serial integration; no agent may self-merge, activate workflows, deploy, execute live policy booking, or change database state under this audit.
+
+**No new coordinator decision is required for Marine in this release**; it is settled as manual review. No new user approval is required for this documentation handoff.
