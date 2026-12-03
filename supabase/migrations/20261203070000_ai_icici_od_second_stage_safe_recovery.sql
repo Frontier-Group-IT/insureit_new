@@ -80,6 +80,16 @@ begin
    and coalesce(nullif(trim(draft.draft_payload->>'engineNo'),''),'')<>''
    and not exists (select 1 from public.policies p where p.policy_no_normalized
      =upper(regexp_replace(draft.draft_payload->>'policyNo','[^A-Za-z0-9]','','g')))
+   -- Two of the five source-verified intakes can carry the same policy number.
+   -- Do not arbitrarily select a winner; the duplicate must be reconciled
+   -- before either can get a second-stage authorization.
+   and not exists (
+     select 1 from public.policy_intake_requests peer
+     join public.policy_intake_onboarding_drafts peer_draft on peer_draft.intake_id=peer.id
+     where peer.id<>i.id and peer.status not in ('rejected','completed')
+       and upper(regexp_replace(peer_draft.draft_payload->>'policyNo','[^A-Za-z0-9]','','g'))
+         =upper(regexp_replace(draft.draft_payload->>'policyNo','[^A-Za-z0-9]','','g'))
+   )
    and not exists (select 1 from public.policy_intake_ai_icici_recovery_attempts x where x.intake_id=i.id)
    and not exists (select 1 from public.policy_intake_ai_auto_booking_recovery_attempts x where x.intake_id=i.id)
    and not exists (select 1 from public.policy_intake_ai_stranded_claim_recovery x where x.intake_id=i.id)
