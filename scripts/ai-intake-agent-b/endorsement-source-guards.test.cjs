@@ -16,6 +16,7 @@ assert.equal(reconcile(happy.replace('UNITED INDIA INSURANCE COMPANY LIMITED','O
 assert.equal(reconcile('UNITED INDIA INSURANCE COMPANY LIMITED\n'+original).valid,false,'not endorsement fails');
 assert.equal(iffco('IFFCO - TOKIO GENERAL INSURANCE CO. LTD\n1st Floor, Endorsement Commercial Vehicle Package Policy').kind,'cv_endorsement');
 assert.equal(iffco('IFFCO TOKIO GENERAL INSURANCE\nCOMMERCIAL VEHICLE CERTIFICATE OF INSURANCE cum').kind,'cv_certificate');
+assert.equal(iffco('IFFCO-TOKIO GENERAL INSURANCE CO.LTD\nCOMMERCIAL VEHICLE CERTIFICATE OF INSURANCE cum').kind,'cv_certificate','real source issuer spacing');
 assert.equal(iffco('OTHER INSURER\nEndorsement Commercial Vehicle Package Policy').kind,'issuer_mismatch');
 assert.equal(iffco('IFFCO TOKIO GENERAL INSURANCE\nCommercial Vehicle - Package Policy').kind,'unknown');
-console.log('PASS 13/13 endorsement source-only synthetic assertions');
+console.log('PASS 14/14 endorsement source-only synthetic assertions');
