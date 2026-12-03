@@ -66,3 +66,18 @@ A future typed `voyage_event` expiry schema/validation/Policy Register/reporting
 - Re-run old insurer working variants and manual approvals before enabling any new intake family.
 
 **Coordinator release gate**: Only coordinator authorizes merge, migration, flags, production claim, deployment and end-to-end finalizer tests after Agent B isolated n8n and exact-current-PDF verification. Agent C only proposes this contract.
+
+## Reopened five-layout parser-to-canonical implementation (3 Dec 2026)
+
+Agent C now exports `parseAgentCCanonicalSourcePages(pages)`, producing `canonicalReviewDraft` with exact source `policy`, `insured`, `motor` **or** `nonMotor`, risk, premium, itemized printed tax heads, source pages, and explicit external blockers. Its `autoBookAllowed` and `provenance.currentProductionPdfHashVerified` are **always false**. No application master foreign keys or unmasked customer phones are fabricated.
+
+Motor review mapping:
+- Sompo `D95E82`: registered plate/chassis/engine, make/model/variant/year/CNG, IDV, own damage + TP, true zero CPA, separately charged CNG OD/TP, paid driver liability, named add-ons and printed total tax. **Tax head split not printed:** require insurer invoice evidence or coordinator-approved canonical total-GST-only rule; no guessing.
+- Oriental `C18AE5`: registered plate/chassis/engine, SONALIKA model, manufacturing year, fuel, GVW, seating, model/body, IDV, SIP discount, premium and owner driver CPA; IGST printed, separate stamp `0.50` **not charged in total**. Product title says Misc Class D; vehicle-class master mapping to an existing canonical category is **not evidenced** and needs Agent A approval.
+
+Non Motor mapping:
+- CPM `41FF80`: engineering equipment data (engine, serial, financier, year/model, seven cover limits and exclusions), all-India risk and premium, not a road Motor policy.
+- Flexi `9A7F7D`: risk premises, occupancy, plant/machinery property sum insured, fire/earthquake/terrorism/storm-flood selected covers, add-on list, −₹0.46 payable rounding.
+- Marine `26A988`: full voyage/cargo/transit/invoice data and typed `voyage_event` expiry; **manual-review-only binding Option B**, no `endDate` and no automated booking.
+
+**Agent A required evidence:** protect product/insurer/vehicle master mapping, authorized intermediary ID and policyholder/customer matching, source-current PDF identity/CMS, duplicate conflict, customer/partner ownership, booking ledger and canonical transaction. Four prioritized intakes cannot be declared auto-bookable solely through extraction. The current Non Motor manual creator is not a service-role autonomous path; do not reuse it for unassigned automation.
