@@ -85,6 +85,21 @@ if(fnSql===localSql||fnSql.split('$function$;').length!==2)throw Error('Historic
 writeFileSync(join(local,'migrations','20261019173000_partner_claim_detail_internal_policy_precedence.sql'),fnSql);
 console.log('Disposable SQL copy: restored missing claim function terminator');
 
+// Historical backfill contains eight real production policy UUIDs and a
+// specific branch/profile identity. A blank, isolated migration target must
+// not invent those records; keep the later canonical function definitions.
+// If ANY of these catalogs has data, preserve the original strict guard.
+const branchBackfillPath=join(local,'migrations',
+ '20261031123000_partner_branch_completed_policy_reconciliation.sql');
+const branchBackfill=readFileSync(branchBackfillPath,'utf8');
+const branchStart='BEGIN\n  IF NOT EXISTS (SELECT 1 FROM public.partner_branches b JOIN public.partner_branch_profiles old';
+const branchGuard="BEGIN\n  -- LOCAL DISPOSABLE ONLY: no historical records to reconcile.\n  IF NOT EXISTS (SELECT 1 FROM public.policies)\n     AND NOT EXISTS (SELECT 1 FROM public.profiles)\n     AND NOT EXISTS (SELECT 1 FROM public.partner_branches) THEN RETURN; END IF;\n  IF NOT EXISTS (SELECT 1 FROM public.partner_branches b JOIN public.partner_branch_profiles old";
+if(branchBackfill.split(branchStart).length!==2||
+ !branchBackfill.includes('Expected 8 verified completed policies; got %'))
+ throw Error('Historical branch backfill changed: refuse local-only replay compatibility');
+writeFileSync(branchBackfillPath,branchBackfill.replace(branchStart,branchGuard));
+console.log('Disposable SQL copy: omit production-only branch backfill only on empty catalogs');
+
 const personalGrantPath=join(local,'migrations',
  '20260924185500_varun_vehicle_transfer_permission.sql');
 const personalGrant=readFileSync(personalGrantPath,'utf8');
