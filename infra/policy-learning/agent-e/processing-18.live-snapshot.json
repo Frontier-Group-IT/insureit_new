@@ -33,7 +33,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_failed_checks__vehicle_make_model_verified__gross_net_tax_reconciled__stamp_charge_reconciled",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-8E1C54",
@@ -61,7 +65,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "completed",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-A76C08",
@@ -91,7 +99,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_review_required",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-EF9191",
@@ -121,7 +133,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_review_required",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-0801B5",
@@ -151,7 +167,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_review_required",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-BC71C0",
@@ -181,7 +201,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_review_required",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-41FF80",
@@ -211,7 +235,11 @@
       "canonical_contract_financial_verified": true,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-9A7F7D",
@@ -241,7 +269,11 @@
       "canonical_contract_financial_verified": true,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-26A988",
@@ -271,7 +303,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-797E39",
@@ -299,7 +335,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": false,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "completed",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-148AAF",
@@ -329,7 +369,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_commercial_classifier_missed_layout",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-083DC5",
@@ -357,7 +401,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": false,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "completed",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-D95E82",
@@ -387,7 +435,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_untrained_layout",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-90CD57",
@@ -417,7 +469,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-075015",
@@ -447,7 +503,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "held_source_or_identity_unverified",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261202-C18AE5",
@@ -477,7 +537,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_layout_untrained_oriental_misc_class_d_package",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261201-8D0360",
@@ -505,7 +569,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": false,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": null,
+      "ocr_status": "completed",
+      "studio_diagnostic_code_allowed": false,
+      "studio_exact_root_cause_proven": false
     },
     {
       "intake_number": "PIR-261201-4A0A08",
@@ -535,7 +603,11 @@
       "canonical_contract_financial_verified": false,
       "full_path_booking_verified": false,
       "correctly_held": true,
-      "production_booked": false
+      "production_booked": false,
+      "queue_last_error_code": "n8n_review_required",
+      "ocr_status": "pending",
+      "studio_diagnostic_code_allowed": true,
+      "studio_exact_root_cause_proven": false
     }
   ]
 }
