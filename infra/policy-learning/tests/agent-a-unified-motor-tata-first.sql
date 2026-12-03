@@ -100,6 +100,24 @@ do $$begin
  end;
 end$$;
 rollback;
+-- Third-stage recovery cannot proceed if the historical Tata BH repair
+-- has ceased to be an immutable terminal extraction_review result.
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts
+ set state='claimed',failure_code=null
+ where intake_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"}}',2);
+  raise exception 'mutated prior Tata BH stage authorized';
+ exception when others then
+  if SQLERRM='mutated prior Tata BH stage authorized' then raise;end if;
+  if SQLERRM not like '%active verified automation claim%' then raise;end if;
+ end;
+end$$;
+rollback;
 -- Existing registered policy number is never silently reissued.
 begin;
 insert into public.policies(policy_no_normalized) values('IFFCOTEST001');
