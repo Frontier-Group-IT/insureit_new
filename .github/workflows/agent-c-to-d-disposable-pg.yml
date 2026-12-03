@@ -1,0 +1,87 @@
+name: Agent C source envelopes through Agent D disposable PostgreSQL
+on:
+  pull_request:
+    paths:
+      - 'infra/n8n-local/extensions/agent-c-**'
+      - 'infra/n8n-local/tests/agent-c-**'
+      - '.github/workflows/agent-c-to-d-disposable-pg.yml'
+jobs:
+  source-to-protected-d-contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_c_agent_d_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_c_agent_d_fixture
+    steps:
+      - name: Checkout Agent C draft
+        uses: actions/checkout@v4
+      - name: Checkout pinned Agent D existing SQL contract (no merge)
+        uses: actions/checkout@v4
+        with:
+          ref: 28ab2fc76b40c510ce31c4dcc81bf46e3fff805d
+          path: _agent_d_contract
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parse Agent C synthetic source fixtures into D contract values
+        run: |
+          set -euo pipefail
+          node infra/n8n-local/tests/agent-c-generate-agent-d-pg-fixture.mjs > /tmp/agent-c-d-values.json
+          python3 infra/n8n-local/tests/agent-c-patch-agent-d-pg-fixture.py \
+            /tmp/agent-c-d-values.json \
+            _agent_d_contract/infra/policy-learning/agent-d/atomic-nonmotor-test.sql \
+            /tmp/agent-c-d-fixture.sql
+      - name: Execute D's actual certification and atomic booking SQL in disposable PG16
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f _agent_d_contract/infra/policy-learning/agent-d/fixture-schema.sql > /tmp/agent-c-d-schema.log
+          psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-c-d-fixture.sql > /tmp/agent-c-d-transactions.log
+          # This is an isolated fixture: no original private PDF bytes or live
+          # customer/partner credentials; never claim full-path authorization.
+          psql -X -v ON_ERROR_STOP=1 \
+            -c "set role service_role; select public.agent_d_fixture_book('00000000-0000-4000-8000-000000000012');" \
+            > /tmp/agent-c-d-second-policy.log
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          do $verify$ begin
+            if (select count(*) from public.policies where business_line='Non Motor')<>2
+              or (select count(*) from public.policy_premium_details)<>2
+              or (select count(*) from public.policy_documents)<>2
+              or (select count(*) from public.non_motor_policy_details)<>2
+              or (select count(*) from public.policy_payin_details)<>2
+              or (select count(*) from public.policy_payin_bills)<>2
+              or (select count(*) from public.policy_intermediary_payouts)<>2
+              or (select count(*) from public.policy_intake_ai_auto_booking_attempts where state='booked')<>2
+              or (select count(*) from public.policy_intake_requests where status='completed' and final_policy_id is not null)<>2
+              or (select count(*) from public.policy_premium_details where net_premium=816.49 and gst_amount=146.97 and gross_premium=963.00)<>1
+              or (select count(*) from public.non_motor_policy_details where (additional_details->>'roundingPaise')::integer=-46)<>1
+            then raise exception 'agent_c_d_isolated_integration_incomplete'; end if;
+          end $verify$;
+          SQL
+          # Assert exact-once guard after both synthetic transactions booked.
+          set +e
+          psql -X -v ON_ERROR_STOP=1 \
+            -c "set role service_role; select public.agent_d_fixture_book('00000000-0000-4000-8000-000000000012');" \
+            > /tmp/agent-c-d-duplicate.log 2>&1
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -Eq 'certification_intake_ineligible|intake_not_eligible' /tmp/agent-c-d-duplicate.log
+          echo "PASS: Agent C synthetic source envelopes exercised D's real protected certification+booking, finance, document, exactly-once and final intake status in disposable PostgreSQL 16"
+          echo "NOT PROVEN: authenticated original PDF, current protected Storage SHA, n8n original run, real customer/partner/product authorization"
