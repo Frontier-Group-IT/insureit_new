@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../../../agent-d/apps/web-portal/lib/agent-d-nonmotor-source-producer.ts',import.meta.url),'utf8');
 const expected=[
+ /agentDNonMotorIsolatedDatabase\(\)/,
  /INSUREIT_AGENT_D_NONMOTOR_CANDIDATE\s*!==\s*"enabled-in-isolated-test"/,
  /requireCapability\("manage_system","approve"\)/,
  /requirePolicyIntakeReviewer\(\)/,
@@ -17,7 +18,7 @@ const expected=[
  /INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_9A7F7D/,
  /extractNativePdfTextPages\(bytes/,
  /parseAgentCCanonicalSourcePages\(pages\)/,
- /previewSemiAutoN8nExtraction\(intakeId\)/,
+ /verifyAgentDOriginalN8nExecution\(/,
  /document_changed_during_certification/,
  /admin\.rpc\("certify_and_finalize_agent_d_nonmotor_v1",rpcArgs\)/,
 ];
