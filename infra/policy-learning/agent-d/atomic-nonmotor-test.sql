@@ -23,6 +23,28 @@ case when i.intake_number like '%41FF80' then '{"machineType":"Excavator","equip
 '{"fixture":"synthetic, not source-certified original"}'::jsonb)
 from public.policy_intake_ai_processing_queue q join public.policy_intake_requests i on i.id=q.intake_id;
 reset role;
+-- Source inputs are snapshotted only inside this disposable fixture; production
+-- code cannot invoke this synthetic helper. The real web producer supplies
+-- these values only after current private PDF/n8n/actor/master verification.
+create table public.agent_d_fixture_source as
+ select * from public.agent_d_nonmotor_certified_source;
+grant select on public.agent_d_fixture_source to service_role;
+create function public.agent_d_fixture_book(k uuid) returns jsonb
+language plpgsql security invoker set search_path=pg_catalog,public as $fixture$
+declare e public.agent_d_fixture_source%rowtype;
+begin
+ select * into e from public.agent_d_fixture_source where intake_id=k;
+ if not found then raise exception 'fixture_source_not_found';end if;
+ return public.certify_and_finalize_agent_d_nonmotor_v1(
+ e.intake_id,e.document_id,e.extraction_fingerprint,e.pdf_sha256,
+ e.parser_id,e.parser_revision,e.operator_profile_id,e.customer_id,
+ e.insurer_id,e.policy_number,e.product_key,e.insured_name,
+ e.issuance_date,e.issuance_provenance,e.start_date,e.end_date,
+ e.sum_insured_paise,e.net_paise,e.igst_paise,e.rounding_paise,
+ e.gross_paise,e.risk,e.source_evidence);
+end $fixture$;
+revoke all on function public.agent_d_fixture_book(uuid) from public,anon,authenticated;
+grant execute on function public.agent_d_fixture_book(uuid) to service_role;
 -- Actual Flexi source totals: 816.49 + 146.97 - 0.46 = 963.00.
 -- Explicit signed adjustment survives as evidence and is never inferred by SQL.
 do $assert_rounding$ begin
@@ -44,7 +66,7 @@ do $assert_rounding$ begin
 end $assert_rounding$;
 -- Role cannot call or forge evidence.
 do $$begin
- if has_function_privilege('authenticated','public.finalize_agent_d_nonmotor_v1(uuid)','EXECUTE') or has_table_privilege('authenticated','public.agent_d_nonmotor_certified_source','INSERT') or has_table_privilege('service_role','public.agent_d_nonmotor_certified_source','INSERT') then raise exception 'unsafe_grants';end if;
+ if has_function_privilege('authenticated','public.finalize_agent_d_nonmotor_v1(uuid)','EXECUTE') or has_function_privilege('authenticated','public.certify_and_finalize_agent_d_nonmotor_v1(uuid,uuid,text,text,text,text,uuid,uuid,uuid,text,text,text,date,text,date,date,bigint,bigint,bigint,bigint,bigint,jsonb,jsonb)','EXECUTE') or has_table_privilege('authenticated','public.agent_d_nonmotor_certified_source','INSERT') or has_table_privilege('service_role','public.agent_d_nonmotor_certified_source','INSERT') then raise exception 'unsafe_grants';end if;
 end$$;
 -- Rejection: current queue mismatch, owner conflict, unauthorized role and duplicate.
 do $$declare k uuid:='00000000-0000-4000-8000-000000000011';begin
@@ -73,17 +95,20 @@ do $begin
  update public.intermediaries set associate_employee_id=null;
  update public.agent_d_nonmotor_certified_source set rm_employee_id=null;
 end$;
+-- Force both positive paths through the new SINGLE RPC, not an already
+-- certified row. This also proves late failure reverts source certification.
+delete from public.agent_d_nonmotor_certified_source;
 -- Inject a late failure after policy/financial rows are inserted.
 create function public.fixture_reject_document() returns trigger language plpgsql as $$begin raise exception 'fixture_document_failure';end$$;
 create trigger fixture_reject_document before insert on public.policy_documents for each row execute function public.fixture_reject_document();
 do $$begin
- begin perform public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');raise exception 'unexpected_success';exception when others then if sqlerrm<>'fixture_document_failure' then raise;end if;end;
- if exists(select 1 from public.policies) or exists(select 1 from public.non_motor_policy_details) or exists(select 1 from public.policy_premium_details) or exists(select 1 from public.policy_payin_details) or exists(select 1 from public.policy_payin_bills) or exists(select 1 from public.policy_intermediary_payouts) or exists(select 1 from public.policy_intake_ai_auto_booking_attempts) or exists(select 1 from public.policy_intake_requests where final_policy_id is not null or status='completed') then raise exception 'rollback_failed';end if;
+ begin perform public.agent_d_fixture_book('00000000-0000-4000-8000-000000000011');raise exception 'unexpected_success';exception when others then if sqlerrm<>'fixture_document_failure' then raise;end if;end;
+ if exists(select 1 from public.agent_d_nonmotor_certified_source) or exists(select 1 from public.policies) or exists(select 1 from public.non_motor_policy_details) or exists(select 1 from public.policy_premium_details) or exists(select 1 from public.policy_payin_details) or exists(select 1 from public.policy_payin_bills) or exists(select 1 from public.policy_intermediary_payouts) or exists(select 1 from public.policy_intake_ai_auto_booking_attempts) or exists(select 1 from public.policy_intake_requests where final_policy_id is not null or status='completed') then raise exception 'rollback_failed';end if;
 end$$;
 drop trigger fixture_reject_document on public.policy_documents;
 -- First actual canonical-register transaction.
 set role service_role;
-select public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');
+select public.agent_d_fixture_book('00000000-0000-4000-8000-000000000011');
 reset role;
 do $$begin
  if (select count(*) from public.policies where business_line='Non Motor' and vehicle_id is null and policy_type='Engineering' and premium_amount=17499.40 and rm_name is null)<>1 or
