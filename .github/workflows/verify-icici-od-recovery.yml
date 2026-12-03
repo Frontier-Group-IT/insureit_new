@@ -4,8 +4,10 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/*ai_icici_od_one_time_canonical_recovery.sql'
+      - 'supabase/migrations/*ai_icici_od_second_stage_safe_recovery.sql'
       - 'apps/web-portal/lib/ai-policy-auto-booking-server.ts'
       - 'infra/policy-learning/tests/icici-od-recovery-*'
+      - 'infra/policy-learning/tests/icici-od-second-stage-*'
       - '.github/workflows/verify-icici-od-recovery.yml'
   workflow_dispatch:
 
@@ -41,3 +43,31 @@ jobs:
             supabase/migrations/20261203054500_ai_icici_od_one_time_canonical_recovery.sql \
             infra/policy-learning/tests/icici-od-recovery-assertions.sql \
             | docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres
+
+  second-stage-claim-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-synthetic-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real PostgreSQL second-stage claim, finalizer-gate syntax, and immutable-ledger protections
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          cat infra/policy-learning/tests/icici-od-recovery-schema.sql \
+              infra/policy-learning/tests/icici-od-second-stage-fixture.sql > /tmp/od-second-stage-test.sql
+          node infra/policy-learning/tests/icici-od-second-stage-extract-sql.mjs >> /tmp/od-second-stage-test.sql
+          cat infra/policy-learning/tests/icici-od-second-stage-assertions.sql >> /tmp/od-second-stage-test.sql
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < /tmp/od-second-stage-test.sql
