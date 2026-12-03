@@ -45,6 +45,39 @@ begin
 end $fixture$;
 revoke all on function public.agent_d_fixture_book(uuid) from public,anon,authenticated;
 grant execute on function public.agent_d_fixture_book(uuid) to service_role;
+-- Exercise the new exact Non-Motor unsupported→verified queue transition
+-- inside the SAME source-backed booking RPC, not any separate queue write.
+-- This fixture has no real n8n execution and must never be described as one.
+update public.policy_intake_ai_processing_queue
+set state='unsupported',exception_codes=array['unsupported_layout']::text[],
+    parser_id=null,extraction_fingerprint=null
+where intake_id='00000000-0000-4000-8000-000000000012';
+do $unverified_original$ begin
+ begin
+   perform public.agent_d_fixture_book('00000000-0000-4000-8000-000000000012');
+   raise exception 'unsupported_unattested_source_booked';
+ exception when others then
+   if sqlerrm<>'original_n8n_source_admission_missing' then raise;end if;
+ end;
+ if exists(select 1 from public.agent_d_nonmotor_certified_source
+           where intake_id='00000000-0000-4000-8000-000000000012')
+    or exists(select 1 from public.policies)
+    or exists(select 1 from public.policy_intake_ai_auto_booking_attempts)
+    or exists(select 1 from public.policy_intake_ai_processing_queue
+       where intake_id='00000000-0000-4000-8000-000000000012' and state='verified')
+ then raise exception 'invalid_original_proof_created_side_effect';end if;
+end $unverified_original$;
+update public.agent_d_fixture_source
+ set source_evidence=source_evidence||jsonb_build_object(
+   'agentDOriginalN8nProof',jsonb_build_object(
+    'contract','insureit-agent-d-original-pdf-v1',
+    'workflowId','Oum88IdV3q25yJwW',
+    'documentId','00000000-0000-4000-8000-000000000022',
+    'originalPdfSha256',repeat('b',64),
+    'extractionFingerprint',repeat('a',64),
+    'parserId','synthetic_fixture','parserRevision','bridge-v1',
+    'executionId','999999999'))
+ where intake_id='00000000-0000-4000-8000-000000000012';
 -- Actual Flexi source totals: 816.49 + 146.97 - 0.46 = 963.00.
 -- Explicit signed adjustment survives as evidence and is never inferred by SQL.
 do $assert_rounding$ begin
