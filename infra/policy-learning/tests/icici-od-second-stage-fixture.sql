@@ -1,4 +1,7 @@
 -- Synthetic, isolated second-stage fixture on top of first-recovery fixtures.
+-- Supabase's real service_role has BYPASSRLS; the disposable role must match
+-- it for an accurate permission test (never grant this to anon/authenticated).
+alter role service_role bypassrls;
 -- First-stage claims are permanently terminal; deliberately do not update them
 -- from service_role in the test.
 insert into public.policy_intake_ai_canonical_recovery_attempts
