@@ -65,7 +65,7 @@ if(env.NEXT_PUBLIC_SUPABASE_URL!==api||
    env.SUPABASE_SERVICE_ROLE_KEY!==service)
    fail('application/Auth/PG origin or isolated operator/token mismatched CLI');
 const nonce=env.INSUREIT_AGENT_D_LOCAL_INSTANCE_NONCE;
-if(query("select public.agent_d_local_instance_attested_v1('"+nonce+"'::uuid)")!=='t')
+if(query("select public.agent_d_local_instance_attested_v1('"+nonce+"'::text)")!=='t')
  fail('database nonce not independently attested');
 async function check(path,headers){
  const r=await fetch(new URL(path,api),{headers,redirect:'error',signal:AbortSignal.timeout(7000)});
