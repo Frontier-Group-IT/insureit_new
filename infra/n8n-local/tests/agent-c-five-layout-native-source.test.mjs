@@ -45,7 +45,7 @@ const strictIds={
  oriental:"PIR-261202-C18AE5"
 };
 const certifiedFixture=(key)=>({
- pages:originals[key],sourceVerified:true,currentDocumentMatched:true,
+ pages:originals[key].filter(page=>page.length>0),sourceVerified:true,currentDocumentMatched:true,
  signatureBytesVerified:true,currentPdfSha256:"a".repeat(64),
  fingerprint:"b".repeat(64),documentId:"SYNTH-CURRENT-DOC",
  businessLine:["sompo","oriental"].includes(key)?"motor":"non_motor"
