@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'infra/policy-learning/tests/agent-a-083dc5-http-*'
+      - 'apps/web-portal/lib/agent-a-icici-same-proxy-health.*'
+      - 'apps/web-portal/scripts/agent-a-icici-same-proxy-health.test.mjs'
+      - 'apps/web-portal/app/api/internal/ai-policy-onboarding/agent-a-icici-transport-health/route.ts'
       - '.github/workflows/verify-agent-a-083dc5-local-proxy.yml'
   workflow_dispatch:
 jobs:
@@ -10,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify bounded nonbooking same-Cloudflare-host health diagnostic
+        run: node --test apps/web-portal/scripts/agent-a-icici-same-proxy-health.test.mjs
       - name: Start isolated nginx + synthetic echo upstream
         run: |
           docker compose -f infra/policy-learning/tests/agent-a-083dc5-http-proxy.compose.yaml up -d --pull always
