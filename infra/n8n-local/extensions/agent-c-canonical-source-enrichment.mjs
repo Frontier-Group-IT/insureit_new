@@ -127,7 +127,7 @@ export function enrichAgentCSource(pages,candidate){
    fuel:text(sp,/2022\/06-12-2022\s+(CNG)\b/i),
    manufactureYear:text(sp,/\b(2022)\/06-12-2022/i),
    engineDisplacementCc:text(sp,/\b(998)\s+2022\/06-12-2022/i),
-   seatingCapacity:text(sp,/\b2022\/06-12-2022\s+CNG\s+(\d{1,2})\b/i),
+   seatingCapacity:text(sp,/\b2022\/06-12-2022\s+CNG\s+(?:K\s+)?(\d{1,2})\b/i),
    basicOdPaise:amount(sp,/Basic Own Damage\s+([\d,]+)\s+Basic TP Premium/i),
    basicTpPaise:amount(sp,/Basic TP Premium\s+([\d,]+)/i),
    cngOdPaise:amount(sp,/Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)\s+TOTAL BASIC THIRD-PARTY/i),
