@@ -65,6 +65,7 @@ export function enrichAgentCSource(pages,candidate){
    debrisRemovalLimitPaise:amount(pages,/CLEARANCE_REMOVAL_OF_DEBRIS\s*-\s*([\d,]+\.\d{2})/i),
    excludedActivities:text(pages,/Warranted that equipment should not be used in following:\s*([\s\S]*?)\n\s*_{6,}/i),
    projectLocation:text(pages,/Premises \/ Work Address\s+([^\r\n]+)/i),
+   projectSiteName:text(pages,/Premises\/Project Site:[ \t]*([^\s\r\n][^\r\n]*)/i),
    financier:text(pages,/Hypothecation:\s*([^\r\n]+)/i),
    taxableNetPaise:amount(pages,/Amount\s+([\d,]+\.\d{2})\s+0\.00\s+0\.00\s+[\d,.]+\s+0\.00/i),
    igstPaise:amount(pages,/Amount\s+[\d,]+\.\d{2}\s+0\.00\s+0\.00\s+([\d,.]+)\s+0\.00/i)
