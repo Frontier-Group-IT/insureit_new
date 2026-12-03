@@ -73,14 +73,29 @@ export async function executeOriginalPdfNonMotorOnce(intake){
  join public.policy_payin_bills bill on bill.policy_id=p.id
  join public.policy_intermediary_payouts payout on payout.policy_id=p.id
  join public.policy_documents doc on doc.policy_id=p.id
+ join public.policy_intake_documents current_doc on current_doc.id=doc.source_intake_document_id and current_doc.intake_id=i.id and current_doc.is_current=true
  join public.policy_intake_ai_auto_booking_attempts attempt on attempt.intake_id=i.id
  join public.intermediaries intermediary on intermediary.intermediary_code=p.intermediary_code
+ join public.insurance_companies insurer on insurer.id=p.insurance_company_id and insurer.is_active=true
+ join public.employees rm on rm.full_name=p.rm_name
  where p.id='${r.policyId}'::uuid and i.intake_number='${intake}' and i.status='completed'
- and attempt.state='booked' and attempt.policy_id=p.id
+ and attempt.state='booked' and attempt.policy_id=p.id and attempt.finished_at is not null
+ and i.finalized_by_profile_id is not null and i.finalized_at is not null
  and doc.source_intake_id=i.id and doc.source_intake_document_id='${p.documentId}'::uuid
+ and doc.document_type='policy_copy' and doc.storage_bucket=current_doc.storage_bucket
+ and doc.storage_path=current_doc.storage_path and doc.file_size=current_doc.file_size
+ and doc.mime_type='application/pdf' and doc.uploaded_by=i.finalized_by_profile_id
+ and p.vehicle_id is null and p.status='active' and p.created_by=i.finalized_by_profile_id
+ and length(trim(c.contact_name))>0
+ and intermediary.intermediary_code=payout.intermediary_code
+ and payout.commercial_status='needs_review' and paid.commercial_status='needs_review'
+ and bill.status='Unbilled'
  and p.policy_type='${e.product}' and p.policy_product=case when '${e.product}'='Engineering' then 'Contractors Plant & Machinery' else 'Flexi Property' end and p.issuance_date='${e.issuance}'::date
  and p.insured_declared_value=${e.sum} and p.premium_amount=${e.gross}
  and m.net_premium=${e.net} and m.gst_amount=${e.igst} and m.gross_premium=${e.gross}
+ and n.category='${e.product}' and n.sum_insured=${e.sum}
+ and (n.additional_details->>'pdfSha256')='${get('INSUREIT_AGENT_E_INDEPENDENT_ORIGINAL_SHA256').toLowerCase()}'
+ and (n.additional_details->>'igstPaise')::bigint=${Math.round(Number(e.igst)*100)}
  and (n.additional_details->>'roundingPaise')::int=${e.round}`;
  const pg=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-d',p.pg,'-c',sql],{
   encoding:'utf8',timeout:30000,maxBuffer:8192,env:{...process.env,PGDATABASE:undefined}
