@@ -3,10 +3,10 @@ import {requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer} from "@/lib/po
 import {requirePolicyCreator} from "@/lib/policy-access-server";
 import {createSupabaseAdminClient} from "@/lib/supabase-admin";
 import {loadPolicyIntakeDuplicateMatches} from "@/lib/policy-intake-duplicate";
+import type {PolicyIntakeOcrField} from "@/lib/policy-intake-ocr-service";
 import {reconcileAgentAExistingPolicy} from "../../existing-policy-reconciliation-actions";
 
 export const dynamic="force-dynamic";
-type SourceField={key:string;value:string};
 const CASES=new Set(["PIR-261124-90C2DE","PIR-261121-C4AE25"]);
 export default async function ExactExistingPolicyReconciliation({
  params,searchParams,
@@ -25,7 +25,7 @@ export default async function ExactExistingPolicyReconciliation({
   .select("id,intake_number,status,assigned_to_profile_id,created_at,ocr_fields")
   .eq("id",intakeId).maybeSingle<{
     id:string;intake_number:string;status:string;assigned_to_profile_id:string|null;
-    created_at:string;ocr_fields:SourceField[];
+    created_at:string;ocr_fields:PolicyIntakeOcrField[]|null;
   }>();
  const i=record.data;
  if(record.error||!i||!CASES.has(i.intake_number)||i.assigned_to_profile_id!==reviewer.id)
