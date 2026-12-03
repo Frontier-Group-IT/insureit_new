@@ -1,7 +1,26 @@
 \set ON_ERROR_STOP on
 -- BOTH exact source IDs share the SAME Motor finalizer SQL definition.
 -- Actual canonical engine, synthetic fixture only; never run in production.
+-- Both intakes must reject pre-claim booking, preserving original authorization.
 select set_config('request.jwt.claim.role','service_role',false);
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1('11111111-1111-4111-8111-111111111111'::uuid,
+    '{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"}}',1);
+  raise exception 'unclaimed IFFCO booked';
+ exception when others then
+  if SQLERRM='unclaimed IFFCO booked' then raise;end if;
+  if SQLERRM not like '%active verified automation claim%' then raise;end if;
+ end;
+ begin
+  perform public.finalize_policy_intake_motor_v1('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+    '{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"}}',1);
+  raise exception 'unclaimed TATA booked';
+ exception when others then
+  if SQLERRM='unclaimed TATA booked' then raise;end if;
+  if SQLERRM not like '%active verified automation claim%' then raise;end if;
+ end;
+end$$;
 set role service_role;
 do $$declare a uuid;b uuid;c integer;begin
  a:=public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444'::uuid,
@@ -79,6 +98,60 @@ do $$begin
   if SQLERRM='tata superseded PDF accepted' then raise;end if;
   if SQLERRM not like '%active verified automation claim%' then raise;end if;
  end;
+end$$;
+rollback;
+-- Existing registered policy number is never silently reissued.
+begin;
+insert into public.policies(policy_no_normalized) values('IFFCOTEST001');
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1('11111111-1111-4111-8111-111111111111'::uuid,'{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"},"customer":{"name":"Synthetic Insured","phone":"9876543210"},"vehicle":{"registrationMode":"unregistered","classCode":"MISD","chassisNumber":"SYNTHCHASSIS123","engineNumber":"SYNTHENGINE123"},"policy":{"policyNumber":"IFFCO-TEST-001","policyType":"Package","insuranceCompanyId":"33333333-3333-4333-8333-333333333333","validFrom":"2026-12-01","validUpto":"2027-11-30","issuanceDate":"2026-12-01"},"premium":{"od":4845,"tp":7367,"cpaOpted":true,"cpa":330}}'::jsonb,1);
+  raise exception 'IFFCO duplicate policy created';
+ exception when others then
+  if SQLERRM='IFFCO duplicate policy created' then raise;end if;
+ end;
+ if (select count(*) from public.policies)<>1 then raise exception 'IFFCO duplicate wrote second policy';end if;
+end$$;
+rollback;
+begin;
+insert into public.policies(policy_no_normalized) values('TATATEST001');
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"},"customer":{"name":"Synthetic Customer","phone":"9876543210"},"vehicle":{"registrationMode":"registered","registrationNumber":"25BH1812T","classCode":"PCP","chassisNumber":"SYNTH123456789","engineNumber":"SYNTH987654321"},"policy":{"policyNumber":"TATA-TEST-001","policyType":"SAOD","insuranceCompanyId":"33333333-3333-4333-8333-333333333333","validFrom":"2026-12-16","validUpto":"2027-12-15","issuanceDate":"2026-11-30"},"premium":{"od":1000,"tp":0,"cpaOpted":false,"cpa":0}}'::jsonb,2);
+  raise exception 'TATA duplicate policy created';
+ exception when others then
+  if SQLERRM='TATA duplicate policy created' then raise;end if;
+ end;
+ if (select count(*) from public.policies)<>1 then raise exception 'TATA duplicate wrote second policy';end if;
+end$$;
+rollback;
+-- Existing vehicle owner conflict must not silently transfer ownership.
+begin;
+insert into public.vehicles(chassis_no,customer_id) values('SYNTHCHASSIS123','55555555-5555-4555-8555-555555555555'::uuid);
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1('11111111-1111-4111-8111-111111111111'::uuid,'{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"},"customer":{"name":"Synthetic Insured","phone":"9876543210"},"vehicle":{"registrationMode":"unregistered","classCode":"MISD","chassisNumber":"SYNTHCHASSIS123","engineNumber":"SYNTHENGINE123"},"policy":{"policyNumber":"IFFCO-TEST-001","policyType":"Package","insuranceCompanyId":"33333333-3333-4333-8333-333333333333","validFrom":"2026-12-01","validUpto":"2027-11-30","issuanceDate":"2026-12-01"},"premium":{"od":4845,"tp":7367,"cpaOpted":true,"cpa":330}}'::jsonb,1);
+  raise exception 'IFFCO different-owner vehicle transferred';
+ exception when others then
+  if SQLERRM='IFFCO different-owner vehicle transferred' then raise;end if;
+  if SQLERRM not like 'OWNERSHIP_CONFLICT:%' then raise;end if;
+ end;
+ if (select customer_id from public.vehicles where chassis_no='SYNTHCHASSIS123')<>'55555555-5555-4555-8555-555555555555'::uuid
+ then raise exception 'IFFCO vehicle changed owner';end if;
+end$$;
+rollback;
+begin;
+insert into public.vehicles(vehicle_no_normalized,customer_id) values('25BH1812T','55555555-5555-4555-8555-555555555555'::uuid);
+do $$begin
+ begin
+  perform public.finalize_policy_intake_motor_v1('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"},"customer":{"name":"Synthetic Customer","phone":"9876543210"},"vehicle":{"registrationMode":"registered","registrationNumber":"25BH1812T","classCode":"PCP","chassisNumber":"SYNTH123456789","engineNumber":"SYNTH987654321"},"policy":{"policyNumber":"TATA-TEST-001","policyType":"SAOD","insuranceCompanyId":"33333333-3333-4333-8333-333333333333","validFrom":"2026-12-16","validUpto":"2027-12-15","issuanceDate":"2026-11-30"},"premium":{"od":1000,"tp":0,"cpaOpted":false,"cpa":0}}'::jsonb,2);
+  raise exception 'TATA different-owner vehicle transferred';
+ exception when others then
+  if SQLERRM='TATA different-owner vehicle transferred' then raise;end if;
+  if SQLERRM not like 'OWNERSHIP_CONFLICT:%' then raise;end if;
+ end;
+ if (select customer_id from public.vehicles where vehicle_no_normalized='25BH1812T')<>'55555555-5555-4555-8555-555555555555'::uuid
+ then raise exception 'TATA vehicle changed owner';end if;
 end$$;
 rollback;
 -- Booking iffco as #1 through shared authoritative Motor finalizer
