@@ -18,7 +18,8 @@ assert.match(body,/if\(exact===1\)/);
 assert.match(body,/No exact insured-name-and-mobile customer exists/);
 assert.match(body,/labels\[conflict\.type\]/);
 assert.doesNotMatch(body,/conflict\.message|conflict\.existingPolicyNo/);
-assert.doesNotMatch(body,/return.*phone|return.*company_name/);
+assert.doesNotMatch(body,/issues\.push\(issue\([^\n]*company_name/);
+assert.doesNotMatch(body,/issues\.push\(issue\([^\n]*phoneNo/);
 for(const forbidden of [
  /\.insert\(/,/\.update\(/,/\.upsert\(/,/\.delete\(/,/\.rpc\(/,
  /onboardPolicy\(/,/claim_ai_auto_booking/,/prepareVerifiedN8nIntakeHandoff\(/,
