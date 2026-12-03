@@ -40,3 +40,43 @@ The motor finalizer is a distinct authorization path owned by Agent A. Source pa
 - Review and integrate any shared n8n dispatch change only after Agent B's work is merged/serialized.
 
 No production update, booking attempt, workflow activation, shared file edits, deployment or merge performed.
+
+
+---
+
+## Actual uploaded original-PDF source continuation — 3 Dec 2026 (supersedes earlier source-access blocker)
+
+The five original PDFs were uploaded to this chat and inspected privately. **No real policy PDFs or policyholder data are committed.** The earlier "PDF unavailable" statements above remain historical, not the current blocker. Their names/policy identifiers/insured identities are never used as parser classifier authority.
+
+| Exact intake | Source insurer and layout | Source line | Printed premium/net + tax + payable (₹) | Classification outcome |
+|---|---|---|---|---|
+| PIR-261202-41FF80 | IFFCO Tokio, Contractors Plant & Machinery (CPM) | Non Motor / Engineering | 14,830.00 + 2,669.40 = 17,499.40 | source-text candidate pass; **canonical non-motor route not approved** |
+| PIR-261202-9A7F7D | IFFCO Tokio, Flexi Property Protector | Non Motor / Property | 816.49 + 146.97 = 963.46, printed 963 (−0.46 rounding) | source-text candidate pass; **canonical non-motor route not approved** |
+| PIR-261202-26A988 | IFFCO Tokio, Marine Inland Specific Voyage | Non Motor / Marine | 4,600.02 + 828 + 1 stamp = 5,429.02, printed 5,429 (−0.02 rounding) | source-text candidate pass; **event expiry requires new booking schema/contract or manual review** |
+| PIR-261202-D95E82 | Universal Sompo, Motor Private Car Package | Motor | OD 7,909 + TP 2,204 = net 10,113; GST 1,820; gross 11,933 | source-text candidate pass; canonical Motor onboarding tests still pending |
+| PIR-261202-C18AE5 | Oriental, Miscellaneous Class D Vehicles Package Zone C | Motor | OD 1,066 + TP 7,637 = net 8,703; IGST 1,567; gross 10,270 | source-text candidate pass; canonical Motor onboarding tests still pending |
+
+Unique source handling:
+- CPM is an engineering property risk, **not** Motor merely because the machinery has chassis/engine numbers. All-India work-location and equipment identifiers are required; do not invent Motor OD/TP.
+- Flexi Property Protector requires occupancy and risk location; preserve −46 paise rounding and source-printed coverage selection.
+- Marine Specific Voyage expires **on voyage completion**; no fabricated calendar end-date is acceptable. Its insured legal name, invoice/consignment identifiers, origin and destination require document-source matching. The current legacy Non Motor creator requires an endDate; Marine remains held.
+- Sompo Private Car must use the issued insurance certificate schedule rather than the later proposal form; source has **zero CPA**, separate CNG and add-on cover premium.
+- Oriental Class D uses a wrapped vehicle engine/chassis, ₹320 CPA, an SIP discount, −40 paise OD rounding, and printed 50 paise stamp **not added to gross a second time**.
+
+New owned files:
+- \`infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs\` — pure candidate reader for five independently distinguished insurer/product native-text layouts; returns exact integer-paise breakdown and source fields. No production network, no booking, no workflow write, no storage writes, no secret access.
+- \`infra/n8n-local/tests/agent-c-five-layout-native-source.test.mjs\` — 18 positive/negative synthetic assertions covering all five layouts, missing/wrong insurer, premium tampering, zero-CPA, event-expiry, stamp and separate insurer rules.
+
+Validation executed:
+1. Five original **uploaded** PDFs' source page text (pages 1–2) independently re-read and replayed against the committed exact source module: **5/5 return \`ok:true\` and required field keys**, reconciliation matches printed totals. Replay occurred through connected file/page text and the repo's module evaluated in an isolated V8 function, **not** through an active n8n workflow or CI.
+2. Same module and committed synthetic test script evaluated directly in V8: **18/18 passed**. These are assertion results, **not a claim of \`node --test\` CI execution**.
+3. Fresh read-only Supabase production recheck: all five remain \`processing\`, \`automation\`, \`unsupported\`, no linked final policy and no reviewer assignment. No production write or claim.
+4. Original uploaded files locally hashed for private reconciliation; **their SHA-256 against the exact current production Storage object was not verified**. The uploaded original may have changed or been replaced in production; real source-current identity must still be checked before protected onboarding.
+
+Remaining coordinator-owned integration gates:
+- Agent B to serially connect standalone candidates to an **inactive** n8n test workflow, perform real signed-original-PDF round trip, preserve all existing working routes and test negative/tampered cases, then request active shared workflow diff review.
+- Agent A/coordinator to design independent Non Motor canonical booking support with unassigned automation claim authorization, complete risk/product/insured/customer/commission validation, exact current PDF identity, dates and insurer product approval. **Do not reuse the Motor finalizer.** Marine may need event-expiry schema/booking contract or manual review.
+- A verified reviewer must assess duplicate policy number, any prior existing policies, customer matching/ownership, policy period, tax rounding and signed-source currentness for each exact five before release. No unattended claim before approved integration.
+- Coordinator to add separate tests to shared CI after review and run Node tests, full web regression and exact sample PDF e2e in serial integration window.
+
+**Per-ID outcome as of this handoff:** Five source text extraction candidates work, but **zero are approved ready for production automatic booking**. 41FF80/9A7F7D/D95E82/C18AE5 require canonical integration + current-original verification; 26A988 also needs marine event-expiry contract or manual handling. No booking, migration, deploy, active workflow change, shared file change, merge or terminal-ledger retry occurred.
