@@ -118,8 +118,8 @@ export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
           <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
             <tr>
               <th className="w-[180px] py-2 pl-[62px] pr-3 text-left">Vehicle</th>
-              <th className="w-[210px] px-2.5 py-2 text-left">Customer</th>
-              <th className="w-[190px] px-2.5 py-2 text-left">Make / model</th>
+              <th className="w-[160px] px-2.5 py-2 text-left">Customer</th>
+              <th className="w-[240px] px-2.5 py-2 text-left">Make / model</th>
               <th className="w-[140px] px-2.5 py-2 text-left">Registration</th>
               <th className="w-[140px] px-2.5 py-2 text-left">Next action</th>
             </tr>
