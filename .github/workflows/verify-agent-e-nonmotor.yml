@@ -249,12 +249,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 60735deb8b49fd32f7b9a4bbf41614e9b562f4f2
+          ref: 0cd97ab7079b3096391964037944ff365490eac1
           path: agent-c
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 28ab2fc76b40c510ce31c4dcc81bf46e3fff805d
+          ref: 8681b2b6dddc026e8157494100ffbaa19aac3b4d
           path: agent-d
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -272,6 +272,9 @@ jobs:
           cd agent-d
           psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
           psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-e-c-to-d-booking.sql
+      - name: Confirm unsupported legacy source is not trusted without independent backend proof
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "SELECT intake_id,state,parser_id,extraction_fingerprint FROM public.policy_intake_ai_processing_queue WHERE intake_id='00000000-0000-4000-8000-000000000012';"
       - name: Competing Flexi bookings and independent persisted original financial assertions
         run: |
           set -euo pipefail
