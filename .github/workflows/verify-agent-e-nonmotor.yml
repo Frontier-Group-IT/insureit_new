@@ -1,0 +1,66 @@
+name: Agent E independent atomic Non-Motor verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/verify-agent-e-nonmotor.yml'
+      - 'infra/policy-learning/agent-e/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  atomic:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_e_nonmotor
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_e_nonmotor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 32308c6bc1a49ce9cc8ceec7729026b51678f322
+          persist-credentials: false
+      - name: Replay actual candidate and schema-slice positive and rollback tests
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/atomic-nonmotor-test.sql
+      - name: Independent concurrent Flexi attempt and persisted relationship checks
+        run: |
+          set -euo pipefail
+          k=00000000-0000-4000-8000-000000000012
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.finalize_agent_d_nonmotor_v1('$k'); select pg_sleep(3); commit;" >/tmp/first.log 2>&1 &
+          first=$!
+          sleep 1
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.finalize_agent_d_nonmotor_v1('$k');" >/tmp/second.log 2>&1
+          second_status=$?
+          wait "$first"
+          first_status=$?
+          set -e
+          cat /tmp/first.log /tmp/second.log
+          test "$first_status" -eq 0
+          test "$second_status" -ne 0
+          grep -q intake_not_eligible /tmp/second.log
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+          IF (SELECT count(*) FROM public.policies)<>2 OR
+             (SELECT count(*) FROM public.policies p JOIN public.customers c ON p.customer_id=c.id JOIN public.non_motor_policy_details n ON n.policy_id=p.id JOIN public.policy_premium_details m ON m.policy_id=p.id JOIN public.policy_documents d ON d.policy_id=p.id JOIN public.policy_intake_requests i ON i.final_policy_id=p.id JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id WHERE p.vehicle_id IS NULL AND p.premium_amount=1180 AND m.net_premium=1000 AND m.gst_amount=180 AND m.gross_premium=1180 AND a.state='booked' AND i.status='completed' AND d.source_intake_id=i.id)<>2 OR
+             (SELECT count(*) FROM public.policy_payin_details)<>2 OR
+             (SELECT count(*) FROM public.policy_payin_bills)<>2 OR
+             (SELECT count(*) FROM public.policy_intermediary_payouts)<>2 THEN
+            RAISE EXCEPTION 'Independent related-row/finance assertion failed';
+          END IF;
+          END $$;
+          SELECT count(*) AS committed_nonmotor_fixture_policies FROM public.policies;
+          SQL
