@@ -560,3 +560,17 @@ The user explicitly identified the `INSUREIT_Local_n8n_newer` connector as the l
 - User-approved read-only original PDF usage extends to this proper connector; **no** workflow activation, edits, production intake replays, booking, schema writes or merges were undertaken.
 
 **Immediate next:** Agent B and C verify current Storage SHA match to the executions already confirmed and finish missing CPM/Flexi/Oriental binaries, D integrate protected actual source into isolated authenticated canonical booking, E independently test complete end-to-end. Exclude user-manual Marine `26A988`.
+
+
+### Agent A five-PR checkpoint, verified on 3 December 2026
+
+User shared Agent A report: consolidated Motor PR #5475 remains unchanged; four scoped draft PRs added. Independently verified latest GitHub heads and exact-head CI:
+- **#5475** `85c28a2296ce0240d530ef3424c228024759e171`: consolidated IFFCO 797E39 + Tata 8D0360 same-function real-SQL synthetic fixture; dedicated #47084555920 and Web #47084555687 **SUCCESS**.
+- **#5476** `e23f4cdd0428c451c7645b6dd43bb4f840204d37`: exact existing-policy reconciliation for **90C2DE/C4AE25**, no duplicate premium/policy; disposable PG #47089185761 and Web #47089185809 **SUCCESS**. Both cases are outside the **active 17 on-screen** backlog but remain historical ledger commitments.
+- **#5477** `06cd61d25dd7dd8a67b83e4df2441aeac43733c6`: local-only original-PDF SHA, signature and isolated app/DB harness for 797E39/8D0360; harness #47089875382 **SUCCESS**, full Web #47089875418 **IN PROGRESS** at check. This is a safety harness, NOT a completed original-PDF+authenticated n8n→policy transaction.
+- **#5478** `331e68f04ef364fe529d173ebc6f736bef249a96`: protected ownership review for 8E1C54 plus historical 863F68/7222F7, PG #47088268338 and Web #47088268150 **SUCCESS**. Still needs real authorized ownership evidence and protected resumption; never auto transfer or create unsafe duplicate.
+- **#5479** `80161fd18aca63d97d45785f8a42be1b5913ba4f`: disposable nginx ICICI OD 083DC5 HTTP response/failure diagnostics; #47088812468 and Web #47088812497 **SUCCESS**; not an actual Cloudflare/Vercel/published n8n HTTP 502 cause verification.
+
+**Coordinator prioritization:** A owns **four of the 17 active on-screen cases**: 797E39, 8D0360, 083DC5, 8E1C54. The other four of A's historical eight (90C2DE, C4AE25, 863F68, 7222F7) should remain in historic reconciliation scope, not be counted as pending in the user's active 17-case dashboard. First genuine original source certified, isolated authenticated transaction remains **0/17 proven**; all new A PRs draft/unmerged. No production writes, PR merges, deployment or retries.
+
+**Latest implementation directive to A:** [PR #5477 coordinator comment 7375947621](https://github.com/Frontier-Group-IT/insureit_new/pull/5477#issuecomment-7375947621). Use explicit approved read-only original PDF access and correct `INSUREIT_Local_n8n_newer` connector, combine the accepted #5475 finalizer with #5477 isolated harness, test authenticated IFFCO/Tata source→canonical policy/finance/copy; move active 083DC5 from synthetic proxy to safe same-proxy no-write proof and active 8E1C54 through verified ownership resolution/resume. Avoid branch proliferation/CI-only loops.
