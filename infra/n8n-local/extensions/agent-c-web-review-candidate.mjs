@@ -69,6 +69,45 @@ export function buildAgentCWebReviewCandidate(intakeNumber,pages,sourceAttestati
   add("tp_premium",money(parsed.motor?.tpPaise),null);
   add("cpa_premium",money(parsed.motor?.cpaPaise),null);
  }
+ // Product-typed review risk. Pure source attributes, not approved master IDs.
+ const riskTyped=rule.layout==="iffco_cpm"?{
+  type:"engineering_cpm",equipment:{
+   serial:text(f.equipmentSerial),engine:text(r.equipmentEngineNumber),
+   machineType:text(r.machineType),model:text(r.equipmentModel),
+   manufacturingYear:text(r.equipmentYear),
+   condition:text(r.machineCondition),financier:text(r.financier)
+  },
+  riskLocation:text(f.riskLocation),projectLocation:text(r.projectLocation),
+  coverageLimitPaise:{
+   basic:r.basicCoverLimitPaise??null,stfi:r.stfiCoverLimitPaise??null,
+   earthquake:r.earthquakeCoverLimitPaise??null,floater:r.floaterCoverLimitPaise??null,
+   thirdPartyLiability:r.thirdPartyLiabilityLimitPaise??null,
+   ownerSurrounding:r.ownerSurroundingPropertyLimitPaise??null,
+   debrisRemoval:r.debrisRemovalLimitPaise??null
+  },exclusions:text(r.excludedActivities)
+ }:rule.layout==="iffco_flexi"?{
+  type:"property_flexi",premises:text(r.riskPremises),
+  location:text(f.riskLocation),occupancy:text(f.occupancy),
+  propertyCategory:text(r.propertyCategory),
+  itemSumInsuredPaise:r.propertyItemSumInsuredPaise??null,
+  printedCoverages:{
+   fire:text(r.fireCover),earthquake:text(r.earthquakeCover),
+   terrorism:text(r.terrorismCover),stormFlood:text(r.stormFloodCover)
+  },
+  selectedAddOns:text(r.addOnSelection),
+  basePremiumPaise:r.basePremiumPaise??null,
+  addOnPremiumPaise:r.addOnPremiumPaise??null
+ }:rule.layout==="iffco_marine"?{
+  type:"marine_specific_voyage",expiry:{kind:"voyage_event",endDate:null},
+  origin:text(f.voyageFrom),destination:text(f.voyageTo),
+  transit:text(f.transitMode),invoiceNumber:text(r.invoiceNumber),
+  invoiceDate:text(r.invoiceDate),cargo:text(r.insuredCargoDescription),
+  goodsCount:text(r.cargoQuantity),freightVehicle:text(r.dispatchVehicleRegistration),
+  packaging:text(r.packaging),coverTerms:text(r.coverTerms),
+  valuationBasis:text(r.valuationBasis),excess:text(r.excess),
+  printedCargoValuePaise:r.cargoDescriptionConsignmentValuePaise??null,
+  bookedByAuto:false
+ }:null;
  const included=new Set(fields.map(x=>x.key));
  const required=["policy_number","insurer_name","policy_product","insured_name",
   "policy_issuance_date","policy_start_date"];
@@ -92,6 +131,7 @@ export function buildAgentCWebReviewCandidate(intakeNumber,pages,sourceAttestati
   contractVersion:"agent-c-web-review-v1",parserId:"agent_c_"+rule.layout,
   productRoute:{...rule},intakeNumber,ok:parsed.ok,fields,
   nativeRisk:parsed.canonicalReviewDraft?.nonMotor??null,
+  productRisk:riskTyped,
   motorRisk:parsed.canonicalReviewDraft?.motor??null,
   policyTerm:parsed.canonicalReviewDraft?.policy?.expiry??null,
   premium:{
