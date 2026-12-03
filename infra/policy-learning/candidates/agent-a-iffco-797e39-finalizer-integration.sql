@@ -210,7 +210,19 @@ begin
       and v_intake.processing_lane='automation' and v_intake.assigned_to_profile_id is null
       and v_intake.final_policy_id is null and recovery.operator_profile_id=v_actor
       and recovery.state='claimed' and recovery.draft_revision=p_expected_revision
-      and recovery.source_sha256 ~ '^[a-f0-9]{64}
+      and recovery.source_sha256 ~ '^[a-f0-9]{64}$'
+      and original.operator_profile_id=v_actor
+      and original.state='review_required' and original.finished_at is not null
+      and original.failure_code='commercial_identity_review' and original.policy_id is null
+      and original.document_id=recovery.document_id
+      and original.extraction_fingerprint=recovery.extraction_fingerprint
+      and q.state='verified' and cardinality(q.exception_codes)=0
+      and q.parser_id='iffco_tokio_cv_native_pdf' and q.checks_passed=18
+      and q.document_id=recovery.document_id and q.extraction_fingerprint=recovery.extraction_fingerprint
+      and doc.intake_id=p_intake_id and doc.is_current=true
+      and doc.storage_bucket=v_intake.storage_bucket and doc.storage_path=v_intake.storage_path
+   )) then
+    raise exception 'Policy Intake requires an explicitly assigned reviewer or an active verified automation claim.';
   end if;
  end if;
  if v_intake.final_policy_id is not null then raise exception 'Policy Intake is already finalized.'; end if;
