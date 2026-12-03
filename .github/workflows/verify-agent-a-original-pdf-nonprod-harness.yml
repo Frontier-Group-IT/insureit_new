@@ -1,0 +1,32 @@
+name: Agent A private original-PDF nonprod integration harness safety
+on:
+  pull_request:
+    paths:
+      - 'apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e*'
+      - 'apps/web-portal/scripts/agent-a-exact-stage-route.test.mjs'
+      - 'apps/web-portal/scripts/agent-a-verified-n8n-execution.mjs'
+      - 'apps/web-portal/lib/ai-policy-auto-booking-server.ts'
+      - 'apps/web-portal/app/api/internal/ai-policy-onboarding/agent-a-stage-exact-book/route.ts'
+      - 'apps/web-portal/scripts/agent-a-local-stage-environment.test.mjs'
+      - 'apps/web-portal/lib/agent-a-local-stage-environment.ts'
+      - 'apps/web-portal/lib/policy-intake-n8n-bridge.ts'
+      - 'apps/web-portal/app/api/internal/ai-policy-onboarding/agent-a-stage-attestation/route.ts'
+      - '.github/workflows/verify-agent-a-original-pdf-nonprod-harness.yml'
+  workflow_dispatch:
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify development-only private storage and n8n bridge isolation
+        run: node --experimental-strip-types --test apps/web-portal/scripts/agent-a-local-stage-environment.test.mjs
+      - name: Prove local booking cannot claim generic INSUREIT backlog
+        run: node --test apps/web-portal/scripts/agent-a-exact-stage-route.test.mjs
+      - name: Verify local-only original PDF source and authenticated application contract
+        run: node --test apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.test.mjs
+      - name: Reject real execution without local private manifest
+        run: |
+          if node apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.mjs --execute >/tmp/agent-a-output 2>&1; then
+            echo 'missing local source manifest unexpectedly succeeded'; exit 1
+          fi
+          echo 'PASS: harness does not contact production without isolated local manifest'
