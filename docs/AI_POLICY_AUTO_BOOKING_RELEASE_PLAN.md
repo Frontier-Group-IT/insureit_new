@@ -258,3 +258,11 @@ This checkpoint documents **nonproduction integration work only**. It supersedes
 - No production PR was merged, no live migration/deployment occurred, no live intake was retried or booked, and Marine `26A988` remains exclusively manual.
 
 **Next gate:** Resolve the local primary-fixture profile SQLSTATE without weakening authorization; obtain fully passing combined/isolated Auth/Storage/SQL verification. Then run the first original-PDF-backed authenticated isolated booking only after all current-source and identity prerequisites are demonstrably present. Seek explicit approval before any production merge or booking.
+
+### Supplemental local operator diagnostic — 3 December 2026
+
+- Focused run #47110589284 confirms **all copied historical migrations replay**, but fails during local synthetic primary fixture profile upsert. The sanitized PostgREST SQLSTATE is **42501** (`local_primary_guard_fixture_profile_failed:42501`), not a failed policy transaction.
+- Live production catalog, read-only: `service_role` has SELECT/INSERT/UPDATE on `public.profiles`, but the disposable CLI grants/trigger context are not yet verified. Do not equate production grants with local grants and do not turn off profile RLS or the primary-admin security trigger to force success.
+- Agent E commit `664937ce5590a7abdda15983267ba56c995f5a33` adds read-only local Docker diagnostics: service_role table grants, bypassrls state and fixture presence counts, without printing any private Auth records or credentials. Its CI result had not yet appeared at checkpoint time.
+- Rechecked the exact **17 target intake numbers** with a production SELECT: **0 finalized, 17 unfinalized**. Marine remains excluded.
+- **No genuine isolated booking, production merge, deployment, automatic retry or live database change occurred.**
