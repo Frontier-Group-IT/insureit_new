@@ -103,7 +103,7 @@ export function parseAgentCNativePages(p){
    engineNumber:grab(x,/\b(K10[A-Z0-9]{8,16})\b/),
    chassisNumber:null,
    idvPaise:null};
-  const chassis=/\b(MA3[A-Z0-9]{7,15})\s*\n\s*(L[A-Z0-9]{5,10})\b/.exec(x);
+  const chassis=/\b(MA3[A-Z0-9]{7,15})\b[\s\S]{0,200}?\b(L[A-Z0-9]{5,10})\b/.exec(x);
   f.chassisNumber=chassis?chassis[1]+chassis[2]:grab(x,/\b(MA3[A-Z0-9]{14,17})\b/);
   const ids=/\n\s*([\d,]{5,})\s+0\s+0\s+0\s+0\s+([\d,]{5,})/m.exec(x);
   f.idvPaise=ids?cents(ids[2]):null;
