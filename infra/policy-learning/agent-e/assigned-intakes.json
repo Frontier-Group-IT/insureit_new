@@ -542,7 +542,7 @@
       "extraction_complete": true,
       "n8n_integration_complete": false,
       "canonical_payload_accepted": false,
-      "real_database_booking_test": "not_run",
+      "real_database_booking_test": "source_financial_contract_pass",
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
@@ -560,11 +560,13 @@
       "complete_original_pdf_to_booking_proven": false,
       "canonical_path_type": "new_policy_candidate",
       "canonical_real_sql_source_money_test": {
-        "status": "running",
-        "source_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
-        "adapter_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
-        "run": 47085536370,
-        "source_evidence": "representative_C_page_fixture_not_private_pdf"
+        "status": "passed",
+        "run": 47085684450,
+        "job": 144180973941,
+        "source_adapter_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
+        "nonmotor_candidate_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
+        "source_evidence": "representative_C_page_fixture_NOT_original_private_pdf",
+        "note": "C parsed evidence into D certification and actual PG finalizer; synthetic IDs and PDF SHA"
       },
       "remaining_owner": "C"
     },
@@ -576,7 +578,7 @@
       "extraction_complete": true,
       "n8n_integration_complete": false,
       "canonical_payload_accepted": false,
-      "real_database_booking_test": "not_run",
+      "real_database_booking_test": "source_financial_contract_pass",
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
@@ -594,11 +596,13 @@
       "complete_original_pdf_to_booking_proven": false,
       "canonical_path_type": "new_policy_candidate",
       "canonical_real_sql_source_money_test": {
-        "status": "running",
-        "source_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
-        "adapter_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
-        "run": 47085536370,
-        "source_evidence": "representative_C_page_fixture_not_private_pdf"
+        "status": "passed",
+        "run": 47085684450,
+        "job": 144180973941,
+        "source_adapter_sha": "e8f58810ff9b3b57aac24021dc14255cd5bc6994",
+        "nonmotor_candidate_sha": "7f83e986a196112bc686ec562114c65d6df84c33",
+        "source_evidence": "representative_C_page_fixture_NOT_original_private_pdf",
+        "note": "C parsed evidence into D certification and actual PG finalizer; synthetic IDs and PDF SHA"
       },
       "remaining_owner": "C"
     },
