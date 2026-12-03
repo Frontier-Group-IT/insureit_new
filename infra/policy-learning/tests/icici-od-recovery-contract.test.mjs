@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const read=relative=>readFileSync(new URL("../../"+relative,import.meta.url),"utf8");
+const read=relative=>readFileSync(new URL("../../../"+relative,import.meta.url),"utf8");
 const sql=read("supabase/migrations/20261203054500_ai_icici_od_one_time_canonical_recovery.sql");
 const worker=read("apps/web-portal/lib/ai-policy-auto-booking-server.ts");
 const five=["C5CCC9","083DC5","15C491","62A411","0FC191"];
