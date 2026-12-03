@@ -20,7 +20,7 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
   ? exact.length===1?exact[0]:null
   : candidates.length===1?candidates[0]:null;
  row.status=row.preview?"uploaded":row.mappings.length?"review":"pending";
- if(row.status==="review")row.reviewReason=general.length===0?"Only variant/year-specific images":row.make==="Bajaj"&&row.model==="chetak"&&exact.length===0?"Common Chetak image missing":"Multiple competing images; choose a default";
+ if(row.status==="review")row.reviewReason=general.length===0?"Only variant/year-specific images":row.make==="Bajaj"&&row.model==="chetak"&&exact.length===0?"Common Chetak image missing":"Multiple competing images; upload a replacement for this model";
  }
  return [...rows.values()].sort((a,b)=>(a.make+" "+a.model).localeCompare(b.make+" "+b.model,"en",{numeric:true,sensitivity:"base"}));
 }
