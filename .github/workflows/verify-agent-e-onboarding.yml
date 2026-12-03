@@ -68,3 +68,46 @@ jobs:
           wait "$locker"
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_disposable -f "agent-a/infra/policy-learning/tests/${{ matrix.regression }}"
           echo "PASS: ${{ matrix.label }} real PG16 claim/CAS suite. This is NOT the canonical commercial booking finalizer."
+
+  insurer-source-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fa906332979b8a2e13a2055b23d613e94a2caf31
+          path: agent-b
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 60735deb8b49fd32f7b9a4bbf41614e9b562f4f2
+          path: agent-c
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 91cf27298dd295c7a89ba33a3db29a970944217c
+          path: agent-a-harness
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: United India exact printed GST, CPA/TP split, private PDF evidence guards
+        run: |
+          set -euo pipefail
+          cd agent-b
+          node --test scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract.test.mjs
+          node --test scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs
+          node --test scripts/ai-intake-agent-b/original-pdf-binary-replay-adapter.test.mjs
+          node --test scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner.test.mjs
+          node --test scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
+          node scripts/ai-intake-agent-b/verified-amendment-and-source-resume.test.mjs
+      - name: Sompo, Oriental and Marine real-source rules and negative parser fixtures
+        run: |
+          set -euo pipefail
+          cd agent-c
+          node --test infra/n8n-local/tests/agent-c-agent-d-motor-preflight.test.mjs
+          node --test infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+          node --test infra/n8n-local/tests/agent-c-coordinator-admission-contract.test.mjs
+      - name: Agent A real-binary local-only authenticated harness negative contracts
+        run: |
+          cd agent-a-harness
+          node --test apps/web-portal/scripts/agent-a-original-pdf-nonprod-e2e.test.mjs
