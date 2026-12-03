@@ -1,0 +1,78 @@
+name: Agent D isolated runtime and real-original contract static safety
+
+on:
+  push:
+    branches:
+      - feat/agent-d-atomic-nonmotor-20261203
+    paths:
+      - 'infra/policy-learning/agent-d/**'
+      - 'apps/web-portal/lib/agent-d-*'
+      - 'apps/web-portal/app/api/internal/ai-policy-onboarding/agent-d-nonmotor-isolated/**'
+      - '.github/workflows/agent-d-local-original-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolation-static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check runnable local Node scripts parse
+        run: |
+          set -euo pipefail
+          node --check infra/policy-learning/agent-d/seed-local-operator.mjs
+          node --check infra/policy-learning/agent-d/stage-local-original.mjs
+          node --check infra/policy-learning/agent-d/verify-local-canonical.mjs
+      - name: Parse both Windows PowerShell orchestration scripts without executing them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($path in @(
+            'infra/policy-learning/agent-d/Start-Insureit-Isolated.ps1',
+            'infra/policy-learning/agent-d/Invoke-Insureit-Isolated-Once.ps1'
+          )) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $path).Path, [ref]$tokens, [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -ne 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              throw "Invalid PowerShell syntax in $path"
+            }
+          }
+      - name: Verify no remote deployment, active workflow or linked DB commands in isolated startup
+        run: |
+          set -euo pipefail
+          test -f infra/policy-learning/agent-d/local-isolated-attestation.sql
+          test -f infra/policy-learning/agent-d/atomic-nonmotor-candidate.sql
+          test -f infra/policy-learning/agent-d/LOCAL_ISOLATED_RUNTIME.md
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const dir='infra/policy-learning/agent-d/';
+          const startup=readFileSync(dir+'Start-Insureit-Isolated.ps1','utf8');
+          const invoke=readFileSync(dir+'Invoke-Insureit-Isolated-Once.ps1','utf8');
+          const sources=readFileSync('apps/web-portal/lib/agent-d-nonmotor-n8n-original-proof.ts','utf8');
+          const guard=readFileSync('apps/web-portal/lib/agent-d-isolated-database.ts','utf8');
+          for (const [s,tag] of [[startup,'startup'],[invoke,'invoke']]) {
+            if (!s.includes('127.0.0.1')||!/agent-d-disposable|local-cli/.test(s))throw Error(tag+'_isolation_missing');
+          }
+          for(const bad of ['& $cli link','& $cli db push','& $cli db reset --remote','& $cli db reset --linked']) {
+            if(startup.includes(bad))throw Error('remote_supabase_operation_forbidden');
+          }
+          if(!guard.includes('agent_d_local_instance_attested_v1'))throw Error('database_nonce_proof_missing');
+          if(!sources.includes('Agent B Original Binary SHA256 (INACTIVE ONLY)')||
+             !sources.includes('Agent C Collect Real Pages (INACTIVE)')||
+             !sources.includes('sourceFieldDigest')||
+             sources.includes('runData?.["Agent D Verified Original Binary Evidence"]'))
+             throw Error('source_proof_not_original_b_and_c_v2');
+          console.log('PASS: isolated runtime scripts parse and verified saved B/C original proof is required');
+          NODE
+      - name: Explicit non-claim of live booking
+        run: |
+          echo 'Static controls only: no Windows Docker, original private PDF or authenticated isolated booking was run by CI.'
