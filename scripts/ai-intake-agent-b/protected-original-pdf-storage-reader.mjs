@@ -120,7 +120,8 @@ export async function readCurrentOriginalPdfFromProtectedStorage({
   originalPdfBytes:bytes,
   sourceDocumentIdentityChecked:true,
   // Important: source queue may currently be unsupported/processing.
-  queueFingerprintVerified:!!queued.extraction_fingerprint,
+  queueFingerprintPresent:!!queued.extraction_fingerprint,
+  queueFingerprintVerified:false, // presence is NOT authenticated source certification
   pageLevelEvidenceVerified:false,authenticatedFinalizerAllowed:false,
   autoBookAllowed:false
  };
