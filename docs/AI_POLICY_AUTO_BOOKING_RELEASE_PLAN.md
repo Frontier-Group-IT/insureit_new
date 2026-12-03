@@ -469,3 +469,56 @@ This durable coordinator file and posted PR instructions guide future interactio
 **ETA CORRECTION — 3 Dec 2026:** The coordinator's previous 'several working days / 1–3 weeks' estimates were speculative and are withdrawn. Parallel five-agent engineering has already delivered significant Motor/Non-Motor SQL and extraction candidates; the remaining critical-path work is integration and truthful original-source identity certification, not restarting feature implementation. No credible clock-based ETA is available until the independently verified original binary input, authorized isolated app/database environment and cross-agent integration are executable. Prioritize a single CPM/Flexi or IFFCO/Tata real-original-PDF authenticated isolated end-to-end demonstration immediately, with explicit per-stage pass/fail; reuse its authenticated integration for subsequent eligible policies. Never replace proof with fixture counts. Any timing forecast must be grounded in tested implementation gaps and confirmed resource access, not generic multi-week projections.
 
 **User communication rule:** Short evidence-based progress, exact onboarding count vs synthetic CI, single next critical path, realistic uncertainty. Maintain this SAME coordinator Markdown on each future audited agent update. No application merges, production writes, active n8n changes, feature flag activation, deployment or retries without explicit approval.
+
+
+---
+
+## AUTHORITATIVE 18-INTAKE PROCESSING-SCREEN REALIGNMENT — 2026-12-03
+
+**Source of active scope:** User's INSUREIT AI Policy Studio Processing screenshot showing **18** records. This replaces the earlier *23* as **current Processing-screen execution backlog**, but does **not delete or excuse** five previously assigned cases outside the view: `863F68`, `7222F7` (rejected, separate audited disposition), `90C2DE`, `C4AE25` (existing-policy reconciliation), and `81042D` (assigned manual review). The 23-case reconciliation ledger remains traceable. Permanent safe outcome goal still applies to all; focus five agents on the **18 visible** now.
+
+**Live database verified via SELECT-only join of `policy_intake_requests`, `policy_intake_ai_processing_queue`, and `policy_intake_documents`: 18/18 current PDF documents, 0/18 `final_policy_id`, 4 queue VERIFIED, 9 EXCEPTION, 5 UNSUPPORTED**. Presence of a current Storage row is NOT independent original-PDF identity or executable bytes; the agents must verify exact SHA and source. The 18 rows' intake status: 4 `in_review` and 14 `processing`; all unlinked. User screenshot showed 18 processing at presentation time, but database's `status` column is distinct from UI's Processing grouping; investigate UI count/lane terminology instead of declaring mismatch without reading view implementation.
+
+### Exact 18 case-by-case diagnosis and safe next action
+
+| ID | Queue now | Current evidence / concrete cause | Owner / next safe implementation |
+|---|---|---|---|
+| `797E39` IFFCO | VERIFIED 18/18, fingerprint | A consolidated Motor fixture works but real current-PDF + signed source/actor admission not proven | A + D + E: source-certified authenticated unified booking |
+| `8D0360` Tata | VERIFIED 18/18, fingerprint | Same consolidated Motor fixture; BH repair, original signature timestamp source trust/identity | A + E: real signed-PDF end-to-end admission, protect terminal ledger |
+| `083DC5` ICICI OD | VERIFIED 13/13, fingerprint | n8n HTTP502 historical response uncertainty; no safe live retry | A: isolated real HTTP/proxy response contract diagnostic, then approved exact-once path |
+| `8E1C54` ICICI | VERIFIED 13/13, fingerprint | existing vehicle ownership/policy identity conflict; not a safe auto-reassign | A: authorized conflict resolution, then automatic resume |
+| `EF9191` UIIC TP | EXCEPTION extraction_failed / n8n_review_required; fingerprint absent | printed net ₹714, CGST ₹64, SGST ₹64, gross ₹842; generic 18% would yield ₹842.52 | B original binary + D source-authorized tax write + E test |
+| `0801B5` UIIC TP | same | same TP financial + genuine binary gap | B + D + E |
+| `BC71C0` UIIC TP | same | same TP financial + genuine binary gap | B + D + E |
+| `A76C08` UIIC bundled | EXCEPTION extraction_failed / n8n_review_required | OD 1y, TP 3y, CPA 1y; correction only isolated SQL; must persist under actual guarded Motor booking | B + D + E original-source trigger-faithful integration |
+| `265C52` endorsement | EXCEPTION extraction_failed / failed make/model + money/stamp checks | amendment to existing original policy, not a new duplicate policy | B: detect endorsement, original base policy match, protected amendment |
+| `148AAF` endorsement | EXCEPTION extraction_failed / layout classifier miss | amendment only; canonical existing-policy route | B: classified original PDF + authorized amendment |
+| `4A0A08` Tata BH | EXCEPTION extraction_failed / n8n_review_required | printed BH registration/issue-date contradiction; do not invent | B + A: source-first exception & authorized review resolution |
+| `90CD57` IFFCO | EXCEPTION missing_field; checks_passed 18, fingerprint present | verified checks do NOT prove missing fuel | B: supplemental authoritative fuel evidence or protected review/auto resume |
+| `075015` Magma | EXCEPTION extraction_failed / held_source_or_identity_unverified | fuel/identity missing source | B: source-grounded review/auto resume |
+| `41FF80` CPM | UNSUPPORTED unsupported_layout, fingerprint absent | C local parser and D synthetic Non-Motor SQL exist, but no current original-binary inactive n8n run | C+B original binary → D protected certifier → E full-source test |
+| `9A7F7D` Flexi | UNSUPPORTED unsupported_layout, fingerprint absent | C local parser, −46-paise D rounding fixture; no n8n/production identity | C+B → D → E |
+| `D95E82` Sompo | UNSUPPORTED n8n_untrained_layout, fingerprint absent; matched customer exists | total printed GST ₹1820 only; tax head authorization missing | C+B original source; D approved total-tax handling; E |
+| `C18AE5` Oriental | UNSUPPORTED n8n_layout_untrained_oriental_misc_class_d_package; no fingerprint | source Class D to protected master mapping unverified | C+B original source; A/D master validation; E |
+| `26A988` Marine | UNSUPPORTED unsupported_layout; no fingerprint | voyage-event expiry; cannot invent calendar `end_date` | C + B: policy-aware MANUAL REVIEW queue, never automatic new-policy booking under current approved rule |
+
+**Technical systemic blockers identified by reading current actual PR code:**
+- B #5461's `uiic-isolated-http-bridge.cjs` is explicitly a **synthetic/no-network test-only emulator** targeting a non-routable domain; not a working original-file n8n transport.
+- C #5459's `agent-c-original-binary-to-agent-d.mjs` is a **real-local-binary-source-to-contract preview** with `n8nExecutionId:null`, `originalCurrentStorageObjectCompared:false` and `protectedSourceCertified:false`. This helps but is not live-source authentication.
+- D #5474 `agent-d-nonmotor-source-producer.ts` is **server-only disabled** (`candidate_disabled`), requires queue state/fingerprint, original independent PDF SHA, protected actor/master, and B's independent n8n preview. The five unsupported C cases have missing fingerprints today.
+- E #5473 `source-to-nonmotor-bridge.mjs` directly states it uses **representative page-text fixture, NOT original PDF bytes**; current PG source-to-contract green is not authentic intake completion.
+- Cross-agent integration must remove these *test-only/mock seam* substitutions in an **authorized isolated app+DB+PDF+n8n environment** and enforce release-fail-closed checks. The five agents must not repeat report-only handoffs.
+
+**Latest agent PR checks observed (moving heads; recheck before acting):**
+- A #5475 `85c28a2296ce0240d530ef3424c228024759e171`: consolidated Motor PG `47084555920` and Web `47084555687` **SUCCESS**.
+- B #5461 `d65f89a649f904168a40b586bc6760c50499295d`: Web `47087972846` **IN PROGRESS** on checked head; older source fixture passed, no full original n8n.
+- C #5459 `0cc32bf2053b745747fbcbf6be468d21048260f5`: Node `47087839035` **SUCCESS**, Web `47087839666` **IN PROGRESS**.
+- D #5474 `28ab2fc76b40c510ce31c4dcc81bf46e3fff805d`: PG `47086654968`, ICICI `47086655254`/`47086655034`, Web `47086654945` **SUCCESS**.
+- E #5473 `b2a217d444f7653111b0b0381e1156d352edbc75`: Motor `47087520339`, Non-Motor `47087520356`, recovery `47087520252` **SUCCESS**, Web `47087520314` **IN PROGRESS**.
+- All five remain **draft / unmerged**. No production mutations or automatic finalizations were made in this audit.
+
+**Prevention / systemic reliability work, not just 18 hardcoded fixes:** insurer+product-specific parser regression corpus from actual consented PDFs, immutable source SHA/document/revision fingerprint, version-aware retry and idempotency, mandatory source proof of finance/CPA/OD/TP and customer/vehicle ownership, typed amend/manual/duplicate outcomes, human-reviewed draft preservation, no bogus 18/18 green when required field absent, actionable error codes in AI Studio with automatic safe requeue only after valid new source, observability by funnel stage and alerting. Deployment gates must require replay of original family regression plus independent production-parity staging transactions.
+
+**User help / decisions that cannot be silently invented:** authorization for *read-only current original PDF bytes and signed/source hashes* to be used in an isolated nonproduction harness, with appropriate privacy and credentials; a genuine isolated authenticated app/database/n8n runner if current access does not expose one; written insurer-specific GST accounting acceptance if not directly provable; authoritative customer/vehicle ownership resolution for `8E1C54`, original source fuel correction for `90CD57`/`075015`, contradictory `4A0A08` BH issue date/registration resolution; endorsement adjustment policy; manual Marine event expiry routing. Do not ask blanket permission to mutate production or waive financial identity controls.
+
+**Immediate success criterion:** independently verified first actual original-PDF→inactive n8n→authenticated app→full protected canonical policy+finance+copy transaction in an isolated environment, then reuse same path for all safely eligible of 18. Track `0/18 live finalized` until read-only database shows otherwise, not green CI percentages. No unconditional ETA or production booking without separately scoped authorization.
