@@ -143,3 +143,25 @@ These three discrepancies were sent directly to **Agent D PR #5474** for owner-r
 | Marine `26A988` | **PASS original extraction**, typed `end_of_voyage` | Coordinator Option B: **manual-only**. Authorized reviewer not yet assigned; do not feed calendar Non-Motor or auto finalizer | Must prove **negative auto-booking hold** | **None** | **DISALLOWED** |
 
 **Direct PR owner handoffs:** Exact D SQL source bugs and improvements posted on **Agent D #5474**, Sompo/Oriental preflight on **Agent D #5474**, independent adversarial source money/issuance/unknown GST vectors posted on **Agent E #5473**. Agent B #5461 has the generated no-write inactive Code node, separate pages requirement, and exact five-input request. **No actual 4/4 source-certified policy booking occurred**, and no private source data/hashes are committed in this file.
+
+---
+
+## Latest verified cross-agent contract state — authoritative update, 3 December 2026
+
+**Supersedes earlier D SQL incompatibility statements** about Flexi rounding and CPM missing project name. Agent D PR #5474 at **`e9583fef0f462c4ce147ed3eb21e845133a408a9`** now includes separately printed, bounded signed `rounding_paise`, checks `gross=net+igst+rounding`, and requires actual equipment serial/machine type/risk location rather than a fabricated project name. It also requires exact source `risk.riskPremises` and `risk.occupancy` for Property.
+
+**New actual Agent C fixes:** `agent-c-agent-d-nonmotor-evidence.mjs` now emits `risk.machineType`, `risk.equipmentSerial`, `risk.riskLocation` for CPM and `risk.riskPremises`, `risk.occupancy`, `risk.riskLocation` for Flexi, while retaining all cover limits, original project-site null, and Flexi −46 paise. Source-admission/regression tests updated accordingly.
+
+**Replayed both privately uploaded original PDF page texts** through the updated exact Agent C → D source envelope (no synthetic data): CPM `ok:true`, `net=1483000`, `igst=266940`, `rounding=0`, `gross=1749940` paise; Flexi `ok:true`, `net=81649`, `igst=14697`, `rounding=-46`, `gross=96300` paise. After these fixes the **sole detected current D SQL rule conflict for both** is `agent_d_current_month_only_issuance_gate_rejects_original`: verified original issue dates in November (25th/20th), but Dec 3 candidate SQL rejects issuance outside current month. **Agent D/coordinator must establish authorized previous-month issuance approval or hold**; Agent C cannot change signed source dates. D's synthetic current-date PG successes must not be mistaken for actual original-source policy booking.
+
+**Source-to-Agent D Motor preflight also implemented**: `agent-c-agent-d-motor-preflight.mjs` + dedicated tests, with Sompo `verifiedProduct=sompo_private_car`, Oriental `verifiedProduct=oriental_class_d` and source-back money, vehicle, true zero CPA and separate printed stamp where applicable. The module deliberately sets all trusted source, master, customer/partner/actor/ledger, tax-policy and TP-period verification booleans to **false**; no authorized Motor finalizer is invoked. Source and test vectors were delivered to Agents D and E directly on PRs #5474/#5473.
+
+| Intake | Current original-source mapping | Agent B inactive n8n original run | Agent D exact-source canonical compliance | Agent E exact-source disposable PG transaction | Authorized release |
+|---|---|---|---|---|---|
+| `41FF80` CPM | PASS; complete printed risk/money and correct D keys | **None** | Source producer shape fits updated D risk/money; November issuance rule still rejects actual original, plus trusted actor/identity/Storage certification | **Not demonstrated** | NO |
+| `9A7F7D` Flexi | PASS; -46 paise rounding correctly modeled in latest D contract | **None** | Rounding/risk field mismatches resolved; November issuance rule still rejects actual original, plus trusted actor/identity/Storage certification | **Not demonstrated** | NO |
+| `D95E82` Sompo | PASS; exact Motor D preflight product, IDV, zero CPA, total tax | **None** | Unprinted individual GST heads; approved total-only tax rule, independent TP dates and Motor master/identity proof still missing | **Not demonstrated** | NO |
+| `C18AE5` Oriental | PASS; exact D product key, Class D printed, IGST, stamp exclusion | **None** | Class D master and TP/ownership/source authorization required | **Not demonstrated** | NO |
+| `26A988` Marine | PASS; voyage-event expiry, no invented calendar date | **None** | Coordinator Option B: **manual only**; authorized reviewer routing pending | Auto-booking MUST be rejected | MANUAL ONLY |
+
+**Last direct inactive n8n check:** Agent B workflow `Oum88IdV3q25yJwW` still inactive. Actual new executions **4153–4156** inspect as United India private-car bundled and two-wheeler liability tests, **not** these five C originals. No five actual Agent C execution IDs are known. Nonproduction original-PDF-to-policy completion remains **0/4 demonstrated**, no current-production-document SHA proof. No production mutations, live n8n edit, merge or deployment by Agent C.
