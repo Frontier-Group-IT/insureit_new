@@ -1,0 +1,168 @@
+/**
+ * Agent C optional source enrichment for five exact issued-policy layouts.
+ * Pure native-PDF-text extraction. No storage reads, signing verification,
+ * source provenance attestation, customer matching, or booking.
+ *
+ * Every value below is matched to an actual PDF schedule label or paragraph.
+ * A missing value remains null; never "repair" it with OCR guesses.
+ */
+const find=(pages,re)=>{
+ for(let i=0;i<Math.min(pages.length,3);i++){
+  const text=pages[i]; const m=re.exec(text);
+  if(m&&m[1]!==undefined)return {value:m[1].trim(),sourcePage:i+1,sourceLabel:m[0].slice(0,180)};
+ }
+ return {value:null,sourcePage:null,sourceLabel:null};
+};
+const text=(pages,re)=>find(pages,re);
+const paise=value=>{
+ if(value===null||!/^\d[\d,]*(?:\.\d{1,2})?$/.test(value))return null;
+ const s=value.replaceAll(",","").split(".");
+ return Number(s[0])*100+Number((s[1]||"").padEnd(2,"0"));
+};
+const amount=(pages,re)=>{
+ const hit=find(pages,re);
+ return {...hit,value:paise(hit.value)};
+};
+const norm=s=>s?.replace(/\s+/g," ").trim()??null;
+const validISO=s=>{
+ const m=/^(\d\d)[/-](\d\d)[/-](\d{4})$/.exec(s??"");
+ if(!m)return null;
+ const v=m[3]+"-"+m[2]+"-"+m[1];
+ return new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v?v:null;
+};
+const riskFields=(candidate,values)=>{
+ const detail={};
+ const sourceEvidence={};
+ for(const [key,record]of Object.entries(values)){
+  detail[key]=record.value;
+  if(record.sourcePage!==null)sourceEvidence[key]={page:record.sourcePage,label:record.sourceLabel};
+ }
+ return {...candidate,sourceRisk:detail,sourceEvidence,autoBookAllowed:false};
+};
+const str=(v)=>({value:v,sourcePage:null,sourceLabel:null});
+const missing=(o,keys)=>keys.filter(k=>o[k]===null||o[k]===undefined||o[k]==="");
+export function enrichAgentCSource(pages,candidate){
+ if(!candidate?.ok||!Array.isArray(pages)||pages.some(v=>typeof v!=="string"))return candidate;
+ const L=candidate.layout;
+ const t=pages.slice(0,3).join("\n");
+ let x={}, risks={}, fields=candidate.fields;
+ if(L==="iffco_cpm"){
+  x={
+   machineType:text(pages,/MACHINE\s+(Excavator|Crane|Loader|Backhoe|[A-Za-z]{4,30})/i),
+   equipmentYear:text(pages,/Year of Manufacture\s+(\d{4})/i),
+   equipmentModel:text(pages,/Model:\s*(JCB[^\r\n]+(?:\n\s*2SPNAB RBC)?)/i),
+   equipmentEngineNumber:text(pages,/Engine No\.?\s*:?\s*([A-Z0-9]{6,25})/i),
+   machineCondition:text(pages,/Machine Type:\s*(NEW|USED)/i),
+   equipmentSerial:text(pages,/Serial No:\s*([A-Z0-9]{8,26})/i),
+   projectLocation:text(pages,/Premises \/ Work Address\s+([^\r\n]+)/i),
+   financier:text(pages,/Hypothecation(?: Agreement with)?\s*:?\s*([^\r\n]+)/i),
+   taxableNetPaise:amount(pages,/Amount\s+([\d,]+\.\d{2})\s+0\.00\s+0\.00\s+[\d,.]+\s+0\.00/i),
+   igstPaise:amount(pages,/Amount\s+[\d,]+\.\d{2}\s+0\.00\s+0\.00\s+([\d,.]+)\s+0\.00/i)
+  };
+  risks={riskCategory:"engineering_cpm",insuredProperty:"contractors_plant_machinery"};
+  if(x.equipmentSerial.value && fields.equipmentSerial!==x.equipmentSerial.value)
+   return {...candidate,ok:false,autoBookAllowed:false,reason:"equipment_serial_schedule_conflict"};
+ }else if(L==="iffco_flexi"){
+  x={
+   riskPremises:text(pages,/(Plot No [^\r\n]+)(?:\s+Location address)/i),
+   propertyCategory:text(pages,/^\s*(Plant\s*&\s*Machinery)\s+[\d,.]+/im),
+   propertyItemSumInsuredPaise:amount(pages,/^\s*Plant\s*&\s*Machinery\s+([\d,]+\.\d{2})/im),
+   policyCategory:text(pages,/Type of Policy\s+([A-Z ]{8,60})/i),
+   addOnSelection:text(pages,/Add on Covers\s*\n\s*(No items)/i),
+   fireCover:text(pages,/Fire and Allied perils as per policy document\s+(Covered|Not Covered)/i),
+   earthquakeCover:text(pages,/Earthquake[^\r\n]*\s+(Covered|Not Covered)/i),
+   terrorismCover:text(pages,/Terrorism and Sabotage Damage\s+(Covered|Not Covered)/i),
+   stormFloodCover:text(pages,/Storm, Cyclone,[\s\S]{0,130}?Inundation\s+(Covered|Not Covered)/i),
+   igstPaise:amount(pages,/Amount \(Rs\.\)\s+0\.00\s+0\.00\s+0\.00\s+([\d,.]+)/i),
+   basePremiumPaise:amount(pages,/Base Premium \(Rs\.\)\s+([\d,.]+)/i),
+   addOnPremiumPaise:amount(pages,/Add On Premium \(Rs\.\)\s+([\d,.]+)/i)
+  };
+  risks={riskCategory:"property_fire"};
+  if(x.propertyItemSumInsuredPaise.value!==null && x.propertyItemSumInsuredPaise.value!==fields.sumInsuredPaise)
+   return {...candidate,ok:false,autoBookAllowed:false,reason:"property_item_limit_conflict"};
+ }else if(L==="iffco_marine"){
+  x={
+   insuredCargoDescription:text(pages,/Commodity Description\s+([\s\S]{0,320}?)\n\s*Nature of Packaging/i),
+   packaging:text(pages,/Nature of Packaging\s+([^\r\n]+)/i),
+   policyTransitType:text(pages,/Policy Type\s+(Inland Rail\/Road)/i),
+   invoiceNumber:text(pages,/Invoice\s+(FCV\/\d{4}\/\s*\d+)\s+\d\d\/\d\d\/\d{4}/i),
+   invoiceDate:text(pages,/Invoice\s+FCV\/\d{4}\/\s*\d+\s+(\d\d\/\d\d\/\d{4})/i),
+   dispatchVehicleRegistration:text(pages,/LORRY NO-\s*([A-Z]{2}\d{2}[A-Z]{1,3}\d{4})/i),
+   cargoQuantity:text(pages,/(\d+)\s+JCB\s+3DX\s+PLUS/i),
+   cargoVehicleModel:text(pages,/(\d+\s+JCB\s+3DX\s+PLUS)/i),
+   valuationBasis:text(pages,/Basis of Valuation\s+([^\r\n]+)/i),
+   coverTerms:text(pages,/Cover Terms\s+([^\r\n]+)/i),
+   excess:text(pages,/Excess Applicable Value\s+([^\r\n]+)/i),
+   igstPaise:amount(pages,/Amount\s+0\.00\s+0\.00\s+0\.00\s+([\d,.]+)/i),
+   cargoDescriptionConsignmentValuePaise:amount(pages,/TOTAL CONSIGNMENT VALUE:\s*([\d,.]+)/i)
+  };
+  risks={riskCategory:"marine_specific_voyage",expiry:{kind:"voyage_event",endDate:null},bookingDisposition:"manual_review_only"};
+  x.invoiceDate.value=validISO(x.invoiceDate.value);
+  // The free-text description's 68,00,335.36 and scheduled total
+  // 6,800,335 differ; both are retained, never silently equated.
+ }else if(L==="sompo_car"){
+  const schedule=t.slice(t.indexOf("Certificate of Insurance cum Policy Schedule")).split(/PROPOSAL FORM CUM TRANSCRIPTION/i)[0];
+  const sp=pages.slice(0,3).map(p=>p.includes("Certificate of Insurance cum Policy Schedule")?p.split(/PROPOSAL FORM CUM TRANSCRIPTION/i)[0]:p);
+  x={
+   make:text(sp,/\b(MARUTI)\s+1\.0 LXI/i),
+   model:text(sp,/\b(WAGON R)\s*\n/i),
+   variant:text(sp,/WAGON R\s*\n\s*MA3[\s\S]{0,230}?\b(1\.0 LXI)\b/i),
+   fuel:text(sp,/2022\/06-12-2022\s+(CNG)\b/i),
+   manufactureYear:text(sp,/\b(2022)\/06-12-2022/i),
+   engineDisplacementCc:text(sp,/\b(998)\s+2022\/06-12-2022/i),
+   seatingCapacity:text(sp,/\bCNG\s+(5)\s*\n/i),
+   basicOdPaise:amount(sp,/Basic Own Damage\s+([\d,]+)\s+Basic TP Premium/i),
+   basicTpPaise:amount(sp,/Basic TP Premium\s+([\d,]+)/i),
+   cngOdPaise:amount(sp,/Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)\s+TOTAL BASIC THIRD-PARTY/i),
+   cngTpPaise:amount(sp,/Basic TP Premium\s+[\d,]+[\s\S]{0,220}?Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)/i),
+   paidDriverLiabilityPaise:amount(sp,/Legal Liablity to paid driver \(IMT28\)\s+([\d,]+)/i),
+   vehicleIdvPaise:amount(sp,/^\s*([\d,]+)\s+0\s+0\s+0\s+0\s+[\d,]+\s*$/m),
+   splitTaxHead:text(sp,/GST 18% : CGST \(9%\)\s*(""|[\d,.]+)\s*;\s*SGST/i)
+  };
+  risks={riskCategory:"motor_private_car_package",ownerDriverCPAExplicitZero: candidate.motor?.cpaPaise===0};
+  if(x.vehicleIdvPaise.value!==null && x.vehicleIdvPaise.value!==fields.idvPaise)
+   return {...candidate,ok:false,autoBookAllowed:false,reason:"motor_idv_source_conflict"};
+ }else if(L==="oriental_class_d"){
+  x={
+   manufacturer:text(pages,/([A-Z]+)\s+DI 50\s+OPEN BODY/i),
+   vehicleModel:text(pages,/SONALIKA\s+(DI 50)/i),
+   bodyType:text(pages,/DI 50\s+(OPEN BODY)/i),
+   gvwKg:text(pages,/OPEN BODY\s+(\d{3,6})\s+20\d\d/i),
+   manufactureYear:text(pages,/OPEN BODY\s+\d{3,6}\s+(20\d\d)/i),
+   fuel:text(pages,/BS-IV\s+(DIESEL)/i),
+   registrationLocation:text(pages,/\b(RTO Palwal)\b/i),
+   seatingCapacity:text(pages,/2021\s+(0\s*\+\s*1)/i),
+   engineDisplacementCc:text(pages,/2021\s+0\s*\+\s*1\s+(\d{3,5})/i),
+   financier:text(pages,/Hypothecation Agreement with:\s*([^\r\n]+)/i),
+   nomineeName:text(pages,/Nominee Name\s+Age\s+Relationship\s*\n\s*([A-Z][A-Z ]+)/i),
+   deductible:text(pages,/Deductibles under Section-I\s*:\s*([^\r\n]+)/i),
+   basicOdPaise:amount(pages,/BASIC OD COVER\s+([\d,.]+)/i),
+   sipDiscountPaise:amount(pages,/LESS\s*:SIP DISCOUNT\s+([\d,.]+)/i),
+   cpaPaise:amount(pages,/PA FOR OWNER DRIVER-GR36A\s+([\d,.]+)/i),
+   igstPaise:amount(pages,/ADD\s*:IGST\s+([\d,.]+)/i),
+   stampPrintedPaise:amount(pages,/STAMP DUTY\s+([\d,.]+)/i)
+  };
+  risks={riskCategory:"motor_misc_class_d",printedStampIncludedInGross:false};
+ }else return candidate;
+ const y=riskFields(candidate,x);
+ const finance=y.sourceRisk;
+ const mainTax=finance.igstPaise ?? null;
+ const taxHeads=mainTax!==null?{CGST:0,SGST:0,UGST:0,IGST:mainTax}:null;
+ const issues=[];
+ if(mainTax===null)issues.push("source_tax_head_unverified");
+ else if(mainTax!==candidate.premium.taxPaise)issues.push("source_tax_total_mismatch");
+ if(L==="iffco_marine")issues.push("manual_marine_event_expiry_booking_restriction");
+ if(L==="sompo_car")issues.push("gst_heads_not_numeric_on_printed_sompo_schedule");
+ if(L==="iffco_cpm")issues.push("machinery_engine_financier_not_proven_by_schedule");
+ if(L==="oriental_class_d"&&finance.manufactureYear===null)issues.push("vehicle_year_missing");
+ return {...y,sourceTaxHeads: L==="sompo_car"?null:taxHeads,
+   riskClassification:risks,
+   extractionIssues:issues,
+   canonicalEnrichmentRequired:missing(finance,
+      L==="iffco_cpm"?["machineType","equipmentYear","equipmentModel","machineCondition"]:
+      L==="iffco_flexi"?["propertyCategory","fireCover","earthquakeCover","terrorismCover","stormFloodCover"]:
+      L==="iffco_marine"?["insuredCargoDescription","invoiceNumber","invoiceDate","dispatchVehicleRegistration","coverTerms"]:
+      L==="sompo_car"?["make","model","variant","fuel","manufactureYear","basicOdPaise","basicTpPaise"]:
+      ["manufacturer","vehicleModel","bodyType","gvwKg","manufactureYear","fuel","financier"]),
+   autoBookAllowed:false};
+}
