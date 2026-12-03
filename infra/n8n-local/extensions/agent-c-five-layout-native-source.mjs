@@ -1,3 +1,4 @@
+import {enrichAgentCSource} from "./agent-c-canonical-source-enrichment.mjs";
 // Agent C: standalone native-text candidate. No n8n activation or booking writes.
 // A separate current-original-PDF byte/fingerprint verification is REQUIRED.
 const num="([\\d,]+(?:\\.\\d{1,2})?)";
@@ -155,3 +156,6 @@ export function parseAgentCNativePages(p){
  }
  return hold(l,"not_supported");
 }
+
+/** Source field enrichment for inactive n8n testing; keeps legacy candidate unchanged. */
+export function parseAgentCCanonicalSourcePages(pages){return enrichAgentCSource(pages,parseAgentCNativePages(pages));}
