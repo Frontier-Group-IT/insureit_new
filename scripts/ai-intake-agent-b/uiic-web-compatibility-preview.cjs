@@ -50,7 +50,11 @@ function assessIsolatedWebCompatibility(payload,ids={}){
     ||typeof f.label!=='string'||f.label.length>100
     ||typeof f.value!=='string'||!f.value.trim()||f.value.length>300
     ||f.confidence!==null||f.page!==null
-    ||f.evidence!=='United India native PDF two-section product source'){
+    ||(f.key==='cpa_premium'
+      ?f.evidence!==(spec.registered
+        ?'UIIC policy: owner-driver CPA removed for no valid DL; CSI 0; TP-only invoice has no CPA charge'
+        :'UIIC policy: printed Compulsory PA for Owner Driver charge and CPA cover period')
+      :f.evidence!=='United India native PDF two-section product source')){
       blockers.push('field_shape_or_duplicate');break;
   }by.set(f.key,f.value);
  }
