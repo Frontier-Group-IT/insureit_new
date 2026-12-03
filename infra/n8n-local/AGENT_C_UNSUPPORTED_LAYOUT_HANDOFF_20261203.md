@@ -80,3 +80,37 @@ Remaining coordinator-owned integration gates:
 - Coordinator to add separate tests to shared CI after review and run Node tests, full web regression and exact sample PDF e2e in serial integration window.
 
 **Per-ID outcome as of this handoff:** Five source text extraction candidates work, but **zero are approved ready for production automatic booking**. 41FF80/9A7F7D/D95E82/C18AE5 require canonical integration + current-original verification; 26A988 also needs marine event-expiry contract or manual handling. No booking, migration, deploy, active workflow change, shared file change, merge or terminal-ledger retry occurred.
+
+---
+
+## Agent C coordinator follow-up audit — 3 December 2026 (current authoritative status)
+
+**This section supersedes the provisional opening description above.** The uploaded five originals have now been inspected; dedicated Agent C and web Node 22 GitHub Actions both passed on coordinator merge commit `3f4dd944fcfae1befee91be67de7ebb4637a2b80`. The admission gate was corrected to **exact intake → insurer → product → source layout → business line**, preventing cross-IFFCO/Oriental acceptance. These results establish **candidate readiness for inactive n8n tests only**, not verified canonical onboarding or production deployment.
+
+Read-only production recheck on 2026-12-03: `41FF80, 9A7F7D, 26A988, D95E82, C18AE5` each remains `processing` / `unsupported`, unbooked (`final_policy_id=NULL`). The queue `extraction_fingerprint` is **NULL for all five**, so no current-source fingerprint is available from that queue field. Each exact current `document_id` / bucket / path / size was read for a **private local manifest**; don't publish full private Storage paths or uploaded PDF SHA-256 values to GitHub. All five uploaded sample sizes match recorded production sizes, **not yet hashes**.
+
+| Intake | Production document ID | Recorded original size | Queue extraction fingerprint |
+|---|---|---:|---|
+| `41FF80` | `3282a45a-f44b-4545-a3ec-cc559018bc40` | 454151 bytes | NULL |
+| `9A7F7D` | `efea6664-3d4b-4cb8-b242-ebb46d2fe779` | 1487786 bytes | NULL |
+| `26A988` | `3459599f-91f9-4ee0-9649-7c5d88005d06` | 438145 bytes | NULL |
+| `D95E82` | `dc6788e3-2381-455f-b8e2-b8c9bf3b85ff` | 299522 bytes | NULL |
+| `C18AE5` | `5f9c06ce-d313-4004-a0ce-5fdc7d5d669c` | 920923 bytes | NULL |
+
+Private offline procedure: the coordinator or an authorized Storage reader downloads **the current protected object bytes** for the exact `document_id` + source path + Storage version into a secure local folder (no public/signed Storage URLs in GitHub comments). Then use `infra/n8n-local/tests/agent-c-private-pdf-sha256-compare.py` with a separate untracked private JSON manifest, uploaded original directory and production download directory; the utility checks exact five identities, byte sizes, uploaded-sample SHA-256 and downloaded-production SHA-256 and prints only a redacted PASS/BLOCKED per intake. Keep the manifest, hashes and originals out of source control and CI logs. On an offline synthetic copy of the five uploaded originals, the procedure returned five matches; a deliberate one-byte same-size tamper returned a SHA-256 mismatch. This **is a procedure unit check, not a real production match**. Even after a match, re-read the live intake source identity immediately before any booking authorization.
+
+Known source reader limitations (Agent B must gate, not silently accept):
+- Source scripts are pure native-text parsers. They **do not** perform PDF binary extraction, signature CMS verification, certificate trust/revocation, storage-byte identity, duplicate/ownership checks or canonical policy writes. They do not yet return per-field provenance pages/coordinates or split all GST tax heads. `sourceVerified` is externally supplied and must come only from a trusted verifier that validates the actual current source bytes.
+- `iffco_cpm`: captures policy/term/insured/limit/equipment serial/risk location and premium; does **not yet emit** equipment engine, model/year, financier, selected coverage limits and exclusions needed for complete risk booking.
+- `iffco_flexi`: captures occupancy/location/property limit/premium; needs coverage/peril selection, premises precision and deductibles mapping before canonical creation. Its location regexp depends on this source's `Plot No` presentation.
+- `iffco_marine`: captures end-of-voyage event, route, insured, sum insured and premium incl stamp; does **not yet output** consignment ID/cargo description/invoice/excess. No calendar expiry exists; **cannot be auto-booked with current date-only non-motor creator**.
+- `sompo_car`: captures core Motor schedule, registration/chassis/engine/IDV/OD/TP/CPA/add-ons and total. The chassis reader uses a broad wrapped-column span, so require independent exact source-field reconciliation and avoid taking values from another row/proposal. It currently lacks make/model/fuel/variant/financier and full add-on names in its output.
+- `oriental_class_d`: captures core vehicle/IDV, OD/TP/CPA, discount arithmetic and printed stamp. The vehicle extraction assumes this one wrapped registration/engine/SONALIKA layout and requires separate vehicle class/make/model/GVW/seating/financier/coverage limits/deductibles before canonical creation.
+- `assessAgentCCandidate` independently checks intake/line/layout and some fields but does **not** cryptographically bind caller-supplied fields to actual PDF text; the protected n8n bridge must do that. It must fail closed on unverified source, mismatches or missing product-specific fields.
+
+New tracked safe integration documents:
+- `infra/n8n-local/AGENT_C_TO_AGENT_B_INTEGRATION_CONTRACT_20261203.md`: exact parser paths, fields, premium rules, negative tests, inactive workflow order, source attestation gaps.
+- `infra/n8n-local/AGENT_C_TO_AGENT_A_CANONICAL_CONTRACT_20261203.md`: separate product-specific Motor/Non-Motor canonical proposal with source-current immutability and voyage-event expiry choice.
+- `infra/n8n-local/tests/agent-c-private-pdf-sha256-compare.py`: offline, credential-free **read-only** byte comparison; requires an untracked private manifest and private copies.
+
+**Remaining blockers:** (1) real production PDF SHA-256 vs privately supplied original, (2) inactive real-PDF n8n round trips and previously-working-parser regressions (Agent B), (3) mandatory supplemental field extraction with source provenance, (4) canonical Motor and Non-Motor authorization and ownership/duplicate checks (Agent A), (5) coordinator decision to support event-based Marine term or keep Marine manual. No new automatic booking permission requested. No production data, active workflow, deployment, shared finalizer or main merge changed.
