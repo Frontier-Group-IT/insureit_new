@@ -50,7 +50,8 @@ jobs:
           PGPASSWORD: test_only_password
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE agent_a_finalizer;"
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/tests/agent-a-iffco-797e39-fixture.sql
+          sed '/^create role anon nologin;/d' infra/policy-learning/tests/agent-a-iffco-797e39-fixture.sql >/tmp/agent-a-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f /tmp/agent-a-finalizer-fixture.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-iffco-797e39-claim.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/tests/agent-a-iffco-797e39-finalizer-fixture.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-iffco-797e39-finalizer-integration.sql
