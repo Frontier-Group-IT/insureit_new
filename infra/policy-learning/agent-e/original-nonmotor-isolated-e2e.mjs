@@ -22,7 +22,7 @@ export function preflight(intake){
  let url;try{url=new URL(origin)}catch{deny('isolated_application_origin_invalid')}
  if(url.protocol!=='http:'||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password||url.search||url.hash||url.pathname!=='/')deny('nonloopback_application_forbidden');
  const ref=check(get('INSUREIT_AGENT_D_ISOLATED_SUPABASE_REF'),/^[a-z0-9]{20}$/,'isolated_database_ref_missing');
- if(ref==='ilzhsfqqjyppzzvfscmh')deny('production_database_forbidden');
+ if(['ilzhsfqqjyppzzvfscmh','ubkwtjyvbdvepzbxoikq'].includes(ref))deny('known_live_database_forbidden');
  if(get('NEXT_PUBLIC_SUPABASE_URL')!==`https://${ref}.supabase.co`)deny('isolated_application_database_mismatch');
  if(get('INSUREIT_AGENT_D_NONMOTOR_CANDIDATE')!=='enabled-in-isolated-test')deny('nonproduction_candidate_disabled');
  const token=get('INSUREIT_AGENT_D_ISOLATED_RUN_TOKEN');
