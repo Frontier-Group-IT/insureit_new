@@ -33,7 +33,7 @@ jobs:
       - name: Checkout pinned Agent D existing SQL contract (no merge)
         uses: actions/checkout@v4
         with:
-          ref: 28ab2fc76b40c510ce31c4dcc81bf46e3fff805d
+          ref: b3c4c2ff601979e442d141f1cd2aed4aa841b79e
           path: _agent_d_contract
           persist-credentials: false
       - name: Node 22
