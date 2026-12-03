@@ -85,6 +85,19 @@ writeFileSync(claimStageFile,claimStageOriginal.replace(oldArity,
  "AND p.proname = fn AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified','complete_spot_survey') THEN 2 ELSE 0 END;"));
 console.log('LOCAL COMPAT: corrected exact two-argument claim function lookup');
 
+// Historical exact-pair ICICI incident repair has no relevant rows in a clean
+// local schema. Skip the data-only DO block ONLY when both source catalogs
+// are empty; keep the duplicate routing functions and strict precommit gates.
+const duplicatePath=resolve(target,'20261203091000_ai_parsed_policy_number_duplicate_routing.sql');
+const duplicateSql=readFileSync(duplicatePath,'utf8');
+const incidentAnchor='begin\n select * into earlier from public.policy_intake_requests';
+const noIncident="begin\n -- LOCAL EMPTY-DB ONLY: source production incident rows not present.\n if not exists (select 1 from public.policy_intake_requests)\n    and not exists (select 1 from public.policies) then return; end if;\n select * into earlier from public.policy_intake_requests";
+if(duplicateSql.split(incidentAnchor).length!==2||
+ !duplicateSql.includes('duplicate_pair_incident_preflight_failed'))
+ fail('historical_icici_duplicate_incident_drift');
+writeFileSync(duplicatePath,duplicateSql.replace(incidentAnchor,noIncident));
+console.log('LOCAL COMPAT: exact source incident skipped only in empty database');
+
 const grantPath=resolve(target,'20260924185500_varun_vehicle_transfer_permission.sql');
 const grant=readFileSync(grantPath,'utf8');
 const oldAssertion='  if not exists (\n    select 1\n    from public.employee_permission_overrides epo';
