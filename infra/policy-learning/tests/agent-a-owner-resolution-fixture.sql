@@ -42,4 +42,5 @@ INSERT INTO public.policy_intake_ai_auto_booking_attempts VALUES
 ('33333333-3333-4333-8333-333333333333','dddddddd-dddd-4ddd-8ddd-dddddddddd03',repeat('c',64),'review_required','vehicle_ownership',now(),null);
 GRANT USAGE ON SCHEMA public TO service_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT INSERT ON public.policies TO service_role; -- only synthetic finalizer/duplicate tests
 GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_ai_processing_queue,public.policy_intake_documents,public.vehicles TO service_role;
