@@ -65,6 +65,8 @@ jobs:
         run: node scripts/icici-od-handoff-verification-regression.mjs
       - name: ICICI OD exact-five second-stage recovery safeguards
         run: node scripts/ai-icici-od-second-stage-recovery-regression.mjs
+      - name: ICICI 083DC5 HTTP502 exact one-time recovery safeguards
+        run: node scripts/ai-icici-od-http502-retry-regression.mjs
       - name: Parsed policy-number first-intake duplicate routing regression
         run: node scripts/policy-intake-parsed-duplicate-regression.mjs
       - name: Four canonical booking authorization recovery and Tata exclusion regression
