@@ -131,3 +131,58 @@ export function evidenceFromOriginalPdfPages({pageRecords,sha256}){
     bookingAuthorized:false
   };
 }
+
+
+/**
+ * Convert the verified private Storage bytes returned by the protected reader
+ * into a single manual *inactive* n8n test-workflow binary pin.
+ * Exact SHA is rechecked before converting; no browser URL, active webhook,
+ * customer identity or policy-write information is accepted/emitted.
+ *
+ * A connector must carry pinData PRIVATELY. Do not print or commit it.
+ * For very large PDFs the connector's request size may impose a lower limit.
+ */
+export function buildPrivateBytesInactiveReplayPin(source){
+ ensure(source&&ID.test(source.intakeNumber||'') &&
+   UUID.test(source.intakeId||'')&&UUID.test(source.documentId||'') &&
+   source.sourceDocumentIdentityChecked===true &&
+   source.autoBookAllowed===false &&
+   Buffer.isBuffer(source.originalPdfBytes)&&
+   source.originalPdfBytes.length>=1024 &&
+   source.originalPdfBytes.length<=5_000_000 &&
+   hex64.test(source.pdfSha256||''),'UNCERTIFIED_PRIVATE_BINARY_INPUT');
+ const actual=createHash('sha256').update(source.originalPdfBytes).digest('hex');
+ ensure(actual===source.pdfSha256.toLowerCase() &&
+   source.pdfByteLength===source.originalPdfBytes.length,
+   'PRIVATE_BYTES_SHA_OR_LENGTH_MISMATCH');
+ ensure(source.originalPdfBytes.subarray(0,5).toString('ascii')==='%PDF-',
+   'PRIVATE_BYTES_NOT_PDF');
+ return {
+  workflowId:INACTIVE,
+  pinData:{
+   'Manual Only - No Production':[{
+    json:{
+      intake_number:source.intakeNumber,
+      intake_id:source.intakeId,document_id:source.documentId,
+      parser_revision:source.parserRevision||null,
+      source_mode:'verified_private_storage_bytes_in_memory',
+      sourceVerified:false,autoBookAllowed:false
+    },
+    binary:{
+      data:{
+        mimeType:'application/pdf',
+        fileName:'private-original.pdf',
+        fileExtension:'pdf',
+        data:source.originalPdfBytes.toString('base64')
+      }
+    }
+   }]
+  },
+  evidence:{
+    documentId:source.documentId,sha256:actual,bytes:source.originalPdfBytes.length,
+    sourceIdentityChecked:true,
+    queueFingerprintVerified:false, // never promote presence into attestation
+    protectedCanonicalAuthorization:false,bookingAuthorized:false
+  }
+ };
+}
