@@ -1,0 +1,196 @@
+{
+  "snapshot_date": "2026-12-03",
+  "scope": "17 agent-owned unbooked Processing cases, excluding user-managed Marine 26A988",
+  "source": "Read-only production policy_intake_requests + policy_intake_documents + policy_intake_ai_processing_queue 2026-12-03; actual full PDF access not available",
+  "original_source_sha_attested_count": 0,
+  "authentic_full_path_booked_count": 0,
+  "records": [
+    {
+      "intake": "PIR-261202-797E39",
+      "owner": "A",
+      "queue": "verified",
+      "classification": "genuine source authentication pending",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "saved native IFFCO n8n 3885; parser revision bridge mapping and current private PDF SHA missing"
+    },
+    {
+      "intake": "PIR-261201-8D0360",
+      "owner": "A",
+      "queue": "verified",
+      "classification": "genuine source authentication pending",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "saved Tata n8n 3771; signed PDF original SHA/CMS and bridge revision mapping still need isolated match"
+    },
+    {
+      "intake": "PIR-261202-083DC5",
+      "owner": "A",
+      "queue": "verified",
+      "classification": "protected reconciliation required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "competing earlier/later policy-number candidate; must prove canonical intake and exclude duplicate"
+    },
+    {
+      "intake": "PIR-261202-8E1C54",
+      "owner": "A",
+      "queue": "verified",
+      "classification": "genuine business authorization required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "vehicle belongs to another owner/master; require authorized ownership evidence, never reparent automatically"
+    },
+    {
+      "intake": "PIR-261202-265C52",
+      "owner": "B",
+      "queue": "exception",
+      "classification": "protected amendment required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "UIIC vehicle replacement; verified existing base policy and endorsement authorization missing"
+    },
+    {
+      "intake": "PIR-261202-A76C08",
+      "owner": "B/D",
+      "queue": "exception",
+      "classification": "implementation defect requiring correction",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "bundled real source GST 6807 and gross 44623, OD/CPA one-year TP three-year; D protected finalizer not yet authenticated with source"
+    },
+    {
+      "intake": "PIR-261202-EF9191",
+      "owner": "B/D",
+      "queue": "exception",
+      "classification": "implementation defect requiring correction",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "printed GST 128 gross 842 vs existing Motor calculation 128.52/842.52; protected source-bound D real finalizer pending"
+    },
+    {
+      "intake": "PIR-261202-0801B5",
+      "owner": "B/D",
+      "queue": "exception",
+      "classification": "implementation defect requiring correction",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "same 52 paise GST overcalculation; one-year CPA source must be respected"
+    },
+    {
+      "intake": "PIR-261202-BC71C0",
+      "owner": "B/D",
+      "queue": "exception",
+      "classification": "implementation defect requiring correction",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "same source GST mismatch and exact original PDF identity hold"
+    },
+    {
+      "intake": "PIR-261201-4A0A08",
+      "owner": "B",
+      "queue": "exception",
+      "classification": "genuine business authorization required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "Tata BH original registration year and issuance-date conflict, requires supported historical certificate evidence"
+    },
+    {
+      "intake": "PIR-261202-148AAF",
+      "owner": "B",
+      "queue": "exception",
+      "classification": "protected amendment required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "IFFCO financier endorsement; no independently verified registered base policy"
+    },
+    {
+      "intake": "PIR-261202-90CD57",
+      "owner": "B",
+      "queue": "exception",
+      "classification": "genuine source evidence required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "missing printed fuel; cannot fill from vehicle guess"
+    },
+    {
+      "intake": "PIR-261202-075015",
+      "owner": "B",
+      "queue": "exception",
+      "classification": "genuine source or identity required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "Magma source identity/fuel unverified; exact backend held_source_or_identity_unverified shown in Studio draft E"
+    },
+    {
+      "intake": "PIR-261202-41FF80",
+      "owner": "C/D",
+      "queue": "unsupported",
+      "classification": "genuine source and customer authorization required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "CPM original PDF/n8n provenance and independently linked contact/customer missing"
+    },
+    {
+      "intake": "PIR-261202-9A7F7D",
+      "owner": "C/D",
+      "queue": "unsupported",
+      "classification": "genuine source and customer authorization required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "Flexi original binary/n8n evidence missing; masked printed contact conflicts submitted intake mobile"
+    },
+    {
+      "intake": "PIR-261202-D95E82",
+      "owner": "C/D",
+      "queue": "unsupported",
+      "classification": "implementation defect requiring correction",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "Sompo only total GST printed, cannot fabricate tax heads; requires approved accounting/product route"
+    },
+    {
+      "intake": "PIR-261202-C18AE5",
+      "owner": "C/D",
+      "queue": "unsupported",
+      "classification": "genuine business authorization required",
+      "source_sha_current_verified": false,
+      "authenticated_original_n8n_current_verified": false,
+      "authenticated_isolated_policy_booked": false,
+      "production_policy_booked": false,
+      "owner_action": "Oriental Class D original vehicle/product master mapping not authenticated"
+    }
+  ]
+}
