@@ -49,11 +49,13 @@ function assessUiicCoordinatorPreflight(text,ids){
  if(fields.get('policy_product')!==(route.kind==='two_wheeler_liability'?'Third-Party Only':'Bundled'))
   result.blockers.push('product_category_mismatch');
  if(route.kind==='two_wheeler_liability'){
-  // Printed invoice lacks independent CPA charged/waived disposition. Do NOT
-  // promote an absent source value to a policy charge of zero.
-  if(fields.has('cpa_premium')||contract.premium_components.cpa!==undefined)
-   result.blockers.push('tp_cpa_not_source_certified');
-  else result.blockers.push('tp_cpa_disposition_not_printed');
+  // Explicit owner-driver declaration of CPA removal, CSI 0, and exact
+  // TP-only invoice reconcile: do not infer zero without ALL three.
+  if(fields.get('cpa_premium')!=='0'
+    ||contract.premium_components.cpa!==0
+    ||contract.premium_components.cpaSourceDisposition!=='removed_no_valid_driving_license'
+    ||source.checks.tp_cpa_removed_per_source_and_zero_csi!==true)
+   result.blockers.push('tp_cpa_removal_source_unverified');
   if(fields.get('idv')!=='0'||fields.get('od_premium')!=='0')
    result.blockers.push('tp_zero_idv_od_source_mismatch');
   if(fields.get('third_party_end_date')!==fields.get('policy_end_date'))
