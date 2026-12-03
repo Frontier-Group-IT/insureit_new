@@ -177,12 +177,13 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if((insurers.data??[]).length!==1)return {ok:false,code:"insurer_master_ambiguous"};
   const p=partner.data;
   if(p.account_status!=="active"||p.intermediary_code!==i.lead_source_code||
-     p.intermediary_type!==i.lead_source_type||nameKey(p.display_name)!==nameKey(i.lead_source_name)||
-     !p.associate_employee_id)
+     p.intermediary_type!==i.lead_source_type||nameKey(p.display_name)!==nameKey(i.lead_source_name))
     return {ok:false,code:"intermediary_rm_unverified"};
-  const rm=await admin.from("employees").select("id,department,employment_status").eq("id",p.associate_employee_id).maybeSingle();
-  if(rm.error||rm.data?.employment_status!=="active"||rm.data?.department?.toLowerCase()!=="sales")
-    return {ok:false,code:"rm_unverified"};
+  if(p.associate_employee_id){
+    const rm=await admin.from("employees").select("id,department,employment_status").eq("id",p.associate_employee_id).maybeSingle();
+    if(rm.error||rm.data?.employment_status!=="active"||rm.data?.department?.toLowerCase()!=="sales")
+      return {ok:false,code:"rm_unverified"};
+  }
 
   // Recheck immediately before the guarded SQL certification/finalization.
   // The SQL itself repeats row locks, state/source and identity verification.
