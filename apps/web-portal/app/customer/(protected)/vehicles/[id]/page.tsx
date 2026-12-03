@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, CarFront, Car, ClipboardCheck, Gauge, Hash, Eye, ArrowRight, ShieldCheck } from "lucide-react";
+import { CalendarDays, CarFront, Car, ClipboardCheck, Gauge, Hash, Eye, ArrowRight } from "lucide-react";
 import { ManufacturerMark } from "../customer-vehicles-register";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
