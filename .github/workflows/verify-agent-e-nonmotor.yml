@@ -40,9 +40,28 @@ jobs:
           ref: ${{ matrix.sha }}
           persist-credentials: false
       - name: Replay actual candidate and schema-slice positive and rollback tests
+        env:
+          FIXTURE_VERSION: ${{ matrix.version }}
         run: |
           psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
-          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/atomic-nonmotor-test.sql
+          if [ "$FIXTURE_VERSION" = source-money ]; then
+            # Change fixture inputs only; exact original issue dates and insured values from C source audit.
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path('infra/policy-learning/agent-d/atomic-nonmotor-test.sql')
+          s=p.read_text()
+          old="(now() at time zone 'Asia/Kolkata')::date,'verified_printed_issue_date'"
+          assert s.count(old)==1
+          s=s.replace(old,"case when i.intake_number like '%41FF80' then date '2026-11-25' else date '2026-11-20' end,'verified_printed_issue_date'")
+          old=",10000000,case when i.intake_number"
+          assert s.count(old)==1
+          s=s.replace(old,",case when i.intake_number like '%41FF80' then 685000000 else 78470000 end,case when i.intake_number")
+          Path('/tmp/agent-e-source-input.sql').write_text(s)
+          PY
+            psql -X -v ON_ERROR_STOP=1 -f /tmp/agent-e-source-input.sql
+          else
+            psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/atomic-nonmotor-test.sql
+          fi
       - name: Independent concurrent Flexi attempt and persisted relationship checks
         env:
           FIXTURE_VERSION: ${{ matrix.version }}
@@ -64,9 +83,9 @@ jobs:
           grep -q intake_not_eligible /tmp/second.log
           if [ "$FIXTURE_VERSION" = source-money ]; then
           psql -X -v ON_ERROR_STOP=1 <<'SOURCE_SQL'
-          DO $ BEGIN
-            IF (SELECT count(*) FROM public.policies p JOIN public.policy_premium_details m ON m.policy_id=p.id JOIN public.non_motor_policy_details n ON n.policy_id=p.id JOIN public.policy_documents d ON d.policy_id=p.id JOIN public.customers c ON c.id=p.customer_id JOIN public.policy_intake_requests i ON i.final_policy_id=p.id JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id AND a.state='booked' AND i.status='completed' AND ((i.intake_number='PIR-261202-41FF80' AND m.net_premium=14830 AND m.gst_amount=2669.40 AND m.gross_premium=17499.40 AND p.premium_amount=17499.40 AND (n.additional_details->>'roundingPaise')::int=0) OR (i.intake_number='PIR-261202-9A7F7D' AND m.net_premium=816.49 AND m.gst_amount=146.97 AND m.gross_premium=963 AND p.premium_amount=963 AND (n.additional_details->>'roundingPaise')::int=-46)))<>2 THEN RAISE EXCEPTION 'source_money_persisted_mismatch'; END IF;
-          END $;
+          DO $agent_e$ BEGIN
+            IF (SELECT count(*) FROM public.policies p JOIN public.policy_premium_details m ON m.policy_id=p.id JOIN public.non_motor_policy_details n ON n.policy_id=p.id JOIN public.policy_documents d ON d.policy_id=p.id JOIN public.customers c ON c.id=p.customer_id JOIN public.policy_intake_requests i ON i.final_policy_id=p.id JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id AND a.state='booked' AND i.status='completed' AND ((i.intake_number='PIR-261202-41FF80' AND p.issuance_date=date '2026-11-25' AND p.insured_declared_value=6850000 AND m.net_premium=14830 AND m.gst_amount=2669.40 AND m.gross_premium=17499.40 AND p.premium_amount=17499.40 AND (n.additional_details->>'roundingPaise')::int=0) OR (i.intake_number='PIR-261202-9A7F7D' AND p.issuance_date=date '2026-11-20' AND p.insured_declared_value=784700 AND m.net_premium=816.49 AND m.gst_amount=146.97 AND m.gross_premium=963 AND p.premium_amount=963 AND (n.additional_details->>'roundingPaise')::int=-46)))<>2 THEN RAISE EXCEPTION 'source_money_persisted_mismatch'; END IF;
+          END $agent_e$;
           SOURCE_SQL
           else
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
