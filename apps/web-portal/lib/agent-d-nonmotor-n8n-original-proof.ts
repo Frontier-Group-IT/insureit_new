@@ -138,7 +138,11 @@ export async function verifyAgentDOriginalN8nExecution(input:{
  const currentHashes=input.currentPages.map(v=>hash(v));
  if(!hashes.every((h:string,i:number)=>same(h,currentHashes[i])))
   return fail("n8n_original_page_sha_mismatch");
- const parsed=parseAgentCCanonicalSourcePages(originalPages);
+ const parsed=parseAgentCCanonicalSourcePages(originalPages) as {
+  ok?:boolean;layout?:string;businessLine?:string;
+  fields?:Record<string,unknown>;premium?:Record<string,number>;
+  sourceRisk?:Record<string,unknown>;
+ };
  if(!parsed?.ok||parsed.layout!==rule.layout||parsed.businessLine!=="non_motor"||
     !parsed.fields||!parsed.premium||!parsed.sourceRisk)
   return fail("n8n_source_parser_rejected");
