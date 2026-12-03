@@ -6,6 +6,7 @@ on:
       - fix/ai-intake-exceptions-agent-b-20261203
     paths:
       - 'infra/policy-learning/tests/agent-b-uiic-pg16-*.sql'
+      - 'infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql'
       - '.github/workflows/agent-b-uiic-pg16-canonical.yml'
       - 'apps/web-portal/lib/policy-uiic-canonical-coverage-guard.mjs'
       - 'scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs'
@@ -94,6 +95,8 @@ jobs:
         run: node scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract.test.mjs
       - name: Verify protected original PDF private bytes acquisition and TOCTOU guards
         run: node scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
+      - name: Prove durable atomic original-PDF replay claim and duplicate protection on PostgreSQL 16
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql
       - name: Verify connected inactive n8n SHA and page identity adapter
         run: node scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner.test.mjs
       - name: Verify protected endorsement and source-resume admission
