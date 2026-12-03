@@ -24,7 +24,7 @@ assert.equal(new AgentBReplayError('STALE').retryable,false);
 assert.equal(success.pages.length,2);
 assert.equal(success.sourceCheckPassed,true);
 assert.equal(success.protectedCanonicalBookingAllowed,false);
-assert.equal(invoked,1);
+assert.equal(invoked,2); // Two explicit test calls produce two executions; stable key alone is NOT a lock.
 await assert.rejects(()=>runInactiveOriginalPdfIntegration({...args,expectedCurrentSha256:'0'.repeat(64)}),/CURRENT_DOCUMENT_OR_REVISION_CHANGED/);
 await assert.rejects(()=>runInactiveOriginalPdfIntegration({...args,expectedDocumentId:'11111111-1111-4111-8111-111111111111'}),/CURRENT_DOCUMENT_OR_REVISION_CHANGED/);
 await assert.rejects(()=>runInactiveOriginalPdfIntegration({...args,expectedParserRevision:'changed'}),/CURRENT_DOCUMENT_OR_REVISION_CHANGED/);
