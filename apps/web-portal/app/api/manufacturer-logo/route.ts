@@ -76,6 +76,12 @@ async function resolveManagedManufacturerLogo(make: string) {
     .limit(1)
     .maybeSingle<ManufacturerRow>();
 
+  // For multi-brand legal manufacturers, a parent-company logo must not
+  // replace the requested Audi/Skoda/Volkswagen (etc.) consumer brand logo.
+  const { data: brandRows } = await admin.from("vehicle_manufacturer_brands")
+    .select("brand_name").eq("manufacturer_id",manufacturerId).eq("is_active",true);
+  const requested=make.toLowerCase().replace(/[^a-z0-9]+/g,"");
+  if((brandRows??[]).length>1 && (brandRows??[]).some(b=>b.brand_name.toLowerCase().replace(/[^a-z0-9]+/g,"")===requested))return null;
   if (!manufacturer || manufacturer.logo_status !== "verified") return null;
   const logoPath = manufacturer.logo_path?.trim() ?? "";
   if (!logoPath || !logoPath.startsWith("/")) return null;
