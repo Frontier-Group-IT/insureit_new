@@ -134,7 +134,7 @@ end $$;
 
 -- The actual repository coverage trigger must prevent a new overlapping
 -- same-vehicle policy even with a DIFFERENT insurer policy number.
-do $
+do $$
 declare changed jsonb;
 begin
  begin
@@ -150,11 +150,11 @@ begin
  if (select count(*) from public.policies)<>4 then
    raise exception 'overlap guard left unauthorized policy';
  end if;
-end $;
+end $$;
 
 -- The bundled NEW chassis is also a canonical vehicle identity; a second
 -- independently-numbered bundled policy cannot bypass overlap via a blank plate.
-do $
+do $$
 declare changed jsonb;
 begin
  begin
@@ -170,7 +170,7 @@ begin
  if (select count(*) from public.policies)<>4 then
    raise exception 'NEW chassis overlap inserted policy';
  end if;
-end $;
+end $$;
 
 -- Real grant/RLS shape: non-service users have no direct RPC execute privilege.
 do $$
