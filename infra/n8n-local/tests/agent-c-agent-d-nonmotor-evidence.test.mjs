@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mapAgentCToAgentDNonMotorEvidence as toD} from "../extensions/agent-c-agent-d-nonmotor-evidence.mjs";
+import {mapAgentCToAgentDNonMotorEvidence as toD,evaluateAgentDIssuanceWindow as issuanceWindow} from "../extensions/agent-c-agent-d-nonmotor-evidence.mjs";
 
 const cpm=[
  "IFFCO - TOKIO GENERAL INSURANCE CO. LTD",
@@ -50,9 +50,7 @@ test("CPM D source payload derives exact paise/risk and identifies absent projec
  assert.equal(x.sourceEvidenceCandidate.risk.projectName,null);
  assert.equal(x.sourceEvidenceCandidate.risk.machineType,"Excavator");
  assert.equal(x.moneySourceReconciled,true);
- assert.deepEqual(x.agentDSqlCompatibilityHolds,[
-  "agent_d_current_month_only_issuance_gate_rejects_original"
- ]);
+ assert.deepEqual(x.agentDSqlCompatibilityHolds,[]);
  assert.equal(x.sourceEvidenceCandidate.customer_id,null);
  assert.equal(x.certifiedForDatabaseInsert,false);
  assert.equal(x.autoBookAllowed,false);
@@ -74,9 +72,7 @@ test("Flexi source shows exact -46 paise, explicitly rejects D's unrounded check
  assert.equal(x.sourceEvidenceCandidate.rounding_paise,-46);
  assert.equal(x.sourceEvidenceCandidate.gross_paise,96300);
  assert.equal(x.moneySourceReconciled,true);
- assert.deepEqual(x.agentDSqlCompatibilityHolds,[
-  "agent_d_current_month_only_issuance_gate_rejects_original"
- ]);
+ assert.deepEqual(x.agentDSqlCompatibilityHolds,[]);
  assert.equal(x.sourceEvidenceCandidate.risk.riskPremises!==null,true);
  assert.equal(x.sourceEvidenceCandidate.risk.occupancy!==null,true);
  assert.equal(x.certifiedForDatabaseInsert,false);
@@ -90,4 +86,46 @@ test("Financial tampering and incomplete PDF risk evidence fail closed",()=>{
  const tampered=flexi.replace("816.49","916.49");
  assert.equal(toD("PIR-261202-9A7F7D",[tampered]).ok,false);
  assert.equal(toD("PIR-261202-41FF80",[]).ok,false);
+});
+
+
+test("CPM and Flexi accept original November issuance on December 3 and 15",()=>{
+ for(const today of ["2026-12-03","2026-12-15"]){
+  for(const [id,pdf] of [["PIR-261202-41FF80",cpm],["PIR-261202-9A7F7D",flexi]]){
+   const x=toD(id,[pdf],{todayISO:today});
+   assert.equal(x.ok,true,id+" "+today);
+   assert.deepEqual(x.agentDSqlCompatibilityHolds,[],id+" "+today);
+   assert.equal(x.sourceOnly,true);
+   assert.equal(x.certifiedForDatabaseInsert,false);
+   assert.equal(x.autoBookAllowed,false);
+  }
+ }
+});
+test("CPM and Flexi reject original November issuance on December 16",()=>{
+ for(const [id,pdf] of [["PIR-261202-41FF80",cpm],["PIR-261202-9A7F7D",flexi]]){
+  const x=toD(id,[pdf],{todayISO:"2026-12-16"});
+  assert.equal(x.ok,true);
+  assert.deepEqual(x.agentDSqlCompatibilityHolds,["agent_d_issuance_outside_approved_window"]);
+  assert.equal(x.certifiedForDatabaseInsert,false);
+ }
+});
+test("Agent D compatibility rejects older, future, impossible calendar dates",()=>{
+ const cases=[
+  ["2026-10-31","2026-12-03",false,"agent_d_issuance_outside_approved_window"],
+  ["2026-12-04","2026-12-03",false,"issuance_date_in_future"],
+  ["2026-11-25","2026-12-16",false,"agent_d_issuance_outside_approved_window"],
+  ["2026-11-25","2026-12-15",true,null],
+  ["2026-12-03","2026-12-03",true,null],
+  ["2026-11-30","2026-12-01",true,null],
+  ["2026-12-31","2027-01-15",true,null],
+  ["2026-12-31","2027-01-16",false,"agent_d_issuance_outside_approved_window"],
+  ["2026-02-29","2026-03-03",false,"issuance_window_date_invalid"],
+  ["2026-11-31","2026-12-03",false,"issuance_window_date_invalid"],
+  ["2026-11-25","not-a-date",false,"issuance_window_date_invalid"]
+ ];
+ for(const [issued,today,compatible,reason] of cases){
+  const r=issuanceWindow(issued,today);
+  assert.equal(r.compatible,compatible,issued+" / "+today);
+  assert.equal(r.reason,reason,issued+" / "+today);
+ }
 });
