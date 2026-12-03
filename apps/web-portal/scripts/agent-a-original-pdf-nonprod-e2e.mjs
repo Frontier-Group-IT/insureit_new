@@ -13,7 +13,7 @@
  * No PDF, customer details, bearer token, signed link or webhook response is logged.
  */
 import {readFile} from "node:fs/promises";
-import {createHash} from "node:crypto";
+import {createHash,createHmac,randomUUID,timingSafeEqual} from "node:crypto";
 import {isAbsolute,resolve} from "node:path";
 
 const INTAKES=Object.freeze([
@@ -114,6 +114,29 @@ export async function preflight({config,manifest,fetchImpl=fetch,readImpl=readFi
     n8nProof:"queue_verified_after_local_extraction",
     signedIssuanceProof:"must_be_independently_checked_from_Tata_source"};
 }
+async function attestIsolatedApplication({site,db,config,fetchImpl}){
+  const key=config.siteAttestSecret;
+  if(typeof key!=="string"||key.length<32)
+    throw Error("isolated_site_attestation_key_required");
+  const nonce=randomUUID();
+  const response=await fetchImpl(new URL(
+    "/api/internal/ai-policy-onboarding/agent-a-stage-attestation",site),{
+    method:"GET",redirect:"error",cache:"no-store",
+    headers:{"x-agent-a-isolation-nonce":nonce},
+  });
+  if(!response.ok)throw Error("isolated_website_did_not_attest");
+  const v=await response.json();
+  const n8n=typeof v.n8nOrigin==="string"?new URL(v.n8nOrigin):null;
+  if(v.nonce!==nonce||v.supabaseOrigin!==db||!v.exactCaseFlagsEnabled
+    ||!n8n||n8n.protocol!=="http:"||!LOOPBACK.has(n8n.hostname)
+    ||n8n.origin===db||!HASH.test(v.signature??""))
+    throw Error("isolated_website_or_n8n_configuration_mismatch");
+  const message=[nonce,db,v.n8nOrigin,"enabled"].join("\n");
+  const expected=createHmac("sha256",key).update(message).digest("hex");
+  if(!timingSafeEqual(Buffer.from(v.signature,"hex"),Buffer.from(expected,"hex")))
+    throw Error("isolated_website_attestation_invalid");
+  return true;
+}
 async function verifyTataEvidenceWithProjectCode(pdf,receiptDate){
   // Uses INSUREIT's real CMS detached-signature integrity verifier. No copies
   // or signing material are logged. Requires local installed dependencies.
@@ -133,6 +156,7 @@ export async function execute({config,manifest,fetchImpl=fetch,readImpl=readFile
     ||signature.receiptDate!==tata.originalIssuanceDate
     ||signature.documentSha256!==tata.pdfSha256)
     throw Error("isolated_tata_original_pdf_signature_not_verified");
+  await attestIsolatedApplication({site:proof.localApp,db:proof.localDb,config,fetchImpl});
   if(config.executionApproval!=="ALLOW_EXACT_TWO_NONPROD_CASES"
     ||typeof config.workerToken!=="string"||config.workerToken.length<32)
     throw Error("isolated_exact_case_execution_not_authorized");
@@ -181,6 +205,7 @@ if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
   explicitIsolation:process.env.AGENT_A_ISOLATED_LOCAL_DB_CONFIRMATION,
   readOnlyServiceKey:process.env.AGENT_A_NONPROD_SUPABASE_SERVICE_KEY,
   workerToken:process.env.AGENT_A_NONPROD_SITE_WORKER_TOKEN,
+  siteAttestSecret:process.env.AGENT_A_NONPROD_SITE_ATTEST_SECRET,
   executionApproval:process.env.AGENT_A_NONPROD_EXACT_EXECUTION,
  };
  const result=arg?await execute({config,manifest}):await preflight({config,manifest});
