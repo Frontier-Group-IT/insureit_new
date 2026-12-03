@@ -54,6 +54,11 @@ function mock(override={}){
  return {state,fetchImpl};
 }
 const readImpl=async()=>pdf;
+const fakeVerifiedSignature=async(_pdf,receiptDate)=>({
+ verification:"detached_signature_integrity_verified",proposedDate:receiptDate,
+ receiptDate,documentSha256:sha,
+});
+
 test("blocks production URL, Vercel, external Supabase host, and NODE_ENV=production",()=>{
  const bad=[{...cfg,dbUrl:"https://ilzhsfqqjyppzzvfscmh.supabase.co"},
   {...cfg,siteUrl:"https://portal.insureit.in"},
@@ -83,15 +88,24 @@ test("wrong queue fingerprint blocks local site booking",async()=>{
  await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl}),/queue_or_identity/);
  assert.equal(m.state.posts,0);
 });
+test("unsigned or wrong-date Tata PDF blocks authenticated booking, even with correct SHA and queue",async()=>{
+ const m=mock();
+ await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
+   verifyTataSignature:async()=>null}),/tata_original_pdf_signature_not_verified/);
+ await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
+   verifyTataSignature:async()=>({...await fakeVerifiedSignature(pdf,"2026-11-29")})}),
+   /tata_original_pdf_signature_not_verified/);
+ assert.equal(m.state.posts,0);
+});
 test("unapproved local booking stays disabled even with valid source",async()=>{
  const m=mock();
  await assert.rejects(execute({config:{...cfg,executionApproval:""},manifest:entries,
- fetchImpl:m.fetchImpl,readImpl}),/execution_not_authorized/);
+ fetchImpl:m.fetchImpl,readImpl,verifyTataSignature:fakeVerifiedSignature}),/execution_not_authorized/);
  assert.equal(m.state.posts,0);
 });
 test("simulated local full path validates canonical policy and four financial/doc relations",async()=>{
  const m=mock();
- const r=await execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl});
+ const r=await execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,verifyTataSignature:fakeVerifiedSignature});
  assert.equal(r.ok,true);assert.equal(r.canonicalCompleted.length,2);assert.equal(m.state.posts,1);
  // This is a MOCK CONTRACT TEST, not a real original PDF/n8n/website test.
 });
