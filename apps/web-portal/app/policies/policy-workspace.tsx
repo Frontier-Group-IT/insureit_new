@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import Link from "next/link";
 import { CalendarDays, ChevronDown, Files, FileText, Plus, RotateCcw, Search, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -45,7 +46,7 @@ type PolicyRow = {
   branch_source_code?: string | null;
   policy_documents: PolicyDocument[];
   customers: { company_name: string | null; contact_name: string } | null;
-  vehicles: { vehicle_no: string; chassis_no: string | null; engine_no: string | null } | null;
+  vehicles: { vehicle_type: string | null; vehicle_no: string; chassis_no: string | null; engine_no: string | null } | null;
   insurance_companies: { name: string } | null;
   non_motor_policy_details: NonMotorDetails | null;
   claims: { count: number }[];
@@ -555,7 +556,7 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
             <tr>
               <th className="w-[190px] px-3 py-2">Policy / Product</th>
               <th className="w-[188px] px-2.5 py-2">Customer</th>
-              <th className="w-[142px] px-2.5 py-2">{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>
+              <th className="w-[202px] px-2.5 py-2">{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>
               <th className="w-[178px] px-2.5 py-2 text-center">Insurer</th>
               <th className="w-[156px] px-2.5 py-2">Validity</th>
               <th className="w-[118px] px-2.5 py-2">Status</th>
@@ -602,7 +603,7 @@ function PolicyMobileCard({ policy }: { policy: PolicyRow & { status: string; da
       <div className="mt-3 grid gap-2 text-[12px] text-[#53627A]">
         <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{policy.customers?.contact_name ?? "Customer not linked"}</span>
         <div className="grid grid-cols-2 gap-2">
-          <span className="min-w-0 rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold"><span className="block truncate">{riskAssetPrimary(policy)}</span>{riskAssetSecondary(policy) ? <span className="mt-0.5 block truncate text-[9px] font-medium text-[#8490A1]">{riskAssetSecondary(policy)}</span> : null}</span>
+          <div className="min-w-0 rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold"><RiskAssetCell policy={policy}/></div>
           <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{validityHint(policy)}</span>
         </div>
         <div className={`grid gap-2 ${isNonMotor ? "grid-cols-2" : "grid-cols-3"}`}>
@@ -669,7 +670,7 @@ function InsurerLogoCell({ insurerName }: { insurerName: string | null | undefin
 }
 
 function RiskAssetCell({ policy }: { policy: PolicyRow }) {
-  return <div className="min-w-0"><p className={`truncate font-semibold text-[#334155] ${policyBusinessLine(policy) === "Motor" ? "font-mono" : ""}`}>{riskAssetPrimary(policy)}</p>{riskAssetSecondary(policy) ? <p className="truncate text-[8.5px] leading-3.5 text-[#7C899B]">{riskAssetSecondary(policy)}</p> : null}</div>;
+  return <div className="flex min-w-0 items-center gap-2">{policyBusinessLine(policy) === "Motor" && policy.vehicles ? <OperationsVehicleArtwork scope="policy" id={policy.id} type={policy.vehicles.vehicle_type}/> : null}<div className="min-w-0" title={riskAssetPrimary(policy)}><p className={`truncate font-semibold text-[#334155] ${policyBusinessLine(policy) === "Motor" ? "font-mono" : ""}`}>{riskAssetPrimary(policy)}</p>{riskAssetSecondary(policy) ? <p className="truncate text-[8.5px] leading-3.5 text-[#7C899B]">{riskAssetSecondary(policy)}</p> : null}</div></div>;
 }
 
 function InsuredValueCell({ policy }: { policy: PolicyRow }) {
