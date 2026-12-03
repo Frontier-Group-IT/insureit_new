@@ -1128,12 +1128,12 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     });
     return !out.error&&out.data===true;
   };
-  let booked:Awaited<ReturnType<typeof onboardPolicy>>;
-  try {booked=await onboardPolicy(payload);}
-  catch{
+  const booked=await onboardPolicy(payload).catch(async()=>{
+    // The generic caller will preserve an uncertain terminal hold; the new
+    // exact-case claim is also terminally marked without replaying the old one.
     await finishAgentA("uncertain","canonical_outcome_unknown");
-    return fail("Booking status","The canonical outcome was not confirmed; reconcile the Policy Register and immutable recovery ledger. Never retry this claim.");
-  }
+    throw Error("agent_a_iffco_canonical_outcome_unknown");
+  });
   if(agentARecoveryClaimed&&!booked.ok){
     const deterministic=["validation","permission","customer_match","ownership_conflict","business_conflict"]
       .includes(booked.kind);
