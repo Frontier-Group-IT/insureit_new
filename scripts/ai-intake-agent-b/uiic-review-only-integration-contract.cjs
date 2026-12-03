@@ -69,7 +69,12 @@ function reviewOnlyUiicContract(candidate,identity={}){
     &&values.third_party_end_date===values.policy_end_date
     :values.third_party_start_date===values.policy_start_date
     &&values.third_party_end_date>values.policy_end_date);
- const validated=Boolean(allChecks&&fieldValid&&familyValid&&coverageValid&&registrationValid&&idsValid&&insurerValid&&policyNumberValid&&premiumValid);
+ const cpaCoverageValid=family==='private_car_bundled'
+  ?values.cpa_start_date===values.policy_start_date
+    &&values.cpa_end_date===values.policy_end_date
+    &&values.cpa_end_date<values.third_party_end_date
+  :values.cpa_start_date==null&&values.cpa_end_date==null;
+ const validated=Boolean(allChecks&&fieldValid&&familyValid&&coverageValid&&cpaCoverageValid&&registrationValid&&idsValid&&insurerValid&&policyNumberValid&&premiumValid);
  const fields=validated
   ?Object.entries({...values,policy_product:family==='two_wheeler_liability_only'?'Third-Party Only':'Bundled',
     vehicle_class:family==='two_wheeler_liability_only'?'Two Wheeler':'Private Car'})
@@ -88,7 +93,9 @@ function reviewOnlyUiicContract(candidate,identity={}){
   candidate_source_checks_passed:validated,
   checks:flags,failed_checks:validated?[]:Object.keys(flags).filter(k=>!flags[k]),
   fields,warnings:validated?['Review required: parser_admission_pending']:['Review required: source_or_identity_unverified'],
-  premium_components:validated?{od,tp,net,gst,gross,stampDuty:stamp,cpa,cpaSourceDisposition:values.cpa_disposition,source_accounting_verified:true}:{},
+  premium_components:validated?{od,tp,net,gst,gross,stampDuty:stamp,cpa,cpaSourceDisposition:values.cpa_disposition,
+    cpaCoverageStart:values.cpa_start_date??null,cpaCoverageEnd:values.cpa_end_date??null,
+    source_accounting_verified:true}:{},
   error_code:validated?'agent_b_parser_admission_pending':'agent_b_source_or_identity_unverified'};
 }
 module.exports={reviewOnlyUiicContract,CHECK_TP,CHECK_BUNDLED};
