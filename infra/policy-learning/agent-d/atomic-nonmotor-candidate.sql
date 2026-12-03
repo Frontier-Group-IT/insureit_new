@@ -23,7 +23,9 @@ create table public.agent_d_nonmotor_certified_source (
  sum_insured_paise bigint not null check(sum_insured_paise>0),
  net_paise bigint not null check(net_paise>=0),
  igst_paise bigint not null check(igst_paise>=0),
- gross_paise bigint not null check(gross_paise=net_paise+igst_paise),
+ -- Signed, independently printed rounding in paise: Flexi has -46, CPM 0.
+ rounding_paise bigint not null default 0 check(rounding_paise between -50 and 50),
+ gross_paise bigint not null check(gross_paise=net_paise+igst_paise+rounding_paise),
  risk jsonb not null check(jsonb_typeof(risk)='object'),
  source_evidence jsonb not null check(jsonb_typeof(source_evidence)='object' and source_evidence<>'{}'::jsonb),
  certified_at timestamptz not null default now()
@@ -111,8 +113,8 @@ begin
  then raise exception 'issuance_date_requires_review'; end if;
  if e.start_date>e.end_date or e.end_date<today then raise exception 'coverage_requires_review'; end if;
  if nullif(trim(e.risk->>'riskLocation'),'') is null or
-    (category='Engineering' and (nullif(trim(e.risk->>'projectName'),'') is null or nullif(trim(e.risk->>'equipmentSerial'),'') is null)) or
-    (category='Fire & Property' and (nullif(trim(e.risk->>'riskTitle'),'') is null or nullif(trim(e.risk->>'occupancyType'),'') is null))
+    (category='Engineering' and (nullif(trim(e.risk->>'equipmentSerial'),'') is null or nullif(trim(e.risk->>'machineType'),'') is null)) or
+    (category='Fire & Property' and (nullif(trim(e.risk->>'riskPremises'),'') is null or nullif(trim(e.risk->>'occupancy'),'') is null))
  then raise exception 'risk_mapping_incomplete'; end if;
  normalized:=upper(regexp_replace(e.policy_number,'[^A-Za-z0-9]','','g'));
  if normalized='' then raise exception 'policy_number_missing'; end if;
@@ -126,9 +128,9 @@ begin
  insert into public.policies(id,policy_code,customer_id,vehicle_id,insurance_company_id,policy_no,policy_no_normalized,policy_type,policy_product,business_line,issuance_date,start_date,end_date,premium_amount,insured_declared_value,status,intermediary_type,intermediary_code,lead_source,rm_name,calculation_version,created_by)
  values(pid,pcode,c.id,null,insurer.id,upper(trim(e.policy_number)),normalized,category,product,'Non Motor',e.issuance_date,e.start_date,e.end_date,e.gross_paise::numeric/100,e.sum_insured_paise::numeric/100,'active',source_type,s.intermediary_code,s.display_name,rm.full_name,'non_motor_commercial_v1',actor.id);
  insert into public.non_motor_policy_details(policy_id,category,risk_title,risk_location,occupancy_type,sum_insured,risk_details,additional_details)
- values(pid,category,coalesce(e.risk->>'riskTitle',e.risk->>'projectName'),e.risk->>'riskLocation',e.risk->>'occupancyType',e.sum_insured_paise::numeric/100,e.risk,jsonb_build_object('sourceEvidence',e.source_evidence,'pdfSha256',e.pdf_sha256,'issuanceProvenance',e.issuance_provenance,'igstPaise',e.igst_paise));
+ values(pid,category,case when category='Engineering' then concat_ws(' ',e.risk->>'machineType',e.risk->>'equipmentModel') else e.risk->>'riskPremises' end,e.risk->>'riskLocation',e.risk->>'occupancy',e.sum_insured_paise::numeric/100,e.risk,jsonb_build_object('sourceEvidence',e.source_evidence,'pdfSha256',e.pdf_sha256,'issuanceProvenance',e.issuance_provenance,'igstPaise',e.igst_paise,'roundingPaise',e.rounding_paise));
  insert into public.policy_premium_details(policy_id,od_premium,tp_premium,cpa_opted,cpa_amount,net_premium,gst_amount,gross_premium,gst_rule,calculation_version,calculation_overridden)
- values(pid,0,0,false,0,e.net_paise::numeric/100,e.igst_paise::numeric/100,e.gross_paise::numeric/100,'Source verified Non-Motor IGST','non_motor_commercial_v1',false);
+ values(pid,0,0,false,0,e.net_paise::numeric/100,e.igst_paise::numeric/100,e.gross_paise::numeric/100,'Source verified Non-Motor IGST with separately printed payable rounding','non_motor_commercial_v1',false);
  insert into public.policy_payin_details(policy_id,calculation_version,commercial_status) values(pid,'non_motor_commercial_v1','needs_review');
  insert into public.policy_payin_bills(policy_id,status) values(pid,'Unbilled');
  insert into public.policy_intermediary_payouts(policy_id,intermediary_type,intermediary_code,calculation_version,commercial_status,status)
