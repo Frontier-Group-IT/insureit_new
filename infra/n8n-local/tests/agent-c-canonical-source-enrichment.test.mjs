@@ -87,11 +87,14 @@ test("old native and new additive entrypoints coexist",()=>{
 });
 
 test("CPM source optional limits, engine and financier survive exact monetary mapping",()=>{
- const extra="\nEngine No: 95000000\nHypothecation: 11111111 - SYNTHETIC BANK LIMITED\nFLOATER_COVER - 68,50,000.00\nTHIRD_PARTY_LIABILITY - 6,85,000.00\nOWNER_SURROUNDING_PROPERTY - 6,85,000.00\nCLEARANCE_REMOVAL_OF_DEBRIS - 6,85,000.00";
+ const extra="\nEngine No: 95000000\nHypothecation: 11111111 - SYNTHETIC BANK LIMITED\nBASIC_COVER - 68,50,000.00\nSTFI - 68,50,000.00\nEARTHQUAKE - 68,50,000.00\nFLOATER_COVER - 68,50,000.00\nTHIRD_PARTY_LIABILITY - 6,85,000.00\nOWNER_SURROUNDING_PROPERTY - 6,85,000.00\nCLEARANCE_REMOVAL_OF_DEBRIS - 6,85,000.00";
  const v=enrichAgentCSource([cpm+extra],base("iffco_cpm",{equipmentSerial:"SYNTHSERIAL12345"},
  {netPaise:1483000,taxPaise:266940,stampPaise:0,roundingPaise:0,grossPaise:1749940}));
  assert.equal(v.sourceRisk.equipmentEngineNumber,"95000000");
  assert.equal(v.sourceRisk.floaterCoverLimitPaise,685000000);
+ assert.equal(v.sourceRisk.basicCoverLimitPaise,685000000);
+ assert.equal(v.sourceRisk.stfiCoverLimitPaise,685000000);
+ assert.equal(v.sourceRisk.earthquakeCoverLimitPaise,685000000);
  assert.equal(v.sourceRisk.thirdPartyLiabilityLimitPaise,68500000);
  assert.equal(v.canonicalReviewDraft.businessLine,"non_motor");
  assert.equal(v.canonicalReviewDraft.insured.verifiedContactNumber,null);
