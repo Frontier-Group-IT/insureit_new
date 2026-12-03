@@ -8,7 +8,7 @@ import "server-only";
 export function agentDNonMotorIsolatedDatabase():boolean{
   if(process.env.VERCEL_ENV==="production")return false;
   const ref=process.env.INSUREIT_AGENT_D_ISOLATED_SUPABASE_REF??"";
-  if(!/^[a-z]{20}$/.test(ref)||ref==="ilzhsfqqjyppzzvfscmh")return false;
+  if(!/^[a-z0-9]{20}$/.test(ref)||ref==="ilzhsfqqjyppzzvfscmh")return false;
   const configured=process.env.NEXT_PUBLIC_SUPABASE_URL;
   if(!configured)return false;
   try{
