@@ -104,7 +104,7 @@ rollback;
 -- has ceased to be an immutable terminal extraction_review result.
 begin;
 update public.policy_intake_ai_tata_bh_repair_attempts
- set state='claimed',failure_code=null
+ set state='review_required',failure_code='other_review'
  where intake_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 do $$begin
  begin
