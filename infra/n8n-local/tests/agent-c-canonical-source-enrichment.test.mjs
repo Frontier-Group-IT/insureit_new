@@ -11,7 +11,14 @@ const oriental="HR 30 W 6913 RTO Palwal 3105NH14A994123F SONALIKA DI 50 OPEN BOD
 test("all five return source evidence while keeping auto-booking forbidden",()=>{
  for(const [l,t] of Object.entries({iffco_cpm:cpm,iffco_flexi:property,iffco_marine:marine,sompo_car:sompo,oriental_class_d:oriental})){
   const fields=l==="iffco_cpm"?{equipmentSerial:"SYNTHSERIAL12345"}:l==="iffco_flexi"?{sumInsuredPaise:78470000}:l==="sompo_car"?{idvPaise:38600000}:{};
-  const v=enrichAgentCSource([t],base(l,fields));
+  const p={
+    iffco_cpm:{netPaise:1483000,taxPaise:266940,stampPaise:0,roundingPaise:0,grossPaise:1749940},
+    iffco_flexi:{netPaise:81649,taxPaise:14697,stampPaise:0,roundingPaise:-46,grossPaise:96300},
+    iffco_marine:{netPaise:460002,taxPaise:82800,stampPaise:100,roundingPaise:-2,grossPaise:542900},
+    sompo_car:{netPaise:1011300,taxPaise:182000,stampPaise:0,roundingPaise:0,grossPaise:1193300},
+    oriental_class_d:{netPaise:870300,taxPaise:156700,stampPaise:0,roundingPaise:0,grossPaise:1027000}
+  }[l];
+  const v=enrichAgentCSource([t],base(l,fields,p));
   assert.equal(v.ok,true,l);assert.equal(v.autoBookAllowed,false);
   assert.equal(typeof v.sourceEvidence,"object");
  }
