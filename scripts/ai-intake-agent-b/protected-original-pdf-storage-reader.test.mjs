@@ -35,7 +35,13 @@ assert.equal(ok.pdfSha256,sha);
 assert.equal(ok.originalPdfBytes.length,bytes.length);
 assert.equal(ok.sourceDocumentIdentityChecked,true);
 assert.equal(ok.queueFingerprintVerified,false);
+assert.equal(ok.queueFingerprintPresent,false);
 assert.equal(ok.autoBookAllowed,false);
+// A populated queue fingerprint is NOT a separately verified byte attestation.
+const withFingerprint=mock({queueBefore:{...queue,extraction_fingerprint:'source-marker'},queueAfter:{...queue,extraction_fingerprint:'source-marker'}});
+const fingerprintOnly=await read({...base,fetcher:withFingerprint.fetcher,expectedSha256:sha});
+assert.equal(fingerprintOnly.queueFingerprintPresent,true);
+assert.equal(fingerprintOnly.queueFingerprintVerified,false);
 assert.equal(m.calls.length,7);
 assert.equal(m.calls.every(x=>x.options.method==='GET'&&x.options.redirect==='manual'),true);
 assert.equal(m.calls.every(x=>x.options.headers.Authorization.startsWith('Bearer ')),true);
