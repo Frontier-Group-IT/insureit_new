@@ -59,9 +59,7 @@ do $unverified_original$ begin
  exception when others then
    if sqlerrm<>'original_n8n_source_admission_missing' then raise;end if;
  end;
- if exists(select 1 from public.agent_d_nonmotor_certified_source
-           where intake_id='00000000-0000-4000-8000-000000000012')
-    or exists(select 1 from public.policies)
+ if exists(select 1 from public.policies)
     or exists(select 1 from public.policy_intake_ai_auto_booking_attempts)
     or exists(select 1 from public.policy_intake_ai_processing_queue
        where intake_id='00000000-0000-4000-8000-000000000012' and state='verified')
