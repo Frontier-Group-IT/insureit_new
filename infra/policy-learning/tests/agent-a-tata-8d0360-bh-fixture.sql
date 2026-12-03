@@ -9,6 +9,7 @@ create table public.policies(policy_no_normalized text);
 create table public.vehicles(vehicle_no_normalized text);
 grant usage on schema public to service_role;
 grant select on all tables in schema public to service_role;
+grant update on public.policy_intake_requests to service_role; -- required by SELECT ... FOR UPDATE; does not perform update.
 grant update on public.policy_intake_onboarding_drafts to service_role;
 insert into public.policy_intake_requests values('11111111-1111-4111-8111-111111111111','PIR-261201-8D0360','in_review','motor','automation',null,null,'policy-documents','intakes/synthetic-tata.pdf','[{"key":"vehicle_registration_status","value":"registered"},{"key":"vehicle_registration_number","value":"25 BH 1812 T"},{"key":"policy_issuance_date","value":"2026-11-30"}]');
 insert into public.policy_intake_documents values('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',true,'policy-documents','intakes/synthetic-tata.pdf');
