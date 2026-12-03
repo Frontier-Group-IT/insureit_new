@@ -24,6 +24,10 @@ for(const t of [
  "PIR-261202-C5CCC9",
  "duplicate_pair_identity_or_recovery_changed",
  "v_rows<>1",
+ "icici_od_second_stage_claim_definition_drift",
+ "peer_q.state='duplicate'",
+ "peer_q.exception_codes @> array['duplicate_policy']::text[]",
+ "(peer.created_at,peer.id)>(i.created_at,i.id)",
  "policy_intake_ai_icici_od_second_stage_attempts",
  "revoke all on function",
 ])assert.ok(sql.includes(t),"Missing duplicate safety: "+t);
