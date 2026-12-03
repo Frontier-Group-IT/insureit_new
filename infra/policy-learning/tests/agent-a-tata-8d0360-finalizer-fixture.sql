@@ -34,8 +34,7 @@ create table public.policy_intake_ai_icici_uncertain_recovery_attempts(
  intake_id uuid,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,state text,recovery_reason text);
 create table public.policy_intake_ai_uiic_haryana_auth_repair_attempts(
  intake_id uuid,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,state text);
-create table public.policy_intake_ai_tata_bh_repair_attempts(
- intake_id uuid,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,state text);
+-- Previous Tata BH second-stage ledger is created and seeded by base fixture.
 
 -- This procedure simulates the last canonical commercial call only for testing
 -- the REAL finalizer transaction boundary. A test using this stub is NOT proof
