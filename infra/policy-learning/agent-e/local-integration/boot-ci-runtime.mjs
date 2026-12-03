@@ -237,6 +237,12 @@ const seed=spawnSync('node',[join(root,'infra','policy-learning','agent-d','seed
  NEXT_PUBLIC_SUPABASE_URL:api,NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,SUPABASE_SERVICE_ROLE_KEY:service,
  INSUREIT_AGENT_D_OPERATOR_EMAIL:email,INSUREIT_AGENT_D_OPERATOR_PASSWORD:password}});
 if(seed.status!==0){
+ // Read-only, bounded privilege/fixture counts from the EXACT disposable
+ // Docker database. No user records, private emails or keys in output.
+ const diagSql="select has_table_privilege('service_role','public.profiles','INSERT')::text||'|'||has_table_privilege('service_role','public.profiles','UPDATE')::text||'|'||(select rolbypassrls::text from pg_roles where rolname='service_role')||'|'||(select count(*)::text from auth.users where email='it@insureit.in')||'|'||(select count(*)::text from public.profiles p join auth.users u on u.id=p.id where u.email='it@insureit.in')";
+ const diag=spawnSync('docker',['exec','supabase_db_insureit-agent-d-disposable','psql','-X','-U','postgres','-d','postgres','-At','-v','ON_ERROR_STOP=1','-c',diagSql],
+   {encoding:'utf8',timeout:10000,maxBuffer:512});
+ console.log('ISOLATED_PROFILE_GRANTS_AND_ANCHOR_COUNTS:',diag.status===0?diag.stdout.trim():'unavailable');
  const reason=String(seed.stderr).match(/local_[a-z0-9_]+:[A-Z0-9]{5}/i)?.[0]
   ||String(seed.stderr).match(/local_[a-z0-9_]+/i)?.[0]||'unknown';
  throw Error('Actual local Auth/operator seed failed '+reason);
