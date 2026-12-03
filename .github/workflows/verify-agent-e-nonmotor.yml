@@ -9,6 +9,14 @@ permissions:
   contents: read
 jobs:
   atomic:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: baseline
+            sha: 32308c6bc1a49ce9cc8ceec7729026b51678f322
+          - version: source-money
+            sha: b281b66509031d23e9609f896be20f6977458852
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -29,13 +37,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 32308c6bc1a49ce9cc8ceec7729026b51678f322
+          ref: ${{ matrix.sha }}
           persist-credentials: false
       - name: Replay actual candidate and schema-slice positive and rollback tests
         run: |
           psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
           psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/atomic-nonmotor-test.sql
       - name: Independent concurrent Flexi attempt and persisted relationship checks
+        env:
+          FIXTURE_VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
           k=00000000-0000-4000-8000-000000000012
@@ -52,6 +62,13 @@ jobs:
           test "$first_status" -eq 0
           test "$second_status" -ne 0
           grep -q intake_not_eligible /tmp/second.log
+          if [ "$FIXTURE_VERSION" = source-money ]; then
+          psql -X -v ON_ERROR_STOP=1 <<'SOURCE_SQL'
+          DO $ BEGIN
+            IF (SELECT count(*) FROM public.policies p JOIN public.policy_premium_details m ON m.policy_id=p.id JOIN public.non_motor_policy_details n ON n.policy_id=p.id JOIN public.policy_documents d ON d.policy_id=p.id JOIN public.customers c ON c.id=p.customer_id JOIN public.policy_intake_requests i ON i.final_policy_id=p.id JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id WHERE p.vehicle_id IS NULL AND d.source_intake_id=i.id AND a.state='booked' AND i.status='completed' AND ((i.intake_number='PIR-261202-41FF80' AND m.net_premium=14830 AND m.gst_amount=2669.40 AND m.gross_premium=17499.40 AND p.premium_amount=17499.40 AND (n.additional_details->>'roundingPaise')::int=0) OR (i.intake_number='PIR-261202-9A7F7D' AND m.net_premium=816.49 AND m.gst_amount=146.97 AND m.gross_premium=963 AND p.premium_amount=963 AND (n.additional_details->>'roundingPaise')::int=-46)))<>2 THEN RAISE EXCEPTION 'source_money_persisted_mismatch'; END IF;
+          END $;
+          SOURCE_SQL
+          else
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $$ BEGIN
           IF (SELECT count(*) FROM public.policies)<>2 OR
@@ -64,3 +81,4 @@ jobs:
           END $$;
           SELECT count(*) AS committed_nonmotor_fixture_policies FROM public.policies;
           SQL
+          fi
