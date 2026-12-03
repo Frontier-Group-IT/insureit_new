@@ -175,3 +175,16 @@ test("queue or document changed during trusted inactive n8n evidence rejects D h
  assert.equal(Object.hasOwn(v,"privateRpcRequest"),false);
  assert.equal(m.getReads(),9);
 });
+
+test("intake pointer changes after n8n evidence cannot evade final source snapshot",async()=>{
+ const id="PIR-261202-41FF80",d=records(id),m=stub(d);
+ const v=await read({intakeNumber:id,admin:m.admin,
+  loadTrustedInactiveN8nExecution:async()=>{
+   d.policy_intake_requests.storage_path="intakes/replaced/source.pdf";
+   return original(id,page);
+  },
+  extractCurrentPdfPages:async()=>[page],todayISO:"2026-12-03"});
+ assert.equal(v.ok,false);
+ assert.equal(v.reason,"source_document_or_queue_changed_during_attestation");
+ assert.equal(Object.hasOwn(v,"privateRpcRequest"),false);
+});
