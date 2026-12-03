@@ -20,6 +20,7 @@ import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
 import {verifyIffcoRtoHandoff} from "@/lib/policy-iffco-handoff-rto-evidence.mjs";
 import {verifyIffco797e39SourcePreflight} from "@/lib/agent-a-iffco-797e39-source-preflight.mjs";
 import {attestAgentACurrentPdf} from "@/lib/agent-a-current-pdf-attestation";
+import {proposeTataBhDraftRegeneration} from "@/lib/agent-a-tata-bh-draft-regeneration";
 import { assessNiaNamedAuthorityUnregisteredConversion, assessStandardCommercialDirectConversion, assessUiicGcvDirectConversion, assessUiicPrivateCarDirectConversion } from "@/lib/policy-commercial-direct-eligibility";
 import { resolveManufacturingYearEvidence } from "@/lib/policy-n8n-onboarding-enrichment";
 import { checkSemiAutoReadiness, type SemiAutoIssue } from "@/lib/policy-intake-semi-auto";
@@ -912,8 +913,79 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   // reconciliation as an identity or premium source of truth.
   // The existing current-document, duplicate, vehicle, customer, signature
   // and booking preflight checks still run after rebuilding this draft.
-  const forwarded=await prepareVerifiedN8nIntakeHandoff(id,queued.document_id,
-    extracted.preview.fingerprint,true,false,undefined,undefined,true);
+  // Tata exact one-off BH source repair: current original PDF and signing proof
+  // must be verified before CAS. Use existing corrected mapper, never forge a
+  // Bharat plate or overwrite the accepted issuance date.
+  const agentATataRecovery=process.env.INSUREIT_ENABLE_AGENT_A_TATA_8D0360_RECOVERY==="1"
+    &&ownership.intake_number==="PIR-261201-8D0360";
+  let agentATataSha:string|null=null;
+  let agentATataRepairRevision:number|null=null;
+  if(agentATataRecovery){
+    const docId=queued?.document_id;
+    if(!docId)return fail("Tata recovery","Verified original document is unavailable.");
+    const [intakeRecord,currentCopy,existingDraft]=await Promise.all([
+      admin.from("policy_intake_requests").select("id,storage_bucket,storage_path")
+        .eq("id",id).maybeSingle<{id:string;storage_bucket:string;storage_path:string}>(),
+      admin.from("policy_intake_documents")
+        .select("id,intake_id,is_current,storage_bucket,storage_path,file_size,mime_type")
+        .eq("id",docId).eq("intake_id",id).eq("is_current",true)
+        .maybeSingle<{id:string;intake_id:string;is_current:boolean;storage_bucket:string;storage_path:string;file_size:number;mime_type:string|null}>(),
+      admin.from("policy_intake_onboarding_drafts").select("revision,draft_payload")
+        .eq("intake_id",id)
+        .maybeSingle<{revision:number;draft_payload:PolicyIntakeDraft}>(),
+    ]);
+    if(intakeRecord.error||currentCopy.error||existingDraft.error
+      ||!intakeRecord.data||!currentCopy.data||!existingDraft.data)
+      return fail("Tata recovery","The source or stale draft cannot be verified.");
+    const proof=await attestAgentACurrentPdf({
+      intake:intakeRecord.data,document:currentCopy.data,
+      queue:{document_id:docId,extraction_fingerprint:queued?.extraction_fingerprint??""},
+      preview:{documentId:extracted.preview.documentId,
+        fingerprint:extracted.preview.fingerprint},
+      download:async(bucket,path)=>{
+        const out=await admin.storage.from(bucket).download(path);
+        if(out.error||!out.data)throw Error("private_tata_pdf_unavailable");
+        return new Uint8Array(await out.data.arrayBuffer());
+      },
+    });
+    if(!proof.ok)
+      return fail("Tata recovery","Current PDF bytes changed: "+proof.reason);
+    const signature=extracted.preview.issuanceEvidence;
+    const mapped=proposeTataBhDraftRegeneration(existingDraft.data.draft_payload,{
+      intakeNumber:"PIR-261201-8D0360",
+      currentDocumentId:currentCopy.data.id,queuedDocumentId:docId,
+      currentFingerprint:extracted.preview.fingerprint,
+      queuedFingerprint:queued?.extraction_fingerprint??"",
+      expectedSha256:proof.sha256,originalPdfBytes:proof.pdfBytes,
+      signedIssuanceVerified:signature?.verification==="detached_signature_integrity_verified"
+        &&signature.proposedDate===issuanceDate,
+      verifiedIssuanceDate:issuanceDate,parserId:extracted.preview.parserId,
+      checksPassed:extracted.preview.checksPassed,
+      warnings:extracted.preview.warnings,fields:extracted.preview.fields,
+    });
+    if(!mapped.ok)
+      return fail("Tata recovery","The source-preserving BH regeneration was rejected: "+mapped.reason);
+    const repaired=await admin.rpc("repair_ai_tata_8d0360_bh_draft_v1",{
+      p_actor:agentAActor.id,p_doc:docId,
+      p_fp:extracted.preview.fingerprint,p_sha:proof.sha256,
+      p_revision:existingDraft.data.revision,
+    });
+    if(repaired.error||!Number.isInteger(repaired.data)
+      ||repaired.data!==existingDraft.data.revision+1)
+      return fail("Tata recovery","The one-time Bharat draft repair CAS was denied.");
+    agentATataSha=proof.sha256;
+    agentATataRepairRevision=repaired.data as number;
+  }
+  // Never re-overwrite the newly CAS-repaired BH draft: this verified handoff
+  // returns its existing, unchanged revision and re-reads the current PDF.
+  const forwarded=agentATataRecovery
+    ?await prepareVerifiedN8nIntakeHandoff(id,queued.document_id,
+      extracted.preview.fingerprint,true,false,undefined,undefined,false)
+    :await prepareVerifiedN8nIntakeHandoff(id,queued.document_id,
+      extracted.preview.fingerprint,true,false,undefined,undefined,true);
+  if(agentATataRecovery&&agentATataRepairRevision!==null
+     &&forwarded.ok&&forwarded.draftRevision!==agentATataRepairRevision)
+    return fail("Tata recovery","The repaired draft revision changed during verified handoff.");
   if(!forwarded.ok)return fail("Canonical Intake handoff",forwarded.error);
   if(forwarded.draft.issuanceDate!==issuanceDate)
     return fail("Saved issuance date","The saved draft's issue date differs from the verified current PDF. Review it before booking; no existing manual value was overwritten.");
@@ -1128,21 +1200,50 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     });
     return !out.error&&out.data===true;
   };
+  // Claim only AFTER the repair and source-confirmed handoff have finished.
+  // A new Tata BH claim does not reset, replay or alter the old terminal attempt.
+  let agentATataClaimed=false;
+  if(agentATataRecovery){
+    if(!queued?.document_id||!agentATataSha
+       ||agentATataRepairRevision!==forwarded.draftRevision)
+      return fail("Tata recovery","The repaired draft or source proof changed.");
+    const recovery=await admin.rpc("claim_ai_tata_8d0360_bh_recovery_v1",{
+      p_actor:agentAActor.id,p_doc:queued.document_id,
+      p_fp:extracted.preview.fingerprint,p_sha:agentATataSha,
+      p_revision:forwarded.draftRevision,
+    });
+    if(recovery.error||recovery.data!==id)
+      return fail("Tata recovery","The independent once-only booking claim was denied. Do not replay the original terminal attempt.");
+    agentATataClaimed=true;
+  }
+  const finishAgentATata=async(state:"review_required"|"uncertain",failureCode:string)=>{
+    if(!agentATataClaimed||!queued?.document_id)return false;
+    const out=await admin.rpc("finish_ai_tata_8d0360_bh_recovery_v1",{
+      p_intake:id,p_actor:agentAActor.id,p_document:queued.document_id,
+      p_fingerprint:extracted.preview.fingerprint,
+      p_state:state,p_failure_code:failureCode,
+    });
+    return !out.error&&out.data===true;
+  };
+  // Both recovery claims are mutually exclusive by exact intake number.
+  // The ordinary canonical motor engine is called ONCE, never in parallel.
   const booked=await onboardPolicy(payload).catch(async()=>{
-    // The generic caller will preserve an uncertain terminal hold; the new
-    // exact-case claim is also terminally marked without replaying the old one.
-    await finishAgentA("uncertain","canonical_outcome_unknown");
-    throw Error("agent_a_iffco_canonical_outcome_unknown");
+    if(agentARecoveryClaimed)
+      await finishAgentA("uncertain","canonical_outcome_unknown");
+    if(agentATataClaimed)
+      await finishAgentATata("uncertain","canonical_outcome_unknown");
+    throw Error("agent_a_once_recovery_canonical_outcome_unknown");
   });
-  if(agentARecoveryClaimed&&!booked.ok){
+  if((agentARecoveryClaimed||agentATataClaimed)&&!booked.ok){
     const deterministic=["validation","permission","customer_match","ownership_conflict","business_conflict"]
       .includes(booked.kind);
-    const finished=await finishAgentA(
-      deterministic?"review_required":"uncertain",
-      deterministic?"canonical_booking_review":"canonical_outcome_unknown",
-    );
+    const status=deterministic?"review_required":"uncertain";
+    const reason=deterministic?"canonical_booking_review":"canonical_outcome_unknown";
+    const finished=agentARecoveryClaimed
+      ?await finishAgentA(status,reason)
+      :await finishAgentATata(status,reason);
     if(!finished)
-      return fail("Booking status","The recovery claim was not safely finalized. Reconcile the Policy Register and claim before any further action.");
+      return fail("Booking status","The new recovery claim could not be safely finalized; reconcile the Policy Register before any repeat.");
   }
   if(booked.ok){
     revalidatePath("/development/ai-policy-onboarding");
