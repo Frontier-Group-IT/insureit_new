@@ -51,6 +51,13 @@ if(current===original){
 // A historical named-user production grant fails on an empty clean local DB.
 // Preserve its INSERT and strong assertion if that employee truly exists;
 // do not seed a fake employee or change tracked production SQL.
+const claimPath=resolve(target,'20261019173000_partner_claim_detail_internal_policy_precedence.sql');
+const claimSql=readFileSync(claimPath,'utf8');
+const patchedClaim=claimSql.replace('\n$function$\n\ncommit;', '\n$function$;\n\ncommit;');
+if(patchedClaim===claimSql||patchedClaim.split('$function$;').length!==2)fail('historical_claim_function_delimiter_drift');
+writeFileSync(claimPath,patchedClaim);
+console.log('LOCAL COMPAT: restored missing historical claim function terminator');
+
 const grantPath=resolve(target,'20260924185500_varun_vehicle_transfer_permission.sql');
 const grant=readFileSync(grantPath,'utf8');
 const oldAssertion='  if not exists (\n    select 1\n    from public.employee_permission_overrides epo';
