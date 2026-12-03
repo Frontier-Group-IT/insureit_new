@@ -10,6 +10,7 @@ import { agentDSourceFieldDigest,verifyAgentDOriginalN8nExecution } from "@/lib/
 import { parseAgentCCanonicalSourcePages } from "../../../infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs";
 import {verifyAgentDIffcoOriginalCms} from "@/lib/agent-d-iffco-pdf-cms";
 import {mapAgentCToAgentDNonMotorEvidence} from "../../../infra/n8n-local/extensions/agent-c-agent-d-nonmotor-evidence.mjs";
+import {readCurrentAgentCNonMotorDRequest} from "@/lib/agent-c-protected-current-pdf-bridge.mjs";
 
 /**
  * Inert internal integration, never a browser action or user-data webhook.
@@ -238,6 +239,51 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
       ?"agent_c_iffco_cpm_native_pdf_v1"
       :"agent_c_iffco_flexi_native_pdf_v1"))
     return {ok:false,code:"n8n_product_parser_not_authorized"};
+  // Independently invoke Agent C's EXISTING protected Storage bridge,
+  // not just C's pure parser. C separately re-reads current intake/doc/queue
+  // before and after a SECOND private PDF download, reconstructs individual
+  // pages and checks B's authenticated inactive-original proof again.
+  // Legacy unsupported queue is never overwritten here: the C versioned
+  // revision is derived only in memory, then SQL validates it atomically.
+  const cBridge=await readCurrentAgentCNonMotorDRequest({
+    intakeNumber:i.intake_number,admin,todayISO,
+    loadTrustedInactiveN8nExecution:async claim=>{
+      if(claim.intakeNumber!==i.intake_number||claim.documentId!==d.id||
+         claim.currentPdfSha256!==sha)
+        throw Error("agent_c_original_identity_mismatch");
+      return {
+        workflowId:"Oum88IdV3q25yJwW",
+        executionId:independent.executionId,workflowInactive:true,
+        intakeNumber:i.intake_number,documentId:d.id,
+        originalPdfSha256:sha,parserId:originalProof.parserId,
+        parserRevision:originalProof.parserRevision,
+        pages:independent.originalPages,
+        pageTextSha256:originalProof.pageTextSha256,
+      };
+    },
+    extractCurrentPdfPages:async original=>{
+      const separated=await extractNativePdfTextPages(original,{
+        maxTextPages:20,extendedTimeout:true
+      });
+      return separated.map(page=>page.text);
+    }
+  });
+  const cArgs=cBridge.privateRpcRequest;
+  if(!cBridge.ok||!cBridge.verifiedStorageAndN8nByteShaParity||
+     !cBridge.independentCurrentPageParity||
+     !cBridge.printedFinancialReconciliation||!cArgs)
+    return {ok:false,code:"agent_c_protected_storage_bridge_source_hold"};
+  if(cArgs.p_intake_id!==i.id||cArgs.p_document_id!==d.id||
+     cArgs.p_pdf_sha256!==sha||
+     cArgs.p_fingerprint!==originalProof.extractionFingerprint||
+     cArgs.p_parser_id!==originalProof.parserId||
+     cArgs.p_parser_revision!==originalProof.parserRevision||
+     cArgs.p_policy_number!==str(source.fields.policyNumber)||
+     cArgs.p_net_paise!==source.premium.netPaise||
+     cArgs.p_igst_paise!==source.premium.taxPaise||
+     cArgs.p_rounding_paise!==source.premium.roundingPaise||
+     cArgs.p_gross_paise!==source.premium.grossPaise)
+    return {ok:false,code:"agent_c_protected_certifier_identity_finance_mismatch"};
   // Source-certified identity is resolved ONLY against protected customer master.
   const phone=str(i.customer_mobile);
   if(!/^[6-9][0-9]{9}$/.test(phone))return {ok:false,code:"customer_contact_unverified"};
