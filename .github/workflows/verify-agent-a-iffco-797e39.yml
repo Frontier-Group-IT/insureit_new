@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Verify iffco automated immutable terminal preflight before scheduling
+        run: node --test apps/web-portal/scripts/agent-a-iffco-auto-scheduler-regression.test.mjs
+      - name: Verify exact IFFCO case source, CAS, claim and canonical dispatch ordering
+        run: node --test apps/web-portal/scripts/agent-a-iffco-recovery-dispatch-order.test.mjs
+      - name: Assert private source PDF byte SHA and fingerprint identity
+        run: node --experimental-strip-types --test apps/web-portal/scripts/agent-a-current-pdf-attestation.test.mjs
       - name: Test full current-PDF, insured, identity, RTO and CPA-split source preflight
         run: node --test apps/web-portal/scripts/agent-a-iffco-797e39-source-preflight.test.mjs
       - name: Run disposable real PostgreSQL authorization suite
@@ -44,3 +50,31 @@ jobs:
           wait "$locker"
           echo 'PASS: two-session row lock / concurrent authorization denied'
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_fixture -f infra/policy-learning/tests/agent-a-iffco-797e39-pg-regression.sql
+
+      - name: Execute CURRENT production Motor finalizer with exact IFFCO claim and synthetic downstream commercial engine
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE agent_a_finalizer;"
+          sed '/^create role anon nologin;/d' infra/policy-learning/tests/agent-a-iffco-797e39-fixture.sql >/tmp/agent-a-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f /tmp/agent-a-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-iffco-797e39-claim.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/tests/agent-a-iffco-797e39-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-iffco-797e39-terminal-finish.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-iffco-797e39-finalizer-integration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/tests/agent-a-iffco-797e39-finalizer-pg-regression.sql
+
+      - name: Execute EXACT production Motor unchecked engine and commercial wrappers with synthetic schema and auth
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE agent_a_real_engine;"
+          sed -e '/^create role anon nologin;/d' -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(chassis_no text);/d' infra/policy-learning/tests/agent-a-iffco-797e39-fixture.sql > /tmp/agent-a-real-engine-base.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f /tmp/agent-a-real-engine-base.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-real-motor-catalog-schema.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-real-motor-ancillary-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests TO service_role;"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/candidates/agent-a-iffco-797e39-claim.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-real-motor-production-functions.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/candidates/agent-a-iffco-797e39-finalizer-integration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-iffco-real-motor-engine-regression.sql
