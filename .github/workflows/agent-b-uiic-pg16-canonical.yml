@@ -19,6 +19,10 @@ on:
       - 'scripts/ai-intake-agent-b/verified-amendment-and-source-resume*.mjs'
       - 'apps/web-portal/lib/agent-b-original-pdf-independent-source*.mjs'
       - 'apps/web-portal/lib/insureit-shared-original-binary-evidence-v2.mjs'
+      - 'apps/web-portal/lib/agent-b-source-hold-display*.mjs'
+      - 'apps/web-portal/lib/agent-b-source-hold-display.d.mts'
+      - 'apps/web-portal/scripts/agent-b-source-hold-display.test.mjs'
+      - 'apps/web-portal/lib/ai-policy-onboarding-queue-server.ts'
       - 'apps/web-portal/scripts/insureit-shared-original-binary-evidence-v2.test.mjs'
       - 'apps/web-portal/scripts/agent-b-shared-original-n8n-producer-v2.test.mjs'
       - 'infra/n8n-local/extensions/agent-b-shared-original-binary-evidence-v2-inactive.js'
@@ -130,6 +134,8 @@ jobs:
         run: node scripts/ai-intake-agent-b/verified-amendment-and-source-resume.test.mjs
       - name: Verify read-only current original Storage binary versus saved inactive n8n evidence
         run: node apps/web-portal/scripts/agent-b-original-pdf-independent-source.test.mjs
+      - name: Preserve exact Magma 075015 backend source hold code in UI mapping
+        run: node apps/web-portal/scripts/agent-b-source-hold-display.test.mjs
       - name: Verify exact saved v2 n8n producer uses original Unicode page SHA and rejects fake ids
         run: node apps/web-portal/scripts/agent-b-shared-original-n8n-producer-v2.test.mjs
       - name: Verify shared v2 actual binary observation and independent Storage certification
