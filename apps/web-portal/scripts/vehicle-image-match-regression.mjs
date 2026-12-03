@@ -55,6 +55,29 @@ assert.equal(register[0].model,"ertiga");
 assert.equal(register[0].preview.id,"1");
 assert.equal(register[1].status,"pending");
 assert.equal(buildVehicleImageRegister([model("ertiga")],[mapping,{...mapping,id:"2",model_key:"ertiga zxi"}],{},vehicleFamily,familyKey)[0].status,"review");
+
+const sharedGroupModels=[
+ {...model("Q7 (2015 - ) 45 TDI PREMIUM PLUS"),make:"Audi"},
+ {...model("POLO"),make:"Volkswagen"},
+ {...model("SLAVIA"),make:"Skoda"},
+];
+const sharedGroupImages=[
+ {...mapping,id:"audi-q7",model_key:"q7 (2015 - ) 45 tdi premium plus"},
+ {...mapping,id:"vw-polo",model_key:"polo"},
+];
+const sharedGroup=buildVehicleImageRegister(sharedGroupModels,sharedGroupImages,{a:"Skoda Auto Volkswagen India"},vehicleFamily,familyKey);
+assert.equal(sharedGroup.length,3,"One legal manufacturer must not merge Audi, Volkswagen, and Skoda models");
+assert.equal(sharedGroup.find(r=>r.make==="Audi")?.preview?.id,"audi-q7");
+assert.equal(sharedGroup.find(r=>r.make==="Volkswagen")?.preview?.id,"vw-polo");
+assert.equal(sharedGroup.find(r=>r.make==="Skoda")?.status,"pending");
+assert(sharedGroup.every(r=>r.make!=="Skoda Auto Volkswagen India"),"Observed consumer brands must appear in master rows");
+const overlapping=buildVehicleImageRegister([
+ {...model("MODEL X"),make:"Brand One"},
+ {...model("MODEL X"),make:"Brand Two"},
+],[{...mapping,id:"shared-image",model_key:"MODEL X"}],{a:"Parent Ltd"},vehicleFamily,familyKey);
+assert.equal(overlapping.filter(r=>r.preview).length,0,"Ambiguous cross-brand image must never be assigned to either brand");
+assert(overlapping.some(r=>r.status==="review"),"Ambiguous image must be held for review");
+
 const registerSource=source("../app/master-data/vehicle-images/register.tsx");
 for(const token of ["modelSearch","aria-autocomplete","uploadVehicleImage","method:\"PATCH\"","PAGE_SIZE=25","pageNumbers","aria-current","Vehicle Image Register","Action"])assert.ok(registerSource.includes(token),token);
 console.log("Full vehicle image register regressions passed.");
