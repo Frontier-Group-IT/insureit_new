@@ -1,0 +1,67 @@
+name: Agent D disposable PostgreSQL atomic Non-Motor
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/agent-d/**'
+      - '.github/workflows/agent-d-atomic-nonmotor.yml'
+jobs:
+  atomic-booking:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_DB: agent_d_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only-password
+      PGDATABASE: agent_d_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Canonical schema slice and atomic positive/negative tests
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/fixture-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f infra/policy-learning/agent-d/atomic-nonmotor-test.sql
+      - name: Concurrent Flexi booking and exactly-once assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          k=00000000-0000-4000-8000-000000000012
+          psql -X -v ON_ERROR_STOP=1 -c "begin; set local role service_role; select public.finalize_agent_d_nonmotor_v1('$k'); select pg_sleep(3); commit;" > /tmp/agent-d-first.log 2>&1 &
+          first=$!
+          sleep 1
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -c "set role service_role; select public.finalize_agent_d_nonmotor_v1('$k');" > /tmp/agent-d-second.log 2>&1
+          second_status=$?
+          wait "$first"
+          first_status=$?
+          set -e
+          cat /tmp/agent-d-first.log /tmp/agent-d-second.log
+          test "$first_status" -eq 0
+          test "$second_status" -ne 0
+          grep -q intake_not_eligible /tmp/agent-d-second.log
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          do $$begin
+            if (select count(*) from public.policies)<>2 or
+               (select count(*) from public.policies where policy_type='Fire & Property')<>1 or
+               (select count(*) from public.non_motor_policy_details)<>2 or
+               (select count(*) from public.policy_premium_details)<>2 or
+               (select count(*) from public.policy_payin_details)<>2 or
+               (select count(*) from public.policy_payin_bills)<>2 or
+               (select count(*) from public.policy_intermediary_payouts)<>2 or
+               (select count(*) from public.policy_documents)<>2 or
+               (select count(*) from public.policy_intake_ai_auto_booking_attempts where state='booked')<>2 or
+               (select count(*) from public.policy_intake_requests where status='completed' and final_policy_id is not null)<>2
+            then raise exception 'atomic_concurrency_assertion_failed';end if;
+          end$$;
+          SQL
