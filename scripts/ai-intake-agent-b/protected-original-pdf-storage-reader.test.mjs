@@ -61,4 +61,5 @@ await refused({objectStatus:404},'PRIVATE_BINARY_DOWNLOAD_FAILED');
 await refused({finalPolicyId:'11111111-1111-4111-8111-111111111111'},'INTAKE_INVALID_OR_ALREADY_BOOKED');
 await assert.rejects(()=>read({...base,intakeNumber:'PIR-999999-ABCDEF',fetcher:mock().fetcher}),/INTAKE_OUTSIDE_EXACT_AGENT_SCOPES/);
 await assert.rejects(()=>read({...base,serviceKey:'short',fetcher:mock().fetcher}),/SERVER_CREDENTIAL_UNAVAILABLE/);
+await assert.rejects(()=>read({...base,intakeNumber:'PIR-261202-26A988',fetcher:mock().fetcher}),/INTAKE_OUTSIDE_EXACT_AGENT_SCOPES/);
 console.log('PASS: protected original PDF read-only authenticated fetch, current-doc queue double-check, exact bytes SHA and 11 fail-closed negative cases');
