@@ -58,7 +58,17 @@
       "canonical_real_sql_source_money_test": {
         "status": "not_run"
       },
-      "remaining_owner": "A"
+      "remaining_owner": "A",
+      "consolidated_same_sql_finalizer_test": {
+        "status": "passed",
+        "kind": "test_only_composed_A_function_uses_actual_motor_commercial_sql_synthetic_identity",
+        "run": 47086778910,
+        "job": 144184861222,
+        "committed_total_in_single_database": 2,
+        "pinned_iffco": "b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9",
+        "pinned_tata": "25ad06eab88e18beced480b3338db847fa4ca4fc",
+        "agent_A_authoritative_migration_reviewed": false
+      }
     },
     {
       "intake_id": "PIR-261202-083DC5",
@@ -115,7 +125,17 @@
       "canonical_real_sql_source_money_test": {
         "status": "not_run"
       },
-      "remaining_owner": "A"
+      "remaining_owner": "A",
+      "consolidated_same_sql_finalizer_test": {
+        "status": "passed",
+        "kind": "test_only_composed_A_function_uses_actual_motor_commercial_sql_synthetic_identity",
+        "run": 47086778910,
+        "job": 144184861222,
+        "committed_total_in_single_database": 2,
+        "pinned_iffco": "b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9",
+        "pinned_tata": "25ad06eab88e18beced480b3338db847fa4ca4fc",
+        "agent_A_authoritative_migration_reviewed": false
+      }
     },
     {
       "intake_id": "PIR-261127-863F68",
