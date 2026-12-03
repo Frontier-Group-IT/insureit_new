@@ -68,6 +68,7 @@ begin
   if result->>'ok' <> 'true' then raise exception 'positive booking % failed', i; end if;
   select p0.id,p0.customer_id,p0.vehicle_id,p0.policy_no,p0.policy_type,
       p0.insured_declared_value,p0.start_date,p0.end_date,
+      p0.od_valid_upto,p0.tp_valid_upto,p0.cpa_valid_upto,
       d.od_premium,d.tp_premium,d.cpa_amount,d.net_premium,d.gst_amount,d.gross_premium
     into p from public.policies p0
       join public.policy_premium_details d on d.policy_id=p0.id
@@ -85,6 +86,16 @@ begin
     or p.net_premium<>37816 or p.insured_declared_value<>1700516
     or abs(p.gross_premium-44623)>.5)
   then raise exception 'bundled CPA duplicate or premium wrong';end if;
+  -- Current production bundled trigger hardcodes CPA validity to the TP term,
+  -- contrary to this United India original PDF's independently printed 1yr CPA.
+  -- We observe and HOLD this mismatch, not mislabel it a correct booking.
+  if i=4 then
+    if p.od_valid_upto<>'2027-11-23'::date
+        or p.tp_valid_upto<>'2029-11-23'::date
+        or p.cpa_valid_upto<>'2029-11-23'::date
+    then raise exception 'unexpected bundled validity trigger behavior'; end if;
+    raise notice 'BLOCKER CONFIRMED: actual bundled trigger persisted 3yr CPA instead of source 1yr; automatic boarding must remain blocked';
+  end if;
   select * into v from public.vehicles where id=p.vehicle_id;
   if not found or v.customer_id<>p.customer_id
     then raise exception 'canonical vehicle identity mismatch %',i;end if;
