@@ -50,12 +50,11 @@ This is an *interface proposal*, not a deployable payload. The actual type must 
 - Store tax/stamp/rounding components without introducing financial drift or hiding insurer schedule's displayed payable.
 - Existing manual Non-Motor creator requires `endDate` and a reviewer assigned to an `in_review` intake; **it is not an unattended auto-booking API**. A separate authorized engine or transaction-backed adapter is required.
 
-## Marine decision required
-The coordinator/Agent A must choose **either**:
-A. Introduce `expiry_kind='voyage_event'` and a separately nullable `end_date`/typed event term, updating validations, Policy Register display/search, renewal/report logic and claims semantics **without changing calendar-dated products**; or
-B. Explicitly designate Marine Specific Voyage **manual review** until full event-term support is delivered.
+## Marine disposition — Coordinator decision made 3 December 2026
 
-Agent C recommends **B for this release** unless Agent A implements and independently tests A. Neither choice is user booking authorization. Do not synthesize `2027-11-18`, `2026-11-19`, or another calendar date as the Marine expiry.
+**Option B selected for current release** (PR #5459 coordinator review `6165777143`). Exact `PIR-261202-26A988` remains **manual review, not auto-bookable**. Agent B may validate its extraction candidate only in an inactive workflow. Do not synthesize a calendar `endDate`, mutate production state to represent this decision, or use the existing calendar-based Non-Motor booking engine for Marine.
+
+A future typed `voyage_event` expiry schema/validation/Policy Register/reporting/claims design requires a separate approved project and regression tests. No Marine canonical automated booking is in the current release. For the **other four** source layouts, existing canonical safety gates remain required; their source parser success does not prove booking eligibility. **No additional coordinator product decision remains pending for this release.**
 
 ## Release negative tests
 - Two different customers with same phone but distinct names; name collision; mismatch between insurer policyholder and existing customer → refuse automatic association.
