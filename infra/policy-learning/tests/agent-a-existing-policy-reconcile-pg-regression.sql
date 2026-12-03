@@ -29,13 +29,13 @@ SET LOCAL ROLE service_role;
 SELECT public.agent_a_test_denied('44444444-4444-4444-8444-444444444444','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','30000000-0000-4000-8000-000000000001',repeat('a',64),'11111111-1111-4111-8111-111111111111');
 ROLLBACK;
 BEGIN;
-UPDATE public.policy_intake_requests SET ocr_fields=jsonb_set(ocr_fields,'{1,value}','Wrong Insurer',false)
+UPDATE public.policy_intake_requests SET ocr_fields=jsonb_set(ocr_fields,'{1,value}',to_jsonb('Wrong Insurer'::text),false)
  WHERE id='11111111-1111-4111-8111-111111111111';
 SET LOCAL ROLE service_role;
 SELECT public.agent_a_test_denied('44444444-4444-4444-8444-444444444444','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','30000000-0000-4000-8000-000000000001',repeat('a',64),'11111111-1111-4111-8111-111111111111');
 ROLLBACK;
 BEGIN;
-UPDATE public.policy_intake_requests SET ocr_fields=jsonb_set(ocr_fields,'{3,value}','WRONGCHASSIS',false)
+UPDATE public.policy_intake_requests SET ocr_fields=jsonb_set(ocr_fields,'{3,value}',to_jsonb('WRONGCHASSIS'::text),false)
  WHERE id='11111111-1111-4111-8111-111111111111';
 SET LOCAL ROLE service_role;
 SELECT public.agent_a_test_denied('44444444-4444-4444-8444-444444444444','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','30000000-0000-4000-8000-000000000001',repeat('a',64),'11111111-1111-4111-8111-111111111111');
