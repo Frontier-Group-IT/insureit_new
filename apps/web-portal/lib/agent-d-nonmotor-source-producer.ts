@@ -107,7 +107,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(!expectedHash||!SHA.test(expectedHash)||sha!==expectedHash)
     return {ok:false,code:"independent_original_pdf_sha_mismatch"};
 
-  const pages=(await extractNativePdfTextPages(bytes,{maxTextPages:3,extendedTimeout:true}))
+  const pages=(await extractNativePdfTextPages(bytes,{maxTextPages:20,extendedTimeout:true}))
     .map(page=>page.text);
   if(pages.length<1||pages.some(p=>!p.trim()))
     return {ok:false,code:"native_pdf_source_missing"};
@@ -197,7 +197,9 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   });
   const independent=await verifyAgentDOriginalN8nExecution({
     intakeNumber:i.intake_number as "PIR-261202-41FF80"|"PIR-261202-9A7F7D",
-    documentId:d.id,originalSha256:sha,sourceFieldDigest:sourceDigest,
+    intakeId:i.id,documentId:d.id,originalSha256:sha,sourceFieldDigest:sourceDigest,
+    currentPages:pages,currentQueue:{state:q.state,parserId:q.parser_id,
+      parserRevision:q.parser_revision,fingerprint:q.extraction_fingerprint},
   });
   if(!independent.ok)return {ok:false,code:independent.code};
   const originalProof=independent.proof;
@@ -207,8 +209,8 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     originalProof.parserRevision!==q.parser_revision))
     return {ok:false,code:"n8n_queue_fingerprint_or_parser_mismatch"};
   if(originalProof.parserId!==(product==="iffco_cpm"
-      ?"agent_c_iffco_cpm_original_pdf"
-      :"agent_c_iffco_flexi_original_pdf"))
+      ?"agent_c_iffco_cpm_native_pdf_v1"
+      :"agent_c_iffco_flexi_native_pdf_v1"))
     return {ok:false,code:"n8n_product_parser_not_authorized"};
   // Source-certified identity is resolved ONLY against protected customer master.
   const phone=str(i.customer_mobile);
@@ -265,6 +267,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
         extractionFingerprint:originalProof.extractionFingerprint,
         sourceFieldDigest:originalProof.sourceFieldDigest,
         extractedPageCount:originalProof.extractedPageCount,
+        pageTextSha256:originalProof.pageTextSha256,
         verifiedChecks:originalProof.verifiedChecks,
       },
     },
