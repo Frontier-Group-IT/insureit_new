@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {enrichAgentCSource} from "../extensions/agent-c-canonical-source-enrichment.mjs";
 import {parseAgentCCanonicalSourcePages,parseAgentCNativePages} from "../extensions/agent-c-five-layout-native-source.mjs";
-const base=(layout,fields={},premium={netPaise:10000,taxPaise:1800,stampPaise:0,roundingPaise:0,grossPaise:11800},motor={})=>({ok:true,layout,fields,premium,motor,autoBookAllowed:false});
+const base=(layout,fields={},premium={netPaise:10000,taxPaise:1800,stampPaise:0,roundingPaise:0,grossPaise:11800},motor={})=>({ok:true,layout,businessLine:["sompo_car","oriental_class_d"].includes(layout)?"motor":"non_motor",fields,premium,motor,autoBookAllowed:false});
 const cpm="MACHINE Excavator\nYear of Manufacture 2026\nModel: JCB EXCAVATOR JCB215FM\nMachine Type: NEW\nSerial No: SYNTHSERIAL12345\nAmount 14830.00 0.00 0.00 2669.40 0.00";
 const property="Plot No 21 Test Road Location address\nPlant & Machinery 784,700.00\nAdd on Covers\nNo items\nFire and Allied perils as per policy document Covered\nEarthquake (Fire and Shock) Covered\nTerrorism and Sabotage Damage Covered\nStorm, Cyclone, Typhoon, Tempest, Hurricane, Tornado, Tsunami, Flood and\nInundation Covered\nBase Premium (Rs.) 816.49\nAdd On Premium (Rs.) 0.00\nAmount (Rs.) 0.00 0.00 0.00 146.97";
 const marine="Policy Type Inland Rail/Road\nCommodity Description 2 JCB 3DX PLUS LORRY NO-MP20HB8500\nNature of Packaging Container\nInvoice FCV/2627/ 001 19/11/2026\nBasis of Valuation Cost\nCover Terms Inland Transit Clause (A)\nExcess Applicable Value 0.5 5000\nAmount 0.00 0.00 0.00 828.00";
