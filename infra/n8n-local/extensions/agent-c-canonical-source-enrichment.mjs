@@ -48,6 +48,8 @@ export function enrichAgentCSource(pages,candidate){
  let x={}, risks={}, fields=candidate.fields;
  if(L==="iffco_cpm"){
   x={
+   printedBrokerCode:text(pages,/Agent No\.\s*(D\d{7})/i),
+   insuredAddressFragment:text(pages,/Address:\s*([^\r\n]+)/i),
    machineType:text(pages,/MACHINE\s+(Excavator|Crane|Loader|Backhoe|[A-Za-z]{4,30})/i),
    equipmentYear:text(pages,/(?:Year of Manufacture|Mfg\. Year:)\s*(\d{4})/i),
    equipmentModel:text(pages,/Model:\s*(JCB[^\r\n]+(?:\n\s*2SPNAB RBC)?)/i),
@@ -69,6 +71,8 @@ export function enrichAgentCSource(pages,candidate){
    return {...candidate,ok:false,autoBookAllowed:false,reason:"equipment_serial_schedule_conflict"};
  }else if(L==="iffco_flexi"){
   x={
+   printedBrokerCode:text(pages,/Intermediary Code\s*:\s*(D\d{7})/i),
+   insuredAddressFragment:text(pages,/Corresponding Address\s*([^\r\n]+)/i),
    riskPremises:text(pages,/(Plot No [^\r\n]+)(?:\s+Location address)/i),
    propertyCategory:text(pages,/^\s*(Plant\s*&\s*Machinery)\s+[\d,.]+/im),
    propertyItemSumInsuredPaise:amount(pages,/^\s*Plant\s*&\s*Machinery\s+([\d,]+\.\d{2})/im),
@@ -87,6 +91,8 @@ export function enrichAgentCSource(pages,candidate){
    return {...candidate,ok:false,autoBookAllowed:false,reason:"property_item_limit_conflict"};
  }else if(L==="iffco_marine"){
   x={
+   printedBrokerCode:text(pages,/SANKALP INSURANCE BROKERS PRIV\s+(D\d{7})/i),
+   insuredAddressFragment:text(pages,/Address\s+([^\r\n]+)/i),
    insuredCargoDescription:text(pages,/Commodity Description\s+([\s\S]{0,320}?)\n\s*Nature of Packaging/i),
    packaging:text(pages,/Nature of Packaging\s+([^\r\n]+)/i),
    policyTransitType:text(pages,/Policy Type\s+(Inland Rail\/Road)/i),
@@ -109,6 +115,8 @@ export function enrichAgentCSource(pages,candidate){
   const schedule=t.slice(t.indexOf("Certificate of Insurance cum Policy Schedule")).split(/PROPOSAL FORM CUM TRANSCRIPTION/i)[0];
   const sp=pages.slice(0,3).map(p=>p.includes("Certificate of Insurance cum Policy Schedule")?p.split(/PROPOSAL FORM CUM TRANSCRIPTION/i)[0]:p);
   x={
+   printedBrokerCode:text(sp,/CODE\s+(20\d{10})/i),
+   insuredAddressFragment:text(sp,/ACHHEJA BUJURG\s+([^\r\n]+)/i),
    make:text(sp,/\b(MARUTI)\s+1\.0 LXI/i),
    model:text(sp,/\b(WAGON R)\s*\n/i),
    variant:text(sp,/WAGON R\s*\n\s*MA3[\s\S]{0,230}?\b(1\.0 LXI)\b/i),
@@ -131,6 +139,8 @@ export function enrichAgentCSource(pages,candidate){
    return {...candidate,ok:false,autoBookAllowed:false,reason:"motor_idv_source_conflict"};
  }else if(L==="oriental_class_d"){
   x={
+   printedBrokerCode:text(pages,/Agent\/Broker\s*:\s*([A-Z0-9]{8,20})\s+M\/S/i),
+   insuredAddressFragment:text(pages,/Insured's Name[^\r\n]*\n\s*Address\s*:\s*([^\r\n]+)/i),
    manufacturer:text(pages,/([A-Z]+)\s+DI 50\s+OPEN BODY/i),
    vehicleModel:text(pages,/SONALIKA\s+(DI 50)/i),
    bodyType:text(pages,/DI 50\s+(OPEN BODY)/i),
@@ -246,7 +256,8 @@ export function enrichAgentCSource(pages,candidate){
    grossPremiumPaise:candidate.premium.grossPaise
   },
   insured:{
-   name:fields.insuredName,verifiedCustomerId:null,
+   name:fields.insuredName,printedAddressFragment:finance.insuredAddressFragment??null,
+   verifiedCustomerId:null,
    verifiedContactNumber:null,verifiedContactEmail:null
   },
   motor:candidate.businessLine==="motor"?
@@ -270,6 +281,7 @@ export function enrichAgentCSource(pages,candidate){
      riskSourceFields:finance,
      sumInsuredPaise:fields.sumInsuredPaise??null}:null,
   provenance:{
+   printedIntermediaryCode:finance.printedBrokerCode??null,
    currentProductionPdfHashVerified:false,
    cmsSignatureVerified:false,
    sourceFieldPagesPresent:Object.keys(baselineFieldEvidence).length>0,
