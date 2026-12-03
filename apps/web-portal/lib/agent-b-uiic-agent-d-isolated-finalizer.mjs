@@ -77,7 +77,7 @@ export async function runAgentBUiicViaAgentDIsolated({
    s.odFrom>s.odUpto||s.odUpto>s.tpUpto||
    !s.policyNumber||!s.evidencePageLabelsVerified||
    !Object.keys(spec).every(k=>['exec','variant','parserId'].includes(k)||
-     ((typeof s[k]==='number' || (typeof s[k]==='string' && /^\\d+(?:\\.\\d+)?$/.test(s[k]))) && Number(s[k])===spec[k])))
+     ((typeof s[k]==='number' || (typeof s[k]==='string' && /^\d+(?:\.\d+)?$/.test(s[k]))) && Number(s[k])===spec[k])))
    return deny('insurer_source_premium_coverage_or_page_evidence_conflict');
  const src={
   intakeNumber,documentId:proof.documentId,operatorId:auth.operatorId,
