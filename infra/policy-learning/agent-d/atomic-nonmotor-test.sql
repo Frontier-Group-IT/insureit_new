@@ -3,7 +3,7 @@ insert into public.profiles values ('00000000-0000-4000-8000-000000000001','it_s
 insert into public.customers(id,contact_name,phone) values ('00000000-0000-4000-8000-000000000002','Synthetic Customer','9876543210');
 insert into public.insurance_companies values ('00000000-0000-4000-8000-000000000003','IFFCO Tokio General Insurance',true);
 insert into public.employees values ('00000000-0000-4000-8000-000000000004','Synthetic RM','Sales','active');
-insert into public.intermediaries values ('00000000-0000-4000-8000-000000000005','partner','SYNTH','Synthetic Partner','active','00000000-0000-4000-8000-000000000004');
+insert into public.intermediaries values ('00000000-0000-4000-8000-000000000005','partner','SYNTH','Synthetic Partner','active',null);
 -- Only the two real intake references identify routing; all other values synthetic.
 insert into public.policy_intake_requests(id,intake_number,submitted_by_profile_id,lead_source_id,lead_source_type,lead_source_name,lead_source_code,customer_mobile,storage_path,file_name,mime_type,policy_type)
 select ('00000000-0000-4000-8000-00000000001'||n)::uuid,case n when '1' then 'PIR-261202-41FF80' else 'PIR-261202-9A7F7D' end,
@@ -59,6 +59,20 @@ do $$declare k uuid:='00000000-0000-4000-8000-000000000011';begin
  update public.profiles set is_active=true;
  if exists(select 1 from public.policies) or exists(select 1 from public.policy_intake_ai_auto_booking_attempts) then raise exception 'rejection_side_effect';end if;
 end$$;
+-- Assigned RM remains strictly authenticated if supplied; then restore
+-- the genuine no-assignment partner shape for positive transactions.
+do $begin
+ update public.intermediaries set associate_employee_id='00000000-0000-4000-8000-000000000004';
+ update public.agent_d_nonmotor_certified_source set rm_employee_id='00000000-0000-4000-8000-000000000004';
+ update public.employees set employment_status='inactive';
+ begin
+  perform public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');
+  raise exception 'unexpected_inactive_rm_acceptance';
+ exception when others then if sqlerrm<>'rm_not_active' then raise;end if;end;
+ update public.employees set employment_status='active';
+ update public.intermediaries set associate_employee_id=null;
+ update public.agent_d_nonmotor_certified_source set rm_employee_id=null;
+end$;
 -- Inject a late failure after policy/financial rows are inserted.
 create function public.fixture_reject_document() returns trigger language plpgsql as $$begin raise exception 'fixture_document_failure';end$$;
 create trigger fixture_reject_document before insert on public.policy_documents for each row execute function public.fixture_reject_document();
@@ -72,7 +86,7 @@ set role service_role;
 select public.finalize_agent_d_nonmotor_v1('00000000-0000-4000-8000-000000000011');
 reset role;
 do $$begin
- if (select count(*) from public.policies where business_line='Non Motor' and vehicle_id is null and policy_type='Engineering' and premium_amount=17499.40)<>1 or
+ if (select count(*) from public.policies where business_line='Non Motor' and vehicle_id is null and policy_type='Engineering' and premium_amount=17499.40 and rm_name is null)<>1 or
  (select count(*) from public.policy_premium_details where net_premium=14830 and gst_amount=2669.40 and gross_premium=17499.40 and cpa_opted=false)<>1 or
  (select count(*) from public.policy_intake_ai_auto_booking_attempts where state='booked')<>1 or
  (select count(*) from public.policy_documents where source_intake_document_id is not null)<>1 or
