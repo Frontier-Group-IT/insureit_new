@@ -7,18 +7,21 @@ const read = (path) => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
 const page = read("app/customer/(protected)/vehicles/[id]/page.tsx");
 const row = read("app/customer/(protected)/vehicles/[id]/vehicle-insurance-history-row.tsx");
 const src = [
-  "vehicle_register.png",
   "brand_new_vehicle.png", "e_challan.png", "policy_related.png",
 ];
 for (const name of src) {
   assert(existsSync(fileURLToPath(new URL("public/assets/customer-3d-icons/" + name, root))), "Missing existing 3D artwork: " + name);
   assert(page.includes("/assets/customer-3d-icons/" + name), "Vehicle UI must reuse the existing " + name);
 }
-for (const heading of ["Vehicle Details", "Ownership", "Specification", "Compliance & Permit", "Insurance History"]) {
+for (const heading of ["Vehicle Details", "Specification", "Compliance & Permit", "Insurance History"]) {
   assert(page.includes(heading), "Missing heading: " + heading);
 }
 assert(!page.includes("vehicle_and_policy.png"), "Right-side header vehicle illustration should be removed");
-assert(page.includes("<details key={section.title} open"), "Information sections must be independently collapsible and expanded initially");
+assert(!page.includes("<details") && !page.includes("<summary") && !page.includes("group-open:"), "Information sections must remain visible without collapse controls");
+assert(!page.includes('title: "Ownership"'), "Standalone Ownership card must be removed");
+assert.equal((page.match(/vehicle\.registration_date/g)||[]).length,1,"Registration date must appear exactly once");
+const identity = page.slice(page.indexOf("const identity ="), page.indexOf("  return ("));
+assert(identity.includes('label: "Registration date"') && identity.includes("formatCustomerDate(vehicle.registration_date)"), "Registration date moved into header identity");
 assert(!page.includes("ArrowLeft"), "Redundant back arrow should be removed; breadcrumb supplies navigation");
 assert(!page.includes("SectionIcon"), "Old circular section icons should be removed");
 assert(!page.includes('padStart(2, "0")'), "Section number circles should not be rendered");
@@ -28,9 +31,12 @@ assert(page.includes('bg-[#EAF1FA]') && page.includes('text-[#17365F]'), "Sectio
 assert(page.includes('loadCustomerHomeArtwork([vehicle])'), "Hero must use account-authorized model-specific vehicle artwork");
 assert(page.includes('FittedVehicleArtwork'), "Hero must display fitted image without cropping");
 assert(page.includes('w-full overflow-hidden rounded-2xl'), "Hero must take full available content width");
-assert(page.includes('lg:h-[390px]'), "Hero image must be large on desktop");
-assert(page.includes('sm:grid-cols-4'), "Hero summary must show four identity cards");
-assert(page.includes('lg:grid-cols-3'), "Detail sections must form three columns on desktop");
+assert(page.includes('h-[180px]') && page.includes('sm:h-[230px]') && page.includes('lg:h-[260px]'), "Hero image height must be compact at each breakpoint");
+assert(page.includes('lg:grid-cols-5'), "Hero summary must show five identity cards on desktop");
+assert(page.includes('grid items-start gap-2 lg:grid-cols-2'), "Detail sections must form two compact columns on desktop");
+assert(page.includes('grid grid-cols-2 gap-1 pt-1'), "Compliance fields use compact two-column grid");
+for (const field of ["vehicle_type","chassis_no","engine_no","fitness_expiry_date","puc_expiry_date","road_tax_expiry_date","national_permit_expiry_date","local_permit_expiry_date"]) assert(page.includes("vehicle."+field),"Retain "+field);
+assert(page.includes('object-contain'),"Vehicle artwork proportions preserved");
 assert(page.includes('pathname: "/customer/policies"'), "View Policy button must go to policy register");
 assert(page.includes('q: vehicleNo'), "View Policy button must filter by vehicle registration");
 assert(page.includes('View Policy'), "History header must show View Policy");
