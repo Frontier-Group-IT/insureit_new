@@ -1,5 +1,5 @@
 export function readCurrentAgentCNonMotorDRequest(input:{
- intakeNumber:string;admin:any;
+ intakeNumber:string;admin:unknown;
  loadTrustedInactiveN8nExecution:(input:{
   intakeNumber:string;documentId:string;currentPdfSha256:string;
   parserRevision:string|null
