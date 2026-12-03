@@ -70,67 +70,7 @@ export function preflight(intake){
       db.port!=='54322'||db.pathname!=='/postgres')
      deny('not_local_supabase_cli_database');
    const container='supabase_db_insureit-agent-d-disposable';
-   const active=spawnSync('docker',['ps','--filter','name=^/'+container+'
-}
-export async function executeOriginalPdfNonMotorOnce(intake){
- const p=preflight(intake);
- // Never accept policy, customer, source or PDF values from an external caller.
- // Agent D retrieves its own original private Storage bytes, verifies original
- // SHA, checks real inactive n8n proof and authenticated IT operator/master.
- const resp=await fetch(new URL('/api/internal/ai-policy-onboarding/agent-d-nonmotor-isolated',p.url),{
-  method:'POST',headers:{'Content-Type':'application/json','X-INSUREIT-AGENT-D-ISOLATED-TOKEN':p.token},
-  body:JSON.stringify({intakeNumber:intake}),redirect:'error',signal:AbortSignal.timeout(90000)
- });
- const r=await resp.json().catch(()=>({ok:false,code:'isolated_application_response_invalid'}));
- if(!resp.ok||r?.ok!==true||!/^[a-f0-9-]{36}$/i.test(String(r.policyId??'')))
-  deny('protected_application_denied_'+String(r?.code||resp.status).replace(/[^a-z0-9_]/gi,'').slice(0,60));
- const e=p.expected;
- const sql=`select count(*) from public.policies p join public.policy_intake_requests i on i.final_policy_id=p.id
- join public.customers c on c.id=p.customer_id
- join public.non_motor_policy_details n on n.policy_id=p.id
- join public.policy_premium_details m on m.policy_id=p.id
- join public.policy_payin_details paid on paid.policy_id=p.id
- join public.policy_payin_bills bill on bill.policy_id=p.id
- join public.policy_intermediary_payouts payout on payout.policy_id=p.id
- join public.policy_documents doc on doc.policy_id=p.id
- join public.policy_intake_documents current_doc on current_doc.id=doc.source_intake_document_id and current_doc.intake_id=i.id and current_doc.is_current=true
- join public.policy_intake_ai_auto_booking_attempts attempt on attempt.intake_id=i.id
- join public.intermediaries intermediary on intermediary.intermediary_code=p.intermediary_code
- join public.insurance_companies insurer on insurer.id=p.insurance_company_id and insurer.is_active=true
- join public.employees rm on rm.full_name=p.rm_name
- where p.id='${r.policyId}'::uuid and i.intake_number='${intake}' and i.status='completed'
- and attempt.state='booked' and attempt.policy_id=p.id and attempt.finished_at is not null
- and i.finalized_by_profile_id is not null and i.finalized_at is not null
- and doc.source_intake_id=i.id and doc.source_intake_document_id='${p.documentId}'::uuid
- and doc.document_type='policy_copy' and doc.storage_bucket=current_doc.storage_bucket
- and doc.storage_path=current_doc.storage_path and doc.file_size=current_doc.file_size
- and doc.mime_type='application/pdf' and doc.uploaded_by=i.finalized_by_profile_id
- and p.vehicle_id is null and p.status='active' and p.created_by=i.finalized_by_profile_id
- and length(trim(c.contact_name))>0
- and intermediary.intermediary_code=payout.intermediary_code
- and payout.commercial_status='needs_review' and paid.commercial_status='needs_review'
- and bill.status='Unbilled'
- and p.policy_type='${e.product}' and p.policy_product=case when '${e.product}'='Engineering' then 'Contractors Plant & Machinery' else 'Flexi Property' end and p.issuance_date='${e.issuance}'::date
- and p.insured_declared_value=${e.sum} and p.premium_amount=${e.gross}
- and m.net_premium=${e.net} and m.gst_amount=${e.igst} and m.gross_premium=${e.gross}
- and n.category='${e.product}' and n.sum_insured=${e.sum}
- and (n.additional_details->>'pdfSha256')='${get('INSUREIT_AGENT_E_INDEPENDENT_ORIGINAL_SHA256').toLowerCase()}'
- and (n.additional_details->>'igstPaise')::bigint=${Math.round(Number(e.igst)*100)}
- and (n.additional_details->>'roundingPaise')::int=${e.round}`;
- const pg=p.local
-  ?spawnSync('docker',['exec','supabase_db_insureit-agent-d-disposable','psql','-X',
-     '-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-At','-c',sql],
-     {encoding:'utf8',timeout:30000,maxBuffer:8192})
-  :spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-d',p.pg,'-c',sql],
-     {encoding:'utf8',timeout:30000,maxBuffer:8192,env:{...process.env,PGDATABASE:undefined}});
- if(pg.status!==0||pg.stdout?.trim()!=='1')deny('isolated_canonical_persistence_not_attested');
- return {intake,verified:true,protectedOriginalAndN8n:true,authenticatedApplication:true,canonicalPolicyFinanceDocumentAndLedger:true};
-}
-if(process.argv[1]?.endsWith('original-nonmotor-isolated-e2e.mjs')){
- executeOriginalPdfNonMotorOnce(process.argv[2]||'').then(()=>console.log('PASS: authentic original PDF through isolated application and persisted canonical records'))
-  .catch(e=>{console.error('BLOCKED:',e.message);process.exitCode=2});
-}
-,
+   const active=spawnSync('docker',['ps','--filter','name=^/'+container+'$',
       '--format','{{.Names}}'],{encoding:'utf8',timeout:10000});
    if(active.status!==0||active.stdout?.trim()!==container)
      deny('exact_local_docker_container_missing');
@@ -192,9 +132,12 @@ export async function executeOriginalPdfNonMotorOnce(intake){
  and (n.additional_details->>'pdfSha256')='${get('INSUREIT_AGENT_E_INDEPENDENT_ORIGINAL_SHA256').toLowerCase()}'
  and (n.additional_details->>'igstPaise')::bigint=${Math.round(Number(e.igst)*100)}
  and (n.additional_details->>'roundingPaise')::int=${e.round}`;
- const pg=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-d',p.pg,'-c',sql],{
-  encoding:'utf8',timeout:30000,maxBuffer:8192,env:{...process.env,PGDATABASE:undefined}
- });
+ const pg=p.local
+  ?spawnSync('docker',['exec','supabase_db_insureit-agent-d-disposable','psql','-X',
+     '-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-At','-c',sql],
+     {encoding:'utf8',timeout:30000,maxBuffer:8192})
+  :spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-d',p.pg,'-c',sql],
+     {encoding:'utf8',timeout:30000,maxBuffer:8192,env:{...process.env,PGDATABASE:undefined}});
  if(pg.status!==0||pg.stdout?.trim()!=='1')deny('isolated_canonical_persistence_not_attested');
  return {intake,verified:true,protectedOriginalAndN8n:true,authenticatedApplication:true,canonicalPolicyFinanceDocumentAndLedger:true};
 }
