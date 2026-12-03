@@ -41,7 +41,7 @@ jobs:
       - name: Confirm disposable PostgreSQL 16
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -Atc "select case when current_setting('server_version_num')::int/10000=16 then 'PG16' else 1/0::text end"
+          test "$(psql -v ON_ERROR_STOP=1 -Atc "select current_setting('server_version_num')::int/10000")" = "16"
       - name: Create ephemeral Supabase auth shims for original RLS
         run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-bootstrap.sql
       - name: Apply exact committed database migrations
