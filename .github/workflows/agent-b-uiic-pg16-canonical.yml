@@ -59,6 +59,21 @@ jobs:
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-real-booking.sql
+      - name: Reject actual non-service-role RPC invocations
+        run: |
+          set -euo pipefail
+          for role in anon authenticated; do
+            if psql -v ON_ERROR_STOP=1 -c "set role $role; select public.onboard_motor_policy('{}'::jsonb)" > "${RUNNER_TEMP}/uiic-$role-denied.log" 2>&1; then
+              echo "FAIL: $role unexpectedly executed canonical Motor booking"
+              exit 1
+            fi
+            if ! grep -Eqi 'permission denied|not permitted|function public.onboard_motor_policy.*does not exist' "${RUNNER_TEMP}/uiic-$role-denied.log"; then
+              echo "FAIL: unanticipated role error, not a verified deny"
+              exit 1
+            fi
+          done
+          test "$(psql -Atc 'select count(*) from public.policies')" = 4
+          echo "PASS: anon/authenticated denied direct canonical RPC; policy state intact"
       - name: Prove exact UIIC source guard rejects tampering and missing evidence
         run: node scripts/ai-intake-agent-b/uiic-web-source-integration.test.cjs
       - name: Concurrent identical policy attempts on disposable PG16
