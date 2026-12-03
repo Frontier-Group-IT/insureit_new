@@ -93,6 +93,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     baselineFieldEvidence:Record<string,unknown>;
     extractionIssues:string[];
     canonicalEnrichmentRequired:string[];
+    printedSignatureDateEvidence?: {value:string;page:number;label:string}|null;
   };
   const source=parseAgentCCanonicalSourcePages(pages) as Source;
   if(!source?.ok||source.businessLine!=="non_motor"||source.layout!==product||
@@ -103,6 +104,22 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(!source.baselineFieldEvidence?.issuanceDate||
      !source.baselineFieldEvidence?.policyNumber||!source.baselineFieldEvidence?.insuredName)
     return {ok:false,code:"printed_identity_or_issue_date_unverified"};
+  // The insurer broker's external code is NOT INSUREIT's internal POSP/MISP
+  // lead-source code. Verify the exact printed IFFCO intermediary identity;
+  // independently authorize the submitted lead source against database masters.
+  const firstPages=pages.slice(0,2).join("\\n");
+  if(str(source.sourceRisk.printedBrokerCode)!=="D2000406"||
+     !/SANKALP\\s+INSURANCE\\s+BROKERS\\s+PRIV/i.test(firstPages))
+    return {ok:false,code:"printed_broker_identity_unverified"};
+  const printedSign=source.printedSignatureDateEvidence?.value;
+  const signDay=typeof printedSign==="string"
+    ?/\\b(20\\d{2})\\.(\\d{2})\\.(\\d{2})\\b/.exec(printedSign):null;
+  if(!signDay||[signDay[1],signDay[2],signDay[3]].join("-")!==source.fields.issuanceDate)
+    return {ok:false,code:"printed_signing_date_disagrees_with_issuance"};
+  // A matching printed annotation is NOT cryptographic verification. Release
+  // additionally requires the separately hash-pinned original to have been
+  // inspected cryptographically by the independent trusted signer verifier.
+
   const money=source.premium;
   if(![money.netPaise,money.taxPaise,money.roundingPaise,money.stampPaise,money.grossPaise,
        source.fields.sumInsuredPaise].every(safeInt)||
