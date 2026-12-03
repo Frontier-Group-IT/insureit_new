@@ -9,10 +9,16 @@ type Identity = { make:string|null; model:string|null; vehicle_type?:string|null
 export function buildVehicleImageResolver(manufacturers:readonly Manufacturer[],aliases:readonly Alias[],brands:readonly Brand[]){
  const display=new Map<string,string>();
  const names=new Map<string,Set<string>>();
+ const brandLabels=new Map<string,Map<string,string>>();
  const add=(name:string|null,id:string)=>{const k=key(name);if(!k||!display.has(id))return;const ids=names.get(k)??new Set<string>();ids.add(id);names.set(k,ids);};
  for(const m of manufacturers){display.set(m.id,m.display_name||m.name);add(m.name,m.id);add(m.display_name,m.id);}
  for(const a of aliases)add(a.alias,a.manufacturer_id);
- for(const b of brands)add(b.brand_name,b.manufacturer_id);
+ for(const b of brands){
+  add(b.brand_name,b.manufacturer_id);
+  const byName=brandLabels.get(b.manufacturer_id)??new Map<string,string>();
+  byName.set(key(b.brand_name),b.brand_name);
+  brandLabels.set(b.manufacturer_id,byName);
+ }
  const unique=(name:string)=>{const ids=names.get(key(name));return ids?.size===1?[...ids][0]:null;};
  const manufacturerId=(name:string|null,type?:string|null)=>{
   const k=key(name),ids=names.get(k),t=key(type);
@@ -36,7 +42,11 @@ export function buildVehicleImageResolver(manufacturers:readonly Manufacturer[],
   const familyId=family?manufacturerId(family.make,v.vehicle_type):null;
   // Preserve original make; a contradictory family must not redirect to another manufacturer.
   const verifiedFamily=family&&familyId===id?family:null;
-  return {manufacturerId:id,make:verifiedFamily?.make??display.get(id)??v.make??"",model:verifiedFamily?.model??model,family:verifiedFamily};
+  // One legal manufacturer may own Audi, Skoda and Volkswagen. Keep the exact
+  // observed consumer brand instead of relabeling all its models with the parent.
+  // A legal-company string is not evidence of a particular child brand.
+  const observedBrand=brandLabels.get(id)?.get(key(v.make));
+  return {manufacturerId:id,make:verifiedFamily?.make??observedBrand??display.get(id)??v.make??"",model:verifiedFamily?.model??model,family:verifiedFamily};
  };
  return {display,manufacturerId,resolve};
 }
