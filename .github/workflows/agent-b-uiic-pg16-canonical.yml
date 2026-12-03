@@ -64,6 +64,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-real-booking.sql
       - name: Reject erroneous bundled CPA inside real canonical SQL booking transaction
         run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-atomic-coverage-rollback.sql
+      - name: Correct bundled CPA validity within same canonical SQL transaction
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-atomic-cpa-correction.sql
       - name: Reject actual non-service-role RPC invocations
         run: |
           set -euo pipefail
@@ -77,7 +79,7 @@ jobs:
               exit 1
             fi
           done
-          test "$(psql -Atc 'select count(*) from public.policies')" = 4
+          test "$(psql -Atc 'select count(*) from public.policies')" = 5
           echo "PASS: anon/authenticated denied direct canonical RPC; policy state intact"
       - name: Prove exact UIIC source guard rejects tampering and missing evidence
         run: node scripts/ai-intake-agent-b/uiic-web-source-integration.test.cjs
