@@ -7,6 +7,7 @@ import { requirePolicyIntakeReviewer, requirePolicyIntakeFinalizer } from "@/lib
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { agentDSourceFieldDigest,verifyAgentDOriginalN8nExecution } from "@/lib/agent-d-nonmotor-n8n-original-proof";
 import { parseAgentCCanonicalSourcePages } from "../../../infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs";
+import {verifyAgentDIffcoOriginalCms} from "@/lib/agent-d-iffco-pdf-cms";
 
 /**
  * Inert internal integration, never a browser action or user-data webhook.
@@ -121,9 +122,11 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     ?/\b(20\d{2})\.(\d{2})\.(\d{2})\b/.exec(printedSign):null;
   if(!signDay||[signDay[1],signDay[2],signDay[3]].join("-")!==source.fields.issuanceDate)
     return {ok:false,code:"printed_signing_date_disagrees_with_issuance"};
-  // A matching printed annotation is NOT cryptographic verification. Release
-  // additionally requires the separately hash-pinned original to have been
-  // inspected cryptographically by the independent trusted signer verifier.
+  // Explicit integrity verification of the ACTUAL current private original,
+  // not merely the printed signature annotation or an n8n flag.
+  const signature=await verifyAgentDIffcoOriginalCms(bytes,str(source.fields.issuanceDate));
+  if(!signature||signature.sha256!==sha)
+    return {ok:false,code:"original_iffco_cms_integrity_or_date_unverified"};
 
   const money=source.premium;
   if(![money.netPaise,money.taxPaise,money.roundingPaise,money.stampPaise,money.grossPaise,
@@ -209,7 +212,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     p_policy_number:str(source.fields.policyNumber),p_product_key:product,
     p_insured_name:str(source.fields.insuredName),
     p_issuance_date:str(source.fields.issuanceDate),
-    p_issuance_provenance:"verified_printed_issue_date",
+    p_issuance_provenance:"verified_signature_timestamp",
     p_start_date:str(source.fields.startDate),p_end_date:str(source.fields.endDate),
     p_sum_insured_paise:source.fields.sumInsuredPaise,
     p_net_paise:money.netPaise,p_igst_paise:money.taxPaise,
@@ -217,7 +220,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
     p_risk:risk,
     p_source_evidence:{
       ...source.sourceEvidence,...source.baselineFieldEvidence,
-      pdfSha256:sha,
+      pdfSha256:sha,signatureIntegrity:signature.cmsIntegrity,signatureDate:signature.date,
       verifier:"agent-d-private-current-original-v1",
       agentDOriginalN8nProof:{
         contract:originalProof.contract,workflowId:"Oum88IdV3q25yJwW",
