@@ -154,15 +154,55 @@ export function enrichAgentCSource(pages,candidate){
  const y=riskFields(candidate,x);
  const finance=y.sourceRisk;
  const mainTax=finance.igstPaise ?? null;
- const taxHeads=mainTax!==null?{CGST:0,SGST:0,UGST:0,IGST:mainTax}:null;
+ // Zero-value heads are only asserted when the PDF's actual printed
+ // tax component row contains their explicit numeric zeros.
+ const taxRow=L==="iffco_cpm"
+  ?text(pages,/Amount\s+[\d,]+\.\d{2}\s+(0\.00)\s+(0\.00)\s+[\d,.]+\s+0\.00/i)
+  :L==="iffco_flexi"
+  ?text(pages,/Amount \(Rs\.\)\s+(0\.00)\s+0\.00\s+0\.00\s+[\d,.]+/i)
+  :L==="iffco_marine"
+  ?text(pages,/Amount\s+(0\.00)\s+0\.00\s+0\.00\s+[\d,.]+/i)
+  :str(null);
+ const allZeroTaxHeads=taxRow.value==="0.00";
+ const taxHeads=mainTax!==null?
+  {CGST:allZeroTaxHeads?0:null,SGST:allZeroTaxHeads?0:null,
+   UGST:allZeroTaxHeads?0:null,IGST:mainTax}:null;
  const issues=[];
  if(mainTax===null)issues.push("source_tax_head_unverified");
  else if(mainTax!==candidate.premium.taxPaise)issues.push("source_tax_total_mismatch");
+ if(mainTax!==null&&!allZeroTaxHeads&&L!=="oriental_class_d"&&L!=="sompo_car")
+   issues.push("other_tax_heads_not_source_verified");
+ if(L==="iffco_cpm"&&finance.taxableNetPaise!==null&&
+    finance.taxableNetPaise!==candidate.premium.netPaise)
+   issues.push("source_taxable_value_mismatch");
+ if(L==="iffco_flexi"&&finance.basePremiumPaise!==null&&
+    finance.addOnPremiumPaise!==null&&
+    finance.basePremiumPaise+finance.addOnPremiumPaise!==candidate.premium.netPaise)
+   issues.push("source_base_addon_net_mismatch");
+ if(L==="sompo_car"&&candidate.motor){
+  const od=finance.basicOdPaise,odCng=finance.cngOdPaise,
+        tp=finance.basicTpPaise,tpCng=finance.cngTpPaise,
+        driver=finance.paidDriverLiabilityPaise,
+        depreciation=finance.depreciationAddOnPaise,
+        consumables=finance.consumablesAddOnPaise;
+  if([od,odCng,depreciation,consumables].every(v=>v!==null)&&
+     (depreciation+consumables!==candidate.motor.addOnsPaise||
+      od+odCng+candidate.motor.addOnsPaise!==candidate.motor.odPaise))
+     issues.push("source_sompo_od_addon_mismatch");
+  if([tp,tpCng,driver].every(v=>v!==null)&&
+      tp+tpCng+driver!==candidate.motor.tpPaise)
+     issues.push("source_sompo_tp_cng_mismatch");
+ }
  if(L==="iffco_marine")issues.push("manual_marine_event_expiry_booking_restriction");
  if(L==="sompo_car")issues.push("gst_heads_not_numeric_on_printed_sompo_schedule");
  if(L==="iffco_cpm"&&(finance.equipmentEngineNumber===null||finance.financier===null))issues.push("machinery_engine_or_financier_missing_in_source");
  if(L==="oriental_class_d"&&finance.manufactureYear===null)issues.push("vehicle_year_missing");
- return {...y,sourceTaxHeads: L==="sompo_car"?null:taxHeads,
+ const critical=issues.find(v=>[
+  "source_tax_total_mismatch","source_taxable_value_mismatch",
+  "source_base_addon_net_mismatch","source_sompo_od_addon_mismatch",
+  "source_sompo_tp_cng_mismatch"].includes(v));
+ return {...y,ok:critical?false:y.ok,reason:critical??y.reason,
+   sourceTaxHeads: L==="sompo_car"?null:taxHeads,
    riskClassification:risks,
    extractionIssues:issues,
    canonicalEnrichmentRequired:missing(finance,
