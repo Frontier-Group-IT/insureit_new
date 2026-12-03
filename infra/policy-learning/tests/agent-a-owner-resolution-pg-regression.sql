@@ -11,6 +11,15 @@ BEGIN
  RETURN true;
 END $$;
 SET ROLE service_role;
+DO $$DECLARE v jsonb;BEGIN
+ v:=public.agent_a_owner_resolution_dossier_v1(
+ '11111111-1111-4111-8111-111111111111',
+ '44444444-4444-4444-8444-444444444444');
+ IF v->>'intakeNumber'<>'PIR-261202-8E1C54'
+ OR v->>'sourceAndMasterOwnerMatch'<>'false'
+ OR v->>'registeredOwnerCustomerId' IS NULL
+ THEN RAISE EXCEPTION 'source-vs-master evidence dossier incorrect';END IF;
+END$$;
 -- Three genuine source/master ownership mismatches are held, NEVER automatically reassigned.
 DO $$DECLARE result jsonb;BEGIN
  result:=public.agent_a_review_existing_vehicle_owner_v1(
