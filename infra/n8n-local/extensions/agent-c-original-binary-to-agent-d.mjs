@@ -7,6 +7,8 @@
  * server verification. The only legal protected writer remains Agent D.
  */
 import {extractAgentCOriginalPdfBinary,sanitizedAgentCBinaryReport} from "./agent-c-original-pdf-binary.mjs";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
 import {parseAgentCCanonicalSourcePages} from "./agent-c-five-layout-native-source.mjs";
 import {mapAgentCToAgentDNonMotorEvidence} from "./agent-c-agent-d-nonmotor-evidence.mjs";
 import {mapAgentCToAgentDMotorPreflight} from "./agent-c-agent-d-motor-preflight.mjs";
@@ -43,7 +45,6 @@ export function prepareAgentCOriginalBinaryForD(input,options={}){
    localOriginalBinarySummary:sanitizedAgentCBinaryReport(bin),
    sourceIssues:adapter.sourceFieldMissing??[]};
  const manual=id===MARINE;
- const original=premise=>premise===true;
  return {
   ok:true,intakeNumber:id,layout:metadata.layout,
   originalSourceFormat:"application/pdf",parserExport:"parseAgentCCanonicalSourcePages",
@@ -98,4 +99,30 @@ export function sanitizedAgentCOriginalDIntegrationReport(r){
   authenticatedOriginalPdfVerified:false,canonicalBookingAllowed:false,
   autoBookAllowed:false,requiredExternalProof:r.requiredExternalProof
  };
+}
+
+/**
+ * Concrete offline/inactive runner:
+ * node infra/n8n-local/extensions/agent-c-original-binary-to-agent-d.mjs
+ *   --intake PIR-... --pdf /protected/original.pdf --today 2026-12-03
+ * Prints a REDACTED summary only; never claims a real n8n execution ID.
+ */
+if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
+ const arg=(key)=>{const n=process.argv.indexOf(key);return n>=0?process.argv[n+1]:null;};
+ const intakeNumber=arg("--intake"),path=arg("--pdf"),todayISO=arg("--today");
+ if(!intakeNumber||!path){
+  process.stderr.write("Usage: node agent-c-original-binary-to-agent-d.mjs --intake PIR-... --pdf /private/original.pdf [--today YYYY-MM-DD]\n");
+  process.exitCode=2;
+ }else{
+  try{
+   const x=prepareAgentCOriginalBinaryForD({
+    intakeNumber,pdfBytes:readFileSync(path)
+   },todayISO?{todayISO}:{});
+   process.stdout.write(JSON.stringify(sanitizedAgentCOriginalDIntegrationReport(x))+"\n");
+   if(!x.ok)process.exitCode=1;
+  }catch(error){
+   process.stderr.write("Original source integration failed closed\n");
+   process.exitCode=1;
+  }
+ }
 }
