@@ -79,6 +79,11 @@ function inspectUiicProductSource(raw){
  put('tax_printed',gst!==null&&sgst!==null);
  put('gross_net_tax_reconciled',eq(gross,(net??NaN)+(gst??NaN)+(sgst??NaN)));
  put('stamp_separately_disclosed',stamp!==null);
+ const cpaRemoval=/as\s+per\s+the\s+declaration\s+given\s+in\s+the\s+proposal\s+form\s+by\s+owner\s+driver\s+Compulsory\s+Personal\s+Accident\s*\(CPA\)\s+cover\s+is\s+removed,?\s+since\s+he\/she\s+is\s+not\s+holding\s+a\s+valid\s+driving\s+license/i.test(text);
+ const paSchedule=one(text,/PA Cover CSI\s*\(\s*\)\s*DEDUCTIBLES[\s\S]{0,145}?Owner Driver CSI[\s\S]{0,50}?\(Under Section III\)\s*(\d+)\s+Compulsory/i);
+ const tpPaVerified=tp&&cpaRemoval&&paSchedule==='0'&&eq(liabilityPremium,714)&&eq(net,714)
+   &&eq(od,0)&&!/Compulsory PA for Owner Driver\s+[1-9][\d,]*\.\d{2}/i.test(invoice);
+ if(tp)put('tp_cpa_removed_per_source_and_zero_csi',tpPaVerified);
  const receipt=text.match(/Premium:\s*[\d,]+\.\d{2}[\s\S]{0,220}?Total\s*\(Rounded Off\)\s*:\s*[\d,]+\.\d{2}/i)?.[0]||'';
  if(tp)put('tp_receipt_independent',eq(money(receipt,/\bPremium\s*:\s*([\d,]+\.\d{2})/i),net)
    &&eq(money(receipt,/\bCGST\(9%\)\s*:\s*([\d,]+\.\d{2})/i),gst)
@@ -92,7 +97,8 @@ function inspectUiicProductSource(raw){
     vehicle_make:maker||null,vehicle_model:model||null,vehicle_engine_number:engine||null,vehicle_chassis_number:chassis||null,
     vehicle_fuel_type:sFuel||null,vehicle_manufacturing_year:year||null,vehicle_capacity:capacity||null,
     idv,od_premium:od,tp_premium:liabilityPremium,
-    net_premium:net,gst_premium:(gst!==null&&sgst!==null?gst+sgst:null),gross_premium:gross,stamp_duty:stamp,cpa_premium:cpaPremium},
+    net_premium:net,gst_premium:(gst!==null&&sgst!==null?gst+sgst:null),gross_premium:gross,stamp_duty:stamp,cpa_premium:tp?(tpPaVerified?0:null):cpaPremium,
+    cpa_disposition:tp?(tpPaVerified?'removed_no_valid_driving_license':null):'charged_per_policy_schedule'},
    review_required:true,auto_finalize_allowed:false,booking_allowed:false};
 }
 module.exports={inspectUiicProductSource};
