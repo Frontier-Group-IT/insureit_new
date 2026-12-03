@@ -38,3 +38,29 @@
 **Coordinator**: Verify actual protected current Storage PDF SHA-256 and release order. No production mutation, booking, merge, deploy or active n8n activation from Agent C.
 
 **Exit criterion for Agent C**: Real original PDF extraction-side coverage + negative tests proven in inactive workflow and Agent A's required field contract explicitly satisfied. Until B/A return evidence, parser-source replay is passed but overall auto-onboarding readiness is **not** established.
+
+---
+
+## Coordinator live integration checkpoint — 3 Dec 2026 (reopened follow-up)
+
+**Actual code corrections since initial report:**
+- The source admission gate incorrectly required `sumInsuredPaise` even for the two Motor layouts whose real source parser emits `idvPaise`. It now accepts positive verified Motor IDV as the source amount, rejects conflicting simultaneous IDV/sum-insured values, and still requires independently printed `sumInsuredPaise` for all three Non-Motor layouts. Dedicated positive/negative Node tests added.
+- New `assessAgentCParsedOriginal` re-parses the authenticated current original page texts and compares any caller-supplied fields/financial values to those source-derived outputs; rejects missing signed-byte/current-document attestation and preserves Marine manual review, without ever making a booking call.
+- New `agent-c-inactive-replay-preview.mjs` returns **sanitized, non-PII, no-write** extraction/financial/admission status for all five. `node infra/n8n-local/tests/agent-c-generate-inactive-code.mjs` generates a self-contained Code-node script for **Agent B's inactive workflow only**; not deployed. Tests verify compiled bundle, no-network/read-only output and Marine hold. Old native parser and production routes remain untouched.
+
+**B's connected n8n workflow discovery:** `Oum88IdV3q25yJwW` is inactive (8 nodes); the inspected actual manual execution IDs `4112–4127` and `4140–4149` validate Agent B's United India source/negative families. **They are NOT Agent C five-PDF replay evidence.** This workflow currently uses `Extract Original PDF (TEST ONLY)` with `joinPages=true`, which loses actual per-page evidence attribution. Agent B must preserve an ordered array of real individual page texts (`item.json.pages`) in its inactive test branch to truthfully record page evidence. Five Agent C n8n execution IDs remain **not available**, and their inactive n8n status is **NOT TESTED**. Requested directly from B on PR #5461.
+
+**A's canonical environment:** The connected INSUREIT Supabase account currently exposes `Insureit_Web` (production) and `Parts Connect Portal`, with **no distinct disposable INSUREIT test project visible**. This does not exclude an externally provisioned sandbox; Agent A/coordinator must identify an approved nonproduction booking database and canonical contract before a safe booking transaction is possible. Requested directly from A on PR #5460. No production booking experiment is authorized.
+
+**Marine actual disposition:** Coordinator decision remains **MANUAL ONLY**; latest read-only production check still shows `status=processing`, `processing_lane=automation`, `queue_state=unsupported`, **no assigned reviewer**, no final policy and no extraction fingerprint. Thus manual decision has NOT yet been executed as an authorized reviewer-routing transaction. No Agent C production mutation permitted. Agent A/coordinator owns actual manual route after source verification.
+
+**Per-intake integration readiness (unchanged auto-booking test status):**
+| Intake | Source field/risk/financial extraction | Current production source fingerprint | B inactive PDF execution ID | Canonical dry-run | Exact blocker / owner | Automatic booking test approved |
+|---|---|---|---|---|---|---|
+| `41FF80` CPM | Original uploaded source replay **PASS** | NULL / hash unverified | **None** | **Not performed** | B protected PDF replay; A Non-Motor autonomous transaction + customer/partner; coordinator source identity | **NO** |
+| `9A7F7D` Flexi Property | Original uploaded source replay **PASS** | NULL / hash unverified | **None** | **Not performed** | B protected PDF replay; A Non-Motor autonomous transaction + customer/partner; coordinator source identity | **NO** |
+| `D95E82` Sompo Car | Original uploaded source replay **PASS**, Motor IDV admission corrected | NULL / hash unverified | **None** | **Not performed** | B PDF replay; A canonical Motor/insurer product/identities and approval of **unprinted GST head split**; coordinator source identity | **NO** |
+| `C18AE5` Oriental Class D | Original uploaded source replay **PASS**, Motor IDV admission corrected | NULL / hash unverified | **None** | **Not performed** | B PDF replay; A correct Class D vehicle/product master + customer/partner; coordinator source identity | **NO** |
+| `26A988` Marine Voyage | Original uploaded source replay **PASS**, voyage-event preserved | NULL / hash unverified | **None** | **Not applicable** | B extraction replay; coordinator/A actually route authorized **manual review** (no assigned reviewer yet) | **NO — manual hold** |
+
+**Overall:** Agent C-owned admitted source parsing defects corrected and tested, but **0/4 end-to-end nonproduction canonical auto-booking proofs** and **0/5 original-binary Agent C inactive n8n runs** exist as of this checkpoint. No claim of task-wide completion. No live workflow, SQL, deployment, merge, or policy-booking mutation.
