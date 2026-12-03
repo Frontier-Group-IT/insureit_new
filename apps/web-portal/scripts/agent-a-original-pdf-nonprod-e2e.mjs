@@ -12,7 +12,7 @@
  * exact two-case private PDF/queue/fingerprint/source guarantees are satisfied.
  * No PDF, customer details, bearer token, signed link or webhook response is logged.
  */
-import {readFile,stat} from "node:fs/promises";
+import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {isAbsolute,resolve} from "node:path";
 
