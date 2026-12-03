@@ -218,6 +218,28 @@ export async function runAutoBookingBatch():Promise<{
       await processClaim(claim);
     }
   }
+  // Exact five-case ICICI 3005 Own Damage once-only recovery. Disabled by
+  // default; enable only after the SQL migration and current-source/canonical
+  // preflight are independently verified in production. This uses the same
+  // canonical authorization recovery ledger and finisher, never mutating the
+  // original terminal auto-booking attempt or bypassing the booking service.
+  if(process.env.INSUREIT_ENABLE_ICICI_OD_ONCE_RECOVERY==="1"){
+    const odRecovered=await admin.rpc("claim_ai_auto_booking_icici_od_once_v1",{
+      p_operator_profile_id:operatorId,p_limit:2,
+    });
+    if(odRecovered.error){
+      const pgCode=typeof odRecovered.error.code==="string"
+        && /^[0-9A-Z]{5}$/.test(odRecovered.error.code)
+        ?odRecovered.error.code:"unknown";
+      console.error("[ai-auto-booking] ICICI OD scoped claim unavailable",{pgCode});
+      throw Error("auto_booking_icici_od_scoped_claim_unavailable");
+    }
+    for(const item of (odRecovered.data??[]) as Claim[]){
+      const claim={...item,canonicalRecovery:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
   // Only three original ICICI 3005 exact-document 13/13 review failures are
   // eligible for an isolated, one-time new claim after handoff correction.
   // Terminal claims are never reset or reused. An uncertain or booked
