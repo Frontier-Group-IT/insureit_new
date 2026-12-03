@@ -29,6 +29,6 @@ All candidate code is inert: not imported into application, CI or active n8n wor
 ## Test and release gates
 
 - UIIC synthetic guard: 10/10 local Node assertions passed.
-- Magma test requires local/CI execution; no real PDF regression acceptance claimed yet.
+- Magma synthetic agreement/mismatch tests: 6/6 local Node assertions passed. No real PDF end-to-end regression acceptance claimed yet.
 - Required before coordinator integration: offline source replay for all nine recent PDFs, old known-good UIIC GCV and IFFCO policy fixtures, positive/negative withholding for malformed signatures/dates, printed tax and rounded totals, registration conflicts, endorsement with base source missing, and existing Tata AIG/NIA nonregression. The old n8n active workflow must remain unchanged until coordinator accepts tested isolated candidate.
 - No intake has become extraction-verified due to these staged files; the manual assigned NIA remains manual.
