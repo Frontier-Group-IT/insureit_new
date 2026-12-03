@@ -33,6 +33,8 @@ export function preflight(intake){
  if(bytes.length<1024||bytes.subarray(0,5).toString('ascii')!=='%PDF-')deny('invalid_original_pdf');
  const expectedSha=check(get('INSUREIT_AGENT_E_INDEPENDENT_ORIGINAL_SHA256'),SHA,'independent_original_hash_missing').toLowerCase();
  if(createHash('sha256').update(bytes).digest('hex')!==expectedSha)deny('original_pdf_sha_mismatch');
+ const backendPinned=get(intake.endsWith('41FF80')?'INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_41FF80':'INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_9A7F7D');
+ if(!SHA.test(backendPinned)||backendPinned.toLowerCase()!==expectedSha)deny('independent_and_backend_pdf_hash_disagree');
  const documentId=check(get('INSUREIT_AGENT_E_CURRENT_DOCUMENT_ID'),/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i,'current_document_id_missing');
  const state=get('INSUREIT_AGENT_E_CURRENT_QUEUE_STATE'),fp=get('INSUREIT_AGENT_E_CURRENT_QUEUE_FINGERPRINT');
  if(state==='verified'){if(!SHA.test(fp))deny('current_queue_fingerprint_not_certified')}
