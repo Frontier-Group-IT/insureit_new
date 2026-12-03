@@ -99,6 +99,27 @@ if(collisions.some(x=>x.file===bridge)){
  for(let i=collisions.length-1;i>=0;i--)if(collisions[i].file===bridge)collisions.splice(i,1);
  console.log('Reviewed D null-revision-safe original-source bridge, exact C/D blob SHA matched');
 }
+// Third reviewed B/E source collision: both fix Magma 075015 diagnostic.
+// B now delegates exact allowlisted hold-code rendering to a standalone
+// sanitizing helper, preserving E's intent while adding input validation.
+// Use B's verified helper, never broaden to arbitrary backend errors.
+const queueFile='apps/web-portal/lib/ai-policy-onboarding-queue-server.ts';
+const Bqueue='32f0d65aae2542f01a232b34b301585b91c9149c';
+const Equeue='a9197564e75156d980f7b15a8ad06731e770368b';
+const currentB=git(['rev-parse','refs/remotes/origin/fix/ai-intake-exceptions-agent-b-20261203:'+queueFile],root).stdout.trim();
+const currentE=git(['rev-parse','refs/remotes/origin/test/agent-e-canonical-e2e-verification-20261203:'+queueFile],root).stdout.trim();
+if(collisions.some(x=>x.file===queueFile)){
+ if(currentB!==Bqueue||currentE!==Equeue)throw Error('Unreviewed B/E source hold diagnostic drift');
+ const queueSource=git(['show','refs/remotes/origin/fix/ai-intake-exceptions-agent-b-20261203:'+queueFile],root).stdout;
+ const helper=git(['show','refs/remotes/origin/fix/ai-intake-exceptions-agent-b-20261203:apps/web-portal/lib/agent-b-source-hold-display.mjs'],root).stdout;
+ if(!queueSource.includes('displayProtectedIntakeHoldCode(r.last_error_code)')||
+    !helper.includes("'held_source_or_identity_unverified'")||
+    !helper.includes('allowedNonN8n.has(code)?code:null'))
+  throw Error('B safe exact Magma source-hold diagnostic helper missing');
+ writeFileSync(join(target,queueFile),queueSource);
+ for(let i=collisions.length-1;i>=0;i--)if(collisions[i].file===queueFile)collisions.splice(i,1);
+ console.log('Reviewed B original hold-code allowlist preserves E Magma 075015 root reason');
+}
 const refs=Object.fromEntries(branches.map(([o,b])=>[o,git(['rev-parse','refs/remotes/origin/'+b],root).stdout.trim()]));
 const report={kind:'LOCAL_ONLY_NOT_REVIEWED',base:git(['rev-parse','refs/remotes/origin/main'],root).stdout.trim(),
  refs,overlaidFiles:owned.size,collisions,readyForBooking:false,productionReleaseApproved:false};
