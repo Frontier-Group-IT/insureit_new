@@ -12,7 +12,7 @@ const REQUIRED=['insurer_name','policy_product','policy_number','insured_name',
  'third_party_start_date','third_party_end_date','vehicle_registration_number',
  'vehicle_registration_status','vehicle_class','vehicle_make','vehicle_model',
  'vehicle_engine_number','vehicle_chassis_number','vehicle_fuel_type',
- 'vehicle_manufacturing_year','vehicle_capacity','idv','od_premium','tp_premium'];
+ 'vehicle_manufacturing_year','vehicle_capacity','idv','od_premium','tp_premium','cpa_premium'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const money=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0
  &&x<=1e9&&Math.abs(Math.round(x*100)-x*100)<1e-7;
@@ -86,14 +86,17 @@ function assessIsolatedWebCompatibility(payload,ids={}){
    &&cents(Number(get('tp_premium')))===cents(premium.tp));
  add('idv_product_requirement_invalid',spec.registered?
    get('idv')==='0'&&get('od_premium')==='0'
-   &&premium.od===0&&premium.tp>0&&!Object.hasOwn(premium,'cpa'):
+   &&premium.od===0&&premium.tp>0&&premium.cpa===0
+   &&get('cpa_premium')==='0'&&premium.cpaSourceDisposition==='removed_no_valid_driving_license':
    Number(get('idv'))>0&&premium.od>0&&premium.tp>0
-   &&money(premium.cpa)&&premium.cpa>0);
+   &&money(premium.cpa)&&premium.cpa>0
+   &&get('cpa_premium')===String(premium.cpa)
+   &&premium.cpaSourceDisposition==='charged_per_policy_schedule');
  const shapeValid=blockers.length===0;
  // Incomplete CPA or canonical NEW registration requires coordinator
  // approval independently of successful source/response validation.
  const workflowBlockers=shapeValid?(spec.registered?
-  ['tp_cpa_disposition_not_printed','shared_web_n8n_contract_unadmitted']:
+  ['shared_web_n8n_contract_unadmitted','canonical_booking_authorization_not_tested']:
   ['new_vehicle_canonical_mapping_pending','shared_web_n8n_contract_unadmitted']):[];
  return {shapeValid,candidatePreviewCompatible:shapeValid,
   autoBookAllowed:false,webParserAdmitted:false,
