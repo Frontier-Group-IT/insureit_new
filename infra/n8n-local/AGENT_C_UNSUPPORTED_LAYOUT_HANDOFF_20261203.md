@@ -140,3 +140,17 @@ This section overrides any earlier statement that Marine `PIR-261202-26A988` awa
 4. Coordinator: release review and serial integration; no agent may self-merge, activate workflows, deploy, execute live policy booking, or change database state under this audit.
 
 **No new coordinator decision is required for Marine in this release**; it is settled as manual review. No new user approval is required for this documentation handoff.
+
+---
+
+## Reopened extraction implementation status — 3 December 2026
+
+Actual Agent C code was extended; this is **not merely a handoff**. New owned module `extensions/agent-c-canonical-source-enrichment.mjs`, additive export `parseAgentCCanonicalSourcePages(pages)` and dedicated tests `tests/agent-c-canonical-source-enrichment.test.mjs` are staged on this draft branch. Existing source-classification/insurer mismatch admission rules and live shared workflow remain unchanged.
+
+All five privately uploaded original source PDFs' pages 1–3 were replayed through the updated current code: **5/5 `ok:true` and exact source financial reconciliation**, with original signed-file CMS integrity verified locally by `pdfsig` (not live production bytes). The core canonical review payload still returns `autoBookAllowed:false` and source-current/CMS runtime flags false. Original-structure evidence page labels are attached where present. The current production intake audit remains 5/5 `processing/unsupported`, no linked final policy and NULL extraction fingerprints.
+
+**Current authoritative per-intake field/canonical/n8n report:** `infra/n8n-local/AGENT_C_FIVE_INTAKE_CANONICAL_READINESS_20261203.md`.
+
+The last open source-accounting evidence issue is Sompo's *unprinted individual GST tax-head amounts*; this requires an insurer invoice/addendum or an approved total-GST canonical rule, **not** inferred CGST/SGST/IGST allocation. All other remaining readiness gates are current production PDF bytes/fingerprint, protected n8n integration, customer and intermediary master resolution, Motor product master, separate Non-Motor canonical finalizer and coordinator Marine manual restriction.
+
+Node 22 tests now include the new dedicated enrichment fixtures (added to `.github/workflows/verify-agent-c-layouts.yml`). Full web CI is required on final change head. No production writes, n8n activation, deploy or merge authorized.
