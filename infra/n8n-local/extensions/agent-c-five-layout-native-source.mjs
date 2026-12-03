@@ -63,7 +63,7 @@ export function parseAgentCNativePages(p){
    endDate:date(t,/Period of Insurance:[^\r\n]+To:\s*(\d\d\/\d\d\/\d{4})/i),
    sumInsuredPaise:cash(t,/Total Sum Insured\s+([\d,]+\.\d{2})/i),
    occupancy:grab(t,/Occupancy\s+([^\r\n]+)/i),
-   riskLocation:grab(t,/^\s*(Plot No [^\r\n]+)Location address/im)};
+   riskLocation:grab(t,/(Plot No[^\r\n]+)/i)};
   const net=cash(t,/Net Premium \(Rs\.\)\s*\/Taxable Value\s+([\d,]+\.\d{2})/i);
   const tax=cash(t,/Total GST Amount \(Rs\.\)\s+([\d,]+\.\d{2})/i);
   const gross=cash(t,/Total Premium Payable \(Rs\.\)\s+([\d,]+(?:\.\d{1,2})?)/i);
@@ -97,13 +97,13 @@ export function parseAgentCNativePages(p){
    policyNumber:grab(x,/POLICY NUMBER:\s*([A-Z0-9/]+)/i),
    insuredName:grab(t,/Dear\s+([A-Za-z ]+)\s*\n/i),
    issuanceDate:date(x,/POLICY\s*\/\s*INVOICE ISSUED DATE\s+(\d\d[-/]\d\d[-/]\d{4})/i),
-   startDate:date(x,/PERIOD OF INSURANCE[\s\S]{0,90}?(\d\d\/\d\d\/\d{4})\s+TO MIDNIGHT/i),
+   startDate:date(x,/PERIOD OF INSURANCE[\s\S]{0,180}?(\d\d\/\d\d\/\d{4})\s+TO MIDNIGHT/i),
    endDate:date(x,/TO MIDNIGHT OF\s+(\d\d\/\d\d\/\d{4})/i),
    registration:grab(x,/\b([A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4})\b/),
    engineNumber:grab(x,/\b(K10[A-Z0-9]{8,16})\b/),
    chassisNumber:null,
    idvPaise:null};
-  const chassis=/\b(MA3[A-Z0-9]{7,15})\b[\s\S]{0,200}?\b(L[A-Z0-9]{5,10})\b/.exec(x);
+  const chassis=/\b(MA3[A-Z0-9]{7,15})\b[\s\S]{0,650}?\b(L[A-Z0-9]{5,10})\b/.exec(x);
   f.chassisNumber=chassis?chassis[1]+chassis[2]:grab(x,/\b(MA3[A-Z0-9]{14,17})\b/);
   const ids=/\n\s*([\d,]{5,})\s+0\s+0\s+0\s+0\s+([\d,]{5,})/m.exec(x);
   f.idvPaise=ids?cents(ids[2]):null;
@@ -134,11 +134,11 @@ export function parseAgentCNativePages(p){
   const basic=cash(sec,/BASIC OD COVER\s+([\d,.]+)/i);
   const imt=cash(sec,/ADD\s*:IMT23[^\r\n]*?\s+([\d,.]+)\s+ADD\s*:/i);
   const sip=cash(sec,/LESS\s*:SIP DISCOUNT\s+([\d,.]+)/i);
-  const od=cash(sec,/\bOD TOTAL\s+([\d,.]+)/i);
+  const od=cash(sec,/^\s*OD TOTAL\s+([\d,.]+)/im);
   const basicTp=cash(sec,/ADD\s*:BASIC TP COVER\s+([\d,.]+)/i);
   const cpa=cash(sec,/ADD\s*:PA FOR OWNER DRIVER-GR36A\s+([\d,.]+)/i);
   const driver=cash(sec,/ADD\s*:LL-PAID DRIVER,[^\r\n]*?\s+([\d,.]+)\s+EXCLUSIONS/i);
-  const tp=cash(sec,/\bTP TOTAL\s+([\d,.]+)/i);
+  const tp=cash(sec,/^\s*TP TOTAL\s+([\d,.]+)/im);
   const net=cash(sec,/TOTAL PREMIUM\s+([\d,.]+)/i);
   const tax=cash(sec,/ADD\s*:IGST\s+([\d,.]+)/i);
   const stamp=cash(sec,/STAMP DUTY\s+([\d,.]+)/i);
