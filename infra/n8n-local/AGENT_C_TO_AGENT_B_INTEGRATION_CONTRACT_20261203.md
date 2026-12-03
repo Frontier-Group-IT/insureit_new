@@ -70,3 +70,15 @@ Coordinator review `6165777143` on root PR #5459 selected **Marine Option B / ma
 Full web CI [run 47062660394](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47062660394) is **SUCCESS** on prior handoff commit `6b8e9feeca43905716021a356af98cb52625b9e6` (dedicated Agent C Node22 CI `47062660111` also SUCCESS). Separate inactive n8n binary/signature/identity and known-good parser tests remain unexecuted by Agent C.
 
 Agent B should return a de-identified per-intake report of source bytes currentness, signed document verification, mapped mandatory fields with page evidence, premium equation, known-good regression, and any held fields. **Do not include private Storage paths, original PDF data or hashes in public GitHub discussion.**
+
+## Reopened Agent C parser enrichment — 3 December 2026
+
+Use the **additive** `parseAgentCCanonicalSourcePages(pages)` export from `infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs`; it calls the accepted native five-layout parser and adds source-linked risk/vehicle/property/cargo/financial evidence via `agent-c-canonical-source-enrichment.mjs`. The original `parseAgentCNativePages` remains backward compatible and its exact-insurer intake admission gate is unchanged.
+
+The enrichment adds `sourceRisk`, `sourceEvidence`, `baselineFieldEvidence`, `sourceTaxHeads` (null where not printed), `canonicalReviewDraft`, `canonicalExternalBlockers` and `extractionIssues`. **Nothing sets `autoBookAllowed:true`.** Critical tax/net/OD/TP source conflicts now return `ok:false`.
+
+Private original-page-text replay yielded **5/5 matching parser candidates** with actual source risk fields; source financial equations match all five. This is not a protected current-source Storage binary identity check or n8n execution. Detailed per-intake report: `infra/n8n-local/AGENT_C_FIVE_INTAKE_CANONICAL_READINESS_20261203.md`.
+
+**Agent B requested action:** Integrate this export into a **separate inactive** workflow only, replay all five protected original PDF binaries from the authorized current source, compare page labels and per-field evidence, test changed source tax/CPA/policy/product/IDV/GST/add-on tamper cases, and prove existing known-good routes unchanged. Return de-identified 5-row checks. Do not edit shared active workflow or book policies.
+
+**Known source limit:** Universal Sompo prints a total GST but individual named GST heads as empty quoted entries. No claim of IGST/CGST/SGST split is made, and tax heads remain null pending accepted canonical accounting evidence. Oriental explicitly prints IGST; other heads remain unknown/null. IFFCO rows print all heads and can source-certify zeros. Marine remains coordinator-mandated manual review despite successful extraction.
