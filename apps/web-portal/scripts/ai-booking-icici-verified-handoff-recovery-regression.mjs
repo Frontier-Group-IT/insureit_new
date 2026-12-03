@@ -7,7 +7,9 @@ const page=readFileSync(new URL("../app/development/ai-policy-onboarding/page.ts
 for(const id of ["0e14ab20-85da-4327-950f-231fdd2fe7cf","99f5ec77-0937-4d5a-beca-3caae2e033f3","18f8eb14-0414-48d8-899d-1939a56ddf9e"])
  assert.ok(sql.includes(id),"Missing approved ICICI intake "+id);
 assert.ok(!/tata_aig/i.test(sql));
-assert.ok(handoff.includes('const verifiedIcici3005=verified.parserId==="icici_3005_n8n_native_pdf"'));
+assert.ok(handoff.includes('const verifiedIcici3005=['));
+for(const parser of ["icici_3005_n8n_native_pdf","icici_3005_od_n8n_native_pdf"])
+ assert.ok(handoff.includes('"'+parser+'"'),"Missing certified ICICI handoff parser "+parser);
 assert.ok(handoff.includes('hasVerifiedN8nParserEvidence(verified.parserId,verified.checksPassed,verified.warnings)'));
 assert.ok(handoff.includes('Boolean(verified.premium)'));
 assert.ok(handoff.includes('policyDateDecision(verified.fields.find(field=>'));
