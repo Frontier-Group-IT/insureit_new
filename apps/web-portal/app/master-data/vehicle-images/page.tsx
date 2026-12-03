@@ -19,5 +19,5 @@ export default async function VehicleImageMasterPage() {
   mappings.push(...(result.data??[]));if((result.data??[]).length<500)break;
  }
  const rows=buildVehicleImageRegister(catalog.models,mappings,Object.fromEntries(master.display),vehicleFamily,familyKey);
- return <AppShell title="Vehicle Image Master"><PageHeader title="Vehicle Image Master" description="Manage model-specific vehicle artwork for the Customer Portal."/><Card><VehicleImageRegister rows={rows} editable={editable} observed={catalog.models.length} unmatched={catalog.unmatched}/></Card></AppShell>;
+ return <AppShell title="Vehicle Image Master"><PageHeader title="Vehicle Image Master" description="Manage model-specific vehicle artwork for the Customer and Operations portals."/><Card><VehicleImageRegister rows={rows} editable={editable} observed={catalog.models.length} unmatched={catalog.unmatched}/></Card></AppShell>;
 }

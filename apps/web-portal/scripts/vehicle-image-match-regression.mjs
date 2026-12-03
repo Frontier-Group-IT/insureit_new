@@ -91,7 +91,8 @@ for(const [w,h,box,transparent] of [[200,200,[40,70,160,130],false],[200,200,[75
 assert.equal(vehicleArtworkBounds(pixels(100,100,null),100,100),null);
 assert.equal(vehicleArtworkBounds(pixels(100,100,[0,0,100,100]),100,100),null);
 assert.ok(source("../app/customer/(protected)/home/page.tsx").includes("<FittedVehicleArtwork src={artwork[vehicle.id]}"));
-assert.ok(registerSource.includes("<FittedVehicleArtwork"));
+assert.ok(!registerSource.includes("<FittedVehicleArtwork"),"Master preview must show the full stored image");
+assert.ok(registerSource.includes('<img loading="lazy" decoding="async"'));
 
 for(const make of ["Mahindra","MAHINDRA & MAHINDRA LIMITED"]) { assert.equal(vehicleFamily("BOL MAXX PUP CITY 3000 LX D",make)?.model,"bolero pickup"); assert.equal(resolveFamilyArtwork("BOL MAXX PUP CITY 3000 LX D",[{model:"bolero pickup",active:true,path:"pickup.webp"},{model:"maxx",active:true,path:"maxx.webp"}],make),"pickup.webp"); }
 
@@ -181,17 +182,10 @@ for(const name of ["SPLENDOR","SPLENDOR ISMART","SPLENDOR PLUS","SPLENDOR PRO","
 assert.equal(resolveFamilyArtwork("SPLENDOR PLUS",[{model:"splendor",active:true,path:"a.webp"},{model:"splendor",active:true,path:"b.webp"}],"Hero"),null,"Ambiguous shared images must fail closed");
 console.log("Hero Splendor family consolidation and shared image tests passed.");
 
-const bgSource=source("../lib/vehicle-image-background.ts");
-const cleanupRoute=source("../app/api/master-data/vehicle-images/background-cleanup/route.ts");
 const uploadRoute=source("../app/api/master-data/vehicle-images/route.ts");
-assert.ok(bgSource.includes("whiteEdges/edges<.90")&&bgSource.includes("Corners are not uniform neutral studio background")&&bgSource.includes("visited=new Uint8Array(n)")&&bgSource.includes("Already has transparency"));
-assert.ok(uploadRoute.includes("await removeWhiteVehicleBackground(output.data)"),"New uploads must attempt white-matte cleanup");
-assert.ok(cleanupRoute.includes('requireCapability("manage_master_data","edit")'),"Cleanup must be editor-only");
-assert.ok(cleanupRoute.includes('.eq("version",body.version)')&&cleanupRoute.includes("upsert:false"),"Cleanup must use immutable storage and optimistic lock");
-assert.ok(cleanupRoute.includes("status:\"skipped\"")&&cleanupRoute.includes("removeWhiteVehicleBackground"),"Uncertain backgrounds must be skipped");
-assert.ok(registerSource.includes("Clean uploaded white backgrounds")&&registerSource.includes("Stop after current image"),"Admin must control legacy batch cleanup");
-assert.ok(!cleanupRoute.includes(".remove(")&&!cleanupRoute.includes("upsert:true"),"Original image files must be retained");
-console.log("Vehicle image background cleanup contracts passed.");
+assert.ok(!uploadRoute.includes("removeWhiteVehicleBackground"),"Uploaded backgrounds must remain unchanged");
+assert.ok(uploadRoute.includes("data=output.data")&&uploadRoute.includes("upsert:false"),"Preserve optimized artwork and immutable storage");
+for(const token of ["Clean uploaded white backgrounds","Preview cleanup","Stop after current image","Apply cleaned image"])assert.ok(!registerSource.includes(token),token+" must be removed");
 
 // Production-observed models: use model + variant grouping, never whole-make grouping.
 const observedModelCases=[
@@ -262,7 +256,5 @@ for(const [model,legacy] of [["civic",["civic / 1.8 sm t","civic 1.8 zx cvt (i-v
  const resolved=build([...mappings,canonical]);
  assert.equal(resolved.status,"uploaded");assert.equal(resolved.preview.id,"default");assert.equal(resolved.mappings.length,3);
 }
-const defaultRoute=source("../app/api/master-data/vehicle-images/resolve/route.ts");
-assert.ok(defaultRoute.includes('requireCapability("manage_master_data","edit")')&&defaultRoute.includes('row.status!=="review"')&&defaultRoute.includes('m.version===body.version'));
-assert.ok(defaultRoute.includes('upsert:false')&&defaultRoute.includes('variant_key:null,model_year:null')&&!defaultRoute.includes('.update(')&&!defaultRoute.includes('.remove('));
-assert.ok(registerSource.includes("Set as default image")&&registerSource.includes("row.reviewReason"));
+assert.ok(!registerSource.includes("Set as default image")&&!registerSource.includes("Resolve image"));
+assert.ok(registerSource.includes("row.reviewReason"),"Ambiguous mappings remain visible for diagnostic review");
