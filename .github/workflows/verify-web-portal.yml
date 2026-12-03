@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Deep booking diagnostics preserve current PDF, customer and business conflict safeguards
+        run: node scripts/ai-booking-deep-readonly-preflight-regression.mjs
       - name: Read-only canonical booking diagnostics never write or retry
         run: node scripts/ai-booking-readonly-diagnostic-regression.mjs
       - name: Canonical booking detailed error classification and private-message safety
