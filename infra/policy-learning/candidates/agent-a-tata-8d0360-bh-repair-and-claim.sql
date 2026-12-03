@@ -21,6 +21,7 @@ revoke all on public.policy_intake_ai_tata_8d0360_bh_repairs from public,anon,au
 revoke all on public.policy_intake_ai_tata_8d0360_bh_recovery from public,anon,authenticated;
 grant select,insert on public.policy_intake_ai_tata_8d0360_bh_repairs to service_role;
 grant select,insert on public.policy_intake_ai_tata_8d0360_bh_recovery to service_role;
+grant update on public.policy_intake_ai_tata_8d0360_bh_recovery to service_role;
 create function public.repair_ai_tata_8d0360_bh_draft_v1(
  p_actor uuid,p_doc uuid,p_fp text,p_sha text,p_revision integer
 ) returns integer language plpgsql set search_path to public,pg_catalog as $fn$
