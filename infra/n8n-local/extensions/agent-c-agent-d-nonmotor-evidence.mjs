@@ -35,6 +35,7 @@ export function mapAgentCToAgentDNonMotorEvidence(intakeNumber,pages,options={})
  const f=x.fields??{},r=x.sourceRisk??{},p=x.premium??{};
  const risk=layout==="iffco_cpm"?{
   riskTitle:asText(r.equipmentModel??r.machineType),
+  machineType:asText(r.machineType),
   riskLocation:asText(f.riskLocation),
   projectName:asText(r.projectSiteName), // Blank on original: do not label equipment model a project.
   equipmentSerial:asText(f.equipmentSerial),
@@ -52,6 +53,8 @@ export function mapAgentCToAgentDNonMotorEvidence(intakeNumber,pages,options={})
   }
  }:{
   riskTitle:asText(r.propertyCategory),
+  riskPremises:asText(r.riskPremises),
+  occupancy:asText(f.occupancy),
   riskLocation:asText(f.riskLocation),
   occupancyType:asText(f.occupancy),
   premises:asText(r.riskPremises),
@@ -97,11 +100,12 @@ export function mapAgentCToAgentDNonMotorEvidence(intakeNumber,pages,options={})
   intermediary_id:null,rm_employee_id:null,issuance_provenance:null
  };
  const sqlCompat=[];
- if(p.stampPaise!==0 || p.roundingPaise!==0 ||
-    p.netPaise+p.taxPaise!==p.grossPaise)
-   sqlCompat.push("agent_d_gross_equals_net_plus_igst_check_excludes_printed_rounding");
- if(layout==="iffco_cpm"&&!asText(r.projectSiteName))
-   sqlCompat.push("agent_d_requires_projectName_not_printed_in_original");
+ // Latest Agent D SQL #5474 accepts separately signed -50..50 paise rounding
+ // and uses actual machineType/equipmentSerial instead of a made-up project.
+ if(p.stampPaise!==0 || !Number.isSafeInteger(p.roundingPaise) ||
+    p.roundingPaise < -50 || p.roundingPaise > 50 ||
+    p.netPaise+p.taxPaise+p.roundingPaise!==p.grossPaise)
+   sqlCompat.push("agent_d_source_rounding_outside_approved_range_or_total");
  if(layout==="iffco_flexi"&&!asText(r.propertyCategory))
    sqlCompat.push("agent_d_property_risk_title_missing");
  // The existing SQL only allows current-month issuance. Source issue dates
