@@ -2,7 +2,7 @@ import {redirect} from "next/navigation";
 import {requirePolicyIntakeReviewer} from "@/lib/policy-intake-server";
 import {createSupabaseAdminClient} from "@/lib/supabase-admin";
 import {recordAgentAOwnerReview} from "../../ownership-resolution-actions";
-import {resumeAgentAVerifiedOwner8E1C54} from "../../../ownership-resume-actions";
+import {resumeAgentAVerifiedOwner8E1C54} from "../../ownership-resume-actions";
 
 export const dynamic="force-dynamic";
 type Dossier={
