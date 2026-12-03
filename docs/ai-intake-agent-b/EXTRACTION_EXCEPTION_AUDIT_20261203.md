@@ -43,3 +43,25 @@ All candidate code is inert: not imported into application, CI or active n8n wor
 - n8n original UIIC executions 4047/4048/4051/4052 and endorsement 4049 were read through source-text response: isolated UIIC classifier returned `private_car_bundled`, `two_wheeler_liability` (three), and `commercial_endorsement` respectively. IFFCO endorsement 4050 is expressly outside UIIC classification.
 - New targeted test files are staged in GitHub but not executed via connected GitHub CI or n8n candidate replay; only source-probe arithmetic and live text classification were executed during this continuation. Full native Node test, known-good regression and isolated n8n candidate remain release gates.
 - Active n8n workflow ID and active version were read but not modified or activated. No migrations, policy dates, finalizer, worker, coordinator plan or shared CI edited. No cross-agent files touched.
+
+## Follow-up evidence — executed candidate tests and original n8n source text
+
+**Repeat production read-only query:** 10/10 remain unbooked, nine automation/one assigned manual (New India); no queue changes.
+
+**Candidate suite actually executed in isolated JavaScript evaluation of exact committed sources and tests:**
+- UIIC source layout classifier: **20/20 assertions pass** (10 positive/negative test scenarios, two assertions per scenario)
+- Magma independent printed registration agreement: **12/12 assertions pass** (6 scenarios)
+- Endorsement separation / IFFCO classifier: **14/14 assertions pass**, including an additional known-good IFFCO `CO.LTD` formatting fixture
+- Tata BH source-date consistency: **8/8 assertions pass**
+- **Total 54/54 assertions passed.** This is isolated JavaScript test execution, not GitHub Actions CI or full n8n workflow replay.
+
+**Original production n8n execution text evaluated against the candidate functions (no new workflow executions):**
+- UIIC bundled **4047** → `private_car_bundled`
+- UIIC two-wheeler TP **4048, 4051, 4052** → `two_wheeler_liability`
+- UIIC commercial endorsement **4049** → `commercial_endorsement`; independent zero-premium endorsement and original invoice reconciliation both passed, while `extractionVerified=false` and `requiresReview=true`
+- IFFCO endorsement **4050** → `cv_endorsement` / review
+- IFFCO working CV policy certificate **4053** → `cv_certificate` after fixing `IFFCO-TOKIO GENERAL INSURANCE CO.LTD` (no space). Initial stricter pattern rejected the known-good certificate; this regression was corrected with a dedicated test and rerun. Parser still not modified.
+- Magma policy **4055** → independent letter/certificate registration match `DL8CAV9750`; this only verifies plate evidence, NOT vehicle fuel or overall source identity
+- Tata AIG **4056** → `bh_registration_year_or_date_conflict` (2026 BH code against printed 2025 registration date); existing review remains correct
+
+**Remaining required verification:** approved original source-PDF binaries and known-good insurer fixture suite in an *isolated inactive n8n candidate*, full end-to-end review-only response validation, and coordinator approval before any shared workflow change. No booked policies or queue rows altered. No branch merge, activation or deploy.
