@@ -124,9 +124,9 @@ jobs:
           ic=agent-a-iffco/infra/policy-learning/candidates
           sed -e '/^create role anon nologin;/d' -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(vehicle_no_normalized text);/d' "$t/agent-a-tata-8d0360-bh-fixture.sql" >/tmp/base.sql
           psqlq -f /tmp/base.sql
+          psqlq -f /tmp/agent-e-iffco-second-case.sql
           psqlq -f "$t/agent-a-real-motor-catalog-schema.sql"
           psqlq -f "$t/agent-a-real-motor-ancillary-fixture.sql"
-          psqlq -f /tmp/agent-e-iffco-second-case.sql
           psqlq -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;"
           psqlq -f "$tc/agent-a-tata-8d0360-bh-repair-and-claim.sql"
           psqlq -f "$ic/agent-a-iffco-797e39-claim.sql"
