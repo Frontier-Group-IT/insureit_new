@@ -12,7 +12,7 @@ export type CurrentPdfAttestationInput = {
   download: (bucket:string,path:string)=>Promise<Uint8Array>;
 };
 export type CurrentPdfAttestation =
-  | {ok:true;sha256:string;byteLength:number}
+  | {ok:true;sha256:string;byteLength:number;pdfBytes:Uint8Array}
   | {ok:false;reason:string};
 
 export async function attestAgentACurrentPdf(
@@ -40,5 +40,5 @@ export async function attestAgentACurrentPdf(
      ||String.fromCharCode(...bytes.subarray(0,5))!=="%PDF-")
     return fail("source_pdf_bytes_changed");
   return {ok:true,sha256:createHash("sha256").update(bytes).digest("hex"),
-    byteLength:bytes.byteLength};
+    byteLength:bytes.byteLength,pdfBytes:bytes};
 }
