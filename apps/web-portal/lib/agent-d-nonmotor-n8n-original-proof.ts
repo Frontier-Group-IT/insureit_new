@@ -12,7 +12,7 @@ type VerifiedProof={
  verifiedChecks:string[];exceptionCodes:string[];
 };
 export type AgentDOriginalN8nProof=
- | {ok:true;executionId:string;proof:VerifiedProof}
+ | {ok:true;executionId:string;proof:VerifiedProof;originalPages:string[]}
  | {ok:false;code:string};
 const HASH=/^[a-f0-9]{64}$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -177,5 +177,5 @@ export async function verifyAgentDOriginalN8nExecution(input:{
    "versioned_parser_revision","current_queue_fingerprint"
   ],exceptionCodes:[]
  };
- return {ok:true,executionId:id,proof};
+ return {ok:true,executionId:id,proof,originalPages:[...originalPages]};
 }
