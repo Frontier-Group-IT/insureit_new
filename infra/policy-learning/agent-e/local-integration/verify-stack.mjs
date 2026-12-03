@@ -49,7 +49,7 @@ const ok=query("select (to_regclass('public.policies') is not null)::text||'|'||
  "(to_regclass('public.policy_intake_requests') is not null)::text||'|'||"+
  "(to_regclass('storage.objects') is not null)::text||'|'||"+
  "(to_regclass('auth.users') is not null)::text||'|'||"+
- "(to_regprocedure('public.agent_d_local_instance_attested_v1(uuid)') is not null)::text");
+ "(to_regprocedure('public.agent_d_local_instance_attested_v1(text)') is not null)::text");
 if(ok!=='true|true|true|true|true'&&ok!=='t|t|t|t|t')fail('full migrated INSUREIT/Auth/Storage/nonce schema not installed');
 const envFile=join(root,'apps','web-portal','.env.local');
 if(!existsSync(envFile))fail('D local Auth/operator configuration missing');
