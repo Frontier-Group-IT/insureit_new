@@ -59,3 +59,14 @@ Vercel connected project `insureit_new` returned latest visible READY production
 5. Maintain dated evidence, PR numbers, production SHA, individual ledger results and outstanding blockers in this Markdown document on each continuation.
 
 **No code change, policy booking, retry, or production data mutation was performed in this 3 Dec continuation.**
+
+
+### Follow-up verification — 3 Dec 2026, 10:xx IST
+- Verified that **the latest main SHA** is `976c54a43183e3a834083f06a68717108c0c5460`; PR #5442 recovery merge `88c42c4` is older than current main and must be included by the normal release history check.
+- Vercel production deployment listing (15 recent entries) still has latest READY deployment `dpl_zpNwX2hHXvd67cKv7CQzWgxYihiQ`, commit `808631f94d5f353c6be5d8c104a34dbbd41e224f` — **no confirmed deployment of the recovery worker**. The INSUREIT project is `prj_OLXA2UB1LwMd0UidP8MNa1O9MLuq`, domain `portal.insureit.in`.
+- Vercel production variable `INSUREIT_ENABLE_ICICI_OD_ONCE_RECOVERY` **exists** (encrypted); variable presence alone does not prove value `1` or current deployment inclusion. The primary automation flag, dedicated operator variables and `CRON_SECRET` also exist. No secret values were retrieved.
+- Database function `public.claim_ai_auto_booking_icici_od_once_v1(uuid, integer)` exists, service_role execute is allowed, authenticated execute denied. Five intake ledger records rechecked: 13/13 verified, old `canonical_booking_review`, no new recovery claim, no final policy.
+- **Release mechanism is explicitly manual-only**: `.github/workflows/deploy-vercel-manual.yml` uses `workflow_dispatch` on `main` with required input `confirmation=DEPLOY`, validates Vercel project `prj_OLXA2UB1LwMd0UidP8MNa1O9MLuq` and team `team_DsOUqnF8Pbd7YGNt8RCE8NgA`, then `vercel pull --environment=production`, `vercel build --prod`, `vercel deploy --prebuilt --prod`. Git-triggered deployments are deliberately disabled. The separate legacy `deploy-production.yml` is also dispatch-only and performs release provenance checks.
+- **Operational next action:** Run the existing GitHub Actions **Deploy INSUREIT to Vercel (Manual Only)** workflow against `main` with `confirmation=DEPLOY`; verify it publishes a READY production deployment for `976c54a` (or newer verified main) and the production domain resolves to it. Do **not** assume deployment succeeded from a GitHub merge or from the encrypted flag's existence.
+- This continuation has not dispatched the deployment because the accessible GitHub connector provides repository reads and PR writes but no `workflow_dispatch` action. Do not replace this release workflow with a direct Vercel Git build, because the project deliberately uses its prebuilt manual process.
+- Following verified deployment, watch cron / worker logs and read-only recovery ledger before taking further actions. Never manually reset original terminal attempts.
