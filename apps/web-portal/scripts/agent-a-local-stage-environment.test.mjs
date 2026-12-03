@@ -16,6 +16,8 @@ test("allows only explicitly signed development local web-to-n8n source staging"
 test("never overrides production/preview live n8n and Supabase origins",()=>{
  for(const e of [
   {...base(),NODE_ENV:"production"},
+  {...base(),VERCEL:"1"},
+  {...base(),VERCEL_ENV:"preview"},
   {...base(),AGENT_A_LOCAL_E2E_MODE:""},
   {...base(),AGENT_A_ISOLATED_LOCAL_DB_CONFIRMATION:""},
   {...base(),NEXT_PUBLIC_SUPABASE_URL:"https://ilzhsfqqjyppzzvfscmh.supabase.co"},
