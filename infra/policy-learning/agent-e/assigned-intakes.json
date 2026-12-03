@@ -295,9 +295,26 @@
       "complete_original_pdf_to_booking_proven": false,
       "canonical_path_type": "new_policy_candidate",
       "canonical_real_sql_source_money_test": {
-        "status": "not_run"
+        "status": "failed",
+        "run": 47087133415,
+        "job": 144186110339,
+        "expected": {
+          "net": 37816,
+          "gst": 6807,
+          "gross": 44623,
+          "od_cpa_end": "2027-11-11",
+          "tp_end": "2029-11-11"
+        },
+        "actual": {
+          "net": 37816,
+          "gst": 6806.88,
+          "gross": 44622.88,
+          "od_cpa_end": null,
+          "tp_end": null
+        },
+        "note": "actual_lower_motor_sql_synthetic_identity_no_production_triggers; diagnostic rolled back"
       },
-      "remaining_owner": "B"
+      "remaining_owner": "D (source-GST and multi-term canonical SQL plus production triggers); B (original PDF current handoff)"
     },
     {
       "intake_id": "PIR-261202-EF9191",
