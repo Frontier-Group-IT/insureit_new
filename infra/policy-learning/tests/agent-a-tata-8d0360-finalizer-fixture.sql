@@ -15,6 +15,7 @@ create table public.policy_documents (
  source_intake_document_id uuid,updated_at timestamptz default now(),
  unique(storage_bucket,storage_path)
 );
+grant select on public.policy_documents to service_role;
 create table public.policy_intake_ai_canonical_recovery_attempts(
  intake_id uuid,operator_profile_id uuid,document_id uuid,extraction_fingerprint text,
  state text,recovery_reason text,finished_at timestamptz,failure_code text,policy_id uuid);
