@@ -1,7 +1,7 @@
 'use strict';
 // Source-specific endorsements are amendments, not new policy issue.
 const read=(x,r)=>(r.exec(String(x??''))?.[1]||'').trim();
-const amount=(x,r)=>{const v=read(x,r);return /^\d[\d,]*\.\d\d$/.test(v)?Number(v.replace(/,/g,'')):null};
+const amount=(x,r)=>{const v=read(x,r);return /^\d[\d,]*\.\d{1,2}$/.test(v)?Number(v.replace(/,/g,'')):null};
 function inspectEndorsementAction(raw){
  const t=String(raw??'').replace(/\u00a0/g,' ').replace(/\r/g,''),h=t.slice(0,3300);
  const uiic=/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(h)
@@ -13,7 +13,7 @@ function inspectEndorsementAction(raw){
  const kind=uiic?'uiic_vehicle_replacement_endorsement':iffco?'iffco_financier_endorsement':'unsupported';
  const checks={},set=(k,v)=>checks[k]=Boolean(v);
  set('exact_endorsement_family',uiic||iffco);
- const policy=uiic?read(h,/\bPolicy Number\s+(\d{9,15})\s+Dept\.\s*Motor/i)
+ const policy=uiic?read(h,/\bPolicy Number\s+(\d{6,12}P\d{9})\s+Dept\.\s*Motor/i)
   :read(h,/\bPolicy No[.…\s:]+\s*(N\d{7,12})\b/i);
  set('base_policy_identity_printed',!!policy);
  const effect=uiic?read(h,/Endorsement Effective\s*Date\s*(\d{2}\/\d{2}\/\d{4})/i)
@@ -29,7 +29,7 @@ function inspectEndorsementAction(raw){
   const vals=keys.map(key=>amount(h,new RegExp(key.replace(/[()]/g,'\\$&')+'\\s*:\\s*([\\d,]+\\.\\d{2})','i')));
   allZero=vals.every(x=>x===0);delta=vals.at(-1);
  }else if(iffco){
-  const total=amount(t,/Total Value\s+([\d,]+\.\d{2})/i),tax=amount(t,/Total Tax\s+([\d,]+\.\d{2})/i);
+  const total=amount(t,/Total Value\s+([\d,]+\.\d{1,2})/i),tax=amount(t,/Total Tax\s+([\d,]+\.\d{1,2})/i);
   allZero=total===0&&tax===0;delta=total;
  }
  set('endorsement_delta_accounting',allZero);
