@@ -100,7 +100,7 @@ if(hasDuplicate){
    mappings.push({source:oldName,isolated:newName});
  }
  writeFileSync(join(work,'isolated-migration-replay-map.json'),
-   JSON.stringify({scope:'disposable-local-only',sourceSqlUnchanged:true,migrations:mappings},null,2)+'\n');
+   JSON.stringify({scope:'disposable-local-only',trackedSourceFilesUnchanged:true,migrations:mappings},null,2)+'\n');
  console.log('Remapped '+names.length+' disposable migration filename versions; original SQL and ordering retained');
 }
 
