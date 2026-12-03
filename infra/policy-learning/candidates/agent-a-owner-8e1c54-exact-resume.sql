@@ -134,6 +134,7 @@ BEGIN
  SELECT final_policy_id INTO v_policy FROM public.policy_intake_requests i
  WHERE i.id=p_intake AND i.status=CASE WHEN p_state='booked' THEN 'completed' ELSE 'in_review' END
  FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'canonical_outcome_must_be_reconciled';END IF;
  IF p_state='booked' AND v_policy IS NULL THEN RAISE EXCEPTION 'canonical_policy_not_committed';END IF;
  IF p_state<>'booked' AND v_policy IS NOT NULL THEN RAISE EXCEPTION 'canonical_outcome_must_be_reconciled';END IF;
  UPDATE public.policy_intake_ai_owner_verified_resume_claims
