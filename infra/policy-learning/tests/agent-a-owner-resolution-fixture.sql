@@ -40,6 +40,7 @@ INSERT INTO public.policy_intake_ai_auto_booking_attempts VALUES
 ('11111111-1111-4111-8111-111111111111','dddddddd-dddd-4ddd-8ddd-dddddddddd01',repeat('a',64),'review_required','vehicle_ownership',now(),null),
 ('22222222-2222-4222-8222-222222222222','dddddddd-dddd-4ddd-8ddd-dddddddddd02',repeat('b',64),'review_required','vehicle_ownership',now(),null),
 ('33333333-3333-4333-8333-333333333333','dddddddd-dddd-4ddd-8ddd-dddddddddd03',repeat('c',64),'review_required','vehicle_ownership',now(),null);
+ALTER TABLE public.policy_intake_requests ADD COLUMN processing_lane text NOT NULL DEFAULT 'automation';
 GRANT USAGE ON SCHEMA public TO service_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role;
 GRANT INSERT ON public.policies TO service_role; -- only synthetic finalizer/duplicate tests
