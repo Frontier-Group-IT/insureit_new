@@ -27,6 +27,10 @@ export async function POST(request:Request){
   if(result.error)return fail("Unable to verify model history",503);
   mappings.push(...(result.data??[]));if((result.data??[]).length<500)break;
  }
+ const siblings=models.filter(m=>m.manufacturerId===manufacturerId && (vehicleFamily(m.model,m.make)?.model??m.model)===model);
+ // The image table is keyed by legal manufacturer+model, not commercial brand.
+ // Never accept a new upload that could be shown under two different brands.
+ if(new Set(siblings.map(m=>m.make.toLowerCase())).size>1)return fail("Model is shared across brands. Verify its brand-specific image mapping before upload.",409);
  const catalog=buildVehicleImageRegister(models.filter(m=>m.manufacturerId===manufacturerId),mappings,Object.fromEntries(master.display),vehicleFamily,familyKey).find(r=>r.manufacturerId===manufacturerId&&r.model===model&&r.uploadable);
  if(!catalog)return fail("Model is not in the observed or historical catalogue");
  let data:Buffer,width:number,height:number;

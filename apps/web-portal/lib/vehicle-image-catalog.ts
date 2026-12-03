@@ -7,7 +7,7 @@ export async function loadVehicleImageCatalog() {
  const [m,a,b]=await Promise.all([
   admin.from("vehicle_manufacturers").select("id,name,display_name").eq("is_active",true),
   admin.from("vehicle_manufacturer_aliases").select("manufacturer_id,alias").eq("is_active",true),
-  admin.from("vehicle_manufacturer_brands").select("manufacturer_id,brand_name").eq("is_active",true)
+  admin.from("vehicle_manufacturer_brands").select("manufacturer_id,brand_name,is_primary").eq("is_active",true)
  ]);
  if(m.error||a.error||b.error) throw new Error("Unable to load manufacturer master.");
  return {admin,...buildVehicleImageResolver(m.data??[],a.data??[],b.data??[])};
@@ -22,7 +22,7 @@ export async function loadObservedVehicleModels(){
    const identity=resolve(v);
    if(!identity){unmatched++;continue;}
    const {manufacturerId:id,model,make}=identity;
-   const k=id+"|"+model;
+   const k=JSON.stringify([id,make,model]);
    const old=rows.get(k);
    if(old){old.count++;if(Number.isInteger(v.year)&&!old.years.includes(v.year))old.years.push(v.year);}else rows.set(k,{manufacturerId:id,make,model,type:v.vehicle_type??"",count:1,years:Number.isInteger(v.year)?[v.year]:[]});
   }

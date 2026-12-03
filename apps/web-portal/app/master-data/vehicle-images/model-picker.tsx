@@ -3,7 +3,7 @@ import {useEffect,useId,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import type {CatalogItem} from "@/lib/vehicle-image-catalog";
 import {modelSearch} from "@/lib/vehicle-image-family";
-export const modelOptionKey=(m:CatalogItem)=>JSON.stringify([m.manufacturerId,m.model]);
+export const modelOptionKey=(m:CatalogItem)=>JSON.stringify([m.manufacturerId,m.make,m.model]);
 const label=(m:CatalogItem)=>m.make+" "+m.model.toUpperCase();
 export function ModelPicker({models,value,onChange,disabled}:{models:CatalogItem[];value:string;onChange:(v:string)=>void;disabled:boolean}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(""),[index,setIndex]=useState(0);

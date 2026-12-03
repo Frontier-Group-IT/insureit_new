@@ -1,5 +1,6 @@
 const VEHICLE_BRAND_LOGOS: Record<string, string> = {
   ace: "/assets/vehicle-brands/ace.png",
+  audi: "/assets/vehicle-brands/audi.svg",
   ammann: "/assets/vehicle-brands/ammann.png",
   ashokleyland: "/assets/vehicle-brands/ashok-leyland.svg",
   ather: "/assets/vehicle-brands/ather.png",
@@ -120,8 +121,10 @@ export function getStaticVehicleBrandLogo(make: string | null | undefined) {
   if (alias) return VEHICLE_BRAND_LOGOS[alias];
 
   const orderedKeys = Object.keys(VEHICLE_BRAND_LOGOS).sort((a, b) => b.length - a.length);
-  const contained = orderedKeys.find((brandKey) => key.includes(brandKey));
-  return contained ? VEHICLE_BRAND_LOGOS[contained] : null;
+  const contained = orderedKeys.filter((brandKey) => key.includes(brandKey));
+  // Parent legal names may include multiple brands (e.g. Skoda Volkswagen).
+  // An arbitrary substring match would display the wrong company's logo.
+  return contained.length === 1 ? VEHICLE_BRAND_LOGOS[contained[0]] : null;
 }
 
 export function getVehicleBrandLogo(make: string | null | undefined) {
