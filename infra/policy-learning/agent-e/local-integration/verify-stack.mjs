@@ -1,88 +1,76 @@
 #!/usr/bin/env node
-// Read-only Docker Supabase local status + Auth + Storage + PG verification.
-// Never runs db reset, remote CLI commands, a webhook, a booking or a deploy.
-// Run inside the disposable worktree after "npx supabase start".
+// Independent READ-ONLY attestation of Agent D's actual disposable Docker CLI
+// PostgreSQL / GoTrue Auth / Storage / schema / nonce. Never touches remote DB.
+// Run from Agent E assembled worktree, AFTER D Start-Insureit-Isolated.ps1.
 import {spawnSync} from 'node:child_process';
-import {readFileSync,existsSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs';
-import {resolve,join,dirname} from 'node:path';
-const root=process.cwd(),args=new Set(process.argv.slice(2));
-const die=msg=>{console.error('BLOCKED:',msg);process.exit(2);};
-const run=(cmd,opts,bytes=100000)=>{
- const r=spawnSync(cmd,opts,{cwd:root,encoding:'utf8',timeout:20000,maxBuffer:bytes});
- if(r.error||r.status!==0)die('Missing local executable or failed: '+cmd+' '+opts.slice(0,3).join(' '));
+import {existsSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+const root=process.cwd();
+function run(command,args,cwd=root){
+ const r=spawnSync(command,args,{cwd,encoding:'utf8',timeout:20000,maxBuffer:100000});
+ if(r.status!==0||r.error)throw Error('LOCAL_TOOL_OR_SERVICE_FAILED: '+command+' '+args.slice(0,3).join(' '));
  return r.stdout.trim();
-};
-const forbidden=['ilzhsfqqjyppzzvfscmh','ubkwtjyvbdvepzbxoikq'];
-if(!existsSync(join(root,'AGENT_E_LOCAL_INTEGRATION_CONFLICTS.json')))
- die('Run from a newly assembled AGENT E disposable integration worktree');
-const report=JSON.parse(readFileSync(join(root,'AGENT_E_LOCAL_INTEGRATION_CONFLICTS.json'),'utf8'));
-if(report.collisions?.length)die('Unresolved integration source collisions: '+report.collisions.map(x=>x.file).join(', '));
-if(!existsSync(join(root,'supabase','config.toml')))
- die('Run npx --no-install supabase init (local only) after npm ci');
+}
+function fail(m){throw Error('LOCAL_ENVIRONMENT_NOT_ATTESTED: '+m);}
+const reportFile=join(root,'AGENT_E_LOCAL_INTEGRATION_CONFLICTS.json');
+if(!existsSync(reportFile))fail('not an assembled disposable A/B/C/D/E worktree');
+const manifest=JSON.parse(readFileSync(reportFile,'utf8'));
+if(manifest.collisions?.length||manifest.productionReleaseApproved)fail('unreviewed merge conflicts or release claim');
+const sub=join(root,'.agent-d-disposable','workspace');
+if(!existsSync(join(sub,'supabase','config.toml')))fail('D local Supabase CLI workspace not started');
+const config=readFileSync(join(sub,'supabase','config.toml'),'utf8');
+if(!/project_id\s*=\s*"insureit-agent-d-disposable"/.test(config))fail('unexpected Supabase CLI project ID');
 run('docker',['info','--format','{{.ServerVersion}}']);
 const npx=process.platform==='win32'?'npx.cmd':'npx';
-const raw=run(npx,['--no-install','supabase','status','-o','json']);
-let st;try{st=JSON.parse(raw)}catch{die('Supabase CLI status did not return JSON')};
-const get=(...names)=>names.map(n=>st[n]).find(x=>typeof x==='string'&&x);
+let stat;try{stat=JSON.parse(run(npx,['--no-install','supabase','status','-o','json'],sub));}
+catch{fail('unable to parse real local Supabase CLI status')}
+const get=(...keys)=>keys.map(k=>stat[k]).find(v=>typeof v==='string'&&v);
 const api=get('API_URL','apiUrl','api_url'),db=get('DB_URL','dbUrl','db_url');
 const anon=get('ANON_KEY','anonKey','anon_key','PUBLISHABLE_KEY');
 const service=get('SERVICE_ROLE_KEY','serviceRoleKey','service_role_key','SECRET_KEY');
-function localUrl(value,proto,port,pathname){
- if(!value)die('Missing local status URL');
- let u;try{u=new URL(value)}catch{die('Malformed local Supabase URL')}
- if(u.protocol!==proto||!['localhost','127.0.0.1'].includes(u.hostname)||
-     u.port!==port||u.username&&proto==='http:'||u.search||u.hash||
-     (pathname&&u.pathname!==pathname))
-   die('Supabase status is not the expected loopback stack');
- if(forbidden.some(x=>value.includes(x)))die('Live Supabase project present');
+function endpoint(value,kind,port,pth){
+ let u;try{u=new URL(value)}catch{fail('invalid '+kind+' URL')}
+ if(!['localhost','127.0.0.1'].includes(u.hostname)||u.port!==port||
+    u.pathname!==pth||u.search||u.hash||
+    u.protocol!==(kind==='api'?'http:':'postgresql:')||
+    ['ilzhsfqqjyppzzvfscmh','ubkwtjyvbdvepzbxoikq'].some(x=>String(value).includes(x)))
+   fail(kind+' pointed outside isolated local stack');
  return u;
 }
-localUrl(api,'http:','54321','/');
-const dbUrl=localUrl(db,'postgresql:','54322','/postgres');
-if(!dbUrl.username||!dbUrl.password)die('Local Postgres credentials not exposed by CLI');
-if(!anon||!service||anon.length<30||service.length<30)die('Missing local Supabase anon/service keys');
-if(Object.entries(process.env).some(([k,v])=>/SUPABASE_(DB_URL|PROJECT_REF)|NEXT_PUBLIC_SUPABASE_URL/.test(k)&&forbidden.some(x=>(v||'').includes(x))))
- die('Live project in process environment; unload production dotenv before continuing');
-const psql=run('psql',['-X','-v','ON_ERROR_STOP=1','-At','-d',db,
- '-c',"select current_database()||'|'||inet_server_port()||'|'||" +
- "(to_regclass('auth.users') is not null)||'|'||" +
- "(to_regclass('storage.objects') is not null)||'|'||" +
- "(to_regclass('public.policy_intake_requests') is not null)||'|'||" +
- "(to_regclass('public.policies') is not null)"]);
-const parts=psql.split('|');
-if(parts[0]!=='postgres'||parts[2]!=='t'||parts[3]!=='t'||parts[4]!=='t'||parts[5]!=='t')
- die('Expected migrated INSUREIT Auth/Storage/Policies tables are missing in local PostgreSQL');
-async function ping(path,headers){
- const resp=await fetch(new URL(path,api),{headers,redirect:'error',signal:AbortSignal.timeout(7000)});
- if(resp.status===401||resp.status===403||resp.status>=500)die('Isolated local service refused '+path+' HTTP '+resp.status);
- return resp.status;
+endpoint(api,'api','54321','/');
+endpoint(db,'db','54322','/postgres');
+if(!anon||!service||anon.length<30||service.length<30)fail('local API credentials not generated');
+const container='supabase_db_insureit-agent-d-disposable';
+const containers=run('docker',['ps','--format','{{.Names}}','--filter','name=^/'+container+'$']);
+if(containers!==container)fail('exact D disposable PostgreSQL container missing');
+const query=sql=>run('docker',['exec',container,'psql','-X','-U','postgres','-d','postgres',
+ '-At','-v','ON_ERROR_STOP=1','-c',sql]);
+const ok=query("select (to_regclass('public.policies') is not null)::text||'|'||"+
+ "(to_regclass('public.policy_intake_requests') is not null)::text||'|'||"+
+ "(to_regclass('storage.objects') is not null)::text||'|'||"+
+ "(to_regclass('auth.users') is not null)::text||'|'||"+
+ "(to_regprocedure('public.agent_d_local_instance_attested_v1(uuid)') is not null)::text");
+if(ok!=='true|true|true|true|true'&&ok!=='t|t|t|t|t')fail('full migrated INSUREIT/Auth/Storage/nonce schema not installed');
+const envFile=join(root,'apps','web-portal','.env.local');
+if(!existsSync(envFile))fail('D local Auth/operator configuration missing');
+const env=Object.fromEntries(readFileSync(envFile,'utf8').split(/\r?\n/).filter(x=>/^[A-Z0-9_]+=.*/.test(x))
+ .map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));
+if(env.NEXT_PUBLIC_SUPABASE_URL!==api||
+   env.INSUREIT_AGENT_D_ISOLATED_RUNTIME!=='local-cli'||
+   env.INSUREIT_AGENT_D_LOCAL_RUNTIME_APPROVED!=='isolated-loopback-only'||
+   !/^[a-f0-9-]{36}$/i.test(env.INSUREIT_AGENT_D_LOCAL_INSTANCE_NONCE??'')||
+   !env.INSUREIT_AI_AUTO_BOOKING_OPERATOR_EMAIL||
+   !env.INSUREIT_AI_AUTO_BOOKING_OPERATOR_PASSWORD||
+   !env.INSUREIT_AGENT_D_ISOLATED_RUN_TOKEN||
+   env.SUPABASE_SERVICE_ROLE_KEY!==service)
+   fail('application/Auth/PG origin or isolated operator/token mismatched CLI');
+const nonce=env.INSUREIT_AGENT_D_LOCAL_INSTANCE_NONCE;
+if(query("select public.agent_d_local_instance_attested_v1('"+nonce+"'::uuid)")!=='t')
+ fail('database nonce not independently attested');
+async function check(path,headers){
+ const r=await fetch(new URL(path,api),{headers,redirect:'error',signal:AbortSignal.timeout(7000)});
+ if(!r.ok)fail('real local '+path+' response '+r.status);
 }
-await ping('/auth/v1/health',{'apikey':anon});
-await ping('/storage/v1/bucket',{'apikey':service,'Authorization':'Bearer '+service});
-const localEnv=join(root,'apps','web-portal','.env.local');
-if(args.has('--write-local-env')){
- if(existsSync(localEnv))die('.env.local already exists; refusing to overwrite secrets');
- const env=['# GENERATED BY AGENT E: LOCAL DOCKER ONLY; never commit or deploy',
-  'NEXT_PUBLIC_SUPABASE_URL='+api,
-  'NEXT_PUBLIC_SUPABASE_ANON_KEY='+anon,
-  'SUPABASE_SERVICE_ROLE_KEY='+service,
-  'INSUREIT_AGENT_E_ISOLATED_PG_DSN='+db,
-  'INSUREIT_AGENT_D_LOCAL_STACK_ATTESTED=docker-supabase-cli',
-  'INSUREIT_AI_AUTO_BOOKING_ENABLED=false',
-  'INSUREIT_AGENT_D_NONMOTOR_CANDIDATE=disabled',
-  'INSUREIT_AGENT_E_ONCE_APPROVED=not-approved'
- ].join('\n')+'\n';
- writeFileSync(localEnv,env,{mode:0o600});
-}
-if(args.has('--install-local-overlay')){
- const src=join(root,'infra','policy-learning','agent-e','local-integration','overlays','agent-d-isolated-database.local.ts');
- const dst=join(root,'apps','web-portal','lib','agent-d-isolated-database.ts');
- if(!existsSync(src)||!existsSync(dst))die('Missing D source or local-only guard overlay');
- const current=readFileSync(dst,'utf8');
- if(!current.includes('export function agentDNonMotorIsolatedDatabase()')||
-    !current.includes('ilzhsfqqjyppzzvfscmh'))die('Unreviewed D guard version; do not overwrite');
- copyFileSync(dst,dst+'.pre-agent-e-local-overlay');
- copyFileSync(src,dst);
-}
-console.log('VERIFIED: isolated Supabase Docker Auth/Storage/PostgreSQL schema at 127.0.0.1 only');
-console.log('No booking attempted; no original PDF/source identity verified; candidate remains disabled.');
+await check('/auth/v1/health',{'apikey':anon});
+await check('/storage/v1/bucket',{'apikey':service,'Authorization':'Bearer '+service});
+console.log('VERIFIED: actual local Docker Auth+Storage+Postgres, D database nonce and app origin MATCH. No booking attempted.');
