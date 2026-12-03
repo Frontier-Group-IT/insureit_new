@@ -8,12 +8,9 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const MAX_SIZE=4*1024*1024;
 const block=(reason,status)=>({status:'blocked',reason,httpStatus:status??null,
   previewCompatible:false,bookingAllowed:false,persistenceAllowed:false});
-const validateTarget=(target)=>{
-  try{const u=new URL(target);
-    return u.origin===EXPECTED_ORIGIN&&u.pathname===EXACT_PATH
-      &&u.search===''&&u.hash===''&&!u.username&&!u.password;
-  }catch{return false;}
-};
+// Exact literal match is stronger here than allowing alternate URL spellings.
+const validateTarget=(target)=>typeof target==='string'
+  &&target===EXPECTED_ORIGIN+EXACT_PATH;
 const validIds=ids=>ids&&['intake_id','document_id','request_id'].every(k=>
   typeof ids[k]==='string'&&UUID.test(ids[k]));
 const safePayload=(data)=>data&&typeof data==='object'&&!Array.isArray(data)
