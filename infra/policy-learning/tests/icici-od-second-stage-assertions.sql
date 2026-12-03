@@ -30,6 +30,32 @@ update public.policy_intake_ai_canonical_recovery_attempts
  set state='review_required' where intake_id=(
  select id from public.policy_intake_requests where intake_number='PIR-261202-C5CCC9');
 
+-- Synthetic duplicate-open-intake negative: an unrelated second Intake with
+-- the same normalized policy number makes the original case ineligible.
+insert into public.policy_intake_requests
+(id,intake_number,processing_lane,policy_type,status,storage_bucket,storage_path)
+values ('44444444-4444-4444-8444-444444444444','PIR-SYNTHETIC-PEER',
+        'manual','motor','in_review','synthetic','peer');
+insert into public.policy_intake_onboarding_drafts(intake_id,revision,draft_payload)
+select '44444444-4444-4444-8444-444444444444'::uuid,1,d.draft_payload
+from public.policy_intake_onboarding_drafts d
+join public.policy_intake_requests i on i.id=d.intake_id
+where i.intake_number='PIR-261202-C5CCC9';
+set role service_role;
+do $peer$
+declare total integer;
+begin
+ select count(*) into total from public.claim_ai_auto_booking_icici_od_second_stage_v1(
+   '33333333-3333-4333-8333-333333333333'::uuid,1);
+ if total<>0 then raise exception 'competing_open_policy_number_must_block_claim'; end if;
+end $peer$;
+reset role;
+-- Cleanup applies only to the disposable synthetic fixture, not production.
+delete from public.policy_intake_onboarding_drafts
+ where intake_id='44444444-4444-4444-8444-444444444444';
+delete from public.policy_intake_requests
+ where id='44444444-4444-4444-8444-444444444444';
+
 -- Synthetic positive: only C5CCC9 has the correct PDF, parser, no duplicate,
 -- original terminal review and first terminal review.
 set role service_role;
