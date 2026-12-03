@@ -68,6 +68,13 @@ export function assessUiicVerifiedSourceForCanonicalReview(payload,requestIds){
    ||cents(Number(value('tp_premium')))!==cents(p.tp)
    ||cents(Number(value('cpa_premium')))!==cents(p.cpa))
   return fail('uiic_printed_premium_reconciliation_invalid');
+ if(spec.isTpOnly
+      ?p.cpaCoverageStart!==null||p.cpaCoverageEnd!==null
+      :!day(p.cpaCoverageStart)||!day(p.cpaCoverageEnd)
+       ||p.cpaCoverageStart!==value('policy_start_date')
+       ||p.cpaCoverageEnd!==value('policy_end_date')
+       ||p.cpaCoverageEnd>=value('third_party_end_date'))
+   return fail('uiic_cpa_policy_term_source_invalid');
  if(spec.isTpOnly?
      (value('idv')!=='0'||p.od!==0||p.tp<=0||p.cpa!==0
        ||p.cpaSourceDisposition!=='removed_no_valid_driving_license'):
@@ -88,8 +95,10 @@ export function assessUiicVerifiedSourceForCanonicalReview(payload,requestIds){
    vehicleRegistration:{status:reg,plate:reg==='registered'?plate:null,
      chassis:value('vehicle_chassis_number'),engine:value('vehicle_engine_number')},
    coverage:{odStart:value('policy_start_date'),odEnd:value('policy_end_date'),
-      tpStart:value('third_party_start_date'),tpEnd:value('third_party_end_date')},
+      tpStart:value('third_party_start_date'),tpEnd:value('third_party_end_date'),
+      cpaStart:p.cpaCoverageStart,cpaEnd:p.cpaCoverageEnd},
    blockers:spec.isTpOnly?['shared_parser_admission_pending','canonical_identity_and_duplicate_checks_pending']:
-     ['new_unregistered_chassis_canonical_mapping_pending','shared_parser_admission_pending',
+     ['new_unregistered_chassis_canonical_mapping_pending','canonical_cpa_validity_trigger_conflict',
+      'shared_parser_admission_pending',
       'canonical_identity_and_duplicate_checks_pending']};
 }
