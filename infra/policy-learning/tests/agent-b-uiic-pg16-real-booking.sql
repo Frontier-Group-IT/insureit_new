@@ -8,7 +8,7 @@ insert into public.insurance_companies(id,name) values
 do $$
 declare i integer; cid uuid;
 begin
- for i in 1..5 loop
+ for i in 1..6 loop
   cid := ('11111111-1111-4111-8111-'||lpad(i::text,12,'0'))::uuid;
   insert into public.customers
     (id,customer_code,contact_name,phone,customer_type,status)
@@ -24,7 +24,7 @@ create function public.agent_b_synthetic_booking_payload(i integer,
 language plpgsql immutable as $$
 declare
   c uuid:=coalesce(customer_override,('11111111-1111-4111-8111-'||lpad(i::text,12,'0'))::uuid);
-  unreg boolean:=i=4;
+  unreg boolean:=i IN (4,6);
   od numeric:=case when unreg then 26701 else 0 end;
   tp numeric:=case when unreg then 10790 else 714 end;
   cpa numeric:=case when unreg then 325 else 0 end;
