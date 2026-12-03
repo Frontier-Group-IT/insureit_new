@@ -15,7 +15,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-797E39",
@@ -29,7 +32,13 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081061359,
+        "job": 144164810372,
+        "kind": "actual_motor_sql_synthetic_auth_and_source"
+      }
     },
     {
       "intake_id": "PIR-261202-083DC5",
@@ -43,7 +52,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261201-8D0360",
@@ -57,7 +69,13 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081061359,
+        "job": 144164810259,
+        "kind": "actual_motor_sql_synthetic_auth_and_source"
+      }
     },
     {
       "intake_id": "PIR-261127-863F68",
@@ -71,7 +89,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261127-7222F7",
@@ -85,7 +106,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261124-90C2DE",
@@ -99,7 +123,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261121-C4AE25",
@@ -113,7 +140,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-265C52",
@@ -127,7 +157,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-A76C08",
@@ -141,7 +174,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-EF9191",
@@ -155,7 +191,20 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "financial_diagnostic": {
+        "status": "failed_source_parity",
+        "net": 714,
+        "printed_gst": 128,
+        "printed_gross": 842,
+        "persisted_gst": 128.52,
+        "persisted_gross": 842.52,
+        "run": 47081061359,
+        "owner": "D"
+      }
     },
     {
       "intake_id": "PIR-261202-0801B5",
@@ -169,7 +218,20 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "financial_diagnostic": {
+        "status": "failed_source_parity",
+        "net": 714,
+        "printed_gst": 128,
+        "printed_gross": 842,
+        "persisted_gst": 128.52,
+        "persisted_gross": 842.52,
+        "run": 47081061359,
+        "owner": "D"
+      }
     },
     {
       "intake_id": "PIR-261202-BC71C0",
@@ -183,7 +245,20 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      },
+      "financial_diagnostic": {
+        "status": "failed_source_parity",
+        "net": 714,
+        "printed_gst": 128,
+        "printed_gross": 842,
+        "persisted_gst": 128.52,
+        "persisted_gross": 842.52,
+        "run": 47081061359,
+        "owner": "D"
+      }
     },
     {
       "intake_id": "PIR-261201-4A0A08",
@@ -197,7 +272,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-148AAF",
@@ -211,7 +289,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-90CD57",
@@ -225,7 +306,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-075015",
@@ -239,7 +323,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261027-81042D",
@@ -253,7 +340,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-41FF80",
@@ -267,7 +357,13 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081154866,
+        "job": 144165143495,
+        "kind": "candidate_atomic_nonmotor_sql_synthetic_source"
+      }
     },
     {
       "intake_id": "PIR-261202-9A7F7D",
@@ -281,7 +377,13 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "passed",
+        "run": 47081154866,
+        "job": 144165143495,
+        "kind": "candidate_atomic_nonmotor_sql_synthetic_source"
+      }
     },
     {
       "intake_id": "PIR-261202-D95E82",
@@ -295,7 +397,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-C18AE5",
@@ -309,7 +414,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": false,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     },
     {
       "intake_id": "PIR-261202-26A988",
@@ -323,7 +431,10 @@
       "production_release_approved": false,
       "actual_production_disposition_verified": false,
       "human_review_or_reconciliation_required": true,
-      "automatic_booking_authorized": false
+      "automatic_booking_authorized": false,
+      "canonical_fixture_transaction": {
+        "status": "not_run"
+      }
     }
   ]
 }
