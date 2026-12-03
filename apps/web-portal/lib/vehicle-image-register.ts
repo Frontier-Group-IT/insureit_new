@@ -6,10 +6,11 @@ export function buildVehicleImageRegister(models:CatalogItem[],mappings:ImageMap
  const key=(id:string,model:string)=>JSON.stringify([id,model]);
  const rows=new Map<string,RegisterRow>();
  for(const m of models){const family=vehicleFamily(m.model,m.make);const model=family?.model??m.model;const k=key(m.manufacturerId,model);const existing=rows.get(k);if(existing){existing.count+=m.count;continue;}rows.set(k,{key:k,manufacturerId:m.manufacturerId,make:m.make,model,count:m.count,uploadable:true,mappings:[],preview:null,status:"pending"});}
- for(const mapping of mappings){if(!mapping.is_active)continue;const make=names[mapping.manufacturer_id];const scopedFamily=make?vehicleFamily(mapping.model_key,make):null;const family=scopedFamily??vehicleFamily(mapping.model_key);const candidate=family?rows.get(key(mapping.manufacturer_id,family.model)):undefined;
+ // Historical mappings establish model identity only. Inactive images never enter the active image list.
+ for(const mapping of mappings){const make=names[mapping.manufacturer_id];const scopedFamily=make?vehicleFamily(mapping.model_key,make):null;const family=scopedFamily??vehicleFamily(mapping.model_key);const candidate=family?rows.get(key(mapping.manufacturer_id,family.model)):undefined;
  const canonical=candidate?.model??scopedFamily?.model??mapping.model_key;
  const k=key(mapping.manufacturer_id,canonical);
- let row=rows.get(k);if(!row){row={key:k,manufacturerId:mapping.manufacturer_id,make:names[mapping.manufacturer_id]??"Unknown make",model:canonical,count:0,uploadable:false,mappings:[],preview:null,status:"pending"};rows.set(k,row);}row.mappings.push(mapping);
+ let row=rows.get(k);if(!row){row={key:k,manufacturerId:mapping.manufacturer_id,make:names[mapping.manufacturer_id]??"Unknown make",model:canonical,count:0,uploadable:Boolean(make),mappings:[],preview:null,status:"pending"};rows.set(k,row);}if(mapping.is_active)row.mappings.push(mapping);
  }
  for(const row of rows.values()){
  const general=row.mappings.filter(m=>!m.variant_key&&m.model_year==null);
