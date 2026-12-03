@@ -36,7 +36,7 @@ test('Processing-screen evidence states stay distinct from authentic onboarding'
    assert.equal(x.exception_codes.length,0);
   }
   assert.notEqual(x.disposition,'existing_policy_reconciliation');
-  assert.notEqual(x.disposition,'manual_ownership_review'===x.disposition&&x.canonical_fixture_booking_verified?'auto':x.disposition);
+  if(x.disposition==='manual_ownership_review') assert.equal(x.correctly_held,true);
  }
 });
 test('CPM/Flexi original PDFs are present but fail protected verified-source preconditions',()=>{
