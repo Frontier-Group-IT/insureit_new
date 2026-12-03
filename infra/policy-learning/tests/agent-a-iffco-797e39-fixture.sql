@@ -9,6 +9,7 @@ create table public.policies(policy_no_normalized text);
 create table public.vehicles(chassis_no text);
 grant usage on schema public to service_role;
 grant select on all tables in schema public to service_role;
+grant update on public.policy_intake_requests to service_role; -- required by SELECT ... FOR UPDATE; does not perform update.
 insert into public.policy_intake_requests values('11111111-1111-4111-8111-111111111111','PIR-261202-797E39','in_review','motor','automation',null,null,'policy-documents','intakes/synthetic.pdf','[{"key":"vehicle_registration_status","value":"registration_pending"}]');
 insert into public.policy_intake_documents values('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',true,'policy-documents','intakes/synthetic.pdf');
 insert into public.policy_intake_ai_processing_queue values('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',repeat('a',64),'verified','iffco_tokio_cv_native_pdf',18,array[]::text[]);
