@@ -78,3 +78,53 @@ test("old native and new additive entrypoints coexist",()=>{
  const v=parseAgentCCanonicalSourcePages(["unsupported"]);
  assert.equal(v.ok,false);assert.equal(v.autoBookAllowed,false);
 });
+
+test("CPM source optional limits, engine and financier survive exact monetary mapping",()=>{
+ const extra="\nEngine No: 95000000\nHypothecation: 11111111 - SYNTHETIC BANK LIMITED\nFLOATER_COVER - 68,50,000.00\nTHIRD_PARTY_LIABILITY - 6,85,000.00\nOWNER_SURROUNDING_PROPERTY - 6,85,000.00\nCLEARANCE_REMOVAL_OF_DEBRIS - 6,85,000.00";
+ const v=enrichAgentCSource([cpm+extra],base("iffco_cpm",{equipmentSerial:"SYNTHSERIAL12345"},
+ {netPaise:1483000,taxPaise:266940,stampPaise:0,roundingPaise:0,grossPaise:1749940}));
+ assert.equal(v.sourceRisk.equipmentEngineNumber,"95000000");
+ assert.equal(v.sourceRisk.floaterCoverLimitPaise,685000000);
+ assert.equal(v.sourceRisk.thirdPartyLiabilityLimitPaise,68500000);
+ assert.equal(v.canonicalReviewDraft.businessLine,"non_motor");
+ assert.equal(v.canonicalReviewDraft.insured.verifiedContactNumber,null);
+ assert.equal(v.canonicalReviewDraft.provenance.currentProductionPdfHashVerified,false);
+});
+test("CPM taxable net conflict causes explicit extraction failure",()=>{
+ const v=enrichAgentCSource([cpm],base("iffco_cpm",{equipmentSerial:"SYNTHSERIAL12345"},
+ {netPaise:5000,taxPaise:266940,stampPaise:0,roundingPaise:0,grossPaise:271940}));
+ assert.equal(v.ok,false);
+ assert.equal(v.reason,"source_taxable_value_mismatch");
+});
+test("marine canonical term remains voyage_event and cannot become a calendar date",()=>{
+ const v=enrichAgentCSource([marine],base("iffco_marine"));
+ assert.deepEqual(v.canonicalReviewDraft.policy.expiry,{kind:"voyage_event",endDate:null});
+ assert.equal(v.canonicalReviewDraft.autoBookAllowed,false);
+ assert.ok(v.canonicalExternalBlockers.includes("marine_manual_review_release_restriction"));
+});
+test("Sompo printed named add-on reconciliation is never guessed",()=>{
+ const extra="\nDepreciation Plan A IRDAN134RP0004V03200708 0 2123\nCost Of Consumables IRDAN134RP0004V03200708 0 243";
+ const v=enrichAgentCSource([sompo+extra],base("sompo_car",{idvPaise:38600000},
+ {netPaise:1011300,taxPaise:182000,stampPaise:0,roundingPaise:0,grossPaise:1193300},
+ {odPaise:790900,tpPaise:220400,cpaPaise:0,addOnsPaise:236600}));
+ assert.equal(v.sourceRisk.depreciationAddOnPaise,212300);
+ assert.equal(v.sourceRisk.consumablesAddOnPaise,24300);
+ assert.equal(v.canonicalReviewDraft.motor.cpaPaise,0);
+ assert.equal(v.canonicalReviewDraft.policy.taxHeads,null);
+});
+test("source-detected Sompo add-on conflict rejects candidate without booking",()=>{
+ const extra="\nDepreciation Plan A IRDAN134RP0004V03200708 0 3000\nCost Of Consumables IRDAN134RP0004V03200708 0 243";
+ const v=enrichAgentCSource([sompo+extra],base("sompo_car",{idvPaise:38600000},
+ {netPaise:1011300,taxPaise:182000,stampPaise:0,roundingPaise:0,grossPaise:1193300},
+ {odPaise:790900,tpPaise:220400,cpaPaise:0,addOnsPaise:236600}));
+ assert.equal(v.ok,false);
+ assert.equal(v.reason,"source_sompo_od_addon_mismatch");
+});
+test("Oriental returns individual IGST without inventing unknown tax heads",()=>{
+ const v=enrichAgentCSource([oriental],base("oriental_class_d"));
+ assert.equal(v.sourceTaxHeads.IGST,156700);
+ assert.equal(v.sourceTaxHeads.CGST,null);
+ assert.equal(v.sourceTaxHeads.SGST,null);
+ assert.equal(v.canonicalReviewDraft.motor.vehicleClass,null);
+ assert.equal(v.canonicalReviewDraft.autoBookAllowed,false);
+});
