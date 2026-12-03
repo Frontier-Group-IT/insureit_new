@@ -57,8 +57,16 @@ export function assessAgentCCandidate(intakeNumber,evidence){
    return fail("marine_event_expiry_not_source_matched",layout);
  }else if(!date(f.endDate)||f.endDate<f.startDate)
   return fail("source_verified_identity_or_dates_missing",layout);
- if(!paise(f.sumInsuredPaise)||f.sumInsuredPaise===0)
-  return fail("sum_insured_not_verified",layout);
+ // Motor source schedules expose positive IDV. Engineering/property/marine
+ // schedules expose a positive sum insured. These are distinct contracts;
+ // never fabricate one from the other or silently ignore conflicting values.
+ const isMotor=rule.line==="motor";
+ const sourceAmount=isMotor?(f.idvPaise??f.sumInsuredPaise):f.sumInsuredPaise;
+ if(!paise(sourceAmount)||sourceAmount===0)
+  return fail(isMotor?"motor_idv_not_verified":"sum_insured_not_verified",layout);
+ if(isMotor && f.idvPaise!==undefined && f.sumInsuredPaise!==undefined
+    && f.idvPaise!==f.sumInsuredPaise)
+  return fail("motor_idv_sum_insured_conflict",layout);
 
  const premium=evidence.premium??f.premium;
  const net=premium?.netPaise,tax=premium?.taxPaise,stamp=premium?.stampPaise??0,
