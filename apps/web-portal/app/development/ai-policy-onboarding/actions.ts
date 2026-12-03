@@ -17,6 +17,9 @@ import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-
 import { mapVerifiedGoDigitCommercialPremium, mapVerifiedIffcoCommercialPremium, mapVerifiedNiaCommercialPremium, mapVerifiedUiicGcvCommercialPremium, mapVerifiedN8nMotorPremium, verifiedCpaSelectionMatches } from "@/lib/policy-n8n-onboarding-premium";
 import { assessProductVariantDirectConversion, mapVerifiedProductVariantPremium, PRODUCT_VARIANT_PARSERS } from "@/lib/policy-product-variant-direct-eligibility";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
+import {verifyIffcoRtoHandoff} from "@/lib/policy-iffco-handoff-rto-evidence.mjs";
+import {verifyIffco797e39SourcePreflight} from "@/lib/agent-a-iffco-797e39-source-preflight.mjs";
+import {attestAgentACurrentPdf} from "@/lib/agent-a-current-pdf-attestation";
 import { assessNiaNamedAuthorityUnregisteredConversion, assessStandardCommercialDirectConversion, assessUiicGcvDirectConversion, assessUiicPrivateCarDirectConversion } from "@/lib/policy-commercial-direct-eligibility";
 import { resolveManufacturingYearEvidence } from "@/lib/policy-n8n-onboarding-enrichment";
 import { checkSemiAutoReadiness, type SemiAutoIssue } from "@/lib/policy-intake-semi-auto";
@@ -500,14 +503,14 @@ export async function convertVerifiedAiIntake(id:string,confirmed:boolean):Promi
 }
 
 async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<SemiAutoActionResult>{
-  await requireDevelopmentPolicyOperator(id);
+  const agentAActor=await requireDevelopmentPolicyOperator(id);
   const fail=(field:string,message:string)=>({ok:false,ready:false,issues:[issue(field,message)]});
   if(!aiQueueEnabled()||!isN8nWorkbenchPrimary())return fail("Automation","Verified n8n onboarding is disabled.");
   if(confirmed!==true)return fail("Confirmation","Confirm this policy's registration before continuing.");
   const admin=createSupabaseAdminClient();
   const {data:ownership,error:ownershipError}=await admin.from("policy_intake_requests")
-    .select("processing_lane,final_policy_id").eq("id",id)
-    .maybeSingle<{processing_lane:string;final_policy_id:string|null}>();
+    .select("processing_lane,final_policy_id,intake_number").eq("id",id)
+    .maybeSingle<{processing_lane:string;final_policy_id:string|null;intake_number:string}>();
   if(ownershipError||ownership?.processing_lane!=="automation"||ownership.final_policy_id)
     return fail("Processing queue","Only an unbooked AI-owned Intake can be converted in AI Policy Studio.");
   const {data:queued,error:queueError}=await admin.from("policy_intake_ai_processing_queue")
@@ -946,9 +949,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
         :forwarded.draft.registrationNo.replace(/[ -]/g,"").toUpperCase()
             !==pdfField("vehicle_registration_number").replace(/[ -]/g,"").toUpperCase())
       ||forwarded.draft.fuelType!==pdfField("vehicle_fuel_type")
-      ||!(pdfField("vehicle_registration_status")==="registration_pending"
-        ?forwarded.draft.remarks.includes("IFFCO_PROVISIONAL_RTO_FROM_INSURED_ADDRESS:")
-        :forwarded.draft.remarks.includes("IFFCO_REGISTERED_RTO_FROM_PLATE:"))
+      ||!verifyIffcoRtoHandoff({fields:extracted.preview.fields,draft:forwarded.draft}).ok
       ||!forwarded.draft.remarks.includes("IFFCO_FUEL_FROM_JCB_MODEL:")))))
     return fail("Verified commercial fields","The saved commercial identity, class, year, CC, any independently printed RTO value, fuel, registration status, source notes or Package selection differs from the verified PDF.");
   if(isOdElectricTwoWheeler
@@ -1057,6 +1058,63 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   // The canonical engine independently validates active/overlapping policies,
   // actual vehicle ownership, intermediary scope, date OTP, Intake revision
   // and duplicate booking. Never set replacement/coverage approval shortcuts.
+  // Exact-case recovery executes only under a separately approved OFF-by-default
+  // feature gate. FIRST finish the source-derived draft revision, THEN claim it:
+  // claiming before prepareVerifiedN8nIntakeHandoff would produce a stale CAS.
+  // The independently reviewed PR #5460 RTO guard is still required.
+  if(process.env.INSUREIT_ENABLE_AGENT_A_IFFCO_797E39_RECOVERY==="1"
+    &&ownership.intake_number==="PIR-261202-797E39"){
+    const docId=queued?.document_id;
+    if(!docId)return fail("IFFCO recovery","The verified source document was not available.");
+    const [original,currentCopy,insurerMaster]=await Promise.all([
+      admin.from("policy_intake_requests")
+        .select("id,storage_bucket,storage_path").eq("id",id)
+        .maybeSingle<{id:string;storage_bucket:string;storage_path:string}>(),
+      admin.from("policy_intake_documents")
+        .select("id,intake_id,is_current,storage_bucket,storage_path,file_size,mime_type")
+        .eq("id",docId).eq("intake_id",id).eq("is_current",true)
+        .maybeSingle<{id:string;intake_id:string;is_current:boolean;storage_bucket:string;storage_path:string;file_size:number;mime_type:string|null}>(),
+      admin.from("insurance_companies").select("id,name")
+        .eq("id",forwarded.draft.insurerId).eq("is_active",true)
+        .maybeSingle<{id:string;name:string}>(),
+    ]);
+    if(original.error||currentCopy.error||insurerMaster.error||
+      !original.data||!currentCopy.data||!insurerMaster.data||
+      !/iffco[\s-]*tokio/i.test(insurerMaster.data.name))
+      return fail("IFFCO recovery","Current source PDF or insurer master is unverified.");
+    const pdfProof=await attestAgentACurrentPdf({
+      intake:original.data,document:currentCopy.data,
+      queue:{document_id:docId,extraction_fingerprint:queued?.extraction_fingerprint??""},
+      preview:{documentId:extracted.preview.documentId,
+        fingerprint:extracted.preview.fingerprint},
+      download:async(bucket,path)=>{
+        const out=await admin.storage.from(bucket).download(path);
+        if(out.error||!out.data)throw Error("source_private_pdf_download_failed");
+        return new Uint8Array(await out.data.arrayBuffer());
+      },
+    });
+    if(!pdfProof.ok)
+      return fail("IFFCO recovery","Current PDF bytes do not match verified source: "+pdfProof.reason);
+    const source=verifyIffco797e39SourcePreflight({
+      intakeNumber:ownership.intake_number,currentDocId:currentCopy.data.id,
+      queuedDocId:docId,queueFingerprint:queued?.extraction_fingerprint??"",
+      previewFingerprint:extracted.preview.fingerprint,pdfBytes:pdfProof.pdfBytes,
+      pdfSha256:pdfProof.sha256,parserId:extracted.preview.parserId,
+      checksPassed:extracted.preview.checksPassed,warnings:extracted.preview.warnings,
+      fields:extracted.preview.fields,insurerMappedId:insurerMaster.data.id,
+      draft:forwarded.draft,expectedDraftRevision:forwarded.draftRevision,
+      currentDraftRevision:forwarded.draftRevision,
+    });
+    if(!source.ok)
+      return fail("IFFCO recovery","Source identity or financial preflight rejected: "+source.reason);
+    const claim=await admin.rpc("claim_ai_iffco_797e39_recovery_v1",{
+      p_operator:agentAActor.id,p_document:docId,
+      p_fingerprint:source.fingerprint,p_source_sha256:source.sourceSha256,
+      p_revision:forwarded.draftRevision,
+    });
+    if(claim.error||claim.data!==id)
+      return fail("IFFCO recovery","The exact-once recovery claim was denied. Review the original terminal attempt; do not replay.");
+  }
   const booked=await onboardPolicy(payload);
   if(booked.ok){
     revalidatePath("/development/ai-policy-onboarding");
