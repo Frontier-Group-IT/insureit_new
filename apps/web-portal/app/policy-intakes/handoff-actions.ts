@@ -481,7 +481,10 @@ async function preparePolicyIntakeHandoffInternal(
     // Require exact insurer parser, all required source fields, independently
     // accepted issuance and a reconciled premium. Canonical preflight and
     // final booking authorization still run separately.
-    const verifiedIcici3005=verified.parserId==="icici_3005_n8n_native_pdf"
+    const verifiedIcici3005=[
+      "icici_3005_n8n_native_pdf",
+      "icici_3005_od_n8n_native_pdf",
+    ].includes(verified.parserId)
       &&hasVerifiedN8nParserEvidence(verified.parserId,verified.checksPassed,verified.warnings)
       &&Boolean(verified.premium)
       &&["policy_number","insured_name","vehicle_chassis_number",
