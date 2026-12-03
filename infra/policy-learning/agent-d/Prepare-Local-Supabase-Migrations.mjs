@@ -7,7 +7,7 @@
  * This applies a narrowly scoped compatibility fix to an IGNORE-listed LOCAL
  * COPY of migration 009; NEVER edits tracked migrations or a remote DB.
  */
-import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
+import {readFileSync,writeFileSync,realpathSync,readdirSync,existsSync,renameSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 const repo=resolve(import.meta.dirname,'../../..');
 const target=realpathSync(resolve(repo,'.agent-d-disposable/workspace/supabase/migrations'));
@@ -17,6 +17,19 @@ const priorFile=resolve(target,'202607290007_sync_partner_register.sql');
 const fail=code=>{throw Error('agent_d_local_migration_'+code)};
 if(!target.startsWith(resolve(repo,'.agent-d-disposable')+sep)||
    target===src)fail('outside_isolated_copy');
+// A repeated local startup must not rewrite an already normalized disposable
+// migration copy. Independently validate the one-to-one replay manifest.
+const manifestFile=resolve(repo,'.agent-d-disposable/workspace/isolated-migration-replay-map.json');
+if(existsSync(manifestFile)){
+ const state=JSON.parse(readFileSync(manifestFile,'utf8'));
+ if(state.scope!=='disposable-local-only'||state.sourceSqlUnchanged!==true||
+    !Array.isArray(state.migrations)||!state.migrations.length||
+    state.migrations.some(x=>!existsSync(resolve(target,x.isolated))))
+    fail('stored_isolated_replay_manifest_invalid');
+ console.log('LOCAL COMPAT: existing isolated migration remap verified');
+ process.exit(0);
+}
+
 const prior=readFileSync(priorFile,'utf8');
 const current=readFileSync(localFile,'utf8');
 const original=readFileSync(resolve(src,'202607290009_fix_partner_register_iib_status.sql'),'utf8');
@@ -34,3 +47,31 @@ if(current===original){
 }else if(current===original.replace(marker,fix)){
  console.log('LOCAL COMPAT: historical return-type patch already present');
 }else fail('unknown_local_migration_copy_modified');
+
+// The repository has distinct historical SQL files sharing numeric migration
+// version 202608190004. Supabase migration history requires unique versions.
+// Only on this protected local COPY, rename all SQL migration files into
+// monotonic 14-digit IDs in their existing filename order. The SQL remains
+// byte-for-byte identical and production source files are never renamed.
+const entries=readdirSync(target).filter(x=>x.endsWith('.sql')).sort();
+const unique=new Set();
+let collision=false;
+for(const file of entries){
+ const match=/^([0-9]+)_(.+)\.sql$/.exec(file);
+ if(!match)fail('unexpected_migration_filename');
+ if(unique.has(match[1]))collision=true;
+ unique.add(match[1]);
+}
+if(collision){
+ const mapping=[];
+ for(let i=0;i<entries.length;i++){
+  const originalName=entries[i];
+  const normalizedName=(20260101000000n+BigInt(i)).toString()+'_'+originalName;
+  renameSync(resolve(target,originalName),resolve(target,normalizedName));
+  mapping.push({source:originalName,isolated:normalizedName});
+ }
+ writeFileSync(manifestFile,JSON.stringify({
+  scope:'disposable-local-only',sourceSqlUnchanged:true,migrations:mapping
+ },null,2)+'\n');
+ console.log('LOCAL COMPAT: '+mapping.length+' isolated SQL files uniquely numbered in original order');
+}
