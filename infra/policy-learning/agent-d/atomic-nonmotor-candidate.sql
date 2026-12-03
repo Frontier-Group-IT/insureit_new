@@ -144,4 +144,70 @@ begin
 end $$;
 revoke all on function public.finalize_agent_d_nonmotor_v1(uuid) from public,anon,authenticated;
 grant execute on function public.finalize_agent_d_nonmotor_v1(uuid) to service_role;
+
+-- No browser/partner grants. Caller is the guarded server-side native-PDF
+-- producer, NEVER n8n or an OCR result forwarded by an arbitrary user.
+-- SQL independently verifies live source lineage/masters before accepting it.
+create or replace function public.certify_agent_d_nonmotor_source_v1(p_intake_id uuid,p_document_id uuid,p_fingerprint text,p_pdf_sha256 text,p_parser_id text,p_parser_revision text,p_operator_id uuid,p_customer_id uuid,p_insurer_id uuid,p_policy_number text,p_product_key text,p_insured_name text,p_issuance_date date,p_issuance_provenance text,p_start_date date,p_end_date date,p_sum_insured_paise bigint,p_net_paise bigint,p_igst_paise bigint,p_rounding_paise bigint,p_gross_paise bigint,p_risk jsonb,p_source_evidence jsonb)
+returns boolean language plpgsql security definer set search_path=pg_catalog,public as $
+declare i public.policy_intake_requests%rowtype; q public.policy_intake_ai_processing_queue%rowtype;
+ d public.policy_intake_documents%rowtype; a public.profiles%rowtype;
+ c public.customers%rowtype; s public.intermediaries%rowtype;
+begin
+ select * into i from public.policy_intake_requests where id=p_intake_id for update;
+ if not found or i.policy_type is distinct from 'non_motor' or i.processing_lane<>'automation'
+    or i.final_policy_id is not null or i.assigned_to_profile_id is not null
+    or i.status not in ('processing','ready_for_review','in_review','needs_attention')
+ then raise exception 'certification_intake_ineligible';end if;
+ if not ((i.intake_number='PIR-261202-41FF80' and p_product_key='iffco_cpm') or
+         (i.intake_number='PIR-261202-9A7F7D' and p_product_key='iffco_flexi'))
+ then raise exception 'certification_product_ineligible';end if;
+ select * into q from public.policy_intake_ai_processing_queue where intake_id=i.id for share;
+ select * into d from public.policy_intake_documents where id=p_document_id and intake_id=i.id for share;
+ if q.intake_id is null or q.state<>'verified' or cardinality(q.exception_codes)<>0
+    or q.document_id is distinct from p_document_id or q.extraction_fingerprint is distinct from p_fingerprint
+    or q.parser_id is distinct from p_parser_id or q.parser_revision is distinct from p_parser_revision
+    or d.id is null or d.is_current is distinct from true
+    or d.storage_path is distinct from i.storage_path or d.storage_bucket is distinct from i.storage_bucket
+    or d.mime_type is distinct from 'application/pdf' or coalesce(d.file_size,0)<=0
+ then raise exception 'certification_current_source_mismatch';end if;
+ if p_pdf_sha256 !~ '^[a-f0-9]{64}
+    or p_issuance_provenance not in ('verified_printed_issue_date','verified_signature_timestamp')
+    or p_issuance_date is null or p_start_date is null or p_end_date is null
+    or p_issuance_date> (now() at time zone 'Asia/Kolkata')::date or p_end_date<p_start_date
+    or p_sum_insured_paise<=0 or p_net_paise<0 or p_igst_paise<0
+    or p_rounding_paise not between -50 and 50
+    or p_gross_paise is distinct from (p_net_paise+p_igst_paise+p_rounding_paise)
+    or p_source_evidence is null or p_source_evidence='{}'::jsonb
+    or jsonb_typeof(p_risk) is distinct from 'object'
+ then raise exception 'certification_evidence_invalid';end if;
+ select * into a from public.profiles where id=p_operator_id for share;
+ if not found or a.is_active is distinct from true or a.role::text not in ('it_super_user','super_admin')
+ then raise exception 'certification_actor_invalid';end if;
+ select * into c from public.customers where id=p_customer_id for share;
+ if not found or c.phone is distinct from i.customer_mobile or
+ lower(trim(coalesce(nullif(c.company_name,''),c.contact_name))) is distinct from lower(trim(p_insured_name))
+ or (i.matched_customer_id is not null and i.matched_customer_id<>c.id)
+ then raise exception 'certification_customer_invalid';end if;
+ select * into s from public.intermediaries where id=i.lead_source_id for share;
+ if not found or s.account_status::text<>'active' or s.intermediary_code is distinct from i.lead_source_code
+   or s.intermediary_type::text is distinct from i.lead_source_type
+   or s.associate_employee_id is null
+ then raise exception 'certification_partner_invalid';end if;
+ if not exists(select 1 from public.insurance_companies ins where ins.id=p_insurer_id and ins.is_active=true
+   and ins.name ~* 'iffco[[:space:]-]*tokio') then raise exception 'certification_insurer_invalid';end if;
+ insert into public.agent_d_nonmotor_certified_source
+ (intake_id,document_id,extraction_fingerprint,pdf_sha256,parser_id,parser_revision,
+  operator_profile_id,customer_id,insurer_id,intermediary_id,rm_employee_id,
+  insured_name,policy_number,product_key,issuance_date,issuance_provenance,start_date,end_date,
+  sum_insured_paise,net_paise,igst_paise,rounding_paise,gross_paise,risk,source_evidence)
+ values(i.id,d.id,p_fingerprint,p_pdf_sha256,p_parser_id,p_parser_revision,
+  a.id,c.id,p_insurer_id,s.id,s.associate_employee_id,
+  p_insured_name,p_policy_number,p_product_key,p_issuance_date,p_issuance_provenance,p_start_date,p_end_date,
+  p_sum_insured_paise,p_net_paise,p_igst_paise,p_rounding_paise,p_gross_paise,p_risk,p_source_evidence);
+ return true;
+end $;
+revoke all on function public.certify_agent_d_nonmotor_source_v1(uuid,uuid,text,text,text,text,uuid,uuid,uuid,text,text,text,date,text,date,date,bigint,bigint,bigint,bigint,bigint,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.certify_agent_d_nonmotor_source_v1(uuid,uuid,text,text,text,text,uuid,uuid,uuid,text,text,text,date,text,date,date,bigint,bigint,bigint,bigint,bigint,jsonb,jsonb) to service_role;
+
 commit;
