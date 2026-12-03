@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { agentDNonMotorIsolatedDatabase } from "@/lib/agent-d-isolated-database";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
@@ -35,7 +36,7 @@ const expected=new Map([
 /** Code intentionally requires a server-only authenticated automation context. */
 export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<CertifiedResult>{
   if(!UUID.test(intakeId))return {ok:false,code:"invalid_intake_id"};
-  if(process.env.INSUREIT_AGENT_D_NONMOTOR_CANDIDATE!=="enabled-in-isolated-test")
+  if(!agentDNonMotorIsolatedDatabase()||process.env.INSUREIT_AGENT_D_NONMOTOR_CANDIDATE!=="enabled-in-isolated-test")
     return {ok:false,code:"candidate_disabled"};
   const actor=await requireCapability("manage_system","approve");
   if(!["it_super_user","super_admin"].includes(actor.role))
