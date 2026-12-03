@@ -109,6 +109,27 @@ export async function preflight({config,manifest,fetchImpl=fetch,readImpl=readFi
     if(length!==d.file_size||pdf.subarray(0,5).toString()!=="%PDF-"
       ||sha!==item.pdfSha256)
       throw Error("isolated_current_pdf_sha_or_size_mismatch_"+meta.number.slice(-6));
+    // The manifest/local copy alone cannot prove which bytes are in Storage.
+    // Compare against the CURRENT object in the isolated private Storage API.
+    if(!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(d.storage_bucket)
+       ||typeof d.storage_path!=="string"||!d.storage_path
+       ||d.storage_path.split("/").some(s=>!s||s==="."||s===".."))
+      throw Error("isolated_storage_object_key_invalid");
+    const objectPath=[d.storage_bucket,...d.storage_path.split("/")]
+      .map(encodeURIComponent).join("/");
+    const storageUrl=new URL("/storage/v1/object/authenticated/"+objectPath,db);
+    const stored=await fetchImpl(storageUrl,{
+      method:"GET",headers:noCacheHeaders(key),redirect:"error",cache:"no-store",
+    });
+    if(!stored.ok)throw Error("isolated_current_storage_download_failed_"+stored.status);
+    const lengthHeader=stored.headers?.get?.("content-length");
+    if(lengthHeader!==null&&lengthHeader!==undefined
+       &&(!/^\\d+$/.test(lengthHeader)||Number(lengthHeader)!==length))
+      throw Error("isolated_current_storage_length_mismatch");
+    const storedBytes=Buffer.from(await stored.arrayBuffer());
+    if(storedBytes.length!==length
+       ||createHash("sha256").update(storedBytes).digest("hex")!==sha)
+      throw Error("isolated_current_storage_sha_mismatch_"+meta.number.slice(-6));
   }
   return{ok:true,caseCount:2,localApp:site,localDb:db,
     source:"approved_original_local_test_pdf",
