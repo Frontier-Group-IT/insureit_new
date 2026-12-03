@@ -976,8 +976,11 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   }
   // Never re-overwrite the newly CAS-repaired BH draft: this verified handoff
   // returns its existing, unchanged revision and re-reads the current PDF.
-  const forwarded=await prepareVerifiedN8nIntakeHandoff(id,queued.document_id,
-    extracted.preview.fingerprint,true,false,undefined,undefined,!agentATataRecovery);
+  const forwarded=agentATataRecovery
+    ?await prepareVerifiedN8nIntakeHandoff(id,queued.document_id,
+      extracted.preview.fingerprint,true,false,undefined,undefined,false)
+    :await prepareVerifiedN8nIntakeHandoff(id,queued.document_id,
+      extracted.preview.fingerprint,true,false,undefined,undefined,true);
   if(agentATataRecovery&&agentATataRepairRevision!==null
      &&forwarded.ok&&forwarded.draftRevision!==agentATataRepairRevision)
     return fail("Tata recovery","The repaired draft revision changed during verified handoff.");
