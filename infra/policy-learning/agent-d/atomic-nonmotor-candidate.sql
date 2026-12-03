@@ -195,7 +195,21 @@ begin
       or p_source_evidence->'agentDOriginalN8nProof'->>'extractionFingerprint' is distinct from p_fingerprint
       or p_source_evidence->'agentDOriginalN8nProof'->>'parserId' is distinct from p_parser_id
       or p_source_evidence->'agentDOriginalN8nProof'->>'parserRevision' is distinct from p_parser_revision
-      or coalesce(p_source_evidence->'agentDOriginalN8nProof'->>'executionId','') !~ '^[1-9][0-9]{0,14}
+      or coalesce(p_source_evidence->'agentDOriginalN8nProof'->>'executionId','')
+           !~ ('^[1-9][0-9]{0,14}'||chr(36))
+   then raise exception 'original_n8n_source_admission_missing';end if;
+   update public.policy_intake_ai_processing_queue
+     set state='verified',exception_codes='{}'::text[],parser_id=p_parser_id,
+         parser_revision=p_parser_revision,extraction_fingerprint=p_fingerprint,
+         checks_passed=10,field_keys=array['policy_number','insured_name','policy_issuance_date',
+           'policy_start_date','policy_end_date','risk_location','net_premium','gst_amount','gross_premium'],
+         last_error_code=null,processed_at=now(),updated_at=now()
+     where intake_id=i.id and state='unsupported';
+ elsif q.state is distinct from 'verified' or cardinality(q.exception_codes)<>0
+    or q.extraction_fingerprint is distinct from p_fingerprint
+    or q.parser_id is distinct from p_parser_id
+    or q.parser_revision is distinct from p_parser_revision
+ then raise exception 'certification_current_queue_not_verified';end if;
  if p_pdf_sha256 !~ ('^[a-f0-9]{64}'||chr(36))
     or p_issuance_provenance not in ('verified_printed_issue_date','verified_signature_timestamp')
     or p_issuance_date is null or p_start_date is null or p_end_date is null
