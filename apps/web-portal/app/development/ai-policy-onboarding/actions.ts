@@ -4,6 +4,7 @@ import { checkAiBookingReprocessHold } from "@/lib/ai-intake-reprocess-ledger-gu
 import { preparePolicyIntakeHandoff, prepareVerifiedN8nIntakeHandoff, type PolicyIntakeDraft } from "@/app/policy-intakes/handoff-actions";
 import { onboardPolicy, type PolicyOnboardingPayload } from "@/app/policies/policy-onboarding-actions";
 import { inspectCanonicalPolicyPayloadFields } from "@/lib/policy-onboarding-engine";
+import { findPolicyOnboardingBusinessConflict } from "@/app/policies/policy-onboarding-conflicts";
 import { classifyCanonicalBookingReview } from "@/lib/policy-canonical-booking-reason.mjs";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
@@ -250,11 +251,13 @@ export async function diagnoseAiCanonicalBooking(id: string): Promise<SemiAutoAc
   const admin = createSupabaseAdminClient();
   const [intakeResult, queueResult, draftResult, ledgerResult] = await Promise.all([
     admin.from("policy_intake_requests")
-      .select("id,processing_lane,policy_type,final_policy_id,lead_source_code,lead_source_type")
+      .select("id,processing_lane,policy_type,final_policy_id,lead_source_code,lead_source_type,status,storage_bucket,storage_path,customer_mobile")
       .eq("id", id).maybeSingle<{
         id: string; processing_lane: string; policy_type: string | null;
         final_policy_id: string | null; lead_source_code: string | null;
         lead_source_type: "posp" | "misp" | "partner";
+        status: string; storage_bucket: string | null; storage_path: string | null;
+        customer_mobile: string;
       }>(),
     admin.from("policy_intake_ai_processing_queue")
       .select("state,parser_id,checks_passed,document_id,extraction_fingerprint,exception_codes,last_error_code")
@@ -300,6 +303,25 @@ export async function diagnoseAiCanonicalBooking(id: string): Promise<SemiAutoAc
   if(ledger?.extraction_fingerprint&&queue?.extraction_fingerprint
     &&ledger.extraction_fingerprint!==queue.extraction_fingerprint)
     issues.push(issue("Extraction revision","The booking attempt and current parser fingerprint differ. A controlled recovery assessment is required."));
+  // Read the current PDF metadata, not the PDF itself. The identity of the
+  // queue document must match the current stored document and its intake copy.
+  // This is a diagnostic comparison, not source certification or a booking
+  // authorization. Never regenerate a signed URL in this read-only path.
+  const {data:currentPdf,error:pdfError}=await admin.from("policy_intake_documents")
+    .select("id,storage_bucket,storage_path")
+    .eq("intake_id",id).eq("is_current",true)
+    .maybeSingle<{id:string;storage_bucket:string|null;storage_path:string|null}>();
+  if(pdfError||!currentPdf||!currentPdf.storage_path||!currentPdf.storage_bucket){
+    issues.push(issue("Current PDF","A single current policy PDF could not be verified from the Intake documents."));
+  }else{
+    if(queue?.document_id!==currentPdf.id)
+      issues.push(issue("Source document","The parser queue is tied to a different PDF. Reverify the current source before booking."));
+    if(intake.storage_path!==currentPdf.storage_path
+      ||intake.storage_bucket!==currentPdf.storage_bucket)
+      issues.push(issue("Policy copy","Current document and Intake policy-copy references disagree."));
+  }
+  if(intake.status!=="in_review")
+    issues.push(issue("Review state","The canonical booking engine accepts only Intakes in review."));
   if(!draft||!draft.draft_payload||!Number.isSafeInteger(draft.revision)||draft.revision<1){
     issues.push(issue("Canonical draft","No valid saved onboarding draft is available."));
   }else{
@@ -314,6 +336,68 @@ export async function diagnoseAiCanonicalBooking(id: string): Promise<SemiAutoAc
       const rm=await resolveRmName(admin,intake.lead_source_code??"",intake.lead_source_type);
       if(!rm.ok) issues.push(issue("Assigned RM",rm.message,"Source"));
       else issues.push(issue("Saved RM","The active intermediary source resolves an assigned RM but the saved draft is empty. Check the current-source handoff before booking.","Source"));
+    }
+    // This is the exact existing, read-only canonical coverage/vehicle/
+    // manufacturer conflict assessor. It does NOT call onboardPolicy, claim
+    // an automatic-booking ledger or write a customer. Only its safe category
+    // is shown: conflict objects may contain personal policy information.
+    if(validation.valid && queue?.state==="verified"){
+      try{
+        const conflict=await findPolicyOnboardingBusinessConflict({payload});
+        if(conflict){
+          const labels:Record<string,string>={
+            manufacturer_unknown:"The vehicle manufacturer is not recognized by the active master.",
+            vehicle_identity_conflict:"Existing vehicle registration, chassis or engine identity conflicts with the saved draft.",
+            policy_duplicate:"A policy with this policy identity is already registered.",
+            coverage_overlap:"Existing policy coverage overlaps this policy period.",
+            active_policy_notice:"A different active policy requires a separate coverage decision.",
+            expired_policy_history:"Previous policy history requires a separate review decision.",
+            coverage_gap:"A coverage gap requires a separate review decision.",
+          };
+          issues.push(issue("Canonical business conflict",labels[conflict.type]??"Policy identity or coverage requires review."));
+        }else{
+          issues.push(issue("Business preflight",
+            "No conflict was returned by the current manufacturer, vehicle, policy identity or coverage assessor. This does not certify the final database transaction."));
+        }
+      }catch{
+        issues.push(issue("Business preflight",
+          "The current vehicle and policy-history checks could not be completed. No changes were made."));
+      }
+    }
+    // Safe customer identity visibility: the mobile number alone is never a
+    // customer identity. Read all matches with bounded paging and compare
+    // BOTH normalized insured name and the exact ten-digit mobile. Return
+    // counts/category only; never expose other customers' names or IDs.
+    const insured=draft.draft_payload.insuredName?.normalize("NFKC").trim()
+      .replace(/\s+/g," ").toUpperCase()??"";
+    const mobile=draft.draft_payload.phoneNo?.replace(/\D/g,"").slice(-10)??"";
+    if(insured&&/^[6-9]\d{9}$/.test(mobile)&&queue?.state==="verified"){
+      let complete=false,failed=false;
+      let inspected=0,exact=0;
+      const PAGE=200,LIMIT=2000;
+      for(let offset=0;offset<LIMIT;offset+=PAGE){
+        const page=await admin.from("customers")
+          .select("phone,contact_name,company_name").ilike("phone","%"+mobile)
+          .order("id",{ascending:true}).range(offset,offset+PAGE-1)
+          .returns<Array<{phone:string;contact_name:string;company_name:string|null}>>();
+        if(page.error){failed=true;break;}
+        const rows=page.data??[];
+        inspected+=rows.length;
+        for(const item of rows){
+          if(item.phone.replace(/\D/g,"").slice(-10)!==mobile)continue;
+          const norm=(s:string)=>s.normalize("NFKC").trim().replace(/\s+/g," ").toUpperCase();
+          if([item.contact_name,item.company_name].some(x=>norm(x??"")===insured))exact++;
+        }
+        if(rows.length<PAGE){complete=true;break;}
+      }
+      if(failed||!complete)
+        issues.push(issue("Customer lookup","The bounded customer master lookup was incomplete. Do not infer a new customer."));
+      else if(exact>1)
+        issues.push(issue("Customer identity","Multiple customers have the same exact insured name and mobile number; require a unique identity decision."));
+      else if(exact===1)
+        issues.push(issue("Customer identity","One existing customer matches both the insured name and mobile; canonical transaction must still independently verify it."));
+      else
+        issues.push(issue("Customer identity","No exact insured-name-and-mobile customer exists. Other records sharing this mobile must never be selected by phone alone."));
     }
   }
   if(issues.length===0)
