@@ -44,6 +44,20 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_unified -f infra/policy-learning/candidates/agent-a-tata-8d0360-terminal-finish.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_unified -f infra/policy-learning/tests/agent-a-real-motor-production-functions.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_unified -f infra/policy-learning/candidates/agent-a-iffco-tata-unified-motor-finalizer.sql
+      - name: Two-session concurrent Intake lock rejects both IFFCO and Tata claims
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_unified -c "BEGIN; SELECT id FROM public.policy_intake_requests WHERE intake_number IN ('PIR-261202-797E39','PIR-261201-8D0360') FOR UPDATE; SELECT pg_sleep(6); ROLLBACK;" >/tmp/agent-a-unified-lock.log &
+          holder=$!
+          sleep 2
+          iffco_probe="$(psql -v ON_ERROR_STOP=1 -At -h 127.0.0.1 -U postgres -d agent_a_unified -c "SET ROLE service_role; SELECT coalesce(public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)::text,'DENIED');" | tail -n 1)"
+          tata_probe="$(psql -v ON_ERROR_STOP=1 -At -h 127.0.0.1 -U postgres -d agent_a_unified -c "SET ROLE service_role; SELECT coalesce(public.repair_ai_tata_8d0360_bh_draft_v1('44444444-4444-4444-8444-444444444444','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',repeat('a',64),repeat('b',64),1)::text,'DENIED');" | tail -n 1)"
+          test "$iffco_probe" = "DENIED"
+          test "$tata_probe" = "DENIED"
+          wait "$holder"
+          echo 'PASS: both third-stage paths respect same Intake row locks and SKIP LOCKED'
       - name: Exercise BOTH cases on SAME unified finalizer in exact booking order
         env:
           PGPASSWORD: test_only_password
