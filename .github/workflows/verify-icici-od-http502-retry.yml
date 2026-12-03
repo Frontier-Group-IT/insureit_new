@@ -1,0 +1,48 @@
+name: Verify 083DC5 n8n HTTP502 one-time recovery
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*icici_od_083dc5_http502_once_retry.sql'
+      - 'apps/web-portal/lib/ai-policy-auto-booking-server.ts'
+      - 'apps/web-portal/scripts/ai-icici-od-http502-retry-regression.mjs'
+      - 'infra/policy-learning/tests/icici-od-http502-*'
+      - '.github/workflows/verify-icici-od-http502-retry.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-intake-retry-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-synthetic-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Safe one-time ICICI OD HTTP502 worker and SQL contract
+        working-directory: apps/web-portal
+        run: node scripts/ai-icici-od-http502-retry-regression.mjs
+      - name: Real PostgreSQL exact-intake claim, duplicate exclusion and immutable finisher
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          cat infra/policy-learning/tests/icici-od-recovery-schema.sql \
+              infra/policy-learning/tests/icici-od-second-stage-fixture.sql > /tmp/od-http502.sql
+          node infra/policy-learning/tests/icici-od-second-stage-extract-sql.mjs >> /tmp/od-http502.sql
+          cat infra/policy-learning/tests/icici-od-http502-fixture.sql >> /tmp/od-http502.sql
+          node infra/policy-learning/tests/icici-od-http502-extract-sql.mjs >> /tmp/od-http502.sql
+          cat infra/policy-learning/tests/icici-od-http502-assertions.sql >> /tmp/od-http502.sql
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < /tmp/od-http502.sql
