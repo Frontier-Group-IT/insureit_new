@@ -24,6 +24,7 @@ jobs:
         run: |
           node --test infra/n8n-local/tests/agent-c-source-candidate.test.mjs
           node --test infra/n8n-local/tests/agent-c-five-layout-native-source.test.mjs
+          node --test infra/n8n-local/tests/agent-c-canonical-source-enrichment.test.mjs
   admission-integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
