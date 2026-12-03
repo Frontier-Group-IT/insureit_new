@@ -99,6 +99,18 @@ jobs:
         run: node scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
       - name: Prove durable atomic original-PDF replay claim and duplicate protection on PostgreSQL 16
         run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql
+      - name: Prove concurrent original-PDF replay claims grant exactly one actor
+        run: |
+          set -euo pipefail
+          query="select claimed::text from agent_b_inactive.claim_original_pdf_replay(repeat('e',64),'PIR-261202-EF9191','11111111-1111-4111-8111-111111111111'::uuid,repeat('f',64),'native-v3')"
+          psql -v ON_ERROR_STOP=1 -Atc "$query" > "$RUNNER_TEMP/claim-a" &
+          psql -v ON_ERROR_STOP=1 -Atc "$query" > "$RUNNER_TEMP/claim-b" &
+          wait
+          grep -Eqx 'true|false' "$RUNNER_TEMP/claim-a"
+          grep -Eqx 'true|false' "$RUNNER_TEMP/claim-b"
+          test "$(cat "$RUNNER_TEMP/claim-a" "$RUNNER_TEMP/claim-b" | grep -xc true)" = 1
+          test "$(cat "$RUNNER_TEMP/claim-a" "$RUNNER_TEMP/claim-b" | grep -xc false)" = 1
+          echo "PASS: two independent PG clients raced same original-PDF key; exactly one claimed"
       - name: Verify nonproduction PostgreSQL claim coordinator adapter
         run: node scripts/ai-intake-agent-b/postgres-inactive-replay-ledger.test.mjs
       - name: Verify connected inactive n8n SHA and page identity adapter
