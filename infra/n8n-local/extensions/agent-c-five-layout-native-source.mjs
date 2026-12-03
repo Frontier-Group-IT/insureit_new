@@ -72,7 +72,10 @@ export function parseAgentCNativePages(p){
    {category:"property"});
  }
  if(l==="iffco_marine"){
+  const baseInsured=grab(t,/^\s*([A-Z][A-Z ]{6,70})\s+Unique Case ID/im);
+  const companySuffix=grab(t,/Client Name\s+(PVT LTD\.?|PRIVATE LIMITED|LTD\.?)/i);
   const f={insurer:"IFFCO Tokio",product:"Marine Inland Specific Voyage",
+   insuredName:baseInsured&&companySuffix?(baseInsured+" "+companySuffix).replace(/\s+/g," ").trim():null,
    policyNumber:grab(t,/Policy Number\s+([A-Z0-9]{6,20})/i),
    issuanceDate:date(t,/Policy Issuance Date\s+(\d\d\/\d\d\/\d{4})/i),
    startDate:date(t,/Policy Inception Date\s+(\d\d\/\d\d\/\d{4})/i),
