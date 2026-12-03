@@ -64,3 +64,10 @@
 | `26A988` Marine Voyage | Original uploaded source replay **PASS**, voyage-event preserved | NULL / hash unverified | **None** | **Not applicable** | B extraction replay; coordinator/A actually route authorized **manual review** (no assigned reviewer yet) | **NO — manual hold** |
 
 **Overall:** Agent C-owned admitted source parsing defects corrected and tested, but **0/4 end-to-end nonproduction canonical auto-booking proofs** and **0/5 original-binary Agent C inactive n8n runs** exist as of this checkpoint. No claim of task-wide completion. No live workflow, SQL, deployment, merge, or policy-booking mutation.
+
+
+### Current website dispatch contract blocker (read-only, product-specific)
+
+Inspection of main's `apps/web-portal/lib/policy-nontata-commercial-n8n.ts` (Insurer union and `insurerForText`) confirms there is currently **no native Universal Sompo Private Car or Oriental Miscellaneous Class D source parser ID/route**. The existing IFFCO classifier requires `COMMERCIAL VEHICLE CERTIFICATE` and cannot accept IFFCO Contractors Plant & Machinery or Flexi Property Non-Motor products. The generic `policy-intake-n8n-validation.ts` branch is specifically ICICI 3005/OD and cannot lawfully be repurposed as a generic Agent C response contract. These are **shared web dispatcher and canonical-admission blockers owned by Agent A/coordinator with Agent B n8n**, not a reason to modify working allowlists in Agent C's isolated branch. Requiring an exact new product route prevents accidental cross-insurer admission.
+
+Agent C provided a fully self-contained **sanitized read-only n8n Code-node adapter generator** under `tests/agent-c-generate-inactive-code.mjs`; Agent B can generate it in a local checkout and put it in its **inactive** test workflow. The adapter does not expose source PII or authorize booking. The actual n8n workflow still requires B-owned page-preserving extraction and five original-binary replay. Integration instructions are on PR #5461; A's missing Motor/Non-Motor web contract is recorded on PR #5460. This checkpoint is **not** a claim that the four automatic booking paths have been tested end-to-end.
