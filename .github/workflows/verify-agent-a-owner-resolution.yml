@@ -4,6 +4,9 @@ on:
     paths:
       - 'infra/policy-learning/candidates/agent-a-owner-resolution-review.sql'
       - 'infra/policy-learning/tests/agent-a-owner-resolution-*'
+      - 'infra/policy-learning/tests/agent-a-owner-8e1c54-*'
+      - 'infra/policy-learning/candidates/agent-a-owner-8e1c54-*'
+      - 'apps/web-portal/app/development/ai-policy-onboarding/ownership-resume-actions.ts'
       - '.github/workflows/verify-agent-a-owner-resolution.yml'
   workflow_dispatch:
 jobs:
@@ -30,3 +33,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/tests/agent-a-owner-resolution-fixture.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/candidates/agent-a-owner-resolution-review.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/tests/agent-a-owner-resolution-pg-regression.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/candidates/agent-a-owner-8e1c54-exact-resume.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_ownership -f infra/policy-learning/tests/agent-a-owner-8e1c54-resume-regression.sql
