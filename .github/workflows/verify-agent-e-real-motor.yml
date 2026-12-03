@@ -81,3 +81,57 @@ jobs:
         with:
           node-version: '22'
       - run: node --test apps/web-portal/scripts/agent-d-canonical-routing.test.mjs
+
+  consolidated-finalizer:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_e_consolidated
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      PGPASSWORD: test_only_password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9
+          path: agent-a-iffco
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25ad06eab88e18beced480b3338db847fa4ca4fc
+          path: agent-a-tata
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compose guarded A IFFCO + Tata source definition without modifying either agent
+        run: node infra/policy-learning/agent-e/consolidate-agent-a-test.mjs
+      - name: Actual shared PostgreSQL booking function with both exact recovery paths
+        run: |
+          set -euo pipefail
+          psqlq() { psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_e_consolidated "$@"; }
+          t=agent-a-tata/infra/policy-learning/tests
+          tc=agent-a-tata/infra/policy-learning/candidates
+          ic=agent-a-iffco/infra/policy-learning/candidates
+          sed -e '/^create role anon nologin;/d' -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(vehicle_no_normalized text);/d' "$t/agent-a-tata-8d0360-bh-fixture.sql" >/tmp/base.sql
+          psqlq -f /tmp/base.sql
+          psqlq -f "$t/agent-a-real-motor-catalog-schema.sql"
+          psqlq -f "$t/agent-a-real-motor-ancillary-fixture.sql"
+          psqlq -f /tmp/agent-e-iffco-second-case.sql
+          psqlq -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests,public.policy_intake_onboarding_drafts TO service_role;"
+          psqlq -f "$tc/agent-a-tata-8d0360-bh-repair-and-claim.sql"
+          psqlq -f "$ic/agent-a-iffco-797e39-claim.sql"
+          psqlq -f "$tc/agent-a-tata-8d0360-terminal-finish.sql"
+          psqlq -f "$ic/agent-a-iffco-797e39-terminal-finish.sql"
+          psqlq -f "$t/agent-a-real-motor-production-functions.sql"
+          psqlq -f /tmp/agent-e-consolidated-finalizer.sql
+          psqlq -f infra/policy-learning/agent-e/consolidated-motor-regression.sql
