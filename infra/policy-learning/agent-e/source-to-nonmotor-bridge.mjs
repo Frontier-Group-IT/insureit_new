@@ -46,7 +46,7 @@ assert(start>0&&end>start);
 let q=sql.slice(start,end);
 const originalCustomer="'00000000-0000-4000-8000-000000000002'";
 assert.equal(q.split(originalCustomer).length-1,1);
-q=q.replace(originalCustomer,chooseSql("'00000000-0000-4000-8000-000000000002'","'00000000-0000-4000-8000-000000000006'"));
+q=q.replace(originalCustomer,chooseSql("'00000000-0000-4000-8000-000000000002'::uuid","'00000000-0000-4000-8000-000000000006'::uuid"));
 q=q.replace("'Synthetic Customer',",choose('insured_name')+',');
 q=q.replace("'SYNTH-'||i.intake_number,",choose('policy_number')+',');
 q=q.replace("(now() at time zone 'Asia/Kolkata')::date,'verified_printed_issue_date',(now() at time zone 'Asia/Kolkata')::date,(now() at time zone 'Asia/Kolkata')::date+365,",choose('issuance_date',v=>lit(v)+'::date')+",'verified_printed_issue_date',"+choose('start_date',v=>lit(v)+'::date')+','+choose('end_date',v=>lit(v)+'::date')+',');
