@@ -39,3 +39,32 @@ jobs:
           node infra/policy-learning/tests/ai-policy-duplicate-extract-sql.mjs >> /tmp/ai-duplicate-test.sql
           cat infra/policy-learning/tests/ai-policy-duplicate-assertions.sql >> /tmp/ai-duplicate-test.sql
           docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < /tmp/ai-duplicate-test.sql
+
+  original-claim-after-duplicate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-synthetic-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real PostgreSQL original ICICI OD claim is released only by a confirmed later duplicate
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          cat infra/policy-learning/tests/icici-od-recovery-schema.sql \
+              infra/policy-learning/tests/icici-od-second-stage-fixture.sql > /tmp/ai-duplicate-claim.sql
+          node infra/policy-learning/tests/icici-od-second-stage-extract-sql.mjs >> /tmp/ai-duplicate-claim.sql
+          node infra/policy-learning/tests/ai-policy-duplicate-extract-claim.mjs >> /tmp/ai-duplicate-claim.sql
+          cat infra/policy-learning/tests/ai-policy-duplicate-claim-assertions.sql >> /tmp/ai-duplicate-claim.sql
+          docker exec -i "$POSTGRES_ID" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < /tmp/ai-duplicate-claim.sql
