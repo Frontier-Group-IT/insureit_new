@@ -7,7 +7,7 @@ const resp=(status,content)=>({
  status,ok:status===200,
  headers:{get:()=>String(Buffer.byteLength(content))},
  body:{getReader:()=>{let delivered=false;return{
- read:async()=>delivered?{done:true}:{done:false,value:Buffer.from(content)},
+ read:async()=>{if(delivered)return{done:true};delivered=true;return{done:false,value:Buffer.from(content)}},
  cancel:async()=>{},
  }}},
 });
