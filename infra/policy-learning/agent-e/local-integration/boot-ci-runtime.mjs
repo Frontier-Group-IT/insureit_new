@@ -75,6 +75,21 @@ writeFileSync(newerSyncPath,newerSync.replace(signature,
  'drop function if exists public.sync_partner_intermediary(uuid);\n\n'+signature));
 console.log('Disposable migration copy: explicit historical return-type replacement');
 
+// Historical person-specific production grant: its assertion presumes a real
+// active employee profile. A clean isolated CI database intentionally has no
+// real employee accounts. Preserve the grant and its validation WHEN that
+// profile exists, without creating or impersonating a person in isolation.
+const personalGrantPath=join(local,'migrations',
+ '20260924185500_varun_vehicle_transfer_permission.sql');
+const personalGrant=readFileSync(personalGrantPath,'utf8');
+const originalCheck='  if not exists (\n    select 1\n    from public.employee_permission_overrides epo';
+const qualifiedCheck="  if exists (select 1 from public.profiles where lower(coalesce(email, '')) = 'varun.sabharwal@insureit.in' and is_active = true)\n   and not exists (\n    select 1\n    from public.employee_permission_overrides epo";
+if(personalGrant.split(originalCheck).length!==2||
+   !personalGrant.includes('Varun Sabharwal vehicle permission override was not created.'))
+ throw Error('Historic person-specific grant changed: refuse local-only compatibility rewrite');
+writeFileSync(personalGrantPath,personalGrant.replace(originalCheck,qualifiedCheck));
+console.log('Disposable SQL copy: preserve named-user grant assertion only when user exists');
+
 // Supabase CLI uniquely keys migrations by the numeric filename version.
 // This historical repo contains two distinct 202608190004_*.sql files.
 // In a fully disposable CI-only copy, assign strictly increasing 14-digit
