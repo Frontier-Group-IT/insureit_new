@@ -58,3 +58,45 @@ BEGIN
   END;
   IF (SELECT count(*) FROM public.policies)<>n OR (SELECT count(*) FROM public.customers)<>c OR (SELECT count(*) FROM public.vehicles)<>v THEN RAISE EXCEPTION 'diagnostic rollback leaked rows'; END IF;
 END $$;
+
+-- Source-backed United India A76C08: distinct OD/CPA year-1 vs TP year-3 dates,
+-- and printed ₹6,807 tax / ₹44,623 total. Never commit a synthetic diagnosis.
+DO $bundled$
+DECLARE p jsonb; result jsonb; actual jsonb; n bigint;
+BEGIN
+ SELECT count(*) INTO n FROM public.policies;
+ p:='{"meta":{"requestedBy":"44444444-4444-4444-8444-444444444444"},
+   "customer":{"name":"Synthetic Bundled Insured","phone":"9876543212"},
+   "vehicle":{"registrationMode":"unregistered","classCode":"PCP",
+    "chassisNumber":"AGENTE-BUNDLE-CHASSIS","engineNumber":"AGENTE-BUNDLE-ENGINE",
+    "make":"Volkswagen","model":"Virtus","fuelType":"Petrol","manufacturingYear":"2026"},
+   "premium":{"od":26701,"tp":11115,"cpaOpted":false,"cpa":0},
+   "policy":{"policyNumber":"AGENTE-UIIC-BUNDLED-001","policyType":"Bundled",
+    "insuranceCompanyId":"33333333-3333-4333-8333-333333333333",
+    "issuanceDate":"2026-11-12","validFrom":"2026-11-12","validUpto":"2029-11-11",
+    "odValidFrom":"2026-11-12","odValidUpto":"2027-11-11",
+    "tpValidFrom":"2026-11-12","tpValidUpto":"2029-11-11",
+    "cpaValidFrom":"2026-11-12","cpaValidUpto":"2027-11-11",
+    "businessLine":"Motor","intermediaryCode":"SYNTHETIC-PARTNER"}}'::jsonb;
+ BEGIN
+  result:=public.onboard_motor_policy_commercial_status_v2(p);
+  SELECT jsonb_build_object(
+    'odEnd',pol.od_valid_upto,'tpEnd',pol.tp_valid_upto,'cpaEnd',pol.cpa_valid_upto,
+    'net',prem.net_premium,'gst',prem.gst_amount,'gross',prem.gross_premium
+   ) INTO actual
+   FROM public.policies pol JOIN public.policy_premium_details prem ON prem.policy_id=pol.id
+   WHERE pol.id=(result->>'policyId')::uuid;
+  IF (actual->>'odEnd') IS DISTINCT FROM '2027-11-11'
+     OR (actual->>'tpEnd') IS DISTINCT FROM '2029-11-11'
+     OR (actual->>'cpaEnd') IS DISTINCT FROM '2027-11-11'
+  THEN RAISE NOTICE 'BLOCKER_UIIC_A76C08_SPLIT_TERMS_NOT_PERSISTED_BY_CURRENT_LOWER_ENGINE: %',actual; END IF;
+  IF (actual->>'gst')::numeric IS DISTINCT FROM 6807
+     OR (actual->>'gross')::numeric IS DISTINCT FROM 44623
+  THEN RAISE NOTICE 'BLOCKER_UIIC_A76C08_PRINTED_MONEY_NOT_PERSISTED_BY_CURRENT_LOWER_ENGINE: %',actual; END IF;
+  RAISE EXCEPTION USING ERRCODE='P0002', MESSAGE='bundled diagnostic rollback';
+ EXCEPTION WHEN no_data_found THEN NULL;
+ END;
+ IF (SELECT count(*) FROM public.policies)<>n THEN
+  RAISE EXCEPTION 'bundled diagnostic left an unexpected new policy';
+ END IF;
+END $bundled$;
