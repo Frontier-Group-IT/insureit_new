@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID, createHash } from "node:crypto";
 import sharp from "sharp";
-import {removeWhiteVehicleBackground} from "@/lib/vehicle-image-background";
 import { requireCapability } from "@/lib/master-data-server";
 import { loadObservedVehicleModels } from "@/lib/vehicle-image-catalog";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -22,7 +21,7 @@ export async function POST(request:Request){
  const catalog=models.find(m=>m.manufacturerId===manufacturerId&&m.model===model);
  if(!catalog)return fail("Model is not in the observed catalogue");
  let data:Buffer,width:number,height:number;
- try{const decoder=sharp(Buffer.from(await image.arrayBuffer()),{limitInputPixels:1080000,failOn:"error"});const metadata=await decoder.metadata();if(metadata.format!=="webp"||(metadata.pages??1)!==1)return fail("Only still WebP images are allowed");const output=await decoder.resize({width:1200,height:900,fit:"inside",withoutEnlargement:true}).webp({quality:82}).toBuffer({resolveWithObject:true});const cleaned=await removeWhiteVehicleBackground(output.data);data=cleaned.data;width=output.info.width;height=output.info.height;}catch{return fail("Image cannot be decoded");}
+ try{const decoder=sharp(Buffer.from(await image.arrayBuffer()),{limitInputPixels:1080000,failOn:"error"});const metadata=await decoder.metadata();if(metadata.format!=="webp"||(metadata.pages??1)!==1)return fail("Only still WebP images are allowed");const output=await decoder.resize({width:1200,height:900,fit:"inside",withoutEnlargement:true}).webp({quality:82}).toBuffer({resolveWithObject:true});data=output.data;width=output.info.width;height=output.info.height;}catch{return fail("Image cannot be decoded");}
  if(data.length>2097152)return fail("Optimized image too large");
  const admin=createSupabaseAdminClient();
  const hash=createHash("sha256").update(data).digest("hex");
