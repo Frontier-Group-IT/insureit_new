@@ -7,7 +7,7 @@ export type UiicVerifiedResult={
  sourceParserId:string;checksPassed:number;fields:UiicSourceField[];premium:UiicReviewPremium;
  candidateCanonicalPremium:UiicCanonicalSplit;
  vehicleRegistration:{status:string;plate:string|null;chassis:string;engine:string};
- coverage:{odStart:string;odEnd:string;tpStart:string;tpEnd:string};
+ coverage:{odStart:string;odEnd:string;tpStart:string;tpEnd:string;cpaStart:string|null;cpaEnd:string|null};
  blockers:string[];
 };
 export type UiicHeldResult={
