@@ -10,7 +10,7 @@ function reconcileUiicEndorsement(input) {
   if(!/ENDORSEMENT SCHEDULE[\s\S]{0,150}?COMMERCIAL PACKAGE POLICY/i.test(t.slice(0,500)))
     return {valid:false,reason:'not_endorsement'};
   const end=t.match(/Endorsement Premium\s*:\s*[\d,.]+[\s\S]{0,550}?Total Endorsement Premium\s*:\s*[\d,.]+/i)?.[0]||'';
-  const inv=t.match(/Gross OD\(A\)[\s\S]{0,850}?TOTAL PAYABLE PREMIUM\s*[\d,]+\.\d{2}/i)?.[0]||'';
+  const inv=t.match(/Gross OD\(A\)[\s\S]{0,850}?TOTAL PAYABLE PREMIUM\s*[\d,]+\.\d{2}[\s\S]{0,65}?Stamp Duty\s*[\d,]+\.\d{2}/i)?.[0]||'';
   const ev={
     endorsementPremium:amount(end,'Endorsement Premium'),
     endorsementIgst:amount(end,'Endorsement IGST\\(0%\\)'),
