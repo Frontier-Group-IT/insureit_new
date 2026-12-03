@@ -13,7 +13,7 @@ create table public.agent_d_nonmotor_certified_source (
  customer_id uuid not null references public.customers(id),
  insurer_id uuid not null references public.insurance_companies(id),
  intermediary_id uuid not null references public.intermediaries(id),
- rm_employee_id uuid not null references public.employees(id),
+ rm_employee_id uuid references public.employees(id),
  insured_name text not null,
  policy_number text not null,
  product_key text not null check(product_key in ('iffco_cpm','iffco_flexi')),
@@ -94,9 +94,13 @@ begin
     or s.associate_employee_id is distinct from e.rm_employee_id then raise exception 'partner_source_conflict'; end if;
  source_type:=case s.intermediary_type::text when 'posp' then 'POSP' when 'misp' then 'MISP' when 'partner' then 'SIBL / Partner' end;
  if source_type is null or nullif(trim(s.intermediary_code),'') is null then raise exception 'partner_source_conflict'; end if;
- select * into rm from public.employees where id=e.rm_employee_id for share;
- if not found or lower(rm.department) is distinct from 'sales' or rm.employment_status::text is distinct from 'active'
-    or nullif(trim(rm.full_name),'') is null then raise exception 'rm_not_active'; end if;
+ -- Existing manual Non-Motor engine does not require a direct RM assignment.
+ -- If assigned, it must still be a live Sales employee; otherwise leave NULL.
+ if e.rm_employee_id is not null then
+   select * into rm from public.employees where id=e.rm_employee_id for share;
+   if not found or lower(rm.department) is distinct from 'sales' or rm.employment_status::text is distinct from 'active'
+      or nullif(trim(rm.full_name),'') is null then raise exception 'rm_not_active'; end if;
+ end if;
  -- Only existing unambiguous customer. Never create or merge identities here.
  select * into c from public.customers where id=e.customer_id for share;
  if not found or c.onboarding_status is distinct from 'active' or c.phone is distinct from i.customer_mobile
@@ -196,8 +200,7 @@ begin
  select * into s from public.intermediaries where id=i.lead_source_id for share;
  if not found or s.account_status::text<>'active' or s.intermediary_code is distinct from i.lead_source_code
    or s.intermediary_type::text is distinct from i.lead_source_type
-   or s.associate_employee_id is null
- then raise exception 'certification_partner_invalid';end if;
+   then raise exception 'certification_partner_invalid';end if;
  if not exists(select 1 from public.insurance_companies ins where ins.id=p_insurer_id and ins.is_active=true
    and ins.name ~* 'iffco[[:space:]-]*tokio') then raise exception 'certification_insurer_invalid';end if;
  insert into public.agent_d_nonmotor_certified_source
