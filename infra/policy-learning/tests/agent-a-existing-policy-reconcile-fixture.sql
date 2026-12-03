@@ -27,7 +27,7 @@ CREATE FUNCTION public._effective_privileged_rpc_access(p_actor uuid,p_key text)
  LANGUAGE sql STABLE AS $$
  SELECT CASE WHEN EXISTS(SELECT 1 FROM public.profiles
  WHERE id=p_actor AND role='it_super_user' AND is_active)
- AND p_key IN ('create_policies','finalize_policy_intakes') THEN 'approve' ELSE 'none' END $;
+ AND p_key IN ('create_policies','finalize_policy_intakes') THEN 'approve' ELSE 'none' END $$;
 INSERT INTO public.profiles VALUES('44444444-4444-4444-8444-444444444444','it_super_user',true),('55555555-5555-4555-8555-555555555555','viewer',true);
 INSERT INTO public.insurance_companies VALUES
  ('33333333-3333-4333-8333-333333333333','Synthetic Insurance A'),
