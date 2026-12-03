@@ -8,13 +8,15 @@ const ID1="11111111-1111-4111-8111-111111111111",ID2="22222222-2222-4222-8222-22
 const DOC1="33333333-3333-4333-8333-333333333333",DOC2="44444444-4444-4444-8444-444444444444";
 const POL1="55555555-5555-4555-8555-555555555555",POL2="66666666-6666-4666-8666-666666666666";
 const entries=[
- {intakeNumber:"PIR-261202-797E39",intakeId:ID1,documentId:DOC1,fingerprint:"a".repeat(64),pdfSha256:sha,localOriginalPdfPath:"/private/nonprod/synthetic-iffco.pdf",originalIssuanceDate:"2026-12-01"},
- {intakeNumber:"PIR-261201-8D0360",intakeId:ID2,documentId:DOC2,fingerprint:"b".repeat(64),pdfSha256:sha,localOriginalPdfPath:"/private/nonprod/synthetic-tata.pdf",originalIssuanceDate:"2026-11-30"},
+ {intakeNumber:"PIR-261202-797E39",intakeId:ID1,documentId:DOC1,fingerprint:"a".repeat(64),pdfSha256:sha,localOriginalPdfPath:"/private/nonprod/synthetic-iffco.pdf",originalIssuanceDate:"2026-12-01",n8nExecutionId:"1001"},
+ {intakeNumber:"PIR-261201-8D0360",intakeId:ID2,documentId:DOC2,fingerprint:"b".repeat(64),pdfSha256:sha,localOriginalPdfPath:"/private/nonprod/synthetic-tata.pdf",originalIssuanceDate:"2026-11-30",n8nExecutionId:"1002"},
 ];
 const cfg={siteUrl:"http://127.0.0.1:3000/",dbUrl:"http://127.0.0.1:54321/",
  nodeEnv:"test",explicitIsolation:"I_CONFIRM_ISOLATED_LOCAL_DATABASE",
  readOnlyServiceKey:"fake-local-test-only-secret-000000000000",workerToken:"local-worker-secret-00000000000000000000000",
- executionApproval:"ALLOW_EXACT_TWO_NONPROD_CASES",siteAttestSecret:"synthetic-local-app-attestation-1234567890"};
+ executionApproval:"ALLOW_EXACT_TWO_NONPROD_CASES",siteAttestSecret:"synthetic-local-app-attestation-1234567890",
+ localN8nApiKey:"synthetic-local-n8n-api-key-12345678900123456789",
+ localN8nWorkflowId:"0uGscm0WUegvxa6V"};
 function mock(override={}){
  const state={executed:false,posts:0,gets:0};
  const fetchImpl=async(target,opts)=>{
@@ -28,6 +30,34 @@ function mock(override={}){
     const msg=[nonce,v.supabaseOrigin,v.n8nOrigin,"enabled"].join("\n");
     v.signature=createHmac("sha256",cfg.siteAttestSecret).update(msg).digest("hex");
     return{ok:true,status:200,json:async()=>override.attestation?override.attestation(v):v};
+  }
+  if(opts.method==="GET"&&u.origin==="http://127.0.0.1:5678"){
+    assert.equal(opts.headers["X-N8N-API-KEY"],cfg.localN8nApiKey);
+    assert.equal(u.searchParams.get("includeData"),"true");
+    const id=u.pathname.split("/").pop();
+    const item=entries.find(x=>x.n8nExecutionId===id);
+    if(!item)return{ok:false,status:404};
+    const orig=item.intakeNumber==="PIR-261202-797E39"?"upload":"signed";
+    const resultNode=item.intakeNumber==="PIR-261202-797E39"
+     ?"Return Commercial Review-Only JSON":"Return Tata AIG Review-Only JSON";
+    const parser=item.intakeNumber==="PIR-261202-797E39"
+     ?"iffco_tokio_cv_native_pdf":"tata_aig_private_car_saod_n8n_native_pdf";
+    const request_id="77777777-7777-4777-8777-777777777777";
+    const node=json=>[{executionStatus:"success",data:{main:[[{json}]]}}];
+    const execution={id,workflowId:cfg.localN8nWorkflowId,status:"success",mode:"webhook",
+     data:{resultData:{runData:{
+      "Validate Policy Intake Request":node({
+        intake_id:item.intakeId,document_id:item.documentId,
+        request_id,source_mode:orig}),
+      [resultNode]:node({
+        intake_id:item.intakeId,document_id:item.documentId,request_id,
+        parser_id:parser,ok:true,review_required:true,auto_finalize_allowed:false,
+        checks:Object.fromEntries(Array.from({length:18},(_,i)=>["verified_"+i,true])),
+        fields:[{key:"policy_issuance_date",value:item.originalIssuanceDate}],
+      }),
+     }}}};
+    if(override.n8nExecution)override.n8nExecution(execution,item,resultNode);
+    return{ok:true,status:200,text:async()=>JSON.stringify(execution)};
   }
   if(opts.method==="POST"){
    if(u.origin!=="http://127.0.0.1:3000"||u.pathname!=="/api/internal/ai-policy-onboarding/auto-book")throw Error("posted_outside_local");
@@ -116,6 +146,20 @@ test("site staging DB mismatch and forged attestation stop booking before POST",
  await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:n.fetchImpl,readImpl,
  verifyTataSignature:fakeVerifiedSignature}),/website_attestation_invalid/);
  assert.equal(n.state.posts,0);
+});
+test("saved n8n execution wrong parser, source document, incomplete checks or wrong issuance denies booking",async()=>{
+ const variants=[
+  (x,item,node)=>{x.data.resultData.runData[node][0].data.main[0][0].json.parser_id="fake_parser";},
+  (x,item,node)=>{x.data.resultData.runData["Validate Policy Intake Request"][0].data.main[0][0].json.document_id="88888888-8888-4888-8888-888888888888";},
+  (x,item,node)=>{x.data.resultData.runData[node][0].data.main[0][0].json.checks.verified_0=false;},
+  (x,item,node)=>{x.data.resultData.runData[node][0].data.main[0][0].json.fields[0].value="2026-12-31";},
+ ];
+ for(const corruption of variants){
+  const m=mock({n8nExecution:corruption});
+  await assert.rejects(execute({config:cfg,manifest:entries,fetchImpl:m.fetchImpl,readImpl,
+    verifyTataSignature:fakeVerifiedSignature}),/local_n8n/);
+  assert.equal(m.state.posts,0);
+ }
 });
 test("unapproved local booking stays disabled even with valid source",async()=>{
  const m=mock();
