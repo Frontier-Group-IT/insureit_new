@@ -179,7 +179,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   // Recheck immediately before the guarded SQL certification/finalization.
   // The SQL itself repeats row locks, state/source and identity verification.
   const confirmation=await admin.from("policy_intake_documents").select("id,storage_path").eq("intake_id",intakeId).eq("is_current",true).maybeSingle();
-  if(confirmation.error||confirmation.data?.id!==d.id||confirmation.data.storage_path!==d.storage_path)
+  if(confirmation.error||!confirmation.data||confirmation.data.id!==d.id||confirmation.data.storage_path!==d.storage_path)
     return {ok:false,code:"document_changed_during_certification"};
   const rpcArgs={
     p_intake_id:intakeId,p_document_id:d.id,p_fingerprint:q.extraction_fingerprint,
