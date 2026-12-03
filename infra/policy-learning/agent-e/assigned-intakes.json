@@ -600,7 +600,10 @@
         ],
         "current_original_document_exists": true,
         "document_size_bytes": 454151
-      }
+      },
+      "current_live_storage_object_present": true,
+      "current_live_object_matches_document_size_and_mime": true,
+      "current_live_etag_present": true
     },
     {
       "intake_id": "PIR-261202-9A7F7D",
@@ -648,7 +651,10 @@
         ],
         "current_original_document_exists": true,
         "document_size_bytes": 1487786
-      }
+      },
+      "current_live_storage_object_present": true,
+      "current_live_object_matches_document_size_and_mime": true,
+      "current_live_etag_present": true
     },
     {
       "intake_id": "PIR-261202-D95E82",
