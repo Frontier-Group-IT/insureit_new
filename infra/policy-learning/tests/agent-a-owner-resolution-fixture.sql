@@ -8,8 +8,9 @@ CREATE TABLE public.policy_intake_documents(id uuid PRIMARY KEY,intake_id uuid,i
 CREATE TABLE public.policy_intake_ai_auto_booking_attempts(intake_id uuid,document_id uuid,extraction_fingerprint text,state text,failure_code text,finished_at timestamptz,policy_id uuid);
 CREATE TABLE public.customers(id uuid PRIMARY KEY,company_name text,contact_name text);
 CREATE TABLE public.vehicles(id uuid PRIMARY KEY,customer_id uuid,chassis_no text);
+CREATE TABLE public.policies(id uuid PRIMARY KEY,policy_no_normalized text);
 CREATE FUNCTION public._effective_privileged_rpc_access(p_actor uuid,p_key text) RETURNS text
- LANGUAGE sql STABLE AS $$ SELECT CASE WHEN p_key='review_policy_intakes'
+ LANGUAGE sql STABLE AS $$ SELECT CASE WHEN p_key IN ('review_policy_intakes','manage_system','finalize_policy_intakes','create_policies')
  AND EXISTS(SELECT 1 FROM public.profiles WHERE id=p_actor AND is_active AND role='it_super_user')
  THEN 'approve' ELSE 'none' END $$;
 INSERT INTO public.profiles VALUES ('44444444-4444-4444-8444-444444444444','it_super_user',true),
@@ -22,7 +23,7 @@ INSERT INTO public.vehicles VALUES
 ('cccccccc-cccc-4ccc-8ccc-ccccccccccc3','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SYNTHCHASSIS003');
 INSERT INTO public.policy_intake_requests VALUES
 ('11111111-1111-4111-8111-111111111111','PIR-261202-8E1C54','in_review',null,null,'policy-documents','private/a.pdf',
-'[{"key":"insured_name","value":"Synthetic Source Owner"},{"key":"vehicle_chassis_number","value":"SYNTHCHASSIS001"}]'),
+'[{"key":"insured_name","value":"Synthetic Source Owner"},{"key":"vehicle_chassis_number","value":"SYNTHCHASSIS001"},{"key":"policy_number","value":"SYNTH-8E1C54-1"}]'),
 ('22222222-2222-4222-8222-222222222222','PIR-261127-863F68','in_review',null,'44444444-4444-4444-8444-444444444444','policy-documents','private/b.pdf',
 '[{"key":"insured_name","value":"Synthetic Source Owner"},{"key":"vehicle_chassis_number","value":"SYNTHCHASSIS002"}]'),
 ('33333333-3333-4333-8333-333333333333','PIR-261127-7222F7','in_review',null,'44444444-4444-4444-8444-444444444444','policy-documents','private/c.pdf',
