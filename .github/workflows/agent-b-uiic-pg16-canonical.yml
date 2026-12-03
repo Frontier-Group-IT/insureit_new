@@ -48,6 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/202606090001_initial_insureit_schema.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/202607180001_vehicle_operational_compliance_fields.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260805182000_policy_onboarding_v2.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260812170500_policy_onboarding_unregistered_vehicle_mode.sql
       - name: Execute real canonical Motor booking and negative SQL transactions
