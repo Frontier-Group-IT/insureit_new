@@ -168,13 +168,15 @@ export function enrichAgentCSource(pages,candidate){
  for(const [key,value] of Object.entries(baseline)){
   if(typeof value!=="string"||!value)continue;
   for(let i=0;i<Math.min(pages.length,3);i++){
-   const index=pages[i].toLowerCase().indexOf(value.toLowerCase());
-   if(index<0)continue;
-   baselineFieldEvidence[key]={page:i+1,label:pages[i].slice(index,index+Math.min(value.length+20,130))};
+   const variants=key.endsWith("Date")?[value,value.replaceAll("/","-")]:[value];
+   const needle=variants.find(v=>pages[i].toLowerCase().includes(v.toLowerCase()));
+   if(!needle)continue;
+   const index=pages[i].toLowerCase().indexOf(needle.toLowerCase());
+   baselineFieldEvidence[key]={page:i+1,label:pages[i].slice(index,index+Math.min(needle.length+20,130))};
    break;
   }
  }
- const printedSignDate=text(pages,/Date:\s*(20\d\d\.\d\d\.\d\d\s+\d\d:\d\d:\d\d\s+IST)/i);
+ const printedSignDate=text(pages,/Date:\s*(20\d\d\.\d\d\.\d\d\s+\d\d:\d\d:\d\d\s+IST|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s*[A-Za-z]{3}\s+\d{1,2},\s*20\d\d\s+\d\d:\d\d:\d\d\s+IST)/i);
  const finance=y.sourceRisk;
  const mainTax=finance.igstPaise ?? null;
  // Zero-value heads are only asserted when the PDF's actual printed
