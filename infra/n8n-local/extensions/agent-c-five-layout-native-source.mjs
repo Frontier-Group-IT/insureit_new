@@ -127,7 +127,7 @@ export function parseAgentCNativePages(p){
    endDate:date(t,/TO MIDNIGHT OF\s+(\d\d\/\d\d\/\d{4})/i),
    registration:grab(t,/\b(HR\s*\d{1,2}\s*[A-Z]\s*\d{4})\b/i)?.replace(/\s/g,""),
    engineNumber:null,chassisNumber:null,idvPaise:null};
-  const veh=/\b(HR\s*\d{1,2}\s*[A-Z]\s*\d{4})[^\n]*?\b([A-Z0-9]{10,18})\s+SONALIKA\b[\s\S]{0,160}?\n\s*(\d\d)\s+BS-IV[\s\S]{0,100}?\n\s*([A-Z0-9]{10,18})/i.exec(t);
+  const veh=/\b(HR\s*\d{1,2}\s*[A-Z]\s*\d{4})[^\n]*?\b([A-Z0-9]{10,18})\s+SONALIKA\b[\s\S]{0,250}?\b(\d\d)\s+BS-IV[\s\S]{0,160}?\b([A-Z0-9]{10,18})/i.exec(t);
   if(veh){f.engineNumber=veh[2]+veh[3];f.chassisNumber=veh[4];}
   const idv=/^([\d,]+)\s+([\d,]+)\s*$/m.exec(t);f.idvPaise=idv?cents(idv[2]):null;
   const sec=t.slice(t.indexOf("SCHEDULE OF PREMIUM"),t.indexOf("Deductibles under Section-I"));
