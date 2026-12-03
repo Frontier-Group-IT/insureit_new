@@ -136,3 +136,12 @@ Fix branch `fix/icici-od-verified-handoff-20261203` adds the OD parser to the st
 - Server worker attempts this recovery only when the new flag `INSUREIT_ENABLE_ICICI_OD_SECOND_STAGE_RECOVERY=1` is explicitly set; absent/other values leave it inert. Each call claims **at most one** row. The existing authenticated IT operator and `convertVerifiedAiIntake` pipeline remain the sole booking path. Any transport uncertainty is terminal, not replayed.
 - New CI regression `ai-icici-od-second-stage-recovery-regression.mjs` verifies five-case allowlist, PDF/fingerprint/actor matches, strict terminal first-stage evidence, duplicate preflight, isolated ledger, service-only RPCs, exact SQL finalizer clause, and worker flag. The standard web-portal CI runs it.
 - **Not yet approved for production recovery:** merge and deploy worker only after CI; apply migration separately with the current finalizer checksum and verify schema/perms/RPC signatures; recheck the five Policy Register identities. Only then enable the new flag in production and deploy that env change. Do not switch it on or invoke the claim before those checks. No bookings or schema writes were made as part of drafting this PR.
+
+
+#### Duplicate-intake discovery and safety decision
+
+A further production **read-only** lookup of saved policy numbers found that `PIR-261202-C5CCC9` and `PIR-261202-083DC5` are *competing open intakes for the same normalized policy number*. None of the other three exact-case intakes shares its policy number with another open intake in the inspected draft set. All five had zero matching existing vehicle masters (by normalized chassis) and no active coverage overlap found in that read-only comparison.
+
+The second-stage SQL claim now **rejects both conflicting cases** while both competing open intakes remain. It does not randomly choose one to book, reassign a customer, mark either duplicate, or alter their drafts. Only three distinct, noncompeting candidates may be claimed if every other guard still passes. The two conflicting cases need explicit source-backed identity reconciliation and selection of the canonical intake before either can be booked.
+
+Synthetic PostgreSQL regression now tests that a second open Intake with the same normalized policy number blocks the claim; the disposable fixture also models Supabase service-role `BYPASSRLS` without granting it to ordinary roles. No production security permissions were relaxed.
