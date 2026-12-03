@@ -54,7 +54,7 @@ export async function POST(req:Request){
  const db=createClient(SOURCE_URL,key,{auth:{persistSession:false,
    autoRefreshToken:false,detectSessionInUrl:false}});
  const loadN8nExecution=async(id:string)=>{
-  if(!["4158","4159","4160","4161","4162"].includes(id))
+  if(!["4166","4167","4168","4169","4170"].includes(id))
    throw Error("inactive_execution_not_allowlisted");
   const u=new URL("https://n8n.nishant.uk/api/v1/executions/"+id);
   u.searchParams.set("includeData","true");
