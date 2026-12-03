@@ -5,7 +5,7 @@ import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { requirePolicyIntakeReviewer, requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
-import { previewSemiAutoN8nExtraction } from "@/lib/policy-intake-semi-auto-n8n";
+import { agentDSourceFieldDigest,verifyAgentDOriginalN8nExecution } from "@/lib/agent-d-nonmotor-n8n-original-proof";
 import { parseAgentCCanonicalSourcePages } from "../../../infra/n8n-local/extensions/agent-c-five-layout-native-source.mjs";
 
 /**
@@ -46,7 +46,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   const [ir,dr,qr]=await Promise.all([
     admin.from("policy_intake_requests").select("id,intake_number,status,policy_type,processing_lane,assigned_to_profile_id,final_policy_id,storage_bucket,storage_path,customer_mobile,lead_source_id,lead_source_name,lead_source_code,lead_source_type,matched_customer_id").eq("id",intakeId).maybeSingle(),
     admin.from("policy_intake_documents").select("id,is_current,storage_bucket,storage_path,mime_type,file_size").eq("intake_id",intakeId).eq("is_current",true).maybeSingle(),
-    admin.from("policy_intake_ai_processing_queue").select("document_id,state,exception_codes,extraction_fingerprint,parser_id,parser_revision").eq("intake_id",intakeId).maybeSingle(),
+    admin.from("policy_intake_ai_processing_queue").select("document_id,state,exception_codes,extraction_fingerprint,parser_id,parser_revision,lease_id,leased_until").eq("intake_id",intakeId).maybeSingle(),
   ]);
   const i=ir.data,d=dr.data,q=qr.data;
   if(ir.error||dr.error||qr.error||!i||!d||!q)
@@ -59,8 +59,13 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
      d.storage_path!==i.storage_path||d.is_current!==true||
      d.mime_type!=="application/pdf"||!d.storage_path||
      !Number.isSafeInteger(d.file_size)||d.file_size<1024||d.file_size>15*1024*1024||
-     q.state!=="verified"||q.exception_codes?.length!==0||
-     !SHA.test(str(q.extraction_fingerprint))||!str(q.parser_id))
+     !(
+       (q.state==="verified"&&q.exception_codes?.length===0&&
+         SHA.test(str(q.extraction_fingerprint))&&!!str(q.parser_id))||
+       (q.state==="unsupported"&&
+         !q.parser_id&&!q.extraction_fingerprint&&!q.lease_id&&!q.leased_until&&
+         (q.exception_codes??[]).every((v:string)=>LEGACY_UNSUPPORTED.has(v)))
+     ))
     return {ok:false,code:"source_lineage_unverified"};
 
   // Server downloads original bytes itself. A provided metadata size is not a SHA.
@@ -146,20 +151,27 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(Object.entries(risk).some(([key,v])=>key!=="sourceRisk"&&!v))
     return {ok:false,code:"source_risk_incomplete"};
 
-  // Agent B n8n must independently re-read the current binary. The fingerprint
-  // must be equal to the queue, not a caller-supplied claimed hash.
-  const independent=await previewSemiAutoN8nExtraction(intakeId);
-  if(!independent.ok||independent.preview.documentId!==d.id||
-     independent.preview.fingerprint!==q.extraction_fingerprint||
-     independent.preview.parserId!==q.parser_id||
-     independent.preview.warnings.length!==0)
-    return {ok:false,code:"n8n_current_pdf_certification_missing"};
-  const pf=new Map(independent.preview.fields.map(f=>[f.key,f.value]));
-  const compact=(v:unknown)=>clean(v).replace(/[^A-Z0-9]/gi,"").toUpperCase();
-  if(compact(pf.get("policy_number"))!==compact(source.fields.policyNumber)||
-     nameKey(pf.get("insured_name"))!==nameKey(source.fields.insuredName)||
-     str(pf.get("policy_issuance_date"))!==str(source.fields.issuanceDate))
-    return {ok:false,code:"n8n_native_source_disagreement"};
+  // Read actual INACTIVE n8n execution from the n8n server with a private
+  // credential. The original bytes, parsed fields and exact current document
+  // must agree; the browser cannot supply execution IDs or verification flags.
+  const sourceDigest=agentDSourceFieldDigest({
+    fields:source.fields,premium:source.premium,sourceRisk:source.sourceRisk,
+  });
+  const independent=await verifyAgentDOriginalN8nExecution({
+    intakeNumber:i.intake_number as "PIR-261202-41FF80"|"PIR-261202-9A7F7D",
+    documentId:d.id,originalSha256:sha,sourceFieldDigest:sourceDigest,
+  });
+  if(!independent.ok)return {ok:false,code:independent.code};
+  const originalProof=independent.proof;
+  if(q.state==="verified"&&(
+    originalProof.extractionFingerprint!==q.extraction_fingerprint||
+    originalProof.parserId!==q.parser_id||
+    originalProof.parserRevision!==q.parser_revision))
+    return {ok:false,code:"n8n_queue_fingerprint_or_parser_mismatch"};
+  if(originalProof.parserId!==(product==="iffco_cpm"
+      ?"agent_c_iffco_cpm_original_pdf"
+      :"agent_c_iffco_flexi_original_pdf"))
+    return {ok:false,code:"n8n_product_parser_not_authorized"};
   // Source-certified identity is resolved ONLY against protected customer master.
   const phone=str(i.customer_mobile);
   if(!/^[6-9][0-9]{9}$/.test(phone))return {ok:false,code:"customer_contact_unverified"};
@@ -191,8 +203,8 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
   if(confirmation.error||!confirmation.data||confirmation.data.id!==d.id||confirmation.data.storage_path!==d.storage_path)
     return {ok:false,code:"document_changed_during_certification"};
   const rpcArgs={
-    p_intake_id:intakeId,p_document_id:d.id,p_fingerprint:q.extraction_fingerprint,
-    p_pdf_sha256:sha,p_parser_id:q.parser_id,p_parser_revision:q.parser_revision,
+    p_intake_id:intakeId,p_document_id:d.id,p_fingerprint:originalProof.extractionFingerprint,
+    p_pdf_sha256:sha,p_parser_id:originalProof.parserId,p_parser_revision:originalProof.parserRevision,
     p_operator_id:actor.id,p_customer_id:matching[0].id,p_insurer_id:insurers.data![0].id,
     p_policy_number:str(source.fields.policyNumber),p_product_key:product,
     p_insured_name:str(source.fields.insuredName),
@@ -207,6 +219,16 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
       ...source.sourceEvidence,...source.baselineFieldEvidence,
       pdfSha256:sha,
       verifier:"agent-d-private-current-original-v1",
+      agentDOriginalN8nProof:{
+        contract:originalProof.contract,workflowId:"Oum88IdV3q25yJwW",
+        executionId:independent.executionId,documentId:originalProof.documentId,
+        originalPdfSha256:originalProof.originalPdfSha256,
+        parserId:originalProof.parserId,parserRevision:originalProof.parserRevision,
+        extractionFingerprint:originalProof.extractionFingerprint,
+        sourceFieldDigest:originalProof.sourceFieldDigest,
+        extractedPageCount:originalProof.extractedPageCount,
+        verifiedChecks:originalProof.verifiedChecks,
+      },
     },
   };
   // One PostgreSQL RPC now owns source certificate, irreversible claim,
