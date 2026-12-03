@@ -15,7 +15,7 @@ begin
  or p_failure_code !~ '^[a-z0-9_]{1,80}$'
  then raise exception 'invalid_terminal_recovery_result';end if;
  update public.policy_intake_ai_tata_8d0360_bh_recovery x
- set state=p_state
+ set state=p_state,failure_code=p_failure_code,finished_at=now()
  from public.policy_intake_requests i
  where i.id=x.intake_id and x.intake_id=p_intake
    and i.intake_number='PIR-261201-8D0360'
