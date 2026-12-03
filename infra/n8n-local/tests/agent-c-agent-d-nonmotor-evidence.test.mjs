@@ -48,9 +48,9 @@ test("CPM D source payload derives exact paise/risk and identifies absent projec
  assert.equal(x.sourceEvidenceCandidate.gross_paise,1749940);
  assert.equal(x.sourceEvidenceCandidate.risk.equipmentSerial,"SYNTHCHASSIS12345");
  assert.equal(x.sourceEvidenceCandidate.risk.projectName,null);
+ assert.equal(x.sourceEvidenceCandidate.risk.machineType,"Excavator");
  assert.equal(x.moneySourceReconciled,true);
  assert.deepEqual(x.agentDSqlCompatibilityHolds,[
-  "agent_d_requires_projectName_not_printed_in_original",
   "agent_d_current_month_only_issuance_gate_rejects_original"
  ]);
  assert.equal(x.sourceEvidenceCandidate.customer_id,null);
@@ -62,6 +62,7 @@ test("CPM explicit project site is used, not a synthetic model substitution",()=
  const x=toD("PIR-261202-41FF80",[pdf],{todayISO:"2026-11-30"});
  assert.equal(x.ok,true);
  assert.equal(x.sourceEvidenceCandidate.risk.projectName,"SOURCE-SUPPORTED PROJECT NAME");
+ assert.equal(x.sourceEvidenceCandidate.risk.machineType,"Excavator");
  assert.deepEqual(x.agentDSqlCompatibilityHolds,[]);
 });
 test("Flexi source shows exact -46 paise, explicitly rejects D's unrounded check",()=>{
@@ -74,9 +75,10 @@ test("Flexi source shows exact -46 paise, explicitly rejects D's unrounded check
  assert.equal(x.sourceEvidenceCandidate.gross_paise,96300);
  assert.equal(x.moneySourceReconciled,true);
  assert.deepEqual(x.agentDSqlCompatibilityHolds,[
-  "agent_d_gross_equals_net_plus_igst_check_excludes_printed_rounding",
   "agent_d_current_month_only_issuance_gate_rejects_original"
  ]);
+ assert.equal(x.sourceEvidenceCandidate.risk.riskPremises!==null,true);
+ assert.equal(x.sourceEvidenceCandidate.risk.occupancy!==null,true);
  assert.equal(x.certifiedForDatabaseInsert,false);
 });
 test("Wrong insurer/product source cannot be forged into D-certified envelope",()=>{
