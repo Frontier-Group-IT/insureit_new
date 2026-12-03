@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test infra/policy-learning/agent-e/readiness.test.mjs infra/policy-learning/agent-e/processing-18.test.mjs
+      - run: node --test infra/policy-learning/agent-e/readiness.test.mjs infra/policy-learning/agent-e/processing-18.test.mjs infra/policy-learning/agent-e/studio-18.test.mjs
   postgres:
     strategy:
       fail-fast: false
