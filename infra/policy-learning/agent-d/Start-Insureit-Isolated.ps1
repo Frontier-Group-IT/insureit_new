@@ -17,7 +17,6 @@ $expectedConfig = Join-Path $project 'config.toml'
 if (-not (Test-Path (Join-Path $repo 'package-lock.json'))) { throw 'Run only inside INSUREIT repository.' }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker Desktop required.' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js required.' }
-if (-not (Get-Command psql -ErrorAction SilentlyContinue)) { throw 'PostgreSQL psql CLI required for isolated database attestation.' }
 if (-not (Test-Path (Join-Path $repo 'node_modules\.bin\supabase.cmd'))) {
  throw 'Run npm ci in repository first to install the pinned Supabase CLI; do not install globally.' }
 & docker info --format '{{.ServerVersion}}' | Out-Null
@@ -100,22 +99,33 @@ $parsed = [uri]$dbUrl
 if ($parsed.Host -notin @('127.0.0.1','localhost') -or $parsed.Port -ne 54322) {
  throw 'Refusing nonloopback PostgreSQL DSN.'
 }
+# Use psql INSIDE the disposable Docker container; no Windows PostgreSQL install.
+$dbContainer='supabase_db_insureit-agent-d-disposable'
+$named = (& docker ps --filter "name=^/$dbContainer$" --format '{{.Names}}' | Out-String).Trim()
+if ($named -ne $dbContainer) { throw 'Exact disposable Supabase PostgreSQL container missing.' }
 $nonceFile=Join-Path $local 'private\instance-nonce.txt'
 if(Test-Path $nonceFile){$nonce=(Get-Content $nonceFile -Raw).Trim()}
 else{$nonce=[guid]::NewGuid().ToString();Set-Content $nonceFile $nonce -NoNewline}
 if ($nonce -notmatch '^[0-9a-f]{8}-[0-9a-f-]{27}$') { throw 'Instance nonce invalid.' }
-& psql -X -v ON_ERROR_STOP=1 -v "nonce=$nonce" -d $dbUrl -f (Join-Path $PSScriptRoot 'local-isolated-attestation.sql') | Out-Null
+Get-Content -LiteralPath (Join-Path $PSScriptRoot 'local-isolated-attestation.sql') -Raw |
+  & docker exec -i $dbContainer psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -v "nonce=$nonce" -f - | Out-Null
 if($LASTEXITCODE -ne 0){throw 'Local DB nonce attestation bootstrap failed.'}
 if($PrivateSnapshotSql){
  $snapshot=(Resolve-Path $PrivateSnapshotSql).Path
  if(-not $snapshot.StartsWith((Join-Path $local 'private')+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){
   throw 'Approved minimal local snapshot must be staged under .agent-d-disposable/private/ (never committed).'
  }
- & psql -X -v ON_ERROR_STOP=1 -d $dbUrl -f $snapshot | Out-Null
+ Get-Content -LiteralPath $snapshot -Raw |
+   & docker exec -i $dbContainer psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f - | Out-Null
  if($LASTEXITCODE -ne 0){throw 'Isolated schema snapshot import failed; no live database was touched.'}
 }
-$runToken=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
-$operatorPassword=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(36))
+$rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+ $tokenBytes=New-Object byte[] 48; $rng.GetBytes($tokenBytes)
+ $passwordBytes=New-Object byte[] 36; $rng.GetBytes($passwordBytes)
+ $runToken=[Convert]::ToBase64String($tokenBytes)
+ $operatorPassword=[Convert]::ToBase64String($passwordBytes)
+} finally { $rng.Dispose() }
 $localEnv=Join-Path $repo 'apps\web-portal\.env.local'
 if(Test-Path $localEnv){throw 'Existing web .env.local found. Refusing to overwrite possibly live credentials; back it up manually before running.'}
 $lines=@(
