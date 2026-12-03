@@ -1,6 +1,6 @@
 // Agent B: read-only post-transaction coverage parity gate for United India.
 // Do not interpret a successful Motor insert as an eligible automatic booking.
-const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = v => typeof v === 'string' && DATE.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0,10) === v;
 const norm = v => v instanceof Date && !Number.isNaN(v.valueOf()) ? v.toISOString().slice(0,10) : typeof v === 'string' ? v.slice(0,10) : null;
 const hold = reason => ({ matchesSource: false, automaticBookingEligible: false, reason });
