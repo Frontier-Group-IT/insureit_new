@@ -22,3 +22,11 @@ The current A claim fixtures are intentionally minimal and omit the full canonic
 
 ## Release disposition
 **0/23 canonical booking transaction proofs**; **0/23 production release approvals**; **0/23 actual production dispositions verified**. Agent C Marine is manual-review-only; duplicate identities must reconcile and ownership cases need audited human resolution. This independent verifier does not alter Agent A/B/C/D implementation or grant permission to book. Coordinator makes final release decisions.
+
+## Phase 3 — real canonical fixture transactions
+
+- Corrected omitted terminal-finish candidate SQL before finalizer install, commit d42226dcc65ff86fe4b2676a0740f71730bb3430. Motor run 47081061359 completed success: IFFCO job 144164810372 and Tata job 144164810259 each report one committed policy. Actual production Motor SQL, synthetic auth/source/schema slice. Independent Motor rerun 47081154707 completed success.
+- Atomic Non-Motor candidate PR 5474 pinned 32308c6bc1a49ce9cc8ceec7729026b51678f322, Agent E implementation 00803783b71351eaf619a91b6d2f1216d4208d34, run 47081154866 job 144165143495 success: two committed fixture policies, joined finance/customer/document/ledger assertions, late rollback and concurrent second attempt denied. Candidate SQL, synthetic source evidence.
+- Four distinct canonical fixture transactions passed; zero original-PDF-to-committed-policy proofs, zero production authorizations. The registry now tracks fixture transaction status separately, commit fe10d446749604440f36838e7f1dc09ae42e5782.
+- UIIC financial source parity FAILED: actual real SQL persisted net 714, GST 128.52, gross 842.52 vs printed 714/128/842, diagnostic rolled back. Affects EF9191, 0801B5, BC71C0. Agent D notified comment 7374553507; no executable correction available at check. Non-Motor source/producer parity requested comment 7374519542.
+- Latest full web CI 47081154681 was still in progress at check; no all-checks-passed claim. No production writes or release.
