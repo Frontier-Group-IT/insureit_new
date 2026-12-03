@@ -124,7 +124,7 @@ export async function preflight({config,manifest,fetchImpl=fetch,readImpl=readFi
     if(!stored.ok)throw Error("isolated_current_storage_download_failed_"+stored.status);
     const lengthHeader=stored.headers?.get?.("content-length");
     if(lengthHeader!==null&&lengthHeader!==undefined
-       &&(!/^\\d+$/.test(lengthHeader)||Number(lengthHeader)!==length))
+       &&(!/^\d+$/.test(lengthHeader)||Number(lengthHeader)!==length))
       throw Error("isolated_current_storage_length_mismatch");
     const storedBytes=Buffer.from(await stored.arrayBuffer());
     if(storedBytes.length!==length
