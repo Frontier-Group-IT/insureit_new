@@ -96,7 +96,7 @@ test("backend read-only current Storage to Agent D request covers CPM and Flexi,
   assert.equal(v.protectedSourceCertified,false);
   assert.equal(v.queuePromoted,false);
   assert.equal(v.bookingAuthorized,false);
-  assert.equal(m.getReads(),6);
+  assert.equal(m.getReads(),9);
   assert.equal(m.getWrites(),0);
  }
 });
@@ -142,4 +142,36 @@ test("caller-supplied inactive execution object without trusted server loader ca
  assert.equal(x.ok,false);
  assert.equal(x.reason,"protected_server_read_capability_missing");
  assert.equal(m.getReads(),0);
+});
+
+test("mismatched private Storage pointer denied before any binary download",async()=>{
+ const id="PIR-261202-41FF80",d=records(id);
+ d.policy_intake_documents.storage_path="intakes/another/source.pdf";
+ let downloads=0;
+ const m=stub(d);
+ const originalFrom=m.admin.storage.from;
+ m.admin.storage.from=(bucket)=>({
+  download:async path=>{downloads++;return originalFrom(bucket).download(path);}
+ });
+ const v=await read({intakeNumber:id,admin:m.admin,
+  loadTrustedInactiveN8nExecution:async()=>original(id,page),
+  extractCurrentPdfPages:async()=>[page],todayISO:"2026-12-03"});
+ assert.equal(v.ok,false);
+ assert.equal(v.reason,"current_private_pdf_storage_identity_mismatch");
+ assert.equal(downloads,0);
+ assert.equal(m.getReads(),3);
+});
+test("queue or document changed during trusted inactive n8n evidence rejects D handoff",async()=>{
+ const id="PIR-261202-41FF80",d=records(id),m=stub(d);
+ const v=await read({intakeNumber:id,admin:m.admin,
+  loadTrustedInactiveN8nExecution:async()=>{
+   // Simulates a concurrent queue lease after the first and second reads.
+   d.policy_intake_ai_processing_queue.lease_id="new-worker-lease";
+   return original(id,page);
+  },
+  extractCurrentPdfPages:async()=>[page],todayISO:"2026-12-03"});
+ assert.equal(v.ok,false);
+ assert.equal(v.reason,"source_document_or_queue_changed_during_attestation");
+ assert.equal(Object.hasOwn(v,"privateRpcRequest"),false);
+ assert.equal(m.getReads(),9);
 });
