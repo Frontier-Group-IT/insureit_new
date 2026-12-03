@@ -16,7 +16,7 @@ function loopback(value:string|undefined):URL|null{
 export function approvedAgentALocalStageOrigins(
  env:NodeJS.ProcessEnv,
 ):AgentALocalStageOrigins|null{
- if(env.NODE_ENV!=="development"||env.AGENT_A_LOCAL_E2E_MODE!=="1"
+ if(env.VERCEL||env.VERCEL_ENV||env.NODE_ENV!=="development"||env.AGENT_A_LOCAL_E2E_MODE!=="1"
    ||env.AGENT_A_ISOLATED_LOCAL_DB_CONFIRMATION!=="I_CONFIRM_ISOLATED_LOCAL_DATABASE")
    return null;
  const db=loopback(env.NEXT_PUBLIC_SUPABASE_URL);
