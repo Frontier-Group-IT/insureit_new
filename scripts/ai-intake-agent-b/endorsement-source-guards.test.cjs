@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {reconcileUiicEndorsement:reconcile,classifyIffcoEndorsement:iffco}=require('./endorsement-source-guards.cjs');
 const uiic='UNITED INDIA INSURANCE COMPANY LIMITED\nENDORSEMENT SCHEDULE\nCOMMERCIAL PACKAGE POLICY\n';
 const endorsement='Endorsement Premium : 0.00\nEndorsement IGST(0%) : 0.00\nEndorsement Stamp Duty : 0.00\nTotal Endorsement Premium : 0.00\n';
-const original='Gross OD(A) 3,219.00\nGross TP(B) 16,474.00\nPremium(A+B) 19,693.00\nIGST-Others(18%) 656.00\nIGST-Basic TP(5%) 802.00\nStamp Duty 1.00\nTOTAL PAYABLE PREMIUM 21,151.00\n';
+const original='Gross OD(A) 3,219.00\nGross TP(B) 16,474.00\nPremium(A+B) 19,693.00\nIGST-Others(18%) 656.00\nIGST-Basic TP(5%) 802.00\nTOTAL PAYABLE PREMIUM 21,151.00\nStamp Duty 1.00\n';
 const happy=uiic+endorsement+original;
 assert.equal(reconcile(happy).valid,true,'original source equation net + 2 IGST components');
 assert.equal(reconcile(happy).extractionVerified,false,'reconciled premium does not imply extraction verification');
