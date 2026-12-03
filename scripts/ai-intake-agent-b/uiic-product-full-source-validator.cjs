@@ -32,9 +32,12 @@ function inspectUiicProductSource(raw){
  const liability=bundled?text.match(/Liability From\s+\d{2}:\d{2}\s+Hrs\s+of\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+Midnight\s+of\s+(\d{2}\/\d{2}\/\d{4})/i):null;
  const tpStart=bundled?date(liability?.[1]):start,tpEnd=bundled?date(liability?.[2]):end;
  put('liability_period',!!tpStart&&!!tpEnd&&tpEnd>=tpStart&&(!bundled||tpStart===start&&tpEnd>end));
+ let documentedCpaStart=null,documentedCpaEnd=null;
  if(bundled){
   const cpa=text.match(/CPA Cover From\s+\d{2}:\d{2}\s+Hrs\s+of\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+Midnight\s+of\s+(\d{2}\/\d{2}\/\d{4})/i);
   const premium=text.match(/Compulsory PA for Owner Driver\s*\(From\s+(\d{2}\/\d{2}\/\d{4})\s+To\s+(\d{2}\/\d{2}\/\d{4})\)\s*([\d,]+\.\d{2})/i);
+  documentedCpaStart=cpa?date(cpa[1]):null;
+  documentedCpaEnd=cpa?date(cpa[2]):null;
   put('cpa_period_and_premium_source',!!cpa&&!!premium&&date(cpa[1])===start&&date(cpa[2])===end
    &&date(premium[1])===start&&date(premium[2])===end&&Number(premium[3].replace(/,/g,''))>0);
  }
@@ -98,7 +101,8 @@ function inspectUiicProductSource(raw){
     vehicle_fuel_type:sFuel||null,vehicle_manufacturing_year:year||null,vehicle_capacity:capacity||null,
     idv,od_premium:od,tp_premium:liabilityPremium,
     net_premium:net,gst_premium:(gst!==null&&sgst!==null?gst+sgst:null),gross_premium:gross,stamp_duty:stamp,cpa_premium:tp?(tpPaVerified?0:null):cpaPremium,
-    cpa_disposition:tp?(tpPaVerified?'removed_no_valid_driving_license':null):'charged_per_policy_schedule'},
+    cpa_disposition:tp?(tpPaVerified?'removed_no_valid_driving_license':null):'charged_per_policy_schedule',
+    cpa_start_date:documentedCpaStart,cpa_end_date:documentedCpaEnd},
    review_required:true,auto_finalize_allowed:false,booking_allowed:false};
 }
 module.exports={inspectUiicProductSource};
