@@ -30,6 +30,7 @@ jobs:
           node --test infra/n8n-local/tests/agent-c-non-motor-manual-contract.test.mjs
           node --test infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
           node --test infra/n8n-local/tests/agent-c-agent-d-motor-preflight.test.mjs
+          node --test infra/n8n-local/tests/agent-c-original-pdf-binary.test.mjs
   admission-integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
