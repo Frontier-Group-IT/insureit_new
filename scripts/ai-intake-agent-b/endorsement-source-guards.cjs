@@ -36,7 +36,7 @@ function reconcileUiicEndorsement(input) {
 }
 function classifyIffcoEndorsement(input) {
   const first=String(input||'').replace(/\u00a0/g,' ').slice(0,5500).replace(/\s+/g,' ').toUpperCase();
-  if(!/IFFCO\s*-\s*TOKIO GENERAL INSURANCE CO\. LTD|IFFCO TOKIO GENERAL INSURANCE/.test(first))
+  if(!/IFFCO\s*-\s*TOKIO GENERAL INSURANCE CO\.?\s*LTD|IFFCO TOKIO GENERAL INSURANCE/.test(first))
     return {kind:'issuer_mismatch',requiresReview:true};
   if(/\bENDORSEMENT\s+COMMERCIAL\s+VEHICLE\s+PACKAGE\s+POLICY\b/.test(first))
     return {kind:'cv_endorsement',requiresReview:true};
