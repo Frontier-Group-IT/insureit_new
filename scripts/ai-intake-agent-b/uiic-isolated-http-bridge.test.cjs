@@ -10,7 +10,7 @@ const evidence={insurer_name:'United India Insurance Company Limited',policy_num
  vehicle_make:'BAJAJ AUTO LTD',vehicle_model:'PLATINA',vehicle_engine_number:'DZUBUH66643',
  vehicle_chassis_number:'MD2A20BY4BC123456',vehicle_fuel_type:'Petrol',
  vehicle_manufacturing_year:'2011',vehicle_capacity:'100',idv:0,od_premium:0,tp_premium:714,
- net_premium:714,gst_premium:128,gross_premium:842,stamp_duty:1,cpa_premium:null};
+ net_premium:714,gst_premium:128,gross_premium:842,stamp_duty:1,cpa_premium:0,cpa_disposition:'removed_no_valid_driving_license'};
 const payload=contract({family:'two_wheeler_liability_only',source_checks_passed:true,
  checks:Object.fromEntries(CHECK_TP.map(k=>[k,true])),evidence},ids);
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -35,7 +35,7 @@ async function main(){
  assert.equal(successful.bookingAllowed,false);n++;
  assert.equal(successful.persistenceAllowed,false);n++;
  assert.equal(successful.previewCompatible,true);n++;
- assert.equal(successful.validationBlockers.includes('tp_cpa_disposition_not_printed'),true);n++;
+ assert.equal(successful.validationBlockers.includes('shared_web_n8n_contract_unadmitted'),true);n++;
  await expect('wrong production URL',{url:'https://n8n.nishant.uk/webhook/insureit-policy-intake-icici-v1'},'blocked','test_target_rejected');
  await expect('http hostname change',{url:'https://agent-b-preview.invalid.evil.com/__agent_b__/review_only'},'blocked','test_target_rejected');
  await expect('http query injection',{url:request.url+'?signed_pdf_url=x'},'blocked','test_target_rejected');
