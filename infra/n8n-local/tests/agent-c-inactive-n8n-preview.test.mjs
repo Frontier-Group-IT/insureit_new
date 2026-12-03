@@ -33,3 +33,27 @@ test("inactive n8n preview keeps Marine manual irrespective of source admission"
  assert.equal(result[0].json.bookingDisposition,"manual_review_only");
  assert.equal(result[0].json.autoBookAllowed,false);
 });
+
+
+test("existing Agent B joined-PDF text can run smoke extraction but never impersonate page evidence",()=>{
+ const pdfText="IFFCO - TOKIO GENERAL INSURANCE CO. LTD\nContractors Plant and Machinery - Policy Schedule\nInsured's name: SYNTHETIC CUSTOMER .\nPolicy No…………: 98765432\nDate of Issuance…………: 25/11/2026\nPolicy effective from 0 hrs 25/11/2026\nTo MidNight 24/11/2027\nAmount 14830.00 0.00 0.00 2669.40 0.00\nTotal Tax ₹2669.4 Total Value ₹17499.4\nTotal Sum Insured 6850000\nChassis Number SYNTHCHASSIS12345\nRisk Location: ALL OVER INDIA";
+ const x=execute([{intakeNumber:"PIR-261202-41FF80",text:pdfText,
+  sourceVerified:true,currentDocumentMatched:true,signatureBytesVerified:true,
+  currentPdfSha256:"a".repeat(64),documentId:"synthetic",fingerprint:"b".repeat(64)}])[0].json;
+ assert.equal(x.joinedTextSmokeOnly,true);
+ assert.equal(x.sourceTextChecksPassed,true);
+ assert.equal(x.pageLevelProvenanceAvailable,false);
+ assert.equal(x.sourceFieldEvidenceCount,0);
+ assert.equal(x.sourceAdmissionPassed,false);
+ assert.equal(x.sourceAdmissionReason,"individual_pdf_pages_required_for_source_admission");
+ assert.equal(x.canonicalCandidateEligible,false);
+ assert.equal(x.autoBookAllowed,false);
+ assert.equal(x.pagesSupplied,0);
+ assert.equal(JSON.stringify(x).includes("SYNTHETIC CUSTOMER"),false);
+});
+test("individual pages retain page evidence path while caller attestation is still insufficient",()=>{
+ const x=execute([{intakeNumber:"PIR-261202-41FF80",pages:["IFFCO - TOKIO GENERAL INSURANCE CO. LTD\nContractors Plant and Machinery - Policy Schedule"]}])[0].json;
+ assert.equal(x.joinedTextSmokeOnly,false);
+ assert.equal(x.pageLevelProvenanceAvailable,true);
+ assert.equal(x.autoBookAllowed,false);
+});
