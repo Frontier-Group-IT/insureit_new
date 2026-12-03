@@ -61,3 +61,12 @@ Note: No tax jurisdiction should be guessed from an insurer-wide GST rate: prese
 - `infra/n8n-local/tests/agent-c-coordinator-admission-contract.test.mjs`
 
 Coordinator PR #5462 added dedicated Node 22 CI and exact intake→insurer/product mismatch tests; both dedicated Agent C CI and web-portal verification were green on `3f4dd944fcfae1befee91be67de7ebb4637a2b80`. These do **not** cover protected inactive n8n or live original-PDF end-to-end.
+
+
+## Final coordinator handoff update — 3 Dec 2026
+
+Coordinator review `6165777143` on root PR #5459 selected **Marine Option B / manual review** for the current release. Agent B **should still replay the real Marine PDF in the inactive workflow solely to validate source extraction and its `expiryType="end_of_voyage"` hold path**; do not route that successful extraction to any automated canonical claim or create an artificial `endDate`. The four other candidates remain extraction-only pending canonical authorization. This is a binding release disposition, not a proposed choice.
+
+Full web CI [run 47062660394](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47062660394) is **SUCCESS** on prior handoff commit `6b8e9feeca43905716021a356af98cb52625b9e6` (dedicated Agent C Node22 CI `47062660111` also SUCCESS). Separate inactive n8n binary/signature/identity and known-good parser tests remain unexecuted by Agent C.
+
+Agent B should return a de-identified per-intake report of source bytes currentness, signed document verification, mapped mandatory fields with page evidence, premium equation, known-good regression, and any held fields. **Do not include private Storage paths, original PDF data or hashes in public GitHub discussion.**
