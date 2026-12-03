@@ -14,6 +14,7 @@ async function main(){
   vehicle_fuel_type:'Petrol',vehicle_manufacturing_year:'2011',vehicle_capacity:'100',
   idv:tp?0:1700516,od_premium:tp?0:26701,tp_premium:tp?714:11115,
   cpa_premium:tp?0:325,cpa_disposition:tp?'removed_no_valid_driving_license':'charged_per_policy_schedule',
+  cpa_start_date:tp?null:'2026-11-24',cpa_end_date:tp?null:'2027-11-23',
   net_premium:tp?714:37816,gst_premium:tp?128:6807,gross_premium:tp?842:44623,stamp_duty:1});
  const response=(tp)=>{
   const family=tp?'two_wheeler_liability_only':'private_car_bundled';
@@ -41,6 +42,8 @@ async function main(){
  eq(b.vehicleRegistration.status,'registration_pending','NEW registration status');
  eq(b.vehicleRegistration.plate,null,'never invent plate');
  eq(b.coverage.tpEnd,'2029-11-23','three-year liability preserved');
+ eq(b.coverage.cpaEnd,'2027-11-23','CPA one-year source preserved');
+ eq(b.blockers.includes('canonical_cpa_validity_trigger_conflict'),true,'published canonical trigger misbooks CPA');
  eq(b.blockers.includes('new_unregistered_chassis_canonical_mapping_pending'),true,'canonical NEW remains held');
  const wrong=(original,transform,reason)=>{const changed=clone(original);transform(changed);eq(verify(changed,ids).reason,reason,'negative '+reason)};
  wrong(tp,p=>p.ok=false,'uiic_source_flags_invalid');
@@ -56,6 +59,7 @@ async function main(){
  wrong(bundled,p=>p.fields.find(f=>f.key==='vehicle_registration_status').value='registered','uiic_vehicle_registration_status_invalid');
  wrong(bundled,p=>p.fields.find(f=>f.key==='third_party_end_date').value='2027-11-23','uiic_coverage_period_invalid');
  wrong(bundled,p=>p.premium_components.cpa=0,'uiic_printed_premium_reconciliation_invalid');
+ wrong(bundled,p=>p.premium_components.cpaCoverageEnd='2029-11-23','uiic_cpa_policy_term_source_invalid');
  wrong(bundled,p=>p.premium_components.gross=44624,'uiic_printed_premium_reconciliation_invalid');
  wrong(bundled,p=>p.fields.find(f=>f.key==='vehicle_chassis_number').value='','uiic_field_provenance_invalid');
  wrong(tp,p=>p.parser_id='united_india_gcv_native_pdf','uiic_unknown_parser');
