@@ -171,7 +171,7 @@ begin
     or d.storage_path is distinct from i.storage_path or d.storage_bucket is distinct from i.storage_bucket
     or d.mime_type is distinct from 'application/pdf' or coalesce(d.file_size,0)<=0
  then raise exception 'certification_current_source_mismatch';end if;
- if p_pdf_sha256 !~ '^[a-f0-9]{64}
+ if p_pdf_sha256 !~ ('^[a-f0-9]{64}'||chr(36))
     or p_issuance_provenance not in ('verified_printed_issue_date','verified_signature_timestamp')
     or p_issuance_date is null or p_start_date is null or p_end_date is null
     or p_issuance_date> (now() at time zone 'Asia/Kolkata')::date or p_end_date<p_start_date
