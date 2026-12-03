@@ -62,6 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-real-booking.sql
+      - name: Reject erroneous bundled CPA inside real canonical SQL booking transaction
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-atomic-coverage-rollback.sql
       - name: Reject actual non-service-role RPC invocations
         run: |
           set -euo pipefail
