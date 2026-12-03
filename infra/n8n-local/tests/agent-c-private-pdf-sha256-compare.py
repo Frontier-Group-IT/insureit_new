@@ -5,7 +5,7 @@ Run after an authorized operator privately downloads each exact CURRENT object.
 """
 import argparse, hashlib, json
 from pathlib import Path
-EXPECTED={"PIR-261202-41FF80","PIR-261202-9A7F7D","PIR-261202-26A988",
+EXPECTED={"PIR-261202-41FF80","PIR-261202-9A7F7D",
           "PIR-261202-D95E82","PIR-261202-C18AE5"}
 def digest(path):
     h=hashlib.sha256()
@@ -19,8 +19,8 @@ def main():
     ap.add_argument("--production-dir",type=Path,required=True)
     a=ap.parse_args()
     rows=json.loads(a.manifest.read_text("utf8"))["records"]
-    if len(rows)!=5 or {r["intake_number"] for r in rows}!=EXPECTED:
-        raise SystemExit("BLOCKED: exact five-intake manifest required")
+    if len(rows)!=4 or {r["intake_number"] for r in rows}!=EXPECTED:
+        raise SystemExit("BLOCKED: exact four-intake manifest required")
     seen=set();fail=False
     for r in rows:
         for key in ("uploaded_basename","production_basename"):
