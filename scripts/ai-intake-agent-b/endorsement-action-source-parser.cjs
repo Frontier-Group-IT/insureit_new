@@ -11,6 +11,7 @@ function inspectEndorsementAction(raw){
   &&/Endorsement Commercial Vehicle Package Policy/i.test(h)
   &&/INDUSIND BANK LTD/i.test(t);
  const kind=uiic?'uiic_vehicle_replacement_endorsement':iffco?'iffco_financier_endorsement':'unsupported';
+ const replacement=uiic?/\bReg\.\s*No\.\s*Engine\/Chassis No\.\s*Model Type of Body\s*\/\s*Fuel Type\s*CC\/KW\s*Year of Manufacture\s*Seating Capacity\s*IDV[\s\S]{0,100}?\bNEW\s+([A-Z0-9]{5,30})\/([A-Z0-9]{10,30})\s+null\s+Closed\/Diesel\s+702\s+2026/i.exec(h):null;
  const checks={},set=(k,v)=>checks[k]=Boolean(v);
  set('exact_endorsement_family',uiic||iffco);
  const policy=uiic?read(h,/\bPolicy Number\s+(\d{6,12}P\d{9})\s+Dept\.\s*Motor/i)
@@ -34,7 +35,7 @@ function inspectEndorsementAction(raw){
  }
  set('endorsement_delta_accounting',allZero);
  if(uiic){
-  set('new_vehicle_original_plate_source',/Registration Number\s+NEW/i.test(h));
+  set('new_vehicle_original_plate_source',/Registration Number\s+NEW/i.test(h)&&!!replacement);
   set('replacement_model_missing',/Model Type of Body \/ Fuel Type[\s\S]{0,185}?\bNEW\s+[A-Z0-9]+\/[A-Z0-9]+\s+null\s+Closed\/Diesel/i.test(h));
  }else if(iffco){
   set('financier_change_printed',/INDUSIND BANK LTD[\s\S]{0,80}?(?:HAS BEEN|IN THE POLICY)/i.test(h));
@@ -44,6 +45,9 @@ function inspectEndorsementAction(raw){
   verifiedFields:Object.fromEntries(Object.entries({
     base_policy_number:policy||null,endorsement_reference:ref||null,effective_date:effect||null,
     endorsement_premium_delta:allZero?delta:null,action:kind,
+    replacement_vehicle_engine_number:replacement?.[1]||null,
+    replacement_vehicle_chassis_number:replacement?.[2]||null,
+    confirmed_financier_name:iffco&&/INDUSIND BANK LTD/i.test(t)?'INDUSIND BANK LTD':null,
     vehicle_registration_status:uiic?'registration_pending':null,
   }).filter(([,v])=>v!==null)),
   createsNewPolicy:false,bookingEligible:false,requiresBasePolicyReconciliation:true,manualReviewRequired:true,
