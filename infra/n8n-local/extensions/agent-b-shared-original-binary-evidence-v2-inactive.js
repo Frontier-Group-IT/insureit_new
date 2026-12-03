@@ -66,8 +66,8 @@ let route=null,preview=null;
 try{route=$('Agent B UIIC Exact Product Insurer Router (READ ONLY)').first()?.json??null;}catch{}
 try{preview=$('Agent C Verified Source Preview (INACTIVE)').first()?.json??null;}catch{}
 const parsers=Object.freeze({
- iffco_cpm:'agent_c_iffco_cpm_original_pdf',
- iffco_flexi:'agent_c_iffco_flexi_original_pdf',
+ iffco_cpm:'agent_c_iffco_cpm_native_pdf_v1',
+ iffco_flexi:'agent_c_iffco_flexi_native_pdf_v1',
  sompo_car:'agent_c_sompo_car_original_pdf',
  oriental_class_d:'agent_c_oriental_class_d_original_pdf'
 });
