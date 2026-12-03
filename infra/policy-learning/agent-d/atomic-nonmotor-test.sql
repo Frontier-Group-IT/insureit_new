@@ -83,7 +83,7 @@ do $$declare k uuid:='00000000-0000-4000-8000-000000000011';begin
 end$$;
 -- Assigned RM remains strictly authenticated if supplied; then restore
 -- the genuine no-assignment partner shape for positive transactions.
-do $begin
+do $rm_guard$ begin
  update public.intermediaries set associate_employee_id='00000000-0000-4000-8000-000000000004';
  update public.agent_d_nonmotor_certified_source set rm_employee_id='00000000-0000-4000-8000-000000000004';
  update public.employees set employment_status='inactive';
@@ -94,7 +94,7 @@ do $begin
  update public.employees set employment_status='active';
  update public.intermediaries set associate_employee_id=null;
  update public.agent_d_nonmotor_certified_source set rm_employee_id=null;
-end$;
+end $rm_guard$;
 -- Force both positive paths through the new SINGLE RPC, not an already
 -- certified row. This also proves late failure reverts source certification.
 delete from public.agent_d_nonmotor_certified_source;
