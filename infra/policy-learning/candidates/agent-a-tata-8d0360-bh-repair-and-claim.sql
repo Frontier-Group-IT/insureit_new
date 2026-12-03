@@ -1,4 +1,6 @@
 -- CANDIDATE ONLY. No production draft write or original-claim replay authorized.
+-- New third-stage claim requires existing second-stage Tata BH review_required/extraction_review.
+
 create table public.policy_intake_ai_tata_8d0360_bh_repairs(
  intake_id uuid primary key references public.policy_intake_requests(id),
  operator_profile_id uuid not null,document_id uuid not null references public.policy_intake_documents(id),
@@ -19,6 +21,7 @@ revoke all on public.policy_intake_ai_tata_8d0360_bh_repairs from public,anon,au
 revoke all on public.policy_intake_ai_tata_8d0360_bh_recovery from public,anon,authenticated;
 grant select,insert on public.policy_intake_ai_tata_8d0360_bh_repairs to service_role;
 grant select,insert on public.policy_intake_ai_tata_8d0360_bh_recovery to service_role;
+grant update on public.policy_intake_ai_tata_8d0360_bh_recovery to service_role;
 create function public.repair_ai_tata_8d0360_bh_draft_v1(
  p_actor uuid,p_doc uuid,p_fp text,p_sha text,p_revision integer
 ) returns integer language plpgsql set search_path to public,pg_catalog as $fn$
@@ -37,6 +40,7 @@ begin
  join public.policy_intake_documents doc on doc.id=q.document_id and doc.intake_id=i.id
  join public.policy_intake_onboarding_drafts dr on dr.intake_id=i.id
  join public.policy_intake_ai_auto_booking_attempts old on old.intake_id=i.id
+ join public.policy_intake_ai_tata_bh_repair_attempts prior on prior.intake_id=i.id
  where i.intake_number='PIR-261201-8D0360'
   and i.status='in_review' and i.policy_type='motor' and i.processing_lane='automation'
   and i.assigned_to_profile_id is null and i.final_policy_id is null
@@ -47,6 +51,10 @@ begin
   and old.state='review_required' and old.failure_code='canonical_booking_review'
   and old.finished_at is not null and old.policy_id is null and old.operator_profile_id=p_actor
   and old.document_id=p_doc and old.extraction_fingerprint=p_fp
+ and prior.state='review_required' and prior.failure_code='extraction_review'
+ and prior.finished_at is not null and prior.policy_id is null
+ and prior.operator_profile_id=p_actor and prior.document_id=p_doc
+ and prior.extraction_fingerprint=p_fp
   and dr.revision=p_revision and dr.draft_payload->>'registrationMode'='registered'
   and nullif(dr.draft_payload->>'registrationNo','') is null
   and (select count(*) from jsonb_array_elements(i.ocr_fields) f where f->>'key'='vehicle_registration_number')=1
@@ -83,6 +91,7 @@ begin
  join public.policy_intake_documents doc on doc.id=q.document_id and doc.intake_id=i.id
  join public.policy_intake_onboarding_drafts dr on dr.intake_id=i.id
  join public.policy_intake_ai_auto_booking_attempts old on old.intake_id=i.id
+ join public.policy_intake_ai_tata_bh_repair_attempts prior on prior.intake_id=i.id
  join public.policy_intake_ai_tata_8d0360_bh_repairs repair on repair.intake_id=i.id
  where i.intake_number='PIR-261201-8D0360' and i.status='in_review'
  and i.policy_type='motor' and i.processing_lane='automation'
@@ -94,6 +103,10 @@ begin
  and old.state='review_required' and old.failure_code='canonical_booking_review'
  and old.operator_profile_id=p_actor and old.document_id=p_doc
  and old.extraction_fingerprint=p_fp and old.policy_id is null
+ and prior.state='review_required' and prior.failure_code='extraction_review'
+ and prior.finished_at is not null and prior.policy_id is null
+ and prior.operator_profile_id=p_actor and prior.document_id=p_doc
+ and prior.extraction_fingerprint=p_fp
  and repair.operator_profile_id=p_actor and repair.document_id=p_doc
  and repair.extraction_fingerprint=p_fp and repair.source_sha256=p_sha
  and repair.repaired_revision=p_revision and dr.revision=p_revision

@@ -24,6 +24,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install isolated PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Verify tata automated immutable terminal preflight before scheduling
+        run: node --test apps/web-portal/scripts/agent-a-tata-auto-scheduler-regression.test.mjs
+      - name: Verify exact TATA case source, CAS, claim and canonical dispatch ordering
+        run: node --test apps/web-portal/scripts/agent-a-tata-recovery-dispatch-order.test.mjs
+      - name: Assert private source PDF byte SHA and fingerprint identity
+        run: node --experimental-strip-types --test apps/web-portal/scripts/agent-a-current-pdf-attestation.test.mjs
       - name: Execute real disposable PostgreSQL CAS and claim matrix
         env:
           PGPASSWORD: test_only_password
@@ -40,3 +46,32 @@ jobs:
           wait "$locker"
           echo 'PASS: two-session row lock / concurrent authorization denied'
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_fixture -f infra/policy-learning/tests/agent-a-tata-8d0360-bh-pg-regression.sql
+
+      - name: Execute actual Motor finalizer with repaired Tata BH CAS and synthetic lower canonical engine
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE agent_a_finalizer;"
+          sed '/^create role anon nologin;/d' infra/policy-learning/tests/agent-a-tata-8d0360-bh-fixture.sql >/tmp/agent-a-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f /tmp/agent-a-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-tata-8d0360-bh-repair-and-claim.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/tests/agent-a-tata-8d0360-finalizer-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-tata-8d0360-terminal-finish.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/candidates/agent-a-tata-8d0360-finalizer-integration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_finalizer -f infra/policy-learning/tests/agent-a-tata-8d0360-finalizer-pg-regression.sql
+
+      - name: Execute ACTUAL Motor booking SQL after signed-date Tata BH CAS third-stage claim (synthetic auth)
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE agent_a_real_engine;"
+          sed -e '/^create role anon nologin;/d' -e '/^create table public.policies(policy_no_normalized text);/d' -e '/^create table public.vehicles(vehicle_no_normalized text);/d' infra/policy-learning/tests/agent-a-tata-8d0360-bh-fixture.sql > /tmp/agent-a-real-engine-base.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f /tmp/agent-a-real-engine-base.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-real-motor-catalog-schema.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-real-motor-ancillary-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role; GRANT UPDATE ON public.policy_intake_requests TO service_role; GRANT UPDATE ON public.policy_intake_onboarding_drafts TO service_role;"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/candidates/agent-a-tata-8d0360-bh-repair-and-claim.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-real-motor-production-functions.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/candidates/agent-a-tata-8d0360-terminal-finish.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/candidates/agent-a-tata-8d0360-finalizer-integration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_real_engine -f infra/policy-learning/tests/agent-a-tata-real-motor-engine-regression.sql

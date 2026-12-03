@@ -1,5 +1,68 @@
 \set ON_ERROR_STOP on
 -- Real PG fixture, all negative edits rolled back, no production records.
+-- A third-stage CAS repair must never bypass a nonterminal, wrong-actor,
+-- mismatched-source or prior-booked second-stage Tata BH attempt.
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set state='claimed';
+set local role service_role;
+do $$begin
+ if public.repair_ai_tata_8d0360_bh_draft_v1(
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)
+ is not null then raise exception 'nonterminal_second_stage_accepted';end if;
+end$$;
+rollback;
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set operator_profile_id='55555555-5555-4555-8555-555555555555';
+set local role service_role;
+do $$begin
+ if public.repair_ai_tata_8d0360_bh_draft_v1(
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)
+ is not null then raise exception 'second_stage_actor_changed_accepted';end if;
+end$$;
+rollback;
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set document_id='77777777-7777-4777-8777-777777777777';
+set local role service_role;
+do $$begin
+ if public.repair_ai_tata_8d0360_bh_draft_v1(
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)
+ is not null then raise exception 'second_stage_document_changed_accepted';end if;
+end$$;
+rollback;
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set extraction_fingerprint=repeat('c',64);
+set local role service_role;
+do $$begin
+ if public.repair_ai_tata_8d0360_bh_draft_v1(
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)
+ is not null then raise exception 'second_stage_fingerprint_changed_accepted';end if;
+end$$;
+rollback;
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set failure_code='other_review';
+set local role service_role;
+do $$begin
+ if public.repair_ai_tata_8d0360_bh_draft_v1(
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)
+ is not null then raise exception 'second_stage_failure_changed_accepted';end if;
+end$$;
+rollback;
+begin;
+update public.policy_intake_ai_tata_bh_repair_attempts set policy_id='99999999-9999-4999-8999-999999999999';
+set local role service_role;
+do $$begin
+ if public.repair_ai_tata_8d0360_bh_draft_v1(
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)
+ is not null then raise exception 'second_stage_already_booked_accepted';end if;
+end$$;
+rollback;
+
 begin;
 update public.policy_intake_documents set is_current=false;
 set local role service_role;
