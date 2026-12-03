@@ -26,10 +26,21 @@ jobs:
         run: node --test infra/policy-learning/tests/agent-a-083dc5-http-proxy.test.mjs
       - name: Verify upstream disconnect surfaces gateway error without any policy write
         run: |
-          docker compose -f infra/policy-learning/tests/agent-a-083dc5-http-proxy.compose.yaml stop canary-upstream
-          code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 -X POST -H 'x-insureit-policy-intake-secret: synthetic-local-only-echo-secret-1234567890' -H 'content-type: application/json' --data '{"kind":"insureit_http_canary_v1","request_id":"11111111-1111-4111-8111-111111111111","test_only":true,"value":"synthetic-echo"}' http://127.0.0.1:18787/webhook/insureit-agent-a-http-canary-v1)"
+          # Put nginx in the middle of an active upstream request, then
+          # abort that connection. This simulates a vanished n8n response,
+          # rather than a stopped container's blackholed TCP connection.
+          curl -sS -o /dev/null -w '%{http_code}' --max-time 12 -X POST \
+            -H 'x-insureit-policy-intake-secret: synthetic-local-only-echo-secret-1234567890' \
+            -H 'x-canary-test-delay-ms: 1800' -H 'content-type: application/json' \
+            --data '{"kind":"insureit_http_canary_v1","request_id":"11111111-1111-4111-8111-111111111111","test_only":true,"value":"synthetic-echo"}' \
+            http://127.0.0.1:18787/webhook/insureit-agent-a-http-canary-v1 > /tmp/agent-a-http-code &
+          probe=$!
+          sleep 0.3
+          docker compose -f infra/policy-learning/tests/agent-a-083dc5-http-proxy.compose.yaml kill -s SIGKILL canary-upstream
+          wait "$probe" || true
+          code="$(cat /tmp/agent-a-http-code)"
           test "$code" = "502" -o "$code" = "503"
-          echo "PASS: controlled synthetic upstream disconnect returned HTTP $code"
+          echo "PASS: synthetic in-flight upstream disconnect returned HTTP $code"
       - name: Tear down isolated containers
         if: always()
         run: docker compose -f infra/policy-learning/tests/agent-a-083dc5-http-proxy.compose.yaml down -v
