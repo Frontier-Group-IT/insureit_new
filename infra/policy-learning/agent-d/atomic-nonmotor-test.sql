@@ -13,13 +13,16 @@ insert into public.policy_intake_documents(id,intake_id,source_kind,storage_path
 select ('00000000-0000-4000-8000-00000000002'||n)::uuid,('00000000-0000-4000-8000-00000000001'||n)::uuid,'original','synthetic/'||n||'.pdf',n||'.pdf','application/pdf',1024 from (values('1'),('2')) v(n);
 insert into public.policy_intake_ai_processing_queue(intake_id,document_id,state,parser_id,extraction_fingerprint)
 select intake_id,id,'verified','synthetic_fixture',repeat('a',64) from public.policy_intake_documents;
-insert into public.agent_d_nonmotor_certified_source(intake_id,document_id,extraction_fingerprint,pdf_sha256,parser_id,parser_revision,operator_profile_id,customer_id,insurer_id,intermediary_id,rm_employee_id,insured_name,policy_number,product_key,issuance_date,issuance_provenance,start_date,end_date,sum_insured_paise,net_paise,igst_paise,rounding_paise,gross_paise,risk,source_evidence)
-select q.intake_id,q.document_id,q.extraction_fingerprint,repeat('b',64),q.parser_id,q.parser_revision,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000004','Synthetic Customer','SYNTH-'||i.intake_number,
+-- Synthetic fixture drives the restricted server certification RPC, never direct table INSERT.
+set role service_role;
+select public.certify_agent_d_nonmotor_source_v1(
+ q.intake_id,q.document_id,q.extraction_fingerprint,repeat('b',64),q.parser_id,q.parser_revision,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000004','Synthetic Customer','SYNTH-'||i.intake_number,
 case when i.intake_number like '%41FF80' then 'iffco_cpm' else 'iffco_flexi' end,
 (now() at time zone 'Asia/Kolkata')::date,'verified_printed_issue_date',(now() at time zone 'Asia/Kolkata')::date,(now() at time zone 'Asia/Kolkata')::date+365,10000000,case when i.intake_number like '%41FF80' then 1483000 else 81649 end,case when i.intake_number like '%41FF80' then 266940 else 14697 end,case when i.intake_number like '%41FF80' then 0 else -46 end,case when i.intake_number like '%41FF80' then 1749940 else 96300 end,
 case when i.intake_number like '%41FF80' then '{"machineType":"Excavator","equipmentModel":"SYNTH","equipmentSerial":"SYNTH123","riskLocation":"Fixture site"}'::jsonb else '{"riskPremises":"Synthetic property","occupancy":"Factory","riskLocation":"Fixture site"}'::jsonb end,
-'{"fixture":"synthetic, not source-certified original"}'::jsonb
+'{"fixture":"synthetic, not source-certified original"}'::jsonb)
 from public.policy_intake_ai_processing_queue q join public.policy_intake_requests i on i.id=q.intake_id;
+reset role;
 -- Actual Flexi source totals: 816.49 + 146.97 - 0.46 = 963.00.
 -- Explicit signed adjustment survives as evidence and is never inferred by SQL.
 do $begin
