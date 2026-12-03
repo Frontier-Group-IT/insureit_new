@@ -56,7 +56,37 @@ SELECT e.intake_number,e.policy_type,e.processing_lane,e.status,
  (NULLIF(e.draft->>'registrationNo','') IS NOT NULL) AS saved_registration_number,
  -- Source-only boolean: never output registration characters.
  (UPPER(REGEXP_REPLACE(COALESCE(e.source_plate,''),'[^A-Za-z0-9]','','g'))
-     ~ '^[0-9]{2}BH[0-9]{4}[A-HJ-NP-Z]{1,2}) AS source_is_bharat_registration,
+     ~ '^[0-9]{2}BH[0-9]{4}[A-HJ-NP-Z]{1,2}
+ (e.source_registration_status='registered') AS source_says_registered,
+ (e.source_rto_city_fields=0) AS source_rto_city_absent,
+ (NULLIF(e.draft->>'rtoName','') IS NULL) AS draft_rto_city_absent,
+ (e.draft->>'remarks' LIKE '%IFFCO_PROVISIONAL_RTO_FROM_INSURED_ADDRESS:%') AS draft_provisional_rto_marker,
+ (e.draft->>'remarks' LIKE '%IFFCO_FUEL_FROM_JCB_MODEL:%') AS draft_fuel_provenance,
+ (SELECT count(*) FROM policies p WHERE p.policy_no_normalized =
+     UPPER(REGEXP_REPLACE(COALESCE(e.draft->>'policyNo',''),'[^A-Za-z0-9]','','g'))
+     AND NULLIF(e.draft->>'policyNo','') IS NOT NULL) AS existing_policy_number_count,
+ (SELECT count(*) FROM vehicles v WHERE NULLIF(e.draft->>'chassisNo','') IS NOT NULL
+   AND UPPER(REGEXP_REPLACE(COALESCE(v.chassis_no,''),'[^A-Za-z0-9]','','g'))=
+       UPPER(REGEXP_REPLACE(e.draft->>'chassisNo','[^A-Za-z0-9]','','g')))
+   AS matched_chassis_count
+FROM extracted e
+ORDER BY e.intake_number;
+) AS source_is_bharat_registration,
+ (e.source_registration_status='registered') AS source_says_registered,
+ (e.source_rto_city_fields=0) AS source_rto_city_absent,
+ (NULLIF(e.draft->>'rtoName','') IS NULL) AS draft_rto_city_absent,
+ (e.draft->>'remarks' LIKE '%IFFCO_PROVISIONAL_RTO_FROM_INSURED_ADDRESS:%') AS draft_provisional_rto_marker,
+ (e.draft->>'remarks' LIKE '%IFFCO_FUEL_FROM_JCB_MODEL:%') AS draft_fuel_provenance,
+ (SELECT count(*) FROM policies p WHERE p.policy_no_normalized =
+     UPPER(REGEXP_REPLACE(COALESCE(e.draft->>'policyNo',''),'[^A-Za-z0-9]','','g'))
+     AND NULLIF(e.draft->>'policyNo','') IS NOT NULL) AS existing_policy_number_count,
+ (SELECT count(*) FROM vehicles v WHERE NULLIF(e.draft->>'chassisNo','') IS NOT NULL
+   AND UPPER(REGEXP_REPLACE(COALESCE(v.chassis_no,''),'[^A-Za-z0-9]','','g'))=
+       UPPER(REGEXP_REPLACE(e.draft->>'chassisNo','[^A-Za-z0-9]','','g')))
+   AS matched_chassis_count
+FROM extracted e
+ORDER BY e.intake_number;
+) AS source_is_bharat_registration,
  (e.source_registration_status='registered') AS source_says_registered,
  (e.source_rto_city_fields=0) AS source_rto_city_absent,
  (NULLIF(e.draft->>'rtoName','') IS NULL) AS draft_rto_city_absent,
