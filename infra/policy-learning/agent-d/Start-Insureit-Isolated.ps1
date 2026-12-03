@@ -110,6 +110,11 @@ if ($nonce -notmatch '^[0-9a-f]{8}-[0-9a-f-]{27}$') { throw 'Instance nonce inva
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'local-isolated-attestation.sql') -Raw |
   & docker exec -i $dbContainer psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -v "nonce=$nonce" -f - | Out-Null
 if($LASTEXITCODE -ne 0){throw 'Local DB nonce attestation bootstrap failed.'}
+# Apply Agent D candidate SQL ONLY inside the exact named disposable container.
+# The repo's full canonical migrations have already been applied by Supabase CLI.
+Get-Content -LiteralPath (Join-Path $PSScriptRoot 'atomic-nonmotor-candidate.sql') -Raw |
+  & docker exec -i $dbContainer psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f - | Out-Null
+if($LASTEXITCODE -ne 0){throw 'Isolated Non-Motor canonical SQL install failed.'}
 if($PrivateSnapshotSql){
  $snapshot=(Resolve-Path $PrivateSnapshotSql).Path
  if(-not $snapshot.StartsWith((Join-Path $local 'private')+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){
@@ -145,7 +150,9 @@ $lines=@(
 # Never append fake PDF SHA, n8n ID, source/master/customer claims.
 Set-Content -LiteralPath $localEnv -Value $lines -Encoding UTF8
 $env:NEXT_PUBLIC_SUPABASE_URL=$api
+$env:NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon
 $env:SUPABASE_SERVICE_ROLE_KEY=$service
+$env:INSUREIT_AGENT_D_LOCAL_INSTANCE_NONCE=$nonce
 $env:INSUREIT_AGENT_D_OPERATOR_EMAIL='agent-d-isolated@insureit.local'
 $env:INSUREIT_AGENT_D_OPERATOR_PASSWORD=$operatorPassword
 & node (Join-Path $PSScriptRoot 'seed-local-operator.mjs')
