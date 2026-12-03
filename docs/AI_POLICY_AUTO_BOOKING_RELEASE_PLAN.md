@@ -154,3 +154,80 @@ Synthetic PostgreSQL regression now tests that a second open Intake with the sam
 - Current live status remains **0/5 booked**, all five `in_review` with verified queue, original and first recovery both terminal `review_required`. The duplicate-open-intake conflict remains: `C5CCC9` and `083DC5` compete for the same policy number and are *excluded* by the new SQL; `15C491`, `62A411`, `0FC191` are the three distinct potential candidates, still subject to real-time canonical checks.
 - The latest Vercel READY production deployment checked at this checkpoint is `dpl_Cww4uKwrjZMKZeSdLzVSQWRKZEK8` on `4882ceaa467351341cd51d7c95ad124870d43d75`, **not** PR #5450. No new worker code is live yet. The new flag `INSUREIT_ENABLE_ICICI_OD_SECOND_STAGE_RECOVERY` is disabled by default and has not been enabled.
 - **Next release gate:** run the existing *Deploy INSUREIT to Vercel (Manual Only)* GitHub Actions workflow on main, explicitly approve with `DEPLOY`, verify the deployed commit includes `d5a390e` and `portal.insureit.in` alias. Then, after another read-only source/Policy Register/competing-intake check, explicitly enable `INSUREIT_ENABLE_ICICI_OD_SECOND_STAGE_RECOVERY=1` in Vercel production and trigger a fresh deployment to adopt it. Monitor exact three candidate claim/final policy outcomes and leave the duplicate pair held. No broad claims, DB retries or terminal-row resets.
+
+
+---
+
+## Production continuation + parallel-work charter — 3 December 2026 (post PRs #5450–#5455)
+
+**This section is the current status; earlier dated notes are historical and must not be mistaken for the latest live result.** The owner/coordinator of this document is the present chat. Child chats must *read* this plan, but must not edit this file concurrently.
+
+### Verified completed work and production policy registration
+
+- PR #5450, merge \`d5a390e94805a216525a5c674e614c265e17111e\`: exact-five ICICI OD second-stage ledger/worker/finalizer gate, with PostgreSQL safety and full web CI. Production migration \`20261203070000_ai_icici_od_second_stage_safe_recovery.sql\` installed.
+- All **three distinct eligible ICICI OD cases** are truly booked in \`public.policies\`, each \`status=active\`, with matching intake \`final_policy_id\` and second-stage ledger \`booked\`. Verified Policy Register identifiers:
+  - \`PIR-261202-15C491\` → \`3f132a65-9136-4c88-b19b-99ce02e6b3f1\`, policy \`3005/O/463471633/00/B00\`, issuance **2026-11-20**;
+  - \`PIR-261202-0FC191\` → \`3d40cf85-e4fc-46eb-8a55-140fa3f5473c\`, policy \`3005/O/464092257/00/000\`, issuance **2026-11-25**;
+  - \`PIR-261202-62A411\` → \`4f59bff3-fd76-4d79-b080-47610804f1e8\`, policy \`3005/O/464105561/00/B00\`, issuance **2026-11-25**.
+- The above records were created on **2026-12-03** but the operations Policy Register's default MTD date filter uses **issuance_date** (November), not created_at. Use **All** plus clear source/RM/search filters to see them; the correct November issuance dates must **not** be rewritten. Authorization/hierarchy restrictions still apply per login.
+- PR #5452, merge \`0c861730ed72528b448cc9a51459152109b17b3c\`: duplicate intake routing. Migration \`20261203091000_ai_parsed_policy_number_duplicate_routing.sql\` installed. Original \`PIR-261202-083DC5\` stays verified; later \`PIR-261202-C5CCC9\` is in the **Duplicate** AI queue with \`duplicate_policy\` and original PDFs/history untouched. Three production triggers enabled. Future same normalized policy numbers route *later* intake to Duplicate, including concurrently processed/late OCR and draft cases. Never alter first intake or create a second policy.
+- PR #5453, merge \`d3104db4c64d9b70dad3386f2b2f584bfc1b0321\`: repairs AI Studio **Auto Onboarded** counter and per-row latest state to include \`policy_intake_ai_icici_od_second_stage_attempts\`; old original \`review_required\` outcomes superseded for display only. The earlier **302** did not reflect these 3 successful bookings; under otherwise unchanged source ledger counts, expected counter **305** after web release. This is a display correction, not a booking operation.
+- \`PIR-261202-083DC5\` made one second-stage attempt at **2026-12-03 06:32 UTC**: terminal \`review_required / extraction_review\` with no policy. Vercel error \`n8n_bridge_http_failure_502\` at **06:32:31 UTC**. Connected local n8n execution **4058**, workflow \`0uGscm0WUegvxa6V\`, for that exact intake/document, succeeded ~06:32:39 UTC with 26 fields, 13 passed checks, zero warnings. The evidence indicates a failure/timeout on the website↔n8n response path, not an invalid saved policy; it is not evidence that future HTTP responses will succeed.
+- PR #5455, merge \`1492f4d0010c0c3cbb3b9325a1811d511bfa2c11\`: distinct **once-only, exact-083DC5 HTTP502 retry** with immutable ledger, current-PDF/fingerprint/actor and duplicate protection. Migration \`20261203094500_icici_od_083dc5_http502_once_retry.sql\` applied successfully. New retry ledger has **zero claims** at last verification. RLS on; service_role-only RPCs; finalizer scoped gate present. Retry flag \`INSUREIT_ENABLE_ICICI_OD_083DC5_HTTP502_RETRY\` **not configured** and therefore **disabled**. Do not enable until n8n response health is proven and coordinator explicitly approves.
+- Latest manual-only production deploy run \`47054065749\` succeeded. Vercel deployment **\`dpl_E1fcdRMfG2gsn7pFNCNzVEr1BTZo\` READY** on SHA **\`1492f4d0010c0c3cbb3b9325a1811d511bfa2c11\`**, with \`portal.insureit.in\` alias confirmed. It contains #5453 and #5455 code but the exact-083DC5 retry remains OFF. Reconfirm status live for any subsequent report; never claim background monitoring.
+
+### Fresh production inventory — 3 December 2026, read-only Supabase audit
+
+Scope: \`policy_intake_requests.final_policy_id IS NULL\` and stored intake status **not** \`completed\` or \`rejected\`; join \`policy_intake_ai_processing_queue\` in project \`ilzhsfqqjyppzzvfscmh\`. This is a snapshot, not a promise about any later intake arrivals:
+
+| Queue group | Count | Treatment |
+|---|---:|---|
+| Duplicate | **207** | Preserve; do not auto-onboard known duplicate policy numbers. Separate evidence-based false-positive review only. |
+| Verified, no booking | **8** | **4 automation / unassigned; 4 manual / assigned.** Agent A. |
+| Exception | **10** | **9 automation and 1 manual / assigned.** Agent B. |
+| Unsupported | **5** | **5 automation; 3 non-motor and 2 motor.** Agent C. |
+| **Total open unbooked** | **230** | 207 duplicates + 23 nonduplicate actionable/research cases. |
+
+#### Agent A — verified / booked-but-held / authorized recovery: EXACT 8
+
+\`PIR-261202-8E1C54\` (ICICI 3005, automation, 13/13),
+\`PIR-261202-797E39\` (IFFCO CV, automation, 18/18),
+\`PIR-261202-083DC5\` (ICICI OD, automation, 13/13; HTTP502 retry already implemented but **OFF**),
+\`PIR-261201-8D0360\` (Tata AIG private-car SAOD, automation, 18/18);
+\`PIR-261127-863F68\`, \`PIR-261127-7222F7\`, \`PIR-261124-90C2DE\` (ICICI 3005, **manual assigned**, 13/13);
+\`PIR-261121-C4AE25\` (NIA CV, **manual assigned**, 16/16).
+
+**Ownership:** verified-to-canonical handoff, finalizer/safe booking authorization, ledger/source/Policy Register reconciliation, worker response-path proof for \`083DC5\`. Do NOT change original PDF source, policy issuance, insurer parsers or n8n active shared workflow. Manual assigned rows require explicit assignment-owner approval; no automatic reassignment or bypass. Any terminal attempt requires separate exact-intake recoverability proof, not ledger reset.
+
+#### Agent B — exception/failed source verification: EXACT 10
+
+\`PIR-261202-265C52\` (failed make/model, gross/net/tax and stamp reconciliation),
+\`PIR-261202-A76C08\`, \`PIR-261202-EF9191\`, \`PIR-261202-0801B5\`, \`PIR-261202-BC71C0\`, \`PIR-261201-4A0A08\` (n8n review-required / parser absent),
+\`PIR-261202-148AAF\` (commercial classifier missed layout),
+\`PIR-261202-90CD57\` (IFFCO CV 18 checks but missing_field),
+\`PIR-261202-075015\` (held_source_or_identity_unverified),
+\`PIR-261027-81042D\` (NIA CV, **manual assigned**, manufacturer/date/draft/conflict/CPA premium exceptions).
+
+**Ownership:** n8n exception diagnostics, existing-insurer parser validation and source-trace/strict field evidence. This agent is the **only** child authorized to propose changes to the currently active shared n8n policy parsing workflow \`0uGscm0WUegvxa6V\` (and only after reading n8n user preferences, preserving working routes, testing isolated candidates and coordinator review). Do not touch booking finalizer/counter/worker or auto-claim in Agent A's group. Never invent missing source values or release assignment without approval.
+
+#### Agent C — unsupported layouts / new product coverage: EXACT 5
+
+\`PIR-261202-41FF80\`, \`PIR-261202-9A7F7D\`, \`PIR-261202-26A988\` (**three non-motor** \`unsupported_layout\`);
+\`PIR-261202-D95E82\` (**motor** \`n8n_untrained_layout\`);
+\`PIR-261202-C18AE5\` (**motor** \`n8n_layout_untrained_oriental_misc_class_d_package\`).
+
+**Ownership:** source-document product/layout classification, independent source-certified extraction test fixtures and new insurer/product variant modules; especially safe non-motor admission and canonical product-specific onboarding. **Do not edit or activate** the shared production n8n workflow while Agent B owns it. Prototype new candidate workflow(s) or isolated code and bring a tested integration proposal to coordinator. Do not force non-motor documents into Motor booking, bypass policy-type approval, or claim unsupported items without actual source proof.
+
+### Multi-chat isolation and integration contract
+
+1. **One coordinator** (this chat) maintains this document, entire 23-intake inventory, releases, production deployment and ownership map. Child chats do not edit this Markdown, release workflows, Vercel flags, current production data, or GitHub \`main\`.
+2. Each child creates a **unique branch** from latest \`main\`: \`fix/ai-intake-verified-agent-a-20261203\`, \`fix/ai-intake-exceptions-agent-b-20261203\`, \`fix/ai-intake-unsupported-agent-c-20261203\`. Never write to another child's branch. Each uses a **unique new migration filename** and does not alter already applied SQL migrations or shared database finalizer without coordinator integration approval.
+3. **Agent A owns** worker/canonical booking and verification changes; **B owns** fixes to existing active n8n parser routing/diagnostics; **C owns** new unsupported insurer/non-motor product-specific modules. Shared files such as \`verify-web-portal.yml\`, \`ai-policy-auto-booking-server.ts\`, \`handoff-actions.ts\`, \`docs/AI_POLICY_AUTO_BOOKING_RELEASE_PLAN.md\`, and the current active n8n workflow cannot be concurrently edited. Child PRs should stage their *separate test script* and ask coordinator to integrate shared CI file after rebasing.
+4. No child directly merges, deploys, runs/changes production flags, applies production migrations, manipulates a customer's policy/vehicle/customer, resets attempt ledger states, or executes booking as a test. Coordinator checks PR SHA, web/typecheck/lint/build, real PG safety fixture, exact-candidate audit, live state and release order. The existing Vercel deploy remains **GitHub Actions manual-only**. No blind broad replay.
+5. Child handoff must include per-ID outcome categories: source evidence found, root cause, exact proposed fix, file paths and migration names, test results, PR URL and commit, safety/conflict/duplicate checks, required rollout, **open user action/consent**, and which cases remain manual or unsupported. No unsupported success claims. Every child rechecks live state read-only before patching because this roster is time-bound.
+6. Release order: coordinator reviews A/B/C PRs and migrates/tests in separate integration windows; B's active workflow update and C's new workflow integration are serial, **not simultaneous**. Each new layout must pass source-preserving regression against previously working insurer variants. Count actual active policies using policy IDs and immutable ledger; never infer success from 13/13 extraction or a UI label alone.
+7. The goal is to make every **eligible** nonduplicate Intake safely auto-onboardable. Some may legitimately remain manual because assigned, ambiguous, missing insurer evidence, non-motor/product support, or unresolved coverage; document explicit blockers rather than lowering guards. Existing 207 Duplicate rows remain outside the 23-case booking target.
+
+### Child-chat bootstrapping instruction
+
+Each new chat should first open \`docs/AI_POLICY_AUTO_BOOKING_RELEASE_PLAN.md\` on GitHub \`main\`, read this **Production continuation + parallel-work charter** section, read exact live source and SQL, requery the assigned intake IDs **read-only**, create its private branch, and refrain from touching other agents' files, workflows or production. The coordinator will accept evidence-backed PRs only, merge sequentially and update this Markdown with resulting deployment and policy IDs.
