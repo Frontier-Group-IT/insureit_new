@@ -380,3 +380,33 @@ Earlier Motor IFFCO independent SQL passed with **synthetic auth/source fixtures
 - Added \`apps/web-portal/lib/policy-uiic-canonical-coverage-guard.mjs\` and regression tests. For real UIIC bundled \`A76C08\` it strictly compares source-backed OD **1 year**, TP **3 years**, CPA **1 year** against persisted canonical fields and rejects the existing erroneous 3-year CPA. It intentionally always returns \`automaticBookingEligible:false\` and does not grant booking.
 - **IMPORTANT outstanding defect:** Read-only source-to-persisted parity check is NOT a correction to \`sync_motor_policy_cover_validities()\`, \`onboard_motor_policy(jsonb)\` or current protected commercial finalizer. If run post-commit, it can detect but not roll back an incorrectly persisted policy. **D must integrate correct source-backed separate validity dates and/or perform same-transaction persisted validation with atomic rollback; B supplies original PDF contract; E independently tests actual CPA=1-year, TP=3-year, OD=1-year in faithful PostgreSQL.** Do not accept post-commit rejection as safety.
 - Other four Motor source evidence, UIIC GST ₹128 vs ₹128.52, unverified end-to-end original-PDF application booking, five Agent C original-binary inactive n8n runs, endorsements/review holds remain open. Coordinator repeated full permanent goal and tasks on [#5461 comment 7374907496](https://github.com/Frontier-Group-IT/insureit_new/pull/5461#issuecomment-7374907496). No production release/merge/write/activation authorized.
+
+
+### Master Coordinator V2 live verification and agent instructions — 3 December 2026
+
+Read-only verified all 23 exact assigned records in production `policy_intake_requests` joined to `policy_intake_ai_processing_queue` and current `policy_intake_documents`: **23/23 intake records present, 23/23 have one current document, 0/23 have `final_policy_id`**, no production booking authorized. Agent A: 8 unfinalized (8 verified queue; 4 manual and 4 automation); B: 10 unfinalized (9 queue exceptions, 1 manual New India; several prior original inactive n8n successes are not persisted queue verified status); C: 5 unfinalized, each `unsupported` queue and no queue fingerprint. Note this checks the linked intake outcome only; pre-existing registered policies for A duplicates remain distinct reconciliation cases.
+
+**Latest PR heads and exact-head Actions (all draft/open/unmerged):**
+
+| Agent | PR | Exact HEAD | Exact-head check |
+|---|---|---|---|
+| A | #5460 | `29554742d5e2d63f16acddfbe31814e427996642` | Web #47063302533 SUCCESS (per PR description; verify run directly before release) |
+| A | #5464 | `5a02554aa714162e36603acf7780f7d0ef947c5cb` | No head event workflow runs returned |
+| A | #5465 | `048c7c2ebfff4cf5998b3b14528894f1b804d3a9` | PG #47068411967 SUCCESS, Web #47068412017 SUCCESS |
+| A | #5466 | `df972e1389b21f01aa1e49438a022f6f6063d3af` | PG #47067917702 SUCCESS, Web #47067917856 SUCCESS |
+| A | #5467 | `e4e2ee9aedaedf2777428ff735446e130dc5d686` | canary #47067327134 SUCCESS, Web #47067326877 SUCCESS |
+| A | #5470 | `b9d05f942f3334e2e8f3676c86fe94d71b1fd3a9` | Motor PG #47080367056 SUCCESS, Web #47080367123 SUCCESS |
+| A | #5471 | `25ad06eab88e18beced480b3338db847fa4ca4fc` | Tata PG #47080760954 SUCCESS, Web #47080761079 SUCCESS |
+| B | #5461 | `7e152c2445d657fda45b785a3e1b771667f291df` | Web #47083280280 IN PROGRESS at review; prior green run is older head |
+| C | #5459 | `8d4ea5cb63ad54dbb6228a89d0cd3b3625b89bcf` | native extraction #47082054868 SUCCESS, Web #47082054980 SUCCESS |
+| D | #5472 | `4c766c3a685054ef45e162de5e55101c9fba8b32` | routing #47079378340 SUCCESS, Web #47079378144 SUCCESS |
+| D | #5474 | `d6b4bbb25dba9cbb1dfd5c902cb1e7a2e3bd0fae` | atomic PG #47083006463 SUCCESS, Web #47083006460 IN PROGRESS at review |
+| E | #5473 | `b5c95e985fab4cb74e3436390a98790ce573ce49` | Motor #47082695098, Non-Motor #47082695154, recovery #47082695131, Web #47082695157 ALL SUCCESS |
+
+**Material progress relative to preceding checkpoint:** D #5474 now explicitly supports real-value Flexi `₹816.49 + ₹146.97 − ₹0.46 = ₹963.00` in synthetic-source atomic PG tests and contains a draft server-only current-PDF SHA/fingerprint/identity source-certification producer gated off by default. Its real original binary/private SHA, inactive n8n and authenticated website integration are not demonstrated. C newly reports five source modules and green native extraction CI at new head; original PDF binaries through B's inactive workflow remain unresolved. E exact-head PG and Web tests green, but fixture-only evidence. Agent A still has **two complete competing CREATE OR REPLACE definitions** for `finalize_policy_intake_motor_v1` (#5470/#5471); consolidated implementation + combined regression required. B's most recent branch is newer than older reported green B CI: source-backed UIIC tax ₹128 vs generic ₹128.52, bundled CPA one-year vs TP three-year actual canonical persistence and authentic end-to-end remain unproved. No full PDF→n8n→authenticated web→canonical policy SQL proof established for any of 23; production approvals remain **0/23**.
+
+**New coordinator implementation instructions posted** (permanent safe 23-intake goal repeated in each): A #5464 [comment 7374913092](https://github.com/Frontier-Group-IT/insureit_new/pull/5464#issuecomment-7374913092), B #5461 [7374914306](https://github.com/Frontier-Group-IT/insureit_new/pull/5461#issuecomment-7374914306), C #5459 [7374915639](https://github.com/Frontier-Group-IT/insureit_new/pull/5459#issuecomment-7374915639), D #5474 [7374916995](https://github.com/Frontier-Group-IT/insureit_new/pull/5474#issuecomment-7374916995), E #5473 [7374918116](https://github.com/Frontier-Group-IT/insureit_new/pull/5473#issuecomment-7374918116).
+
+**Workflow check limitation:** connected n8n workflow lookup failed internally during this V2 session; original inactive execution IDs in earlier documentation were not independently re-fetched. Preserve inactive `Oum88IdV3q25yJwW` versus active `0uGscm0WUegvxa6V` distinction. Next proof must obtain actual binary runs and original page provenance without altering active workflow.
+
+**Safety unchanged:** no code merges, production database mutations, schema migrations, live n8n workflow edits/publication, feature flags, retries, production booking, deployment or paid development branches authorized. Documentation-only main update records current verification; this does not authorize other release gates.
