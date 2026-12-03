@@ -114,7 +114,7 @@ const conflictScorpio=buildVehicleImageRegister(scorpioModels,[...scorpioMapping
 assert.equal(conflictScorpio.length,2);assert.equal(conflictScorpio[0].status,"review");assert.equal(conflictScorpio[0].mappings.length,2);
 const legacyScorpio=buildVehicleImageRegister([],scorpioMappings,{a:"Mahindra"},vehicleFamily,familyKey);
 assert.deepEqual(legacyScorpio.map(r=>r.model),["scorpio classic","scorpio n"]);
-assert.equal(legacyScorpio.every(r=>!r.uploadable),true);
+assert.equal(legacyScorpio.every(r=>r.uploadable),true,"Known historical model identities support reupload");
 assert.equal(vehicleFamily("Mahindra & Mahindra,Scorpio & Classic S11")?.model,"scorpio classic");
 
 // Reference-style delete confirmation: no deletion before explicit confirmation.
@@ -258,3 +258,27 @@ for(const [model,legacy] of [["civic",["civic / 1.8 sm t","civic 1.8 zx cvt (i-v
 }
 assert.ok(!registerSource.includes("Set as default image")&&!registerSource.includes("Resolve image"));
 assert.ok(registerSource.includes("row.reviewReason"),"Ambiguous mappings remain visible for diagnostic review");
+
+ // Image-only deletion preserves observed and historical model identities.
+const historical={...mapping,id:"historical",model_key:"retained historical model"};
+const live={...mapping,id:"live",model_key:"swift"};
+const buildRetained=(images)=>buildVehicleImageRegister([model("swift")],images,{a:"Make"},vehicleFamily,familyKey);
+const beforeDelete=buildRetained([historical,live]);
+const afterDelete=buildRetained([{...historical,is_active:false},{...live,is_active:false}]);
+assert.deepEqual(afterDelete.map(r=>[r.key,r.count]),beforeDelete.map(r=>[r.key,r.count]),"Image deletion cannot remove a model or change observed counts");
+assert.equal(afterDelete.length,2);
+assert.ok(afterDelete.every(r=>r.status==="pending"&&r.preview===null&&r.mappings.length===0&&r.uploadable));
+const reuploaded=buildRetained([{...historical,is_active:false},{...live,is_active:false},{...historical,id:"new-image"}]);
+assert.equal(reuploaded.length,2);
+assert.equal(reuploaded.find(r=>r.model===historical.model_key).preview.id,"new-image");
+assert.equal(reuploaded.find(r=>r.model===historical.model_key).mappings.length,1);
+const unknown=buildVehicleImageRegister([],[{...historical,is_active:false}],{},vehicleFamily,familyKey);
+assert.equal(unknown.length,1);assert.equal(unknown[0].uploadable,false);
+assert.ok(!registerPage.includes('.eq("is_active",true)'),"Register loads historical identities");
+assert.ok(uploadRoute.includes("buildVehicleImageRegister")&&uploadRoute.includes("r.uploadable"),"Upload validates against the same retained catalogue");
+assert.ok(uploadRoute.includes('.select("storage_path").eq("id",id).eq("is_active",true)'),"Inactive image GET must fail");
+const patch=uploadRoute.slice(uploadRoute.indexOf("export async function PATCH"));
+assert.ok(patch.includes('.from("vehicle_image_master").update({is_active:false'));
+assert.ok(!patch.includes('.from("vehicles")')&&!patch.includes('.from("policies")')&&!patch.includes('.delete('),"Delete only deactivates artwork");
+assert.ok(registerSource.includes('{row.mappings.length>0&&<button type="button" title="Delete image"'));
+console.log("Historical model recovery, image-only deletion and reupload regressions passed.");
