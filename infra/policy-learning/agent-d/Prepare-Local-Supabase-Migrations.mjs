@@ -22,7 +22,7 @@ if(!target.startsWith(resolve(repo,'.agent-d-disposable')+sep)||
 const manifestFile=resolve(repo,'.agent-d-disposable/workspace/isolated-migration-replay-map.json');
 if(existsSync(manifestFile)){
  const state=JSON.parse(readFileSync(manifestFile,'utf8'));
- if(state.scope!=='disposable-local-only'||state.sourceSqlUnchanged!==true||
+ if(state.scope!=='disposable-local-only'||state.trackedSourceFilesUnchanged!==true||
     !Array.isArray(state.migrations)||!state.migrations.length||
     state.migrations.some(x=>!existsSync(resolve(target,x.isolated))))
     fail('stored_isolated_replay_manifest_invalid');
@@ -51,8 +51,8 @@ if(current===original){
 // The repository has distinct historical SQL files sharing numeric migration
 // version 202608190004. Supabase migration history requires unique versions.
 // Only on this protected local COPY, rename all SQL migration files into
-// monotonic 14-digit IDs in their existing filename order. The SQL remains
-// byte-for-byte identical and production source files are never renamed.
+// monotonic 14-digit IDs in their existing filename order. SQL is unchanged except for the reviewed local return-type patch; tracked
+// source migrations are never renamed or edited.
 const entries=readdirSync(target).filter(x=>x.endsWith('.sql')).sort();
 const unique=new Set();
 let collision=false;
@@ -71,7 +71,7 @@ if(collision){
   mapping.push({source:originalName,isolated:normalizedName});
  }
  writeFileSync(manifestFile,JSON.stringify({
-  scope:'disposable-local-only',sourceSqlUnchanged:true,migrations:mapping
+  scope:'disposable-local-only',trackedSourceFilesUnchanged:true,migrations:mapping
  },null,2)+'\n');
  console.log('LOCAL COMPAT: '+mapping.length+' isolated SQL files uniquely numbered in original order');
 }
