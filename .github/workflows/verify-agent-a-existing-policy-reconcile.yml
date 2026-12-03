@@ -1,0 +1,32 @@
+name: Agent A two exact existing-policy reconciliation PostgreSQL 16
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/candidates/agent-a-existing-policy-reconcile.sql'
+      - 'infra/policy-learning/tests/agent-a-existing-policy-reconcile-*'
+      - '.github/workflows/verify-agent-a-existing-policy-reconcile.yml'
+  workflow_dispatch:
+jobs:
+  pg16:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_a_reconcile
+        ports: [5432:5432]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Exercise two-case source-qualified, authorized, immutable reconciliation
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_reconcile -f infra/policy-learning/tests/agent-a-existing-policy-reconcile-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_reconcile -f infra/policy-learning/candidates/agent-a-existing-policy-reconcile.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_reconcile -f infra/policy-learning/tests/agent-a-existing-policy-reconcile-pg-regression.sql
