@@ -63,7 +63,14 @@ export async function readCurrentAgentCNonMotorDRequest({
      before.queue.intake_id!==before.intake.id||
      before.queue.document_id!==before.doc.id)
    return blocked(intakeNumber,"current_source_registry_queue_mismatch");
-  const fetch=await admin.storage.from("policy-documents").download(before.doc.storage_path);
+  // An inconsistent intake/document Storage pointer must never be used even
+  // for a read. The certifier also checks this, but only AFTER download.
+  if(before.doc.storage_bucket!=="policy-documents"||
+     before.intake.storage_bucket!==before.doc.storage_bucket||
+     before.intake.storage_path!==before.doc.storage_path||
+     before.doc.mime_type!=="application/pdf")
+   return blocked(intakeNumber,"current_private_pdf_storage_identity_mismatch");
+  const fetch=await admin.storage.from(before.doc.storage_bucket).download(before.doc.storage_path);
   if(fetch.error||!fetch.data||typeof fetch.data.arrayBuffer!=="function")
    return blocked(intakeNumber,"protected_private_pdf_download_failed");
   const bytes=Buffer.from(await fetch.data.arrayBuffer());
@@ -82,7 +89,11 @@ export async function readCurrentAgentCNonMotorDRequest({
    currentPdfSha256:(await import('node:crypto')).createHash('sha256').update(bytes).digest('hex'),
    parserRevision:after.queue.parser_revision
   });
-  return await prepareAgentCOriginalNonMotorDProof({
+  // A genuine inactive execution/page extraction can be slow. Recheck the
+  // entire authoritative registry AFTER attestation and page extraction,
+  // rather than trusting only the pre-execution read. Do not form a D request
+  // when another actor has replaced the source, lease, or queue state.
+  const proof=await prepareAgentCOriginalNonMotorDProof({
    intakeNumber,todayISO,protectedPageExtractor:extractCurrentPdfPages,
    sourceRecord:{intake:after.intake,document:after.doc,queue:after.queue,
     currentProtectedPdfBytes:bytes,
@@ -91,6 +102,12 @@ export async function readCurrentAgentCNonMotorDRequest({
     independentOriginalPdfSha256:(await import("node:crypto")).createHash("sha256").update(bytes).digest("hex")},
    n8nRun:trustedRun
   });
+  if(!proof.ok)return proof;
+  const finalSnapshot=await load();
+  if(snapshotKey(after.intake,after.doc,after.queue)!==
+     snapshotKey(finalSnapshot.intake,finalSnapshot.doc,finalSnapshot.queue))
+   return blocked(intakeNumber,"source_document_or_queue_changed_during_attestation");
+  return proof;
  }catch{
   // Never leak private Storage paths, names, phone or signed URLs.
   return blocked(intakeNumber,"protected_current_source_read_or_attestation_failed");
