@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {
-  buildOriginalPdfPin,verifyOriginalPdfBytes,
+  buildOriginalPdfPin,buildPrivateBytesInactiveReplayPin,verifyOriginalPdfBytes,
   evidenceFromOriginalPdfPages,NONPRODUCTION_TARGET
 } from './original-pdf-binary-replay-adapter.mjs';
 
@@ -38,6 +38,21 @@ const sha=createHash('sha256').update(bytes).digest('hex');
 const proof=verifyOriginalPdfBytes({bytes,prior:meta,after:meta,queue,expectedSha256:sha});
 assert.equal(proof.sha256,sha);
 assert.equal(proof.byteLength,bytes.length);
+const secureSource={
+ intakeNumber:'PIR-261202-D95E82',intakeId:uid,documentId:doc,
+ sourceDocumentIdentityChecked:true,autoBookAllowed:false,
+ originalPdfBytes:bytes,pdfByteLength:bytes.length,pdfSha256:sha,
+ parserRevision:'test_revision'
+};
+const privatelyPinned=buildPrivateBytesInactiveReplayPin(secureSource);
+assert.equal(privatelyPinned.workflowId,NONPRODUCTION_TARGET);
+assert.equal(privatelyPinned.pinData['Manual Only - No Production'][0].binary.data.mimeType,'application/pdf');
+assert.deepEqual(Buffer.from(privatelyPinned.pinData['Manual Only - No Production'][0].binary.data.data,'base64'),bytes);
+assert.equal(privatelyPinned.evidence.bookingAuthorized,false);
+assert.throws(()=>buildPrivateBytesInactiveReplayPin({...secureSource,pdfSha256:'a'.repeat(64)}),/PRIVATE_BYTES_SHA_OR_LENGTH_MISMATCH/);
+assert.throws(()=>buildPrivateBytesInactiveReplayPin({...secureSource,sourceDocumentIdentityChecked:false}),/UNCERTIFIED_PRIVATE_BINARY_INPUT/);
+assert.throws(()=>buildPrivateBytesInactiveReplayPin({...secureSource,autoBookAllowed:true}),/UNCERTIFIED_PRIVATE_BINARY_INPUT/);
+
 assert.throws(()=>verifyOriginalPdfBytes({bytes,prior:meta,after:{...meta,document_id:'11111111-1111-4111-8111-111111111111'},queue}),/DOCUMENT_CHANGED_DURING_FETCH/);
 assert.throws(()=>verifyOriginalPdfBytes({bytes:Buffer.alloc(2009,88),prior:meta,after:meta,queue}),/INVALID_PDF_BYTES/);
 assert.throws(()=>verifyOriginalPdfBytes({bytes,prior:meta,after:meta,queue,expectedSha256:'a'.repeat(64)}),/ORIGINAL_SHA256_MISMATCH/);
