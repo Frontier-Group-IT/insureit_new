@@ -56,7 +56,7 @@ begin
  -- Only EXECUTE granted to service_role; authenticate actual operator through
  -- protected evidence and active profile; never accept caller actor or payload.
  select * into i from public.policy_intake_requests where id=p_intake_id for update;
- if not found or i.policy_type is distinct from 'non_motor' or i.processing_lane is distinct from 'ai_automation'
+ if not found or i.policy_type is distinct from 'non_motor' or i.processing_lane is distinct from 'automation'
     or i.status not in ('processing','ready_for_review','in_review','needs_attention')
     or i.final_policy_id is not null or i.assigned_to_profile_id is not null then
    raise exception 'intake_not_eligible';
