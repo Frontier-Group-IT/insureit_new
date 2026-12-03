@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {runInactiveOriginalPdfIntegration} from './inactive-n8n-original-replay-runner.mjs';
+import {runInactiveOriginalPdfIntegration,AgentBReplayError} from './inactive-n8n-original-replay-runner.mjs';
 const bytes=Buffer.concat([Buffer.from('%PDF-1.7\n'),Buffer.alloc(1500,65)]);
 const sha=createHash('sha256').update(bytes).digest('hex');
 const intakeNumber='PIR-261202-D95E82',documentId='dc6788e3-2381-455f-b8e2-b8c9bf3b85ff';
@@ -18,6 +18,9 @@ let invoked=0;const n8n={
 const args={intakeNumber,loadPrivatePdf:async()=>source,n8n,expectedCurrentSha256:sha,expectedParserRevision:'bridge-v1',expectedDocumentId:documentId};
 const success=await runInactiveOriginalPdfIntegration(args);
 assert.equal(success.executionId,'9012');
+assert.match(success.idempotencyKey,/^[a-f0-9]{64}$/);
+assert.equal((await runInactiveOriginalPdfIntegration(args)).idempotencyKey,success.idempotencyKey);
+assert.equal(new AgentBReplayError('STALE').retryable,false);
 assert.equal(success.pages.length,2);
 assert.equal(success.sourceCheckPassed,true);
 assert.equal(success.protectedCanonicalBookingAllowed,false);
