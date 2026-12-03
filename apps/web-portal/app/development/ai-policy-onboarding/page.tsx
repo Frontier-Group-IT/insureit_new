@@ -347,6 +347,37 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
       }
     }
   }
+  // Final exact-five ICICI OD recovery supersedes the original and first
+  // canonical-recovery terminal review. Include its committed bookings in
+  // the global Auto Onboarded counter; do not count the same Intake twice.
+  // The original/first-stage attempt ledgers remain immutable.
+  if(autoRequested&&autoLedgerAvailable){
+    const states=["claimed","booked","review_required","uncertain"] as const;
+    const counts=await Promise.all(states.map(state=>
+      admin.from("policy_intake_ai_icici_od_second_stage_attempts")
+        .select("intake_id",{count:"exact",head:true}).eq("state",state)));
+    if(counts.every(result=>!result.error)){
+      const values=counts.map(result=>result.count??0);
+      autoReviewCount=Math.max(0,autoReviewCount-values.reduce((a,b)=>a+b,0));
+      autoClaimedCount+=values[0];
+      autoBookedCount+=values[1];
+      autoReviewCount+=values[2];
+      autoUncertainCount+=values[3];
+    }
+  }
+  if(autoRequested&&autoLedgerAvailable&&workspaceRows.length){
+    for(let offset=0;offset<workspaceRows.length;offset+=100){
+      const latest=await admin.from("policy_intake_ai_icici_od_second_stage_attempts")
+        .select("intake_id,state,failure_code")
+        .in("intake_id",workspaceRows.slice(offset,offset+100).map(row=>row.id));
+      if(latest.error)break;
+      for(const attempt of latest.data??[]){
+        bookingAttemptByIntake.set(attempt.intake_id,{
+          state:attempt.state,failure_code:attempt.failure_code,
+        });
+      }
+    }
+  }
   const bulkCandidates = workspaceRows.filter(row => {
     const q=queue.get(row.id);
     return row.policy_type==="motor" && !duplicateIds.has(row.id)
