@@ -70,6 +70,13 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
      Buffer.from(bytes.subarray(0,5)).toString("ascii")!=="%PDF-")
     return {ok:false,code:"original_pdf_mismatch"};
   const sha=createHash("sha256").update(bytes).digest("hex");
+  // Expected hash comes from an independent private original-PDF audit.
+  // It is not derived from browser data, queue metadata or current Storage.
+  const expectedHash=product==="iffco_cpm"
+    ?process.env.INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_41FF80
+    :process.env.INSUREIT_AGENT_D_ORIGINAL_PDF_SHA_9A7F7D;
+  if(!expectedHash||!SHA.test(expectedHash)||sha!==expectedHash)
+    return {ok:false,code:"independent_original_pdf_sha_mismatch"};
 
   // No dynamic parser import from user input. This fixed trusted module is
   // supplied by Agent C, never duplicated or reimplemented by Agent D.
@@ -112,7 +119,7 @@ export async function certifyAndBookAgentDNonMotor(intakeId:string):Promise<Cert
      money.netPaise+money.taxPaise+money.roundingPaise!==money.grossPaise)
     return {ok:false,code:"source_money_mismatch"};
   if(source.sourceRisk.igstPaise!==money.taxPaise ||
-     source.sourceRisk.printedBrokerCode===null)
+     !str(source.sourceRisk.printedBrokerCode))
     return {ok:false,code:"source_tax_or_broker_evidence_unverified"};
   const risk=product==="iffco_cpm"
     ?{
