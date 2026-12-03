@@ -47,19 +47,19 @@ const d={id:doc,intake_id:uuid,is_current:true,storage_bucket:'policy-documents'
 const q={intake_id:uuid,document_id:doc,parser_id:'agent_c_iffco_cpm_original_pdf',parser_revision:'rev2',extraction_fingerprint:'a'.repeat(64),state:'verified'};
 const r={id:uuid,intake_number:intake,status:'processing',final_policy_id:null};
 const stored={id:obj,bucket:'policy-documents',path,size:original.length,etag:'private-etag-v2-123456'};
-function db({bytes=original,docAfter=d,queueAfter=q,intakeAfter=r}={}){
+function db({bytes=original,docAfter=d,queueBefore=q,queueAfter=q,intakeAfter=r}={}){
  const calls={policy_intake_requests:0,policy_intake_documents:0,policy_intake_ai_processing_queue:0};
  return {
   storage:{from:bucket=>{assert.equal(bucket,'policy-documents');return {download:async()=>({data:{arrayBuffer:async()=>bytes},error:null})};}},
   from:table=>({select(){return this;},eq(){return this;},limit(){return this;},
     then(resolve,reject){const count=++calls[table];const value=table==='policy_intake_requests'?(count===1?r:intakeAfter):
-      table==='policy_intake_documents'?(count===1?d:docAfter):(count===1?q:queueAfter);
+      table==='policy_intake_documents'?(count===1?d:docAfter):(count===1?queueBefore:queueAfter);
      return Promise.resolve({data:[value],error:null}).then(resolve,reject);}})
  };
 }
-function capabilities({bytes=original,docAfter=d,queueAfter=q,intakeAfter=r,etagAfter=stored.etag,execution=exec,fieldsDigest=srcDigest}={}){
+function capabilities({bytes=original,docAfter=d,queueBefore=q,queueAfter=q,intakeAfter=r,etagAfter=stored.etag,execution=exec,fieldsDigest=srcDigest}={}){
  let count=0;
- return {intakeNumber:intake,serverDb:db({bytes,docAfter,queueAfter,intakeAfter}),
+ return {intakeNumber:intake,serverDb:db({bytes,docAfter,queueBefore,queueAfter,intakeAfter}),
   storageObjectIdentity:async()=>({...stored,etag:++count===1?stored.etag:etagAfter}),
   loadSavedN8nExecution:async()=>execution,
   parseCurrentOriginalBytes:async input=>{
@@ -85,7 +85,7 @@ assert.equal((await certifySharedCurrentOriginalV2(capabilities({bytes:altered})
 assert.equal((await certifySharedCurrentOriginalV2(capabilities({etagAfter:'etag-different-after-download'}))).code,'SOURCE_CHANGED_DURING_CERTIFICATION');
 assert.equal((await certifySharedCurrentOriginalV2(capabilities({docAfter:{...d,id:obj}}))).code,'SOURCE_CHANGED_DURING_CERTIFICATION');
 assert.equal((await certifySharedCurrentOriginalV2(capabilities({queueAfter:{...q,extraction_fingerprint:'b'.repeat(64)}}))).code,'SOURCE_CHANGED_DURING_CERTIFICATION');
-const unadmitted=await certifySharedCurrentOriginalV2(capabilities({queueAfter:{...q,state:'exception',extraction_fingerprint:null}}));
+const unadmitted=await certifySharedCurrentOriginalV2(capabilities({queueBefore:{...q,state:'exception',extraction_fingerprint:null},queueAfter:{...q,state:'exception',extraction_fingerprint:null}}));
 assert.equal(unadmitted.ok,true);
 assert.equal(unadmitted.sourceAdmitted,false);
 assert.equal((await certifySharedCurrentOriginalV2({...capabilities(),intakeNumber:'PIR-261202-26A988'})).code,'INTAKE_NOT_AUTOMATION_SCOPE');
