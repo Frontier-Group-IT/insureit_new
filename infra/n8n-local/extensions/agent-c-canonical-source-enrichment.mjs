@@ -14,6 +14,15 @@ const find=(pages,re)=>{
  return {value:null,sourcePage:null,sourceLabel:null};
 };
 const text=(pages,re)=>find(pages,re);
+// Explicitly page-aware lookup for source fields printed after page 3.
+// Do not widen existing schedule-only fields into unrelated attachments.
+const textAllPages=(pages,re)=>{
+ for(let i=0;i<pages.length;i++){
+  const m=re.exec(pages[i]);
+  if(m&&m[1]!==undefined)return {value:m[1].trim(),sourcePage:i+1,sourceLabel:m[0].slice(0,180)};
+ }
+ return {value:null,sourcePage:null,sourceLabel:null};
+};
 const paise=value=>{
  if(value===null||!/^\d[\d,]*(?:\.\d{1,2})?$/.test(value))return null;
  const s=value.replaceAll(",","").split(".");
@@ -122,13 +131,15 @@ export function enrichAgentCSource(pages,candidate){
    rtoLocation:text(sp,/RTO LOCATION\s+([A-Z ]{7,40})\s+HYPOTHECATION/i),
    printedBrokerCode:text(sp,/CODE\s+(20\d{10})/i),
    insuredAddressFragment:text(sp,/ACHHEJA BUJURG\s+([^\r\n]+)/i),
-   make:text(sp,/\b(MARUTI)\s+1\.0 LXI/i),
+   make:text(sp,/\b(MARUTI)\s+(?:WAGON R\s+)?1\.0 LXI\b/i),
    model:text(sp,/\b(WAGON R)\s*\n/i),
-   variant:text(sp,/WAGON R\s*\n\s*MA3[\s\S]{0,230}?\b(1\.0 LXI)\b/i),
+   variant:text(sp,/\bMARUTI\s+(?:WAGON R\s+)?(1\.0 LXI)\b/i),
    fuel:text(sp,/2022\/06-12-2022\s+(CNG)\b/i),
    manufactureYear:text(sp,/\b(2022)\/06-12-2022/i),
    engineDisplacementCc:text(sp,/\b(998)\s+2022\/06-12-2022/i),
-   seatingCapacity:text(sp,/\b2022\/06-12-2022\s+CNG\s+(?:K\s+)?(\d{1,2})\b/i),
+   seatingCapacity:textAllPages(pages,/SEATING CAPACITY\s+(\d{1,2})\b/i).value!==null?
+    textAllPages(pages,/SEATING CAPACITY\s+(\d{1,2})\b/i):
+    text(sp,/\b2022\/06-12-2022\s+CNG\s+(?:K\s+)?(\d{1,2})\b/i),
    basicOdPaise:amount(sp,/Basic Own Damage\s+([\d,]+)\s+Basic TP Premium/i),
    basicTpPaise:amount(sp,/Basic TP Premium\s+([\d,]+)/i),
    cngOdPaise:amount(sp,/Add: Bi-fuel\/CNG\/LPG Kit \(IMT25\)\s+([\d,]+)\s+TOTAL BASIC THIRD-PARTY/i),
