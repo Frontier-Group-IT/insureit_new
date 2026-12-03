@@ -59,6 +59,22 @@ port = 54324
 writeFileSync(join(local,'config.toml'),config);
 for(const name of readdirSync(join(root,'supabase','migrations')).filter(x=>x.endsWith('.sql')))
  copyFileSync(join(root,'supabase','migrations',name),join(local,'migrations',name));
+// Disposable-only compatibility for historical 007 (RETURNS void) -> 009
+// (RETURNS uuid) function replacement. PostgreSQL disallows CREATE OR REPLACE
+// across return types. Never change the source or production migrations.
+const oldSync=readFileSync(join(local,'migrations','202607290007_sync_partner_register.sql'),'utf8');
+const newerSyncPath=join(local,'migrations','202607290009_fix_partner_register_iib_status.sql');
+const newerSync=readFileSync(newerSyncPath,'utf8');
+if(!/create or replace function public\.sync_partner_intermediary\(p_application_id uuid\)\s*returns void/i.test(oldSync)||
+   !/create or replace function public\.sync_partner_intermediary\(p_application_id uuid\)\s*returns uuid/i.test(newerSync))
+ throw Error('Historic partner signatures drifted; isolated patch not applicable');
+const signature='create or replace function public.sync_partner_intermediary(p_application_id uuid)';
+if(newerSync.split(signature).length!==2)
+ throw Error('Historical target function not unique; refusing patch');
+writeFileSync(newerSyncPath,newerSync.replace(signature,
+ 'drop function if exists public.sync_partner_intermediary(uuid);\n\n'+signature));
+console.log('Disposable migration copy: explicit historical return-type replacement');
+
 const npx=process.platform==='win32'?'npx.cmd':'npx';
 const version=command(npx,['--no-install','supabase','--version']);
 console.log('CLI version:',version);
