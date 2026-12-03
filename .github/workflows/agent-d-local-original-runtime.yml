@@ -34,6 +34,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           foreach ($path in @(
             'infra/policy-learning/agent-d/Start-Insureit-Isolated.ps1',
+            'infra/policy-learning/agent-d/Configure-Insureit-Isolated-Source.ps1',
             'infra/policy-learning/agent-d/Invoke-Insureit-Isolated-Once.ps1'
           )) {
             $tokens = $null
