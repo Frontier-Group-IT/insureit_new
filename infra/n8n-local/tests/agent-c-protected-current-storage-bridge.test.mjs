@@ -83,7 +83,7 @@ test("backend read-only current Storage to Agent D request covers CPM and Flexi,
  ]){
   const m=stub(records(id));
   const v=await read({intakeNumber:id,admin:m.admin,
-   originalN8nExecution:original(id,p),
+   loadTrustedInactiveN8nExecution:async()=>original(id,p),
    extractCurrentPdfPages:async buf=>{assert.equal(hash(buf),hash(bytes));return [p]},
    todayISO:"2026-12-03"});
   assert.equal(v.ok,true,JSON.stringify(v));
@@ -106,7 +106,7 @@ test("stale current document replacement detected by independent second registry
   if(count===5)rows.policy_intake_documents.id="00000000-0000-4000-8000-000000000001";
  });
  const v=await read({intakeNumber:"PIR-261202-41FF80",admin:m.admin,
-  originalN8nExecution:original("PIR-261202-41FF80",page),
+  loadTrustedInactiveN8nExecution:async()=>original("PIR-261202-41FF80",page),
   extractCurrentPdfPages:async()=>[page],todayISO:"2026-12-03"});
  assert.equal(v.ok,false);
  assert.equal(v.reason,"source_document_or_queue_changed_during_private_download");
@@ -117,7 +117,7 @@ test("fake n8n pages and wrong current source fingerprint never produce RPC requ
  const m=stub(records(id));
  const bogus=original(id,page);bogus.originalPdfSha256="0".repeat(64);
  const r=await read({intakeNumber:id,admin:m.admin,
-  originalN8nExecution:bogus,extractCurrentPdfPages:async()=>[page],
+  loadTrustedInactiveN8nExecution:async()=>bogus,extractCurrentPdfPages:async()=>[page],
   todayISO:"2026-12-03"});
  assert.equal(r.ok,false);
  assert.equal(r.reason,"current_protected_storage_sha_does_not_match_n8n_original");
@@ -126,9 +126,20 @@ test("fake n8n pages and wrong current source fingerprint never produce RPC requ
 test("manual Marine cannot trigger current source download or any queue transition",async()=>{
  const m=stub(records("PIR-261202-26A988"));
  const x=await read({intakeNumber:"PIR-261202-26A988",admin:m.admin,
-  originalN8nExecution:original("PIR-261202-26A988",page),
+  loadTrustedInactiveN8nExecution:async()=>original("PIR-261202-26A988",page),
   extractCurrentPdfPages:async()=>[page],todayISO:"2026-12-03"});
  assert.equal(x.ok,false);
  assert.equal(m.getReads(),0);
  assert.equal(x.autoBookAllowed,false);
+});
+
+
+test("caller-supplied inactive execution object without trusted server loader cannot be admitted",async()=>{
+ const id="PIR-261202-41FF80",m=stub(records(id));
+ const x=await read({intakeNumber:id,admin:m.admin,
+  originalN8nExecution:original(id,page),
+  extractCurrentPdfPages:async()=>[page],todayISO:"2026-12-03"});
+ assert.equal(x.ok,false);
+ assert.equal(x.reason,"protected_server_read_capability_missing");
+ assert.equal(m.getReads(),0);
 });
