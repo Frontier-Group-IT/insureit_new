@@ -1,0 +1,36 @@
+name: Verify Agent C five-layout native extraction and admission alignment
+
+on:
+  pull_request:
+    paths:
+      - 'infra/n8n-local/extensions/agent-c-*'
+      - 'infra/n8n-local/tests/agent-c-*'
+      - '.github/workflows/verify-agent-c-layouts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-source-parser-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute committed candidate Node tests
+        run: |
+          node --test infra/n8n-local/tests/agent-c-source-candidate.test.mjs
+          node --test infra/n8n-local/tests/agent-c-five-layout-native-source.test.mjs
+  admission-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prove five insurer/product admission boundaries before n8n integration
+        run: node --test infra/n8n-local/tests/agent-c-coordinator-admission-contract.test.mjs
