@@ -43,3 +43,30 @@ jobs:
       - name: Build actual combined web application without any deployment or source credentials
         run: npm --workspace apps/web-portal run build
         working-directory: ${{ runner.temp }}/agent-e-combined-app
+
+      - name: Start disposable Docker Supabase Auth, Storage and PostgreSQL services
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -qq -y postgresql-client
+          fi
+          npx --no-install supabase init > /tmp/agent-e-supabase-init.log 2>&1 || {
+            echo 'Local Supabase initialization failed. No remote commands were attempted.'
+            exit 1
+          }
+          if ! npx --no-install supabase start > /tmp/agent-e-supabase-start.log 2>&1; then
+            echo 'Local Supabase startup or local migration failed. Inspect protected Actions log artifact in isolated runner; never try remote db reset.'
+            grep -iE 'error:|fatal:|failed|cannot|permission denied|conflict|already exists|unknown|migration' /tmp/agent-e-supabase-start.log | tail -30 || true
+            exit 1
+          fi
+      - name: Independently verify Docker Supabase Auth Storage Postgres public schema and localhost origin
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: |
+          node infra/policy-learning/agent-e/local-integration/verify-stack.mjs
+      - name: Tear down disposable Supabase stack without backup
+        if: always()
+        working-directory: ${{ runner.temp }}/agent-e-combined-app
+        run: npx --no-install supabase stop --no-backup >/dev/null 2>&1 || true
