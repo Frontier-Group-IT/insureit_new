@@ -513,7 +513,7 @@ jobs:
       - name: Commercial Review incomplete status refresh regression
         run: node scripts/commercial-review-incomplete-refresh-regression.mjs
       - name: Reports business type global filter regression
-        run: node scripts/reports-business-type-filter-regression.mjs
+        run: node scripts/reports-business-type-filter-regression.mjs && node --experimental-strip-types scripts/reports-business-selection-regression.mjs
       - name: Register performance observability regression
         run: npm run register-performance-observability:regression
       - name: Nullable pension maturity policy register regression
