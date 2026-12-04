@@ -588,11 +588,12 @@ async function processClaim(item: Claimed, parserRevision: string) {
     parser_id:extraction.preview.parserId,
     checks_passed:extraction.preview.checksPassed,
     extraction_fingerprint:extraction.preview.fingerprint,
-    last_error_code:nationalCpaReview&&!isDuplicate
+    last_error_code:uiicSourceOnlyCandidate&&!isDuplicate
+      ?"uiic_canonical_product_admission_pending"
+      :nationalCpaReview&&!isDuplicate
       ?"national_gcv_owner_driver_cpa_unverified"
       :extraction.preview.parserId==="new_india_cv_native_pdf"
-      &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate?"nia_"+niaReview.reason
-      :uiicSourceOnlyCandidate&&!isDuplicate?"uiic_canonical_product_admission_pending":null,
+      &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate?"nia_"+niaReview.reason:null,
     processed_at:new Date().toISOString(),
     retry_after:retryAfter(1440),
   });
