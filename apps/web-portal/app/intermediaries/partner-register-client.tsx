@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -43,7 +45,7 @@ export type PartnerRegisterRow = {
 type PartnerFilter = "" | "all" | "active" | "onboarding";
 type BusinessPeriod = "all" | "mtd" | "last_month" | "custom";
 
-const PARTNER_PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 const partnerActionBaseClassName = "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border bg-transparent px-3 text-[9px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:translate-y-px";
 const partnerCreateActionClassName = `${partnerActionBaseClassName} border-emerald-500 text-emerald-600 hover:bg-emerald-50 focus-visible:ring-emerald-300`;
 const partnerReviewActionClassName = `${partnerActionBaseClassName} border-orange-400 text-orange-600 hover:bg-orange-50 focus-visible:ring-orange-300`;
@@ -106,11 +108,13 @@ export function PartnerRegisterClient({
       || a.displayName.localeCompare(b.displayName));
   }, [scopedRows, status]);
   const totalRecords = visibleRows.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / PARTNER_PAGE_SIZE));
-  const pageStartIndex = (currentPage - 1) * PARTNER_PAGE_SIZE;
-  const pageRows = visibleRows.slice(pageStartIndex, pageStartIndex + PARTNER_PAGE_SIZE);
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safePage - 1) * pageSize;
+  const pageRows = visibleRows.slice(pageStartIndex, pageStartIndex + pageSize);
   const showingStart = totalRecords === 0 ? 0 : pageStartIndex + 1;
-  const showingEnd = totalRecords === 0 ? 0 : Math.min(pageStartIndex + PARTNER_PAGE_SIZE, totalRecords);
+  const showingEnd = totalRecords === 0 ? 0 : Math.min(pageStartIndex + pageSize, totalRecords);
   const extraFilterCount = Number(Boolean(rmFilter));
 
   useEffect(() => {
@@ -279,8 +283,8 @@ export function PartnerRegisterClient({
             <span>Showing {showingStart}–{showingEnd} of {totalRecords}</span>
             <div className="flex items-center gap-3 self-end sm:self-auto">
               <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={currentPage <= 1} className="inline-flex h-8 items-center justify-center rounded-lg border border-[#DCE5EF] bg-white px-3 font-medium text-[#526178] transition-colors enabled:hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#B6C0CF]">Previous</button>
-              <span className="min-w-[42px] text-center font-medium text-[#526178]">{currentPage} / {totalPages}</span>
-              <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages} className="inline-flex h-8 items-center justify-center rounded-lg border border-[#DCE5EF] bg-white px-3 font-medium text-[#526178] transition-colors enabled:hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#B6C0CF]">Next</button>
+              <span className="min-w-[42px] text-center font-medium text-[#526178]">{safePage} / {totalPages}</span>
+              <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={safePage >= totalPages} className="inline-flex h-8 items-center justify-center rounded-lg border border-[#DCE5EF] bg-white px-3 font-medium text-[#526178] transition-colors enabled:hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#B6C0CF]">Next</button>
             </div>
           </div>
         ) : null}
