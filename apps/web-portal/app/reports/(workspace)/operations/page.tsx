@@ -1,3 +1,4 @@
+import { workspaceBusinessQuery, workspaceBusinessKey } from "@/lib/reports/business-selection";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Info } from "lucide-react";
@@ -15,7 +16,7 @@ type ChartRow={key:string;label:string;missing:number;expired:number;due:number}
 
 export default async function OperationsReportsPage({searchParams}:Props){
   const profile=await requireCapability("view_reports");
-  const query=await searchParams;
+  const query = workspaceBusinessQuery(await searchParams);
   let payload:Awaited<ReturnType<typeof loadOperationsReport>>|null=null;
   let allRows:OperationsRow[]=[];
   let loadError=false;
@@ -267,7 +268,7 @@ function exceptionClass(row:OperationsRow){
 function shortLabel(value:string){return value.replace("National permit","National").replace("Local permit","Local").replace("Road tax","Road Tax")}
 function indiaStart(){const ymd=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());return new Date(`${ymd}T00:00:00+05:30`)}
 function daysFrom(today:Date,value:string){const d=new Date(`${value}T00:00:00+05:30`);return Math.floor((d.getTime()-today.getTime())/86400000)}
-function href(path:string,f:OperationsFilters){const s=new URLSearchParams();s.set("horizon",String(f.horizonDays));if(f.exception)s.set("exception",f.exception);return `${path}?${s}`}
+function href(path:string,f:OperationsFilters){const s=new URLSearchParams();s.set("horizon",String(f.horizonDays));if(f.exception)s.set("exception",f.exception);if(f.businessSelection)s.set("business",workspaceBusinessKey(f.businessSelection));else if(f.businessLine)s.set("business",f.businessLine);return `${path}?${s}`}
 function date(v:string|null){if(!v)return"—";const d=new Date(`${v}T00:00:00+05:30`);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(d)}
 function integer(v:number){return new Intl.NumberFormat("en-IN",{maximumFractionDigits:0}).format(v||0)}
 function fallbackFilters():OperationsFilters{return{horizonDays:90,exception:null,businessLine:null,category:null,page:1}}
