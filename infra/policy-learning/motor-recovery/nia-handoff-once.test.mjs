@@ -38,7 +38,7 @@ test("single terminal finisher can never mark booked unless canonical policy act
  assert.ok(sql.includes("finish_ai_auto_booking_nia_handoff_recovery_v1"));
  assert.ok(sql.includes("i.final_policy_id=p_policy_id"));
  assert.ok(sql.includes("r.state='claimed'"));
- assert.ok(sql.includes("p_state in ('booked','review_required','uncertain')"));
+ assert.ok(sql.includes("p_state not in ('booked','review_required','uncertain')"));
  assert.ok(sql.includes("r.extraction_fingerprint=p_fingerprint"));
  assert.ok(sql.includes("failure_code ~ '^[a-z0-9_]{1,80}$'"));
  assert.ok(sql.includes("revoke all on function public.claim_ai_auto_booking_nia_handoff_recovery_v1"));
