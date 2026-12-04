@@ -5,6 +5,7 @@ import {AlertTriangle} from "lucide-react";
 import {modelSearch} from "@/lib/vehicle-image-family";
 import type {RegisterRow} from "@/lib/vehicle-image-register";
 import {uploadVehicleImage} from "./image-upload-client";
+import {VehicleBackgroundAudit} from "./background-audit";
 const label=(row:RegisterRow)=>row.make+" "+row.model.toUpperCase();
 const PAGE_SIZE=25;
 function ActionIcon({kind}:{kind:"upload"|"replace"|"delete"|"image"}){
@@ -50,6 +51,7 @@ export function VehicleImageRegister({rows,editable,observed,unmatched}:{rows:Re
  {suggest&&query&&suggestions.length>0&&<div role="listbox" id={id} className="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white p-1 text-slate-800 shadow-xl">{suggestions.map((row,i)=><button key={row.key} type="button" role="option" aria-selected={i===index} id={id+"-"+i} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(row)} className={"block w-full rounded px-2 py-2 text-left text-sm "+(i===index?"bg-indigo-50":"hover:bg-slate-50")}>{label(row)}</button>)}</div>}
  </div>
  <div className="flex flex-wrap items-center justify-start gap-2" aria-label="Image status filters">{(["all","uploaded","pending","review"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setPage(1);}} className={"whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-sm "+(filter===f?"bg-[#6759ff] text-white":"")}>{f==="all"?"All models":f==="review"?"Needs review":f[0].toUpperCase()+f.slice(1)} ({counts[f]})</button>)}</div></div>
+ <VehicleBackgroundAudit rows={rows}/>
  <p className="text-xs text-slate-500">Observed models: {observed} · Unmatched vehicle records: {unmatched}</p>
  {message&&<p role={error?"alert":"status"} className={error?"text-red-700":"text-emerald-700"}>{message}</p>}
  <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden onChange={e=>{const chosen=e.target.files?.[0],row=target.current;e.target.value="";target.current=null;if(chosen&&row)void run(row,()=>uploadVehicleImage(chosen,row.manufacturerId,row.model,row.mappings.length>0),"Image saved.");}}/>
