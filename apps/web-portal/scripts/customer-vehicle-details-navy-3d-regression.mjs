@@ -112,4 +112,17 @@ assert.match(vehiclesPage, /loadCustomerWebVehicles\(account\.id\)/, "Account-sc
 assert.match(vehiclesPage, /loadCustomerHomeArtwork\(vehicles\)/, "Artwork sourced from existing vehicle image master");
 assert.match(vehiclesPage, /imageUrl: artworkById\[vehicle\.id\]/, "Artwork joined by authorized vehicle ID");
 assert.match(vehiclesPage, /year: vehicle\.year/, "Model year comes from vehicle record");
-console.log("Customer vehicle navy details and reference grid/list register regression passed.");
+
+const themeCss = read("app/customer/(protected)/customer-theme.css");
+assert(page.includes("customer-vehicle-detail space-y-2"), "Vehicle detail page must opt into scoped dark-contrast rules");
+for(const part of [
+  'section[aria-label="Specification"] dt',
+  'section[aria-label="Compliance & Permit"] dt',
+  'section[aria-label="Specification"] dd',
+  'section[aria-label="Compliance & Permit"] dd',
+  'section table tbody td:first-child',
+]) assert(themeCss.includes(part), "Dark customer theme must cover " + part);
+assert(themeCss.includes('.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail'), "Dark contrast must be limited to customer Vehicle Details");
+assert(!page.includes('dark:bg-'), "Vehicle detail component should not override the light hero through Tailwind dark classes");
+
+console.log("Customer vehicle navy details, dark contrast and reference grid/list register regression passed.");
