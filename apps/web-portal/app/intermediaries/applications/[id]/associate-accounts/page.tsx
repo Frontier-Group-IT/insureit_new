@@ -181,7 +181,7 @@ export default async function PartnerAssociateAccountsPage({
         <AccountTabs initialTab={query.tab === "branch" ? "branch" : "associate"} branchForm={branchSections.form} branchRegister={branchSections.register} associateForm={<>
         <section className="overflow-hidden rounded-xl border border-[#B6CDEF] bg-[#F3F8FF]">
           <div className="border-b border-[#B6CDEF] bg-[#DCEBFF] px-5 py-3">
-            <h2 className="text-[13px] font-semibold text-[#17457C]">Associate Accounts</h2>
+            <h2 className="operations-associate-section-heading text-[13px] font-semibold text-[#17457C]">Associate Accounts</h2>
           </div>
           {!canManageAssociates ? (
             <p role="status" className="mx-5 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] text-amber-900">
@@ -297,7 +297,7 @@ function StatusPill({ value }: { value: Associate["status"] }) {
     : value === "active"
       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
       : "border-red-200 bg-red-50 text-red-700";
-  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-[8.5px] font-semibold ${style}`}>{label}</span>;
+  return <span data-register-status={value === "invited" ? "blue" : value === "active" ? "green" : "red"} className={`inline-flex rounded-full border px-2.5 py-1 text-[8.5px] font-semibold ${style}`}>{label}</span>;
 }
 function UserIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6" aria-hidden="true"><circle cx="12" cy="8" r="3" /><path d="M5.5 20a6.5 6.5 0 0 1 13 0" /></svg>;

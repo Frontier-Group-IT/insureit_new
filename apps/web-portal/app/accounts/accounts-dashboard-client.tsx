@@ -255,7 +255,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
     <section className="rounded-2xl border border-[#dbe3ee] bg-white px-3 py-2.5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate text-[15px] font-semibold leading-5 text-[#17365D]">Accounts Dashboard</h1>
+          <h1 className="operations-finance-heading truncate text-[15px] font-semibold leading-5 text-[#17365D]">Accounts Dashboard</h1>
           <p className="text-[8px] font-medium text-[#7c899b]">{displayRange(filters.fromDate, filters.toDate)}</p>
         </div>
 
@@ -390,7 +390,7 @@ function MiniAmount({ label, value, emphasized = false }: { label: string; value
 
 function StatusChip({ label, value, tone = "neutral" }: { label: string; value: number; tone?: "neutral" | "success" | "warning" | "danger" }) {
   const cls = tone === "success" ? "border-[#bfe3d5] bg-[#f0faf6] text-[#0f766e]" : tone === "warning" ? "border-[#f1d7a7] bg-[#fffaf0] text-[#8a5a13]" : tone === "danger" ? "border-[#f3c7c3] bg-[#fff5f4] text-[#b42318]" : "border-[#dce4ee] bg-[#f8fafc] text-[#667085]";
-  return <span className={`rounded-full border px-2 py-1 text-[7.5px] font-bold tabular-nums ${cls}`}>{label} {integer(value)}</span>;
+  return <span data-register-status={tone === "success" ? "green" : tone === "warning" ? "amber" : tone === "danger" ? "red" : "slate"} className={`rounded-full border px-2 py-1 text-[7.5px] font-bold tabular-nums ${cls}`}>{label} {integer(value)}</span>;
 }
 
 function BusinessMisTable({ rows, loadFailed, onOpenReconciliation }: { rows: BusinessMisClientCell[][]; loadFailed: boolean; onOpenReconciliation: (lookup: AccountsPolicyReconciliationLookup) => void }) {
@@ -447,7 +447,7 @@ function BusinessMisTable({ rows, loadFailed, onOpenReconciliation }: { rows: Bu
 function ReconciliationStatePill({ state }: { state: ReconciliationState }) {
   const label = state === "reconciled" ? "Reconciled" : state === "not_applicable" ? "N/A" : state[0].toUpperCase() + state.slice(1);
   const cls = state === "reconciled" ? "bg-[#e8f5f3] text-[#0f766e]" : state === "partial" ? "bg-[#fff7e6] text-[#9a6700]" : state === "variance" ? "bg-[#fff0f0] text-[#b42318]" : "bg-[#f2f4f7] text-[#667085]";
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[7px] font-bold ${cls}`}>{label}</span>;
+  return <span data-register-status={state === "reconciled" ? "green" : state === "partial" ? "amber" : state === "variance" ? "red" : "slate"} className={`inline-flex rounded-full px-2 py-0.5 text-[7px] font-bold ${cls}`}>{label}</span>;
 }
 
 function queueTone(queue: ReconciliationQueue) {

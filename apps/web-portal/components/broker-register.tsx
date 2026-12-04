@@ -262,7 +262,7 @@ export function RegisterViewTabs({
 }
 
 export function RegisterStatusPill({ tone, children }: { tone: MetricTone; children: ReactNode }) {
-  return <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-bold ${metricTones[tone]}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />{children}</span>;
+  return <span data-register-status={tone} className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-bold ${metricTones[tone]}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />{children}</span>;
 }
 
 export function RegisterPagination({

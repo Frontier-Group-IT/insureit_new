@@ -165,7 +165,7 @@ export function BusinessGroupWorkspace({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] table-fixed text-left text-[11px]">
+          <table className="operations-intermediary-table w-full min-w-[760px] table-fixed text-left text-[11px]">
             <thead className="bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-wide text-[#64748B]"><tr><th className="w-[47%] px-4 py-3">Group Name / Code</th><th className="w-[25%] px-3 py-3">Type</th><th className="w-[14%] px-3 py-3 text-center">Partners</th><th className="w-[14%] px-3 py-3 text-center">Branches</th></tr></thead>
             <tbody className="divide-y divide-[#E7ECF3]">
           {visibleGroups.length ? visibleGroups.map((group) => {
@@ -176,7 +176,7 @@ export function BusinessGroupWorkspace({
             return (
               <tr key={group.id} role="link" tabIndex={0} aria-label={`Open ${group.group_name} group details`} onClick={() => window.location.assign(`/intermediaries/groups/${group.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); window.location.assign(`/intermediaries/groups/${group.id}`); } }} className="cursor-pointer bg-white transition-colors hover:bg-[#F1F6FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D94E6]">
                 <td className="px-4 py-2.5"><p className="truncate font-semibold text-[#17365D]">{group.group_name}</p><p className="text-[9px] text-[#8190A4]">{group.group_code}</p></td>
-                <td className="px-3 py-2.5"><span className={`rounded-md px-2 py-1 text-[9px] font-semibold ${group.group_mode === "legacy_employee" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{group.group_mode === "legacy_employee" ? "Legacy employee-linked" : "Business hierarchy"}</span></td>
+                <td className="px-3 py-2.5"><span data-register-status={group.group_mode === "legacy_employee" ? "amber" : "green"} className={`rounded-md px-2 py-1 text-[9px] font-semibold ${group.group_mode === "legacy_employee" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{group.group_mode === "legacy_employee" ? "Legacy employee-linked" : "Business hierarchy"}</span></td>
                 <td className="px-3 py-2.5 text-center font-semibold">{members.length}</td>
                 <td className="px-3 py-2.5 text-center font-semibold">{branchCount}</td>
               </tr>

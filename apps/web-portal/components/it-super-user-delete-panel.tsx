@@ -119,13 +119,13 @@ export function ItSuperUserDeletePanel({ entity, title, records }: Props) {
 
   return (
     <>
-      <section className="mx-auto mb-3 max-w-[1440px] rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-amber-50 p-3 shadow-[0_12px_30px_rgba(127,29,29,.06)]">
+      <section className="it-super-user-delete-panel mx-auto mb-3 max-w-[1440px] rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-amber-50 p-3 shadow-[0_12px_30px_rgba(127,29,29,.06)]">
         <button
           type="button"
           onClick={() => setIsExpanded((expanded) => !expanded)}
           aria-expanded={isExpanded}
           aria-controls={controlsId}
-          className="flex w-full items-center justify-between gap-3 rounded-xl text-left outline-none transition hover:bg-white/60 focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
+          className="it-super-user-delete-toggle flex w-full items-center justify-between gap-3 rounded-xl text-left outline-none transition hover:bg-white/60 focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
         >
           <span className="flex min-w-0 items-center gap-2">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-red-100 text-red-700"><AlertTriangle className="h-4 w-4" /></span>
@@ -196,8 +196,8 @@ export function ItSuperUserDeletePanel({ entity, title, records }: Props) {
       </section>
 
       {confirmationMode && selected ? (
-        <div className="fixed inset-0 z-[90] grid place-items-center bg-[#0F172A]/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={`delete-${entity}-title`}>
-          <div className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-5 shadow-[0_30px_90px_rgba(15,23,42,.24)]">
+        <div className="it-super-user-delete-dialog fixed inset-0 z-[90] grid place-items-center bg-[#0F172A]/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={`delete-${entity}-title`}>
+          <div className="it-super-user-delete-dialog-card w-full max-w-md rounded-3xl border border-white/80 bg-white p-5 shadow-[0_30px_90px_rgba(15,23,42,.24)]">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-red-100 text-red-700"><Trash2 className="h-5 w-5" /></span>
@@ -211,7 +211,7 @@ export function ItSuperUserDeletePanel({ entity, title, records }: Props) {
               <button type="button" onClick={closeConfirmation} disabled={isPending} className="grid h-8 w-8 place-items-center rounded-xl text-[#64748B] hover:bg-[#F1F5F9]" aria-label="Close delete confirmation"><X className="h-4 w-4" /></button>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-red-100 bg-red-50/70 p-3">
+            <div className="it-super-user-delete-selected mt-4 rounded-2xl border border-red-100 bg-red-50/70 p-3">
               <p className="text-[9px] font-bold uppercase tracking-[0.05em] text-red-600">Selected record</p>
               <p className="mt-1 break-words text-[12px] font-semibold text-[#7F1D1D]">{selected.label}</p>
               {selected.detail ? <p className="mt-0.5 break-words text-[10px] text-[#9F1239]">{selected.detail}</p> : null}

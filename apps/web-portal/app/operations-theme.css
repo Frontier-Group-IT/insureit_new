@@ -158,3 +158,228 @@ html[data-operations-theme="dark"] main tbody tr:hover {
 html[data-operations-theme="dark"] [role="group"][aria-label="Theme"] button[aria-pressed="true"] {
   background: #254b80;
 }
+
+
+/* Keep destructive administration controls readable in the Operations dark theme.
+   The legacy gradient utilities are not covered by the automatic color mapper. */
+html[data-operations-theme="dark"] .it-super-user-delete-panel {
+  background: linear-gradient(110deg, #302333, #18253b 65%, #202b3a);
+  border-color: #704454;
+  box-shadow: 0 12px 30px rgba(3,10,26,.25);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-toggle:hover {
+  background: #352d40;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-toggle [class~="text-red-700"] {
+  color: #fda4af;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-toggle [class~="text-[#1E293B]"] {
+  color: var(--operations-text-strong);
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) [class~="bg-red-100"] {
+  background: #512f40;
+  color: #fda4af;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-panel [class~="border-red-100"] {
+  border-color: #704454;
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) [class~="text-[#64748B]"] {
+  color: var(--operations-text-muted);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card {
+  background: var(--operations-surface);
+  border-color: var(--operations-border);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card [class~="text-[#0F172A]"],
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card [class~="text-[#334155]"] {
+  color: var(--operations-text-strong);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-selected {
+  background: #392838;
+  border-color: #704454;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-selected :is([class~="text-red-600"],[class~="text-[#7F1D1D]"],[class~="text-[#9F1239]"]) {
+  color: #fecdd3;
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) button:is([class~="bg-red-600"],[class~="bg-red-700"]) {
+  background-color: #b91c1c;
+  color: #fff;
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) button:is([class~="bg-red-600"],[class~="bg-red-700"]):not(:disabled):hover {
+  background-color: #991b1b;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card button[class~="bg-white"] {
+  background: var(--operations-surface-raised);
+  border-color: var(--operations-border);
+  color: var(--operations-text-strong);
+}
+
+/* Explicit semantic status colors: avoid washed-out automatic light-palette mapping. */
+html[data-operations-theme="dark"] [data-register-status="green"] {
+  background-color: #12392f;
+  border-color: #28654e;
+  color: #86efac;
+}
+html[data-operations-theme="dark"] [data-register-status="amber"] {
+  background-color: #392d19;
+  border-color: #795a2c;
+  color: #fde68a;
+}
+html[data-operations-theme="dark"] [data-register-status="red"] {
+  background-color: #402433;
+  border-color: #794052;
+  color: #fda4af;
+}
+html[data-operations-theme="dark"] [data-register-status="blue"] {
+  background-color: #1b3457;
+  border-color: #385d87;
+  color: #93c5fd;
+}
+html[data-operations-theme="dark"] [data-register-status="navy"] {
+  background-color: #203653;
+  border-color: #486283;
+  color: #bfdbfe;
+}
+html[data-operations-theme="dark"] [data-register-status="slate"] {
+  background-color: #293448;
+  border-color: #526179;
+  color: #cbd5e1;
+}
+html[data-operations-theme="dark"] [data-register-status] > [class~="bg-current"] {
+  background-color: currentColor;
+  opacity: 1;
+}
+
+/* Vehicle next actions use the same semantic foregrounds as registration badges. */
+html[data-operations-theme="dark"] [data-vehicle-next-action="amber"] { color: #fde68a; }
+html[data-operations-theme="dark"] [data-vehicle-next-action="green"] { color: #86efac; }
+html[data-operations-theme="dark"] [data-vehicle-next-action="blue"] { color: #93c5fd; }
+
+/* Policy onboarding summary: keep the unfilled ring subdued and progress legible. */
+html[data-operations-theme="dark"] .policy-completion-ring circle[stroke="#E3EAF2"] { stroke: #365174; }
+html[data-operations-theme="dark"] .policy-completion-ring #policyCompletionGradient stop:first-child { stop-color: #93c5fd; }
+html[data-operations-theme="dark"] .policy-completion-ring #policyCompletionGradient stop:last-child { stop-color: #5eead4; }
+html[data-operations-theme="dark"] .policy-completion-ring > span { color: var(--operations-text-strong); }
+html[data-operations-theme="dark"] [data-policy-summary-accent="true"] { color: #a5b4fc; }
+
+/* MUI owns the outlined field surface; don't paint the nested native input twice. */
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-root .MuiInputBase-input {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--operations-text-strong) !important;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputBase-input.Mui-disabled {
+  color: #8298b6 !important;
+  -webkit-text-fill-color: #8298b6;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputLabel-root.Mui-disabled {
+  color: #8298b6;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-root.Mui-disabled {
+  background-color: #19263b;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-root.Mui-disabled .MuiOutlinedInput-notchedOutline {
+  border-color: #304565;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputBase-input:focus-visible {
+  outline: none;
+}
+
+/* Claim journey artwork is authored for light icon tiles. Preserve those
+   small surfaces, not the light stage cards, in Operations dark mode. */
+html[data-operations-theme="dark"] section[aria-label="Claim Journey summary"] span[class~="bg-white"]:has(> img),
+html[data-operations-theme="dark"] section[aria-label="Claim Journey summary"] span[class~="bg-white"]:has(> svg) {
+  background-color: #eef5ff;
+  color: #1769b4;
+  border-color: #c5d8f3;
+}
+html[data-operations-theme="dark"] section[aria-label="Claim Journey summary"] span[class~="bg-white"] > svg {
+  color: #1769b4;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-nav {
+  background: #142038;
+  border-color: #365174;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step {
+  background: #162238;
+  border-color: #365174;
+  box-shadow: none;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button {
+  background: #162238;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button:not(:disabled):hover {
+  background: #203653;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-completed {
+  background: #12392f;
+  border-color: #28654e;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-completed .operations-claim-motion-step-button {
+  background: #12392f;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-completed .operations-claim-motion-step-button:not(:disabled):hover {
+  background: #194939;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-active {
+  background: #203c62;
+  border-color: #609cff;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-active .operations-claim-motion-step-button {
+  background: #203c62;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button span[class~="text-[#166534]"] { color: #86efac; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button span[class~="text-[#155EEF]"] { color: #bfdbfe; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button span[class~="text-[#667A96]"] { color: #b9cce7; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#16A34A]"] { background-color: #15803d; color: #fff; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#155EEF]"] { background-color: #2563eb; color: #fff; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#EEF2F7]"] { background-color: #263d5d; color: #b9cce7; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button[class~="border-b-[#071D49]"] { border-bottom-color: #93c5fd; }
+
+/* Overdue application rows keep a restrained warning tint, not a translucent
+   light red overlay across the dark table. */
+html[data-operations-theme="dark"] tr[data-application-overdue="true"] {
+  background-color: #202537;
+}
+html[data-operations-theme="dark"] tr[data-application-overdue="true"]:hover {
+  background-color: #30283b;
+}
+html[data-operations-theme="dark"] [data-application-documents-pending="true"] {
+  color: #fde68a;
+}
+
+/* Intermediary registers: semantic action surfaces and restrained dividers. */
+html[data-operations-theme="dark"] .operations-intermediary-table tbody.divide-y > tr + tr { border-color: #365174; }
+html[data-operations-theme="dark"] .operations-intermediary-table thead { border-color: #365174; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-green { background-color: #12392f; border-color: #28654e; color: #86efac; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-amber { background-color: #392d19; border-color: #795a2c; color: #fde68a; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-blue { background-color: #1b3457; border-color: #385d87; color: #93c5fd; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-green:not(:disabled):hover { background-color: #194939; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-amber:not(:disabled):hover { background-color: #49391f; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-blue:not(:disabled):hover { background-color: #254b80; }
+
+/* Associate account section headings retain strong contrast on blue panels. */
+html[data-operations-theme="dark"] .operations-associate-section-heading {
+  color: var(--operations-text-strong);
+}
+
+/* Accounts workspace headings must not retain the light-mode navy foreground. */
+html[data-operations-theme="dark"] .operations-finance-heading {
+  color: var(--operations-text-strong);
+}
+
+/* Employee hierarchy and insurer portal indicators. */
+html[data-operations-theme="dark"] .employee-orgchart-avatar {
+  background: #263d5d;
+  color: #bfdbfe;
+}
+html[data-operations-theme="dark"] .employee-orgchart-details-link {
+  color: #93c5fd;
+}
+html[data-operations-theme="dark"] .employee-orgchart-details-link:hover {
+  background: #203653;
+  color: #e4f0ff;
+}
+html[data-operations-theme="dark"] [data-insurer-portal-pending="true"] {
+  color: #fde68a;
+}

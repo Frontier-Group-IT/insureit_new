@@ -1,15 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 
-const externalPolicyMuiTheme = createTheme({
+function buildExternalPolicyTheme(dark: boolean) {
+ return createTheme({
   palette: {
-    mode: "light",
+    mode: dark ? "dark" : "light",
     primary: {
-      main: "#17365D",
-      dark: "#0D2746",
-      light: "#EAF2FB",
+      main: dark ? "#609cff" : "#17365D",
+      dark: dark ? "#3975bd" : "#0D2746",
+      light: dark ? "#93c5fd" : "#EAF2FB",
       contrastText: "#FFFFFF",
     },
     secondary: {
@@ -22,13 +23,13 @@ const externalPolicyMuiTheme = createTheme({
     error: { main: "#D14343" },
     info: { main: "#2563EB" },
     text: {
-      primary: "#12203B",
-      secondary: "#64748B",
+      primary: dark ? "#f8fafc" : "#12203B",
+      secondary: dark ? "#b9cce7" : "#64748B",
     },
-    divider: "#E2E8F0",
+    divider: dark ? "#365174" : "#E2E8F0",
     background: {
-      default: "#F5F7FB",
-      paper: "#FFFFFF",
+      default: dark ? "#0b1224" : "#F5F7FB",
+      paper: dark ? "#162238" : "#FFFFFF",
     },
   },
   typography: {
@@ -93,16 +94,16 @@ const externalPolicyMuiTheme = createTheme({
         root: {
           minHeight: 38,
           borderRadius: 9,
-          backgroundColor: "#FFFFFF",
+          backgroundColor: dark ? "#0e192c" : "#FFFFFF",
           transition: "border-color .14s ease, box-shadow .14s ease",
           "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#9EB4CF",
+            borderColor: dark ? "#80b5ff" : "#9EB4CF",
           },
           "&.Mui-focused": {
             boxShadow: "0 0 0 2px rgba(99,91,255,.09)",
           },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#635BFF",
+            borderColor: dark ? "#80b5ff" : "#635BFF",
             borderWidth: 1,
           },
         },
@@ -111,10 +112,10 @@ const externalPolicyMuiTheme = createTheme({
           paddingBottom: 9,
           fontSize: 12.5,
           fontWeight: 600,
-          color: "#17203A",
+          color: dark ? "#f8fafc" : "#17203A",
         },
         notchedOutline: {
-          borderColor: "#CBD5E1",
+          borderColor: dark ? "#365174" : "#CBD5E1",
         },
       },
     },
@@ -131,7 +132,7 @@ const externalPolicyMuiTheme = createTheme({
         root: {
           fontSize: 11.5,
           fontWeight: 700,
-          color: "#526079",
+          color: dark ? "#b9cce7" : "#526079",
         },
       },
     },
@@ -188,13 +189,25 @@ const externalPolicyMuiTheme = createTheme({
       styleOverrides: {
         paper: {
           borderRadius: 14,
-          border: "1px solid #E2E8F0",
+          border: dark ? "1px solid #365174" : "1px solid #E2E8F0",
         },
       },
     },
   },
 });
+}
+
+const externalPolicyMuiTheme = buildExternalPolicyTheme(false);
+const externalPolicyDarkTheme = buildExternalPolicyTheme(true);
+function subscribeTheme(listener: () => void) {
+  const observer = new MutationObserver(listener);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-operations-theme"] });
+  return () => observer.disconnect();
+}
+function isDarkTheme() { return document.documentElement.dataset.operationsTheme === "dark"; }
+function serverTheme() { return false; }
 
 export function ExternalPolicyMuiTheme({ children }: { children: ReactNode }) {
-  return <ThemeProvider theme={externalPolicyMuiTheme}>{children}</ThemeProvider>;
+  const dark = useSyncExternalStore(subscribeTheme, isDarkTheme, serverTheme);
+  return <ThemeProvider theme={dark ? externalPolicyDarkTheme : externalPolicyMuiTheme}>{children}</ThemeProvider>;
 }

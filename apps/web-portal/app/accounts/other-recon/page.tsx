@@ -13,7 +13,7 @@ export default async function OtherReconPage() {
     <AppShell title="Other Recon">
       <div className="mx-auto max-w-[1560px] space-y-2.5 pb-6">
         <section className="flex items-center justify-between rounded-2xl border border-[#dbe3ee] bg-white px-4 py-2.5 shadow-sm">
-          <h1 className="text-[17px] font-semibold text-[#17365D]">Other Recon</h1>
+          <h1 className="operations-finance-heading text-[17px] font-semibold text-[#17365D]">Other Recon</h1>
           <Link prefetch={false} href="/reports/accounts" title="Accounts reports" aria-label="Accounts reports" className="grid h-8 w-8 place-items-center rounded-lg border border-[#d8e1ec] bg-white text-[#17365D] hover:bg-[#f8fafc]"><BarChart3 className="h-4 w-4" /></Link>
         </section>
 

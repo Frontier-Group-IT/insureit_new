@@ -103,7 +103,7 @@ export function DocumentVisualCard({
           style={{ objectPosition: asset.position ?? "center" }}
         />
         <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
-          <span className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.04em] ${badgeClasses[resolvedTone]}`}>{label}</span>
+          <span data-register-status={resolvedTone === "uploaded" ? "green" : resolvedTone === "required" ? "amber" : resolvedTone === "error" ? "red" : "slate"} className={`rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.04em] ${badgeClasses[resolvedTone]}`}>{label}</span>
         </div>
       </div>
       <div className="absolute inset-x-2.5 bottom-2.5 z-20 rounded-xl border border-white/75 bg-white/84 p-2.5 shadow-[0_12px_28px_rgba(15,23,42,0.11)] backdrop-blur-sm">

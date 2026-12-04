@@ -206,5 +206,5 @@ function StatusBadge({ value }: { value: string }) {
     : value === "Suspended"
       ? "border-red-200 bg-red-50 text-red-700"
       : "border-amber-200 bg-amber-50 text-amber-700";
-  return <span className={`inline-flex rounded-md border px-2 py-1 text-[8.5px] font-semibold ${cls}`}>{value}</span>;
+  return <span data-register-status={value === "Active" ? "green" : value === "Suspended" ? "red" : "amber"} className={`inline-flex rounded-md border px-2 py-1 text-[8.5px] font-semibold ${cls}`}>{value}</span>;
 }

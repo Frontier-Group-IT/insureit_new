@@ -98,7 +98,7 @@ export function DailyActivityHistoryRows({rows,isCustomerActivity=false,isClaimA
             )}
             {showPerformedBy ? <td className="whitespace-nowrap px-3 py-3 font-medium">{customerField(row.performedByName)}</td> : null}
             <td className="whitespace-nowrap px-3 py-3">{dateFormat.format(new Date(row.occurredAt))}, {timeFormat.format(new Date(row.occurredAt))}</td>
-            <td className="px-3 py-3"><span className="rounded-md bg-[#edf3fa] px-2 py-1 text-[9px] font-bold text-[#35587e]">{row.status}</span></td>
+            <td className="px-3 py-3"><span data-register-status={["created","completed","uploaded"].includes(row.status.toLowerCase()) ? "green" : "slate"} className="rounded-md bg-[#edf3fa] px-2 py-1 text-[9px] font-bold text-[#35587e]">{row.status}</span></td>
           </tr>
         ))}
       </tbody>
