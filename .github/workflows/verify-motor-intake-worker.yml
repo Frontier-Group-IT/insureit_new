@@ -10,6 +10,8 @@ on:
       - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
       - "apps/web-portal/lib/policy-nontata-commercial-n8n.ts"
       - "apps/web-portal/lib/policy-nia-rajasthan-rto-source.mjs"
+      - "apps/web-portal/lib/policy-magma-honda-cpa-waiver-source.mjs"
+      - "apps/web-portal/lib/policy-held-insurer-candidate-admission.ts"
       - "apps/web-portal/lib/policy-known-layout-classification.ts"
       - "infra/policy-learning/motor-recovery/**"
       - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
@@ -18,6 +20,7 @@ on:
       - "supabase/migrations/20261204171000_ai_motor_rulepack_source_replays.sql"
       - "supabase/migrations/20261204183000_uiic_motor_source_candidate_rulepack_replay.sql"
       - "supabase/migrations/20261204191000_uiic_source_candidate_review_reconciliation.sql"
+      - "supabase/migrations/20261204194500_magma_honda_zero_cpa_source_rule_replay.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -51,6 +54,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-source.test.mjs
       - name: Verify IFFCO CV endorsement source hold and normal-policy exclusion
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs
+      - name: Verify original-PDF Magma Honda zero-charged CPA waiver source and canonical hold
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/magma-honda-zero-cpa-waiver-source.test.mjs
       - name: Verify Magma Honda source fuel, PA waiver and paid-driver accounting
         run: node --test infra/policy-learning/motor-recovery/magma-honda-amaze-source.test.mjs
       - name: Verify SBI General exact Swift Zxi plus model scope
