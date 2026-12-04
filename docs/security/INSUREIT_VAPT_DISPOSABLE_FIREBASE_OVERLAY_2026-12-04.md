@@ -34,3 +34,11 @@ The test does **not** establish live JWT signature verification. Its run result 
 ## Risk and deployment
 
 **STAGING PARITY NO-GO remains in place.** This is intentionally a test overlay and must not be merged into the production migration history as if it were historical source. No production writes, auth changes, live bucket access or deployments occurred. PR #5551 remains draft pending review and production-equivalent synthetic authorization coverage.
+
+## Confirmed denial regression results
+
+[Full detached 606-file replay + six-policy overlay + negative-claims run #47389561652](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47389561652) **completed successfully**, including the `Reject unmapped and fabricated Firebase claims in isolated reconstruction` step and container cleanup.
+
+The real reconstructed helper functions were executed under the disposable `authenticated` Postgres role using fabricated `request.jwt.claims`, with *zero* identity-link rows. All three denial classes passed (unmapped but correctly shaped UID, untrusted issuer/audience, empty claim map). The separate table-grant assertion confirmed no direct authenticated/anon SELECT privilege on the identity-link table.
+
+**Security boundary:** These are local SQL helper tests, **not signed Firebase token validation**; PostgreSQL `request.jwt.claims` set directly by test SQL is not a JWT verifier. No positive authorized mapping test, multi-user live session test, or Storage signed-URL test has yet been completed against production-equivalent staging. Overall VAPT parity remains **NO-GO**.
