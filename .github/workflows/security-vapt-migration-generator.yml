@@ -1,0 +1,50 @@
+name: Temporary VAPT migration generator (branch only)
+
+on:
+  push:
+    branches:
+      - security/vapt-supabase-search-path-20261204
+    paths:
+      - .github/workflows/security-vapt-migration-generator.yml
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/vapt-supabase-search-path-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: security/vapt-supabase-search-path-20261204
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate migration with versioned Supabase CLI (no database connection)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes supabase@2.106.0 migration new vapt_policy_intake_search_path_hardening
+          file=$(find supabase/migrations -maxdepth 1 -type f -name '*_vapt_policy_intake_search_path_hardening.sql' | sort | tail -n 1)
+          test -n "$file"
+          cat > "$file" <<'SQL'
+          -- VAPT pre-audit: pin resolution of built-in functions used by the
+          -- invoker-rights intake search helper. This does not change its SQL
+          -- body, ownership, API EXECUTE grants, or table RLS.
+          DO $$
+          BEGIN
+            IF to_regprocedure('public.policy_intake_search_text(public.policy_intake_requests)') IS NULL THEN
+              RAISE EXCEPTION 'Expected policy_intake_search_text function is missing';
+            END IF;
+          END
+          $$;
+
+          ALTER FUNCTION public.policy_intake_search_text(public.policy_intake_requests)
+            SET search_path TO pg_catalog;
+          SQL
+          git add -- "$file"
+          git -c user.name='insureit-security-ci' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'fix(security): pin policy intake search function search_path'
+          git push origin HEAD:refs/heads/security/vapt-supabase-search-path-20261204
