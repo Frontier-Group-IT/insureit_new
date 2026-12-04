@@ -12,16 +12,18 @@ export const PRODUCT_VARIANT_PARSERS = new Set([
   "hdfc_ergo_two_wheeler_tp_native_pdf",
   "sbi_general_private_car_package_native_pdf",
   "liberty_two_wheeler_tp_native_pdf",
+  "united_india_motorcycle_tp_native_pdf",
 ]);
 type Field={key:string;value:string;evidence?:string};
-type Printed={od:number;tp:number;net:number;gst:number;gross:number;cpa?:number;addOn?:number;odBasic?:number;ncbPercent?:number;ncbDiscount?:number;odBasicAfterNcb?:number};
+type Printed={od:number;tp:number;net:number;gst:number;gross:number;cpa?:number;addOn?:number;odBasic?:number;ncbPercent?:number;ncbDiscount?:number;odBasicAfterNcb?:number;cgst?:number;sgst?:number;taxRegime?:string};
 type Input={parserId:string;checksPassed:number;warnings:readonly string[];
   fields:readonly Field[];commercialPremium:Printed|null|undefined};
 export function assessProductVariantDirectConversion(input:Input):{eligible:boolean;reason:string}{
  const no=(reason:string)=>({eligible:false,reason});
  if(!PRODUCT_VARIANT_PARSERS.has(input.parserId))return no("untrained_product_parser");
  const expected=input.parserId==="zurich_kotak_private_car_tp_native_pdf"?16
-   :input.parserId==="sbi_general_private_car_package_native_pdf"?20:18;
+   :input.parserId==="sbi_general_private_car_package_native_pdf"?20
+   :input.parserId==="united_india_motorcycle_tp_native_pdf"?17:18;
  if(input.checksPassed!==expected||input.warnings.length)return no("missing_product_layout_checks");
  const map=new Map<string,Field>();
  for(const f of input.fields){if(map.has(f.key))return no("duplicate_field");map.set(f.key,f);}
@@ -67,6 +69,28 @@ export function assessProductVariantDirectConversion(input:Input):{eligible:bool
    ||cents(Number(field("od_premium")))!==cents(printed.od)
    ||cents(Number(field("tp_premium")))!==cents(printed.tp))
    return no("premium_reconciliation_failed");
+ // UIIC Motorcycle/Scooter liability-only is an isolated 17-check
+ // original-PDF product. CPA is a separately printed ZERO charge, not an
+ // inferred legal waiver. The full canonical vehicle, customer, policy
+ // overlap, date and duplicate gates still run after this source preflight.
+ if(input.parserId==="united_india_motorcycle_tp_native_pdf"){
+   if(field("insurer_name")!=="United India Insurance Company Limited"
+     ||field("policy_product")!=="Third-Party Only"
+     ||field("vehicle_class")!=="Two Wheeler"
+     ||!field("vehicle_manufacturing_year")
+     ||field("vehicle_fuel_type")!=="Petrol"
+     ||!day(field("third_party_end_date"))
+     ||field("third_party_end_date")!==field("policy_end_date")
+     ||Number(field("idv"))!==0||printed.od!==0||printed.tp<=0
+     ||Number(field("cpa_premium"))!==0||printed.cpa!==0
+     ||printed.taxRegime!=="CGST_SGST"
+     ||!money(printed.cgst??NaN)||!money(printed.sgst??NaN)
+     ||Math.abs(cents((printed.cgst??0)+(printed.sgst??0))-cents(printed.gst))>1
+     ||Math.abs(cents(printed.net)-cents(printed.tp))>1
+     ||Math.abs(cents(printed.gst)-cents(printed.net*.18))>100)
+     return no("uiic_motorcycle_tp_original_source_unverified");
+   return {eligible:true,reason:""};
+ }
  const digit=input.parserId==="go_digit_two_wheeler_od_native_pdf";
  if(input.parserId==="sbi_general_private_car_package_native_pdf"){
    const {cpa,addOn,odBasic,ncbPercent,ncbDiscount,odBasicAfterNcb}=printed;
