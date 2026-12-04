@@ -209,6 +209,17 @@ export async function previewSemiAutoN8nExtraction(
       "held_magma_package_or_cpa_conflict","held_magma_od_addons_ncb_unreconciled",
       "held_oriental_issuance_not_verified","held_oriental_saod_not_new_tp",
       "held_oriental_gccv_component_invalid",
+      // Exact portal-owned new-product validation failures are source reviews,
+      // not n8n transport outages. Keep the diagnostic machine-readable.
+      "n8n_extension_uiic_bundled_source_invalid",
+      "n8n_extension_uiic_tp_source_invalid",
+      "n8n_extension_uiic_bundled_financial_split_invalid",
+      "n8n_extension_uiic_tp_tax_or_cpa_invalid",
+      "n8n_extension_identity_or_vehicle_invalid",
+      "n8n_extension_invalid_date","n8n_extension_invalid_coverage",
+      "n8n_extension_financial_reconciliation_failed",
+      "n8n_extension_check_set_invalid",
+      "n8n_extension_field_shape_invalid",
       "n8n_nontata_identity_or_contract_invalid",
       // Exact Go Digit JCB verification failures are parser reviews, never
       // a missing/unavailable n8n webhook.
