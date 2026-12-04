@@ -46,7 +46,7 @@ test("reject missing evidence, conflicts, another issuer or changed coverage",()
 });
 test("reject unbalanced taxes, owner-driver charge and gross",()=>{
  for(const change of [
-  {cgst:60},{sgst:65},{cpa:375},{od:1},{tp:713},{gross:843},
+  {cgst:60},{sgst:65},{cpa:375},{od:1},{tp:713},{gross:844},
   {taxRegime:"IGST"},
  ])assert.equal(check({...source(),commercialPremium:{...source().commercialPremium,...change}}).eligible,false);
 });
