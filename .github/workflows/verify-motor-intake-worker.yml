@@ -25,6 +25,7 @@ on:
       - "supabase/migrations/20261204194500_magma_honda_zero_cpa_source_rule_replay.sql"
       - "supabase/migrations/20261204213000_iffco_3dx_fuel_source_replay.sql"
       - "supabase/migrations/20261204221000_tata_aig_two_wheeler_ta20_source_replay.sql"
+      - "supabase/migrations/20261204233000_magma_baleno_2018_delhi_source_replay.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -60,6 +61,8 @@ jobs:
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-jcb-3dx-4765-source.test.mjs
       - name: Verify IFFCO CV endorsement source hold and normal-policy exclusion
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs
+      - name: Verify published Magma Baleno source and exact Delhi DL8 normalization
+        run: node --test infra/policy-learning/motor-recovery/magma-baleno-delhi-source.test.mjs
       - name: Verify original-PDF Magma Honda zero-charged CPA waiver source and canonical hold
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/magma-honda-zero-cpa-waiver-source.test.mjs
       - name: Verify Magma Honda source fuel, PA waiver and paid-driver accounting
