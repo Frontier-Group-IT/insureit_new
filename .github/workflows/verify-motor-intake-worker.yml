@@ -45,6 +45,8 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify issuing SOMPO Private Car Package is not confused with historical SBI insurer
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/sompo-private-car-source-layout.test.mjs
       - name: Verify exact-four NIA source re-evaluation remains guarded
         run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-replay.test.mjs
       - name: Verify exact-once NIA handoff recovery and immutable booking ledger
