@@ -27,6 +27,8 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify NIA exact GCV source admission with registration and CPA negative cases
+        run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-source.test.mjs
       - name: Verify IFFCO CV endorsement source hold and normal-policy exclusion
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs
       - name: Verify Magma Honda source fuel, PA waiver and paid-driver accounting
