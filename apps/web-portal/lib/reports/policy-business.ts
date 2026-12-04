@@ -1,12 +1,13 @@
 import "server-only";
+import { reportBusinessRpcScope } from "@/lib/reports/business-selection";
 import { getEmployeeAccessScope } from "@/lib/employee-access-scope";
 import { getAccessiblePolicyRmEmployeeIds, getLifeTeamPortfolioScope, type LifeTeamPortfolioScope } from "@/lib/policy-access-scope";
 import { lifeTeamReportSegments } from "@/lib/life-team-portfolio-contract";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type ViewerProfile = { id: string; role: string | null };
-export type PolicyBusinessQuery = { period?: string; from?: string; to?: string; insurer?: string; rm?: string; intermediary?: string; business?: string; category?: string; page?: string; pageSize?: string };
-export type PolicyBusinessFilters = { period: "90d" | "mtd" | "ytd" | "all" | "custom"; fromDate: string | null; toDate: string | null; insurerId: string | null; rmEmployeeId: string | null; intermediaryCode: string | null; businessLine: "Motor" | "Non Motor" | "Life" | "Health" | null; category: string | null; page: number };
+export type PolicyBusinessQuery = { period?: string; from?: string; to?: string; insurer?: string; rm?: string; intermediary?: string; business?: string; businessSelection?: string; category?: string; page?: string; pageSize?: string };
+export type PolicyBusinessFilters = { period: "90d" | "mtd" | "ytd" | "all" | "custom"; fromDate: string | null; toDate: string | null; insurerId: string | null; rmEmployeeId: string | null; intermediaryCode: string | null; businessLine: "Motor" | "Non Motor" | "Life" | "Health" | null; businessSelection?: string; category: string | null; page: number };
 export type PolicyBusinessReport = {
  summary:{policy_count:number;active_policy_count:number;gross_premium:number;net_premium:number;od_premium:number;tp_premium:number;cpa_amount:number;average_premium:number;insurer_count:number;intermediary_count:number;motor_policy_count:number;non_motor_policy_count:number;motor_gross_premium:number;non_motor_gross_premium:number};
  trend:Array<{month:string;policy_count:number;gross_premium:number}>;
@@ -107,7 +108,7 @@ async function reportContext(profile:ViewerProfile,query:PolicyBusinessQuery){
  const portfolio=await getLifeTeamPortfolioScope(profile.id,profile.role);
  return{filters,scopeRmEmployeeIds,scope,portfolio};
 }
-function reportRpcArgs(scopeRmEmployeeIds:string[]|null,filters:PolicyBusinessFilters,pageSize:number){return{p_scope_rm_employee_ids:scopeRmEmployeeIds,p_from_date:filters.fromDate,p_to_date:filters.toDate,p_insurer_id:filters.insurerId,p_rm_employee_id:filters.rmEmployeeId,p_intermediary_code:filters.intermediaryCode,p_business_line:filters.businessLine,p_category:filters.category,p_page:filters.page,p_page_size:pageSize}}
+function reportRpcArgs(scopeRmEmployeeIds:string[]|null,filters:PolicyBusinessFilters,pageSize:number){return{p_scope_rm_employee_ids:scopeRmEmployeeIds,p_from_date:filters.fromDate,p_to_date:filters.toDate,p_insurer_id:filters.insurerId,p_rm_employee_id:filters.rmEmployeeId,p_intermediary_code:filters.intermediaryCode,p_business_line:filters.businessSelection ?? filters.businessLine,p_category:filters.category,p_page:filters.page,p_page_size:pageSize}}
 
 
 // Existing service-role RPCs already authorize RM ownership. Partition the
@@ -115,14 +116,16 @@ function reportRpcArgs(scopeRmEmployeeIds:string[]|null,filters:PolicyBusinessFi
 // enter a report, even if the caller chooses "all". No database migration.
 async function loadPortfolioReport(portfolio:LifeTeamPortfolioScope,filters:PolicyBusinessFilters,pageSize:number,basis:"net"|"gross"){
  const admin=createSupabaseAdminClient();
- const segments=lifeTeamReportSegments(portfolio,filters.businessLine);
+ const segments=filters.businessSelection === undefined
+  ? lifeTeamReportSegments(portfolio,filters.businessLine)
+  : (["Motor","Non Motor","Life","Health"] as const).filter(line=>filters.businessSelection!.split(",").includes(line)).flatMap(line=>lifeTeamReportSegments(portfolio,line));
  const rows:Record<string,unknown>[]=[];
  const options=emptyFilters();
  const seen=new Set<string>();
  for(const segment of segments){
   let page=1,total=0;
   do{
-   const result=await admin.rpc("get_policy_business_report_v5",reportRpcArgs(segment.ids,{...filters,businessLine:segment.line,page},200));
+   const result=await admin.rpc("get_policy_business_report_v5",reportRpcArgs(segment.ids,{...filters,businessSelection:undefined,businessLine:segment.line,page},200));
    if(result.error)throw new Error("Scoped policy business query failed: "+result.error.message);
    const data=objectValue(result.data),register=objectValue(data.register);
    total=numberValue(register.total_count);
@@ -179,7 +182,7 @@ async function loadPortfolioReport(portfolio:LifeTeamPortfolioScope,filters:Poli
 export function resolvePolicyBusinessFilters(query:PolicyBusinessQuery):PolicyBusinessFilters{
  const period=isPeriod(query.period)?query.period:"mtd";const today=indiaDate(new Date());const todayDate=new Date(`${today}T00:00:00+05:30`);let fromDate:string|null=null;let toDate:string|null=today;
  if(period==="90d")fromDate=indiaDate(addDays(todayDate,-89));if(period==="mtd")fromDate=`${today.slice(0,8)}01`;if(period==="ytd")fromDate=`${today.slice(0,4)}-01-01`;if(period==="all")toDate=null;if(period==="custom"){fromDate=validDate(query.from);toDate=validDate(query.to)}if(fromDate&&toDate&&fromDate>toDate)[fromDate,toDate]=[toDate,fromDate];
- return{period,fromDate,toDate,insurerId:validUuid(query.insurer),rmEmployeeId:validUuid(query.rm),intermediaryCode:cleanText(query.intermediary,120),businessLine:businessLine(query.business),category:cleanText(query.category,120),page:positiveInteger(query.page)};
+ return{period,fromDate,toDate,insurerId:validUuid(query.insurer),rmEmployeeId:validUuid(query.rm),intermediaryCode:cleanText(query.intermediary,120),businessLine:businessLine(query.business),businessSelection:reportBusinessRpcScope(query.businessSelection),category:cleanText(query.category,120),page:positiveInteger(query.page)};
 }
 export function reportScopeLabel(mode:"organization"|"hierarchy"|"self"|"none"){if(mode==="organization")return"Organization";if(mode==="hierarchy")return"Reporting hierarchy";if(mode==="self")return"My portfolio";return"Assigned records"}
 

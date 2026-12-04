@@ -1,10 +1,11 @@
 import "server-only";
+import { reportBusinessRpcScope } from "@/lib/reports/business-selection";
 import { getAccessibleCustomerIds, getEmployeeAccessScope } from "@/lib/employee-access-scope";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type ViewerProfile={id:string;role:string|null};
-export type OperationsQuery={horizon?:string;exception?:string;business?:string;category?:string;page?:string};
-export type OperationsFilters={horizonDays:number;exception:string|null;businessLine:"Motor"|"Non Motor"|"Life"|"Health"|null;category:string|null;page:number};
+export type OperationsQuery={horizon?:string;exception?:string;business?: string; businessSelection?: string;category?:string;page?:string};
+export type OperationsFilters={horizonDays:number;exception:string|null;businessLine:"Motor"|"Non Motor"|"Life"|"Health"|null; businessSelection?: string;category:string|null;page:number};
 export type OperationsReport={
  summary:{vehicle_count:number;commercial_vehicle_count:number;authbridge_verified_count:number;authbridge_unverified_count:number;vehicles_missing_compliance_data:number;missing_compliance_fields:number;expired_document_count:number;due_document_count:number};
  compliance:Array<{label:string;vehicle_count:number;missing_count:number;expired_count:number;due_count:number;nearest_expiry_date:string|null}>;
@@ -21,7 +22,7 @@ export async function loadOperationsReport(profile:ViewerProfile,query:Operation
  ]);
  if(customerIds!==null&&customerIds.length===0)return{report:emptyOperationsReport(filters.page),filters,scopeMode:scope.mode};
  const admin=createSupabaseAdminClient();
- const {data,error}=await admin.rpc("get_operations_compliance_report_v2",{p_customer_ids:customerIds,p_horizon_days:filters.horizonDays,p_exception:filters.exception,p_business_line:filters.businessLine,p_category:filters.category,p_page:filters.page,p_page_size:pageSize});
+ const {data,error}=await admin.rpc("get_operations_compliance_report_v2",{p_customer_ids:customerIds,p_horizon_days:filters.horizonDays,p_exception:filters.exception,p_business_line:filters.businessSelection ?? filters.businessLine,p_category:filters.category,p_page:filters.page,p_page_size:pageSize});
  if(error)throw new Error(`Operations report query failed: ${error.message}`);
  return{report:normalizeOperationsReport(data,filters.page,pageSize),filters,scopeMode:scope.mode};
 }
@@ -30,7 +31,7 @@ export function resolveOperationsFilters(query:OperationsQuery):OperationsFilter
  const parsed=Number.parseInt(query.horizon??"90",10);
  const horizonDays=[30,60,90,180,365].includes(parsed)?parsed:90;
  const exception=isException(query.exception)?query.exception:null;
- return{horizonDays,exception,businessLine:businessLine(query.business),category:cleanText(query.category,120),page:positiveInteger(query.page)};
+ return{horizonDays,exception,businessLine:businessLine(query.business),businessSelection:reportBusinessRpcScope(query.businessSelection),category:cleanText(query.category,120),page:positiveInteger(query.page)};
 }
 
 function normalizeOperationsReport(value:unknown,page:number,pageSize=25):OperationsReport{

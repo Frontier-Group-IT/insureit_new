@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseReportBusinessSelection as parse,serializeReportBusinessSelection as serialize,toggleReportBusinessSelection as toggle} from "../lib/reports/business-selection.ts";
+import {parseReportBusinessSelection as parse,serializeReportBusinessSelection as serialize,toggleReportBusinessSelection as toggle,selectOverviewBusiness as select,reportBusinessRpcScope as rpcScope} from "../lib/reports/business-selection.ts";
 const all = ["motor","non_motor","life","health"];
 assert.deepEqual(parse(undefined),all);
 assert.deepEqual(parse("all"),all);
@@ -18,3 +18,14 @@ for(let mask=0;mask<16;mask++){
  assert.deepEqual(parse(serialize(subset)),subset);
 }
 console.log("Reports business selection contract passed");
+
+assert.deepEqual(select(all,"motor"),["motor"]);
+assert.deepEqual(select(["motor"],"health"),["motor","health"]);
+assert.deepEqual(select(["motor","health"],"motor"),["health"]);
+assert.deepEqual(select(["health"],"all"),all);
+assert.deepEqual(select(["health"],"health"),[]);
+assert.equal(rpcScope("motor,health"),"Motor,Health");
+assert.equal(rpcScope("none"),"none");
+assert.equal(rpcScope("all"),undefined);
+assert.equal(rpcScope(undefined),undefined);
+assert.equal(rpcScope("invalid"),"none");

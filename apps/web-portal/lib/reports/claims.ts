@@ -1,10 +1,11 @@
 import "server-only";
+import { reportBusinessRpcScope } from "@/lib/reports/business-selection";
 import { getAccessibleCustomerIds, getEmployeeAccessScope } from "@/lib/employee-access-scope";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type ViewerProfile={id:string;role:string|null};
-export type ClaimsQuery={period?:string;from?:string;to?:string;insurer?:string;status?:string;mode?:string;business?:string;category?:string;page?:string};
-export type ClaimsFilters={period:"90d"|"mtd"|"ytd"|"all"|"custom";fromDate:string|null;toDate:string|null;insurerId:string|null;status:string|null;serviceMode:"broker_managed"|"self_managed"|null;businessLine:"Motor"|"Non Motor"|"Life"|"Health"|null;category:string|null;page:number};
+export type ClaimsQuery={period?:string;from?:string;to?:string;insurer?:string;status?:string;mode?:string;business?: string; businessSelection?: string;category?:string;page?:string};
+export type ClaimsFilters={period:"90d"|"mtd"|"ytd"|"all"|"custom";fromDate:string|null;toDate:string|null;insurerId:string|null;status:string|null;serviceMode:"broker_managed"|"self_managed"|null;businessLine:"Motor"|"Non Motor"|"Life"|"Health"|null; businessSelection?: string;category:string|null;page:number};
 export type ClaimsReport={
   summary:{claim_count:number;open_claim_count:number;settled_claim_count:number;rejected_claim_count:number;average_open_age_days:number;estimated_loss:number;approved_amount:number;settlement_amount:number;claims_with_pending_documents:number;claims_with_rejected_documents:number};
   aging:Array<{key:string;label:string;sort_order:number;claim_count:number}>;
@@ -25,7 +26,7 @@ export async function loadClaimsReport(profile:ViewerProfile,query:ClaimsQuery,p
   if(customerIds!==null&&customerIds.length===0)return{report:emptyClaimsReport(filters.page),filters,scopeMode:scope.mode};
   const admin=createSupabaseAdminClient();
   const {data,error}=await admin.rpc("get_claims_report_v2",{
-    p_customer_ids:customerIds,p_from_date:filters.fromDate,p_to_date:filters.toDate,p_insurer_id:filters.insurerId,p_status:filters.status,p_service_mode:filters.serviceMode,p_business_line:filters.businessLine,p_category:filters.category,p_page:filters.page,p_page_size:pageSize
+    p_customer_ids:customerIds,p_from_date:filters.fromDate,p_to_date:filters.toDate,p_insurer_id:filters.insurerId,p_status:filters.status,p_service_mode:filters.serviceMode,p_business_line:filters.businessSelection ?? filters.businessLine,p_category:filters.category,p_page:filters.page,p_page_size:pageSize
   });
   if(error)throw new Error(`Claims report query failed: ${error.message}`);
   return{report:normalizeClaimsReport(data,filters.page,pageSize),filters,scopeMode:scope.mode};
@@ -41,7 +42,7 @@ export function resolveClaimsFilters(query:ClaimsQuery):ClaimsFilters{
   if(period==="all")toDate=null;
   if(period==="custom"){fromDate=validDate(query.from);toDate=validDate(query.to)}
   if(fromDate&&toDate&&fromDate>toDate)[fromDate,toDate]=[toDate,fromDate];
-  return{period,fromDate,toDate,insurerId:validUuid(query.insurer),status:cleanText(query.status,80),serviceMode:isMode(query.mode)?query.mode:null,businessLine:businessLine(query.business),category:cleanText(query.category,120),page:positiveInteger(query.page)};
+  return{period,fromDate,toDate,insurerId:validUuid(query.insurer),status:cleanText(query.status,80),serviceMode:isMode(query.mode)?query.mode:null,businessLine:businessLine(query.business),businessSelection:reportBusinessRpcScope(query.businessSelection),category:cleanText(query.category,120),page:positiveInteger(query.page)};
 }
 
 function normalizeClaimsReport(value:unknown,page:number,pageSize=25):ClaimsReport{
