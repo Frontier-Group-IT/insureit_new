@@ -29,6 +29,12 @@ VALUES
  ('insureit-customer-auth','synthetic-firebase-user-a','a1000000-0000-4000-8000-000000000001','+919876543201',now(),true,true),
  ('insureit-customer-auth','synthetic-firebase-user-b','b1000000-0000-4000-8000-000000000002','+919876543202',now(),true,true);
 
+-- Real table RLS test uses two synthetic claims linked to the two synthetic customers.
+INSERT INTO public.claims(id,claim_no,customer_id)
+VALUES
+ ('a3000000-0000-4000-8000-000000000001','VAPT-SYN-CLAIM-A','a2000000-0000-4000-8000-000000000001'),
+ ('b3000000-0000-4000-8000-000000000002','VAPT-SYN-CLAIM-B','b2000000-0000-4000-8000-000000000002');
+
 DO $fixture$
 BEGIN
  IF (SELECT count(*) FROM public.customer_firebase_identity_links)<>2 THEN
@@ -42,7 +48,9 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-a","phone_number":"+919876543201"}',true);
 DO $verify_a$
 BEGIN
- IF public.customer_firebase_profile_id() IS DISTINCT FROM 'a1000000-0000-4000-8000-000000000001'::uuid
+ IF (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>1
+ OR (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>0
+ OR public.customer_firebase_profile_id() IS DISTINCT FROM 'a1000000-0000-4000-8000-000000000001'::uuid
  OR public.customer_firebase_can_read_customer('a2000000-0000-4000-8000-000000000001') IS DISTINCT FROM true
  OR public.customer_firebase_can_read_customer('b2000000-0000-4000-8000-000000000002') IS DISTINCT FROM false
  THEN RAISE EXCEPTION 'Customer A positive/negative customer-scope test failed'; END IF;
@@ -53,7 +61,9 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-b","phone_number":"+919876543202"}',true);
 DO $verify_b$
 BEGIN
- IF public.customer_firebase_profile_id() IS DISTINCT FROM 'b1000000-0000-4000-8000-000000000002'::uuid
+ IF (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>1
+ OR (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>0
+ OR public.customer_firebase_profile_id() IS DISTINCT FROM 'b1000000-0000-4000-8000-000000000002'::uuid
  OR public.customer_firebase_can_read_customer('b2000000-0000-4000-8000-000000000002') IS DISTINCT FROM true
  OR public.customer_firebase_can_read_customer('a2000000-0000-4000-8000-000000000001') IS DISTINCT FROM false
  THEN RAISE EXCEPTION 'Customer B positive/negative customer-scope test failed'; END IF;
