@@ -49,10 +49,12 @@ BEGIN
 END
 $fixture$;
 
--- The clean migration replay lacks a production-effective SELECT grant used by an
--- existing claims RLS predicate. This temporary GRANT is rolled back with fixtures;
--- production metadata independently confirms authenticated has this SELECT grant.
-GRANT SELECT ON public.customer_memberships TO authenticated;
+-- Match only read-only table grants confirmed through production metadata.
+-- These temporary test GRANTs roll back together with synthetic fixtures; actual RLS
+-- still decides rows. The Firebase identity-link table remains inaccessible directly.
+GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,
+  public.claims,public.claim_documents,public.policy_documents,public.vehicles,
+  public.policies TO authenticated;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
