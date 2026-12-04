@@ -214,9 +214,9 @@ function RegistrationPill({ vehicle }: { vehicle: VehicleRow }) {
 }
 
 function NextAction({ vehicle }: { vehicle: VehicleRow }) {
-  if (isRegistrationPending(vehicle)) return <span className="inline-flex items-center gap-1 font-bold text-amber-700"><ShieldAlert className="h-3.5 w-3.5" />Update RC</span>;
-  if (policyCount(vehicle) === 0) return <Link prefetch={false} href={policyHandoffHref(vehicle)} className="inline-flex items-center gap-1 font-bold text-[#174EA6] hover:underline"><FileText className="h-3.5 w-3.5" />Add policy</Link>;
-  return <span className="inline-flex items-center gap-1 font-semibold text-emerald-700"><Wrench className="h-3.5 w-3.5" />Maintained</span>;
+  if (isRegistrationPending(vehicle)) return <span data-vehicle-next-action="amber" className="inline-flex items-center gap-1 font-bold text-amber-700"><ShieldAlert className="h-3.5 w-3.5" />Update RC</span>;
+  if (policyCount(vehicle) === 0) return <Link prefetch={false} href={policyHandoffHref(vehicle)} data-vehicle-next-action="blue" className="inline-flex items-center gap-1 font-bold text-[#174EA6] hover:underline"><FileText className="h-3.5 w-3.5" />Add policy</Link>;
+  return <span data-vehicle-next-action="green" className="inline-flex items-center gap-1 font-semibold text-emerald-700"><Wrench className="h-3.5 w-3.5" />Maintained</span>;
 }
 
 function policyHandoffHref(vehicle: VehicleRow) {
