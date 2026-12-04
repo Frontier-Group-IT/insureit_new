@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Link, LinkProps, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PropsWithChildren, isValidElement, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, Pressable, PressableProps, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, findNodeHandle, Pressable, PressableProps, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NotificationBell } from '@/components/realtime-notifications';
@@ -21,7 +21,7 @@ export { colors };
 type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy';
 
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
-type ScreenKeyboardLayout = 'automatic' | 'stable';
+type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
 
 export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', keyboardLayout = 'automatic', scrollTargetY = null }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null }>) {
   const router = useRouter();
@@ -42,7 +42,20 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
   const profileTopPadding = insets.top + topPaddingFor(topSpacing);
   const dashboardLogoEnabled = pathname !== '/customer/start-claim';
   const stableKeyboardLayout = keyboardLayout === 'stable';
+  const awareKeyboardLayout = keyboardLayout === 'aware';
   const scrollRef = useRef<ScrollView>(null);
+  // For long forms, keep the branded header fixed and move only the scroll content.
+  // On iOS the ScrollView manages its keyboard inset; Android uses adjustResize.
+  useEffect(() => {
+    if (!awareKeyboardLayout) return;
+    const bringFocusedInputIntoView = () => {
+      const input = TextInput.State.currentlyFocusedInput();
+      const handle = input ? findNodeHandle(input as unknown as Parameters<typeof findNodeHandle>[0]) : null;
+      if (handle != null) scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(handle, 28, true);
+    };
+    const show = Keyboard.addListener('keyboardDidShow', bringFocusedInputIntoView);
+    return () => show.remove();
+  }, [awareKeyboardLayout]);
   useEffect(() => {
     if (scrollTargetY == null || !Number.isFinite(scrollTargetY)) return;
     scrollRef.current?.scrollTo({ y: Math.max(0, scrollTargetY - 95), animated: true });
@@ -168,12 +181,13 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
           )}
         </View>
       ) : null}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableKeyboardLayout ? 'padding' : undefined} style={styles.keyboard}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined} style={styles.keyboard}>
         <ScrollView
           ref={scrollRef}
           style={styles.screen}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={false}
           automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}
         >

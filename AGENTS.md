@@ -305,6 +305,10 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-04 — PR #5483 CI repair:** correct React Native NativeMethods-to-findNodeHandle TypeScript type boundary using explicit parameter type cast (runtime unchanged); run new keyboard regression under existing mobile CI Add Vehicle popup regression step. Original verification failed typecheck, fresh CI required before merge and production OTA.
+
+- **2026-12-04 — Customer native Add Vehicle keyboard visibility:** opt-in `Screen` keyboardLayout=aware moves focused input into visible scroll area after keyboardDidShow, uses native ScrollView keyboard insets on iOS and Android window resize, adds temporary bottom scroll space, allows on-drag dismissal; preserves fixed branded header. Other screens retain previous layout behavior. No changes to RC fetch, form validation, save, or fields. Native iPhone/Android manual QA, CI and merge pending.
+
 - **2026-12-01 — Customer Vehicles dark theme:** dedicated Customer-only, Vehicles-only CSS for register panel, card and image frame, readable grid details, filters/search, list headers/rows, controls and status badges. Original images and logos remain unchanged. Light mode and all search/filter/pagination/links untouched. Regression added; CI/merge/deploy/live verification pending.
 
 - **2026-12-01 — Customer Home dark theme:** targeted semantic styles for home panels, quick actions, vehicle artwork frames and readable details, alert rows, policy/claim entries, status badges and logo chips. Light theme untouched; opaque uploaded vehicle image pixels remain unchanged and require separate background cleanup. Regression added, CI/merge/deploy/live QA pending.
