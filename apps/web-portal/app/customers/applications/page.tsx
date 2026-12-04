@@ -182,14 +182,14 @@ function Pagination({ currentPage, totalPages, params }: { currentPage: number; 
 
 function AgePill({ days }: { days: number }) {
   const tone = days >= 7 ? "border-red-200 bg-red-50 text-red-700" : days >= 3 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-slate-600";
-  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-[9.5px] font-semibold tabular-nums ${tone}`}>{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`}</span>;
+  return <span data-register-status={days >= 7 ? "red" : days >= 3 ? "amber" : "slate"} className={`inline-flex rounded-full border px-2 py-0.5 text-[9.5px] font-semibold tabular-nums ${tone}`}>{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`}</span>;
 }
 
 function StatusPill({ status }: { status: string }) {
   const complete = status === "approved";
   const attention = status === "changes_requested" || status === "rejected";
   const className = complete ? "border-emerald-200 bg-emerald-50 text-emerald-700" : attention ? "border-red-200 bg-red-50 text-red-700" : "border-amber-200 bg-amber-50 text-amber-700";
-  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${className}`}>{statusLabels[status] ?? status}</span>;
+  return <span data-register-status={complete ? "green" : attention ? "red" : "amber"} className={`inline-flex rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${className}`}>{statusLabels[status] ?? status}</span>;
 }
 
 function queueHref(params: Record<string, string | null>, page: number) {
