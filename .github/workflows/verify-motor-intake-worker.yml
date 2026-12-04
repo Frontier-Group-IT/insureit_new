@@ -48,6 +48,8 @@ jobs:
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
       - name: Verify exact-source UIIC motorcycle TP canonical admission preserves other products
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-motorcycle-tp-canonical-admission.test.mjs
+      - name: Verify exact-three UIIC motorcycle TP replay is one-use and isolated
+        run: node --test infra/policy-learning/motor-recovery/uiic-motorcycle-tp-once-replay.test.mjs
       - name: Verify UIIC motorcycle TP canonical class is the verified two-wheeler class
         run: node --test infra/policy-learning/motor-recovery/uiic-motorcycle-tp-canonical-class.test.mjs
       - name: Verify issuing SOMPO Private Car Package is not confused with historical SBI insurer
