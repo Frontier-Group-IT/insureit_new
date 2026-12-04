@@ -49,6 +49,11 @@ BEGIN
 END
 $fixture$;
 
+-- The clean migration replay lacks a production-effective SELECT grant used by an
+-- existing claims RLS predicate. This temporary GRANT is rolled back with fixtures;
+-- production metadata independently confirms authenticated has this SELECT grant.
+GRANT SELECT ON public.customer_memberships TO authenticated;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"a5000000-0000-4000-8000-000000000001","phone_number":"+919876543201"}',true);
