@@ -9,6 +9,7 @@ on:
       - 'scripts/security/disposable-replay-reviewed-20261204.json'
       - 'scripts/security/prepare-disposable-migration-replay.mjs'
       - 'scripts/security/supabase-object-hash-inventory.sql'
+      - 'scripts/security/vapt-firebase-prerequisite-readonly.sql'
   workflow_dispatch:
 
 permissions:
@@ -87,6 +88,14 @@ jobs:
           PGPASSWORD=postgres psql -X -q -t -A -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -F '|' -f "$GITHUB_WORKSPACE/scripts/security/supabase-object-hash-inventory.sql" \
             | sed 's/^/OBJECT_HASH|/'
+      - name: Inspect actual Firebase security dependency prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          PGPASSWORD=postgres psql -X -q -t -A -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -F '|' -f "$GITHUB_WORKSPACE/scripts/security/vapt-firebase-prerequisite-readonly.sql" \
+            | sed 's/^/LOCAL_FIREBASE_PREREQUISITE|/'
       - name: Read-only critical RLS metadata parity checkpoint (NO-GO until complete)
         shell: bash
         run: |
