@@ -519,6 +519,24 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   // without first forcing Reprocess/Reparse. Only the *trained* IFFCO MP/NEW
   // layout may retry registration_pending_review, and every retry re-checks
   // the live PDF, fingerprint and insurer-specific evidence before booking.
+  // The exact UIIC motorcycle source was already recovered once, but an old
+  // pre-read extraction gate rejected the newer insured_name_mismatch state.
+  // Open that gate ONLY while a separate, immutable service-role stage-two
+  // claim is ACTIVE for this same original PDF and fingerprint. Never relax
+  // this exception code for other UIIC policies, other insurers or operators.
+  const ef9191SecondStage=queued?.state==="exception"
+    &&id==="7e874e1e-37da-4cf1-9cb4-85bfd44e48e9"
+    &&queued.parser_id==="united_india_motorcycle_tp_native_pdf"
+    &&queued.checks_passed===17
+    &&queued.exception_codes.length===1
+    &&queued.exception_codes[0]==="insured_name_mismatch"
+    &&queued.extraction_fingerprint
+    ?await admin.from("policy_intake_ai_uiic_ef9191_second_stage_attempts")
+      .select("intake_id").eq("intake_id",id).eq("state","claimed")
+      .eq("document_id",queued.document_id)
+      .eq("extraction_fingerprint",queued.extraction_fingerprint)
+      .maybeSingle<{intake_id:string}>()
+    :null;
   const heldReview=queued?.state==="exception"
     &&queued.parser_id!==null
     &&hasVerifiedN8nParserEvidence(queued.parser_id,queued.checks_passed,[])
@@ -528,7 +546,8 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
            "oriental_gccv_package_native_pdf"].includes(queued.parser_id)
          &&queued.exception_codes[0]==="insured_name_mismatch")
       ||(queued.parser_id==="iffco_tokio_cv_native_pdf"
-         &&queued.exception_codes[0]==="registration_pending_review"));
+         &&queued.exception_codes[0]==="registration_pending_review")
+      ||(ef9191SecondStage?.data?.intake_id===id));
   // Prior UIIC extraction_failed rows stored no fingerprint or parser result.
   // Only an explicitly confirmed one-intake action can recover those original
   // errors, after freshly rereading the exact queued document and passing the
