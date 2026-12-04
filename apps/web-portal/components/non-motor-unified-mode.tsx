@@ -43,6 +43,7 @@ type Props = {
   };
   insurers: Array<{ value: string; label: string }>;
   customers: NonMotorCustomerOption[];
+  manufacturers?: string[];
   sources: PolicySourceOption[];
   onProgressChange?: (progress: NonMotorProgress[]) => void;
 };
@@ -62,6 +63,15 @@ type FormState = {
   insurerId: string;
   productName: string;
   category: string;
+  cpmRegistration: string;
+  cpmMake: string;
+  cpmModel: string;
+  cpmFuel: string;
+  cpmYear: string;
+  cpmCapacity: string;
+  cpmChassis: string;
+  cpmEngine: string;
+  cpmAddOn: string;
   status: string;
   riskTitle: string;
   riskLocation: string;
@@ -114,7 +124,7 @@ type CommercialCalculations = {
   retention: number;
 };
 
-const CATEGORIES = ["Fire & Property", "Marine", "Engineering", "Liability", "Burglary", "Employee Compensation", "Cyber", "Travel", "Personal Accident", "Package Policy", "Other"];
+const CATEGORIES = ["Fire & Property", "Marine", "Engineering", "Liability", "Burglary", "Employee Compensation", "Cyber", "Travel", "Personal Accident", "Package Policy", "Contractor Plant & Machinery", "Other"];
 const inputClass = "h-10 w-full rounded-xl border border-[#D8DEE9] bg-white px-3 text-[11px] font-medium text-[#17203A] outline-none transition placeholder:text-[#98A2B3] hover:border-[#B8C2D1] focus:border-[#315B9A] focus:ring-2 focus:ring-[#DCE8FA] disabled:cursor-not-allowed disabled:border-[#E3E8EF] disabled:bg-[#F8FAFC] disabled:text-[#64748B]";
 const labelClass = "mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.055em] text-[#475467]";
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
@@ -122,6 +132,7 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 const emptyForm: FormState = {
   customerMode: "existing", customerId: "", customerType: "Organisation", insuredName: "", contactName: "", phone: "", email: "", address: "",
   policyNumber: "", insurerId: "", productName: "", category: "", status: "Active",
+  cpmRegistration: "", cpmMake: "", cpmModel: "", cpmFuel: "", cpmYear: "", cpmCapacity: "", cpmChassis: "", cpmEngine: "", cpmAddOn: "0",
   riskTitle: "", riskLocation: "", occupancyType: "", cargoDescription: "", transitFrom: "", transitTo: "", transitMode: "", projectName: "", projectValue: "", natureOfBusiness: "", liabilityType: "", employeeCount: "", annualWages: "", businessName: "", annualTurnover: "",
   sumInsured: "", deductible: "", odPremium: "", tpPremium: "0", netPremium: "", gstAmount: "", grossPremium: "", startDate: "", endDate: "",
   payinBasis: "NET_PREMIUM_PERCENT", payinPercent: "", payinFixedAmount: "", insurerSchemeAmount: "",
@@ -129,7 +140,7 @@ const emptyForm: FormState = {
   proposalNumber: "", previousInsurer: "", previousPolicyNumber: "", previousClaims: "", addOns: "", warranties: "", specialConditions: "", endorsements: "", remarks: "",
 };
 
-export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, existingDocuments = {}, activityStatus, originalIssuanceDate, sourceSection, source, insurers, customers, sources, onProgressChange }: Props) {
+export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, existingDocuments = {}, activityStatus, originalIssuanceDate, sourceSection, source, insurers, customers, manufacturers = [], sources, onProgressChange }: Props) {
   const router = useRouter();
   const commercialAccess = usePolicyCommercialAccess();
   const isEdit = mode === "edit";
@@ -149,6 +160,10 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
   const dateApprovalRequired = needsPolicyDateApproval(source.issuanceDate, isEdit ? originalIssuanceDate : null);
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
 
+  const isCpm = form.category === "Contractor Plant & Machinery";
+  function changeCpmPremium(key: "odPremium" | "cpmAddOn", value: string) {
+    setForm(current => { const next = {...current, [key]: numeric(value)}; const net = Math.round((Number(next.odPremium || 0) + Number(next.cpmAddOn || 0))*100)/100; const gst = Math.round(net*18)/100; return {...next, netPremium: String(net), gstAmount: String(gst), grossPremium: String(Math.round((net+gst)*100)/100)}; });
+  }
   const selectedInsurer = insurers.find((item) => item.value === form.insurerId)?.label ?? "Not selected";
   const riskReference = form.riskLocation || form.transitFrom || form.projectName || form.riskTitle || "Not entered";
   const payinEntered = form.payinPercent.trim() !== "" || form.payinFixedAmount.trim() !== "" || form.insurerSchemeAmount.trim() !== "";
@@ -250,6 +265,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
     if (form.customerMode === "existing" && !form.customerId) { setError("Select a customer or organisation in Section 02."); return; }
     if (form.customerMode === "new" && !form.insuredName.trim()) { setError("Enter the insured or organisation name in Section 02."); return; }
     if (!form.policyNumber || !form.insurerId || !form.productName || !form.category) { setError("Complete the required Customer & policy fields in Section 02."); return; }
+    if (isCpm && (!/^\d{10}$/.test(form.phone) || !form.insuredName.trim() || !form.odPremium.trim() || Number(form.odPremium) <= 0)) { setError("Enter the CPM insured name, 10 digit mobile and positive OD premium."); return; }
     if (riskCoreValues(form).some((value) => !String(value ?? "").trim())) { setError("Complete the required Risk details in Section 03."); return; }
     if (!form.sumInsured || !form.grossPremium || !form.startDate || !form.endDate) { setError("Complete the required Cover, premium & validity fields in Section 04."); return; }
     if (commercialAccess && form.payinBasis === "NET_PREMIUM_PERCENT" && Number(form.payinPercent || 0) > 100) { setError("Projected insurer Pay-in percentage cannot exceed 100%."); return; }
@@ -261,7 +277,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
       source: { issuanceDate: source.issuanceDate, intermediaryType: source.intermediaryType, intermediaryCode: selectedSource.code, leadSource: selectedSource.label, rmName: selectedSource.rmName },
       customerId: form.customerMode === "existing" ? form.customerId : undefined,
       customer: { customerType: form.customerType, insuredName: form.insuredName, contactName: form.contactName, phone: form.phone, email: form.email, address: form.address },
-      policy: { policyNumber: form.policyNumber, insurerId: form.insurerId, productName: form.productName, category: form.category, status: form.status, startDate: form.startDate, endDate: form.endDate, sumInsured: form.sumInsured, odPremium: "0", tpPremium: "0", netPremium: form.netPremium, gstAmount: form.gstAmount, grossPremium: form.grossPremium, deductible: form.deductible },
+      policy: { policyNumber: form.policyNumber, insurerId: form.insurerId, productName: form.productName, category: form.category, status: form.status, startDate: form.startDate, endDate: form.endDate, sumInsured: form.sumInsured, odPremium: isCpm ? form.odPremium : "0", tpPremium: "0", netPremium: form.netPremium, gstAmount: form.gstAmount, grossPremium: form.grossPremium, deductible: form.deductible },
       commercial: commercialAccess ? { payinBasis: form.payinBasis, payinPercent: form.payinPercent, payinFixedAmount: form.payinFixedAmount, insurerSchemeAmount: form.insurerSchemeAmount, payoutBasis: form.payoutBasis, payoutPercent: form.payoutPercent, payoutFixedAmount: form.payoutFixedAmount } : undefined,
       risk: buildRiskPayload(form),
       additional: { proposalNumber: form.proposalNumber, previousInsurer: form.previousInsurer, previousPolicyNumber: form.previousPolicyNumber, previousClaims: form.previousClaims, addOns: form.addOns, warranties: form.warranties, specialConditions: form.specialConditions, endorsements: form.endorsements, remarks: form.remarks },
@@ -299,7 +315,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
     const mode = value as CustomerMode;
     setForm((current) => ({ ...current, customerMode: mode, ...(mode === "new" ? { customerId: "", insuredName: "", contactName: "", phone: "", email: "" } : {}) }));
   }} />;
-  const categoryControl = <Select label="Non-Motor category" value={form.category} onChange={(e) => update("category", e.target.value)} required><option value="">Select category</option>{CATEGORIES.map((category) => <option key={category}>{category}</option>)}</Select>;
+  const categoryControl = <Select label="Non-Motor category" value={form.category} onChange={(e) => setForm(current => ({...current, category:e.target.value, ...((current.category === "Contractor Plant & Machinery" || e.target.value === "Contractor Plant & Machinery") && current.category !== e.target.value ? {odPremium:"", cpmAddOn:"0", tpPremium:"0", netPremium:"", gstAmount:"", grossPremium:""} : {})}))} required><option value="">Select category</option>{CATEGORIES.map((category) => <option key={category}>{category}</option>)}</Select>;
   const policyRow = <>
     <Field label="Policy number" value={form.policyNumber} onChange={(e) => update("policyNumber", e.target.value.toUpperCase())} placeholder="Policy number" required />
     <Select label="Insurance company" value={form.insurerId} onChange={(e) => update("insurerId", e.target.value)} required><option value="">Select insurer</option>{insurers.map((insurer) => <option key={insurer.value} value={insurer.value}>{insurer.label}</option>)}</Select>
@@ -332,15 +348,29 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
         </Section>
 
         <Section number="03" title="Risk details">
-          <RiskFields form={form} update={update} />
+          {isCpm ? <>
+            <Field label="Registration no. (if registered)" value={form.cpmRegistration} onChange={e=>update("cpmRegistration",e.target.value.toUpperCase())} placeholder="Leave blank for unregistered"/>
+            {form.customerMode === "existing" ? <><Field label="Insured name" value={form.insuredName} readOnly required/><Field label="Phone number" value={form.phone} readOnly required/></> : null}
+            <Field label="Class" value="CPM" readOnly required/>
+            <Select label="Make" value={form.cpmMake} onChange={e=>update("cpmMake",e.target.value)} required><option value="">Select manufacturer</option>{Array.from(new Set([...manufacturers,form.cpmMake].filter(Boolean))).map(make=><option key={make}>{make}</option>)}</Select>
+            <Field label="Model" value={form.cpmModel} onChange={e=>update("cpmModel",e.target.value)} required/>
+            <Select label="Fuel type" value={form.cpmFuel} onChange={e=>update("cpmFuel",e.target.value)} required><option value="">Select fuel</option>{["Petrol","Diesel","CNG","Electric","Hybrid","Bi-Fuel","Other"].map(fuel=><option key={fuel}>{fuel}</option>)}</Select>
+            <Select label="Year of manufacturing" value={form.cpmYear} onChange={e=>update("cpmYear",e.target.value)} required><option value="">Select year</option>{Array.from({length:101},(_,i)=>new Date().getFullYear()-i).map(year=><option key={year}>{year}</option>)}</Select>
+            <Field label="RTO state / city (optional)" value="" placeholder="Not required for CPM" disabled/>
+            <Field label="Capacity (equipment capacity)" value={form.cpmCapacity} onChange={e=>update("cpmCapacity",e.target.value)} required/>
+            <Field label="Chassis number" value={form.cpmChassis} onChange={e=>update("cpmChassis",e.target.value.toUpperCase())} required/>
+            <Field label="Engine number" value={form.cpmEngine} onChange={e=>update("cpmEngine",e.target.value.toUpperCase())} required/>
+          </> : <RiskFields form={form} update={update} />}
         </Section>
 
         <Section number="04" title="Cover, premium & validity">
-          <Field label={form.category === "Liability" ? "Liability limit" : "Sum insured / limit"} value={form.sumInsured} onChange={(e) => update("sumInsured", numeric(e.target.value))} placeholder="₹ 0.00" inputMode="decimal" required />
+          <Field label={isCpm ? "IDV" : form.category === "Liability" ? "Liability limit" : "Sum insured / limit"} value={form.sumInsured} onChange={(e) => update("sumInsured", numeric(e.target.value))} placeholder="₹ 0.00" inputMode="decimal" required />
+          {isCpm ? <><Field label="OD premium" value={form.odPremium} onChange={e=>changeCpmPremium("odPremium",e.target.value)} inputMode="decimal" required/><Field label="Add-on premium" value={form.cpmAddOn} onChange={e=>changeCpmPremium("cpmAddOn",e.target.value)} inputMode="decimal"/><Field label="TP premium" value="0" readOnly/><Field label="CPA amount" value="0" readOnly/></> : <>
           <Field label="Deductible / excess" value={form.deductible} onChange={(e) => update("deductible", numeric(e.target.value))} placeholder="Optional" inputMode="decimal" />
           <Field label="Net premium" value={form.netPremium} onChange={(e) => { const net = numeric(e.target.value); setForm((current) => ({ ...current, netPremium: net, odPremium: "0", tpPremium: "0", grossPremium: String(Number(net || 0) + Number(current.gstAmount || 0)) })); }} placeholder="₹ 0.00" inputMode="decimal" />
           <Field label="GST" value={form.gstAmount} onChange={(e) => { const gst = numeric(e.target.value); setForm((current) => ({ ...current, gstAmount: gst, grossPremium: String(Number(current.netPremium || 0) + Number(gst || 0)) })); }} placeholder="₹ 0.00" inputMode="decimal" />
           <Field label="Gross premium" value={form.grossPremium} disabled readOnly placeholder="₹ 0.00" inputMode="decimal" />
+          </>}
           <Field label="Policy start" type="date" value={form.startDate} onChange={(e) => update("startDate", e.target.value)} required />
           <Field label="Policy expiry" type="date" value={form.endDate} onChange={(e) => update("endDate", e.target.value)} required />
         </Section>
@@ -367,7 +397,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
         <div id="policy-section-6" data-section-index="5" className="scroll-mt-[148px] h-px" aria-hidden="true" />
       </div>
 
-      <NonMotorLiveSummary completion={completion} category={form.category || "Non Motor"} sumInsured={Number(form.sumInsured || 0)} grossPremium={Number(form.grossPremium || 0)} riskReference={riskReference} insurer={selectedInsurer} expiry={form.endDate || "Not entered"} commercialAccess={commercialAccess} payinEntered={payinEntered} payoutEntered={payoutEntered} payinBasis={form.payinBasis} payoutBasis={form.payoutBasis} payinPercent={form.payinPercent} payoutPercent={form.payoutPercent} calculations={commercialCalculations} onOpen={setCommercialModal} />
+      <NonMotorLiveSummary completion={completion} category={form.category || "Non Motor"} sumInsured={Number(form.sumInsured || 0)} grossPremium={Number(form.grossPremium || 0)} netPremium={Number(form.netPremium || 0)} gstAmount={Number(form.gstAmount || 0)} riskReference={riskReference} insurer={selectedInsurer} expiry={form.endDate || "Not entered"} commercialAccess={commercialAccess} payinEntered={payinEntered} payoutEntered={payoutEntered} payinBasis={form.payinBasis} payoutBasis={form.payoutBasis} payinPercent={form.payinPercent} payoutPercent={form.payoutPercent} calculations={commercialCalculations} onOpen={setCommercialModal} />
     </div>
 
     {commercialAccess && commercialModal === "payin" ? <ProjectedPayinModal form={form} update={update} calculations={commercialCalculations} onBasisChange={(basis) => changeCommercialBasis("payin", basis)} onClose={() => setCommercialModal(null)} /> : null}
@@ -417,6 +447,7 @@ function RiskFields({ form, update }: { form: FormState; update: <K extends keyo
 }
 
 function riskCoreValues(form: FormState) {
+  if (form.category === "Contractor Plant & Machinery") return [form.cpmMake,form.cpmModel,form.cpmFuel,form.cpmYear,form.cpmCapacity,form.cpmChassis,form.cpmEngine,form.insuredName,form.phone];
   if (!form.category) return [""];
   if (["Fire & Property", "Burglary", "Package Policy"].includes(form.category)) return [form.riskTitle, form.riskLocation, form.occupancyType];
   if (form.category === "Marine") return [form.cargoDescription, form.transitFrom, form.transitTo, form.transitMode];
@@ -428,6 +459,7 @@ function riskCoreValues(form: FormState) {
 }
 
 function buildRiskPayload(form: FormState): Record<string, string> {
+  if (form.category === "Contractor Plant & Machinery") return {riskTitle: `${form.cpmMake} ${form.cpmModel}`,cpmRegistration:form.cpmRegistration,cpmMake:form.cpmMake,cpmModel:form.cpmModel,cpmFuel:form.cpmFuel,cpmYear:form.cpmYear,cpmCapacity:form.cpmCapacity,cpmChassis:form.cpmChassis,cpmEngine:form.cpmEngine,cpmAddOn:form.cpmAddOn,cpmClass:"CPM"};
   return { riskTitle: form.riskTitle, riskLocation: form.riskLocation, occupancyType: form.occupancyType, cargoDescription: form.cargoDescription, transitFrom: form.transitFrom, transitTo: form.transitTo, transitMode: form.transitMode, projectName: form.projectName, projectValue: form.projectValue, natureOfBusiness: form.natureOfBusiness, liabilityType: form.liabilityType, employeeCount: form.employeeCount, annualWages: form.annualWages, businessName: form.businessName, annualTurnover: form.annualTurnover };
 }
 
@@ -445,7 +477,7 @@ function CompletionRing({ value }: { value: number }) {
   return <div className="relative h-12 w-12 shrink-0" aria-label={`${clamped}% complete`} title={`${clamped}% complete`}><svg viewBox="0 0 48 48" className="h-12 w-12 -rotate-90"><circle cx="24" cy="24" r={radius} fill="none" stroke="#E3EAF2" strokeWidth="5"/><circle cx="24" cy="24" r={radius} fill="none" stroke="url(#nonMotorCompletionGradient)" strokeWidth="5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset}/><defs><linearGradient id="nonMotorCompletionGradient" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse"><stop stopColor="#315B9A"/><stop offset="1" stopColor="#19B5A5"/></linearGradient></defs></svg><span className="absolute inset-0 grid place-items-center text-[9px] font-bold text-[#17365D]">{clamped}%</span></div>;
 }
 
-function NonMotorLiveSummary({ completion, category, sumInsured, grossPremium, riskReference, insurer, expiry, commercialAccess, payinEntered, payoutEntered, payinBasis, payoutBasis, payinPercent, payoutPercent, calculations, onOpen }: { completion: number; category: string; sumInsured: number; grossPremium: number; riskReference: string; insurer: string; expiry: string; commercialAccess: boolean; payinEntered: boolean; payoutEntered: boolean; payinBasis: NonMotorCommercialBasis; payoutBasis: NonMotorCommercialBasis; payinPercent: string; payoutPercent: string; calculations: CommercialCalculations; onOpen: (modal: CommercialModal) => void }) {
+function NonMotorLiveSummary({ completion, category, sumInsured, grossPremium, netPremium, gstAmount, riskReference, insurer, expiry, commercialAccess, payinEntered, payoutEntered, payinBasis, payoutBasis, payinPercent, payoutPercent, calculations, onOpen }: { completion: number; category: string; sumInsured: number; grossPremium: number; netPremium: number; gstAmount: number; riskReference: string; insurer: string; expiry: string; commercialAccess: boolean; payinEntered: boolean; payoutEntered: boolean; payinBasis: NonMotorCommercialBasis; payoutBasis: NonMotorCommercialBasis; payinPercent: string; payoutPercent: string; calculations: CommercialCalculations; onOpen: (modal: CommercialModal) => void }) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const boundaryRef = useRef<HTMLElement>(null);
   const [position, setPosition] = useState<{ left: number; width: number; top: number } | null>(null);
@@ -479,7 +511,7 @@ function NonMotorLiveSummary({ completion, category, sumInsured, grossPremium, r
   const payinDetail = payinBasis === "FIXED_AMOUNT" ? "Fixed amount" : `${payinPercent || "0"}% of Net Premium`;
   const payoutDetail = payoutBasis === "FIXED_AMOUNT" ? "Fixed amount" : `${payoutPercent || "0"}% of Net Premium`;
   const commercialBlock = commercialAccess ? <div className="mt-3 overflow-hidden rounded-xl border border-[#DCE6F2] bg-[#F8FAFD]"><div className="flex items-center gap-2 border-b border-[#E3EAF2] px-3 py-2"><HandCoins className="h-3.5 w-3.5 text-[#315B9A]"/><p className="text-[8px] font-bold uppercase tracking-[0.09em] text-[#667085]">Payin–Payout</p></div><CommercialSummaryButton label="Insurer Pay-in" entered={payinEntered} value={calculations.totalPayin} detail={payinDetail} onClick={() => onOpen("payin")}/><CommercialSummaryButton label="Partner Payout" entered={payoutEntered} value={calculations.totalPayout} detail={payoutDetail} onClick={() => onOpen("payout")}/><div className="flex items-center justify-between gap-3 border-t border-[#E3EAF2] px-3 py-2.5"><div><p className="text-[7.5px] font-bold uppercase tracking-[0.07em] text-[#98A2B3]">Projected retention</p><p className={`mt-0.5 text-[10.5px] font-bold ${calculations.retention < 0 ? "text-red-600" : "text-[#344054]"}`}>{money.format(calculations.retention)}</p></div><span className="text-[7.5px] text-[#98A2B3]">After 10% TDS</span></div></div> : null;
-  const card = <div className="overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-[0_10px_30px_rgba(15,23,42,.10)]"><div className="flex items-center gap-3 border-b bg-[#F8FAFC] px-4 py-3"><div className="min-w-0 flex-1"><p className="text-[8px] font-bold uppercase tracking-[.11em] text-[#64748B]">Policy status</p><h3 className="mt-0.5 truncate text-[13px] font-semibold text-[#17365D]">Onboarding summary</h3></div><CompletionRing value={completion}/><span className={`shrink-0 rounded-full px-2.5 py-1 text-[8px] font-bold ${complete ? "bg-[#E8F7EF] text-[#14845B]" : "bg-[#FFF3CD] text-[#A96A00]"}`}>{complete ? "Complete" : "In progress"}</span></div><div className="px-4 py-3"><SummaryItem icon={<ShieldCheck className="h-3.5 w-3.5"/>} label="Category" value={category}/><SummaryItem icon={<IndianRupee className="h-3.5 w-3.5"/>} label="Sum insured / limit" value={sumInsured ? money.format(sumInsured) : "₹0"}/><SummaryItem icon={<IndianRupee className="h-3.5 w-3.5"/>} label="Gross premium" value={grossPremium ? money.format(grossPremium) : "₹0"}/><SummaryItem icon={<MapPin className="h-3.5 w-3.5"/>} label="Risk reference" value={riskReference}/><SummaryItem icon={<ShieldCheck className="h-3.5 w-3.5"/>} label="Insurer" value={insurer}/>{commercialBlock}<div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3"><p className="text-[8px] font-bold uppercase tracking-[0.09em] text-[#98A2B3]">Policy expiry</p><p className="mt-1 text-[11px] font-semibold text-[#344054]">{expiry}</p></div></div></div>;
+  const card = <div className="overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-[0_10px_30px_rgba(15,23,42,.10)]"><div className="flex items-center gap-3 border-b bg-[#F8FAFC] px-4 py-3"><div className="min-w-0 flex-1"><p className="text-[8px] font-bold uppercase tracking-[.11em] text-[#64748B]">Policy status</p><h3 className="mt-0.5 truncate text-[13px] font-semibold text-[#17365D]">Onboarding summary</h3></div><CompletionRing value={completion}/><span className={`shrink-0 rounded-full px-2.5 py-1 text-[8px] font-bold ${complete ? "bg-[#E8F7EF] text-[#14845B]" : "bg-[#FFF3CD] text-[#A96A00]"}`}>{complete ? "Complete" : "In progress"}</span></div><div className="px-4 py-3">{category === "Contractor Plant & Machinery" ? <><p className="text-[9px] font-bold uppercase text-[#64748B]">Premium</p>{[["Net premium",netPremium],["GST",gstAmount],["Gross premium",grossPremium]].map(([label,value])=><div key={label} className="flex justify-between border-b py-3 text-[11px]"><span>{label}</span><strong>{money.format(Number(value))}</strong></div>)}</> : <><SummaryItem icon={<ShieldCheck className="h-3.5 w-3.5"/>} label="Category" value={category}/><SummaryItem icon={<IndianRupee className="h-3.5 w-3.5"/>} label="Sum insured / limit" value={sumInsured ? money.format(sumInsured) : "₹0"}/><SummaryItem icon={<IndianRupee className="h-3.5 w-3.5"/>} label="Gross premium" value={grossPremium ? money.format(grossPremium) : "₹0"}/><SummaryItem icon={<MapPin className="h-3.5 w-3.5"/>} label="Risk reference" value={riskReference}/><SummaryItem icon={<ShieldCheck className="h-3.5 w-3.5"/>} label="Insurer" value={insurer}/></>}{commercialBlock}<div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3"><p className="text-[8px] font-bold uppercase tracking-[0.09em] text-[#98A2B3]">Policy expiry</p><p className="mt-1 text-[11px] font-semibold text-[#344054]">{expiry}</p></div></div></div>;
   return <aside ref={boundaryRef} className="xl:self-stretch"><div className="xl:hidden">{card}</div><div ref={anchorRef} className="hidden h-px w-full xl:block" aria-hidden="true"/>{position && typeof document !== "undefined" ? createPortal(<div id="non-motor-summary-fixed-card" className="fixed z-30" style={{ left: position.left, width: position.width, top: position.top }}>{card}</div>, document.body) : null}</aside>;
 }
 

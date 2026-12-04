@@ -116,7 +116,9 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
   const issuanceDate = clean(payload.source.issuanceDate);
   const sumInsured = numberOrNull(payload.policy.sumInsured);
   const grossPremium = numberOrNull(payload.policy.grossPremium);
-  const odPremium = 0;
+  const isCpm = category === "Contractor Plant & Machinery";
+  const odPremium = isCpm ? moneyOrZero(payload.policy.odPremium) : 0;
+  const addOnPremium = isCpm ? moneyOrZero(payload.risk?.cpmAddOn) : 0;
   const tpPremium = 0;
   const netPremium = moneyOrZero(payload.policy.netPremium);
   const enteredGst = numberOrNull(payload.policy.gstAmount);
@@ -139,6 +141,12 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
   if (!insurerId) return { ok:false, error:"Select an insurance company." };
   if (!productName) return { ok:false, error:"Enter the product or policy name." };
   if (!category) return { ok:false, error:"Select the Non-Motor category." };
+  if (isCpm) {
+    const risk = payload.risk ?? {};
+    if (["cpmMake","cpmModel","cpmFuel","cpmYear","cpmCapacity","cpmChassis","cpmEngine"].some(key => !clean(risk[key])) || risk.cpmClass !== "CPM") return {ok:false,error:"Complete all mandatory CPM machinery details."};
+    if (!/^\d{4}$/.test(risk.cpmYear) || Number(risk.cpmYear) > new Date().getFullYear() || Number(risk.cpmYear) < new Date().getFullYear()-100) return {ok:false,error:"Enter a valid manufacturing year."};
+    if (!Number.isFinite(odPremium) || odPremium <= 0 || !Number.isFinite(addOnPremium) || addOnPremium < 0 || Math.abs(netPremium-odPremium-addOnPremium)>0.011 || Math.abs(gstAmount-Math.round(netPremium*18)/100)>0.011 || grossPremium === null || Math.abs(grossPremium-netPremium-gstAmount)>0.011) return {ok:false,error:"CPM premium totals do not reconcile."};
+  }
   if (!validDate(issuanceDate) || !validDate(startDate) || !validDate(endDate)) return { ok:false, error:"Enter valid issuance and policy validity dates." };
   if (endDate < startDate) return { ok:false, error:"Policy expiry cannot be before the start date." };
   if (sumInsured === null || sumInsured <= 0) return { ok:false, error:"Enter a valid sum insured or liability limit." };
@@ -248,8 +256,8 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
     if (detailsError) throw new Error(detailsError.message);
 
     const { error: premiumError } = await admin.from("policy_premium_details").insert({
-      policy_id:policy.id, od_premium:odPremium, tp_premium:tpPremium, cpa_opted:false, cpa_amount:0, net_premium:netPremium, gst_amount:gstAmount,
-      gross_premium:grossPremium, gst_rule:"Manual Non-Motor entry", calculation_version:"non_motor_commercial_v1", calculation_overridden:false,
+      policy_id:policy.id, od_premium:odPremium, tp_premium:tpPremium, add_on_premium:addOnPremium, cpa_opted:false, cpa_amount:0, net_premium:netPremium, gst_amount:gstAmount,
+      gross_premium:grossPremium, gst_rule:isCpm?"CPM 18% GST":"Manual Non-Motor entry", calculation_version:"non_motor_commercial_v1", calculation_overridden:false,
     });
     if (premiumError) throw new Error(premiumError.message);
 

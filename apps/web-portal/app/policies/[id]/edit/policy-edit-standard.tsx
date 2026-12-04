@@ -16,7 +16,7 @@ import { loadPolicyPayinBilling } from "@/app/policies/policy-payin-billing-acti
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getCustomerManager } from "@/lib/master-data-server";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
-import { getActiveInsuranceCompanyOptions } from "@/lib/reference-data-cache";
+import { getActiveInsuranceCompanyOptions, getActiveVehicleManufacturerOptions } from "@/lib/reference-data-cache";
 
 type PolicyRow = {
   id: string; customer_id: string; vehicle_id: string | null; insurance_company_id: string;
@@ -272,6 +272,7 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
   }
 
   if (isNonMotor) {
+    const manufacturers = (await getActiveVehicleManufacturerOptions()).map(option => option.value);
     const details = nonMotorDetailsResult.data;
     const risk = details?.risk_details ?? {};
     const additional = details?.additional_details ?? {};
@@ -306,6 +307,15 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
       productName: policy.policy_product ?? policy.policy_type,
       category: details?.category ?? policy.policy_type,
       status: policy.status ? policy.status.charAt(0).toUpperCase() + policy.status.slice(1).toLowerCase() : "Active",
+      cpmRegistration: recordString(risk,"cpmRegistration"),
+      cpmMake: recordString(risk,"cpmMake"),
+      cpmModel: recordString(risk,"cpmModel"),
+      cpmFuel: recordString(risk,"cpmFuel"),
+      cpmYear: recordString(risk,"cpmYear"),
+      cpmCapacity: recordString(risk,"cpmCapacity"),
+      cpmChassis: recordString(risk,"cpmChassis"),
+      cpmEngine: recordString(risk,"cpmEngine"),
+      cpmAddOn: stringValue(premium?.add_on_premium ?? 0),
       riskTitle: recordString(risk, "riskTitle", details?.risk_title ?? ""),
       riskLocation: recordString(risk, "riskLocation", details?.risk_location ?? ""),
       occupancyType: recordString(risk, "occupancyType", details?.occupancy_type ?? ""),
@@ -323,9 +333,9 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
       annualTurnover: recordString(risk, "annualTurnover", stringValue(details?.annual_turnover)),
       sumInsured: stringValue(details?.sum_insured ?? policy.insured_declared_value),
       deductible: stringValue(details?.deductible),
-      odPremium: stringValue((premium?.od_premium ?? 0) > 0 ? premium?.od_premium : premium?.net_premium),
+      odPremium: stringValue((details?.category ?? policy.policy_type) === "Contractor Plant & Machinery" ? premium?.od_premium : ((premium?.od_premium ?? 0) > 0 ? premium?.od_premium : premium?.net_premium)),
       tpPremium: "0",
-      netPremium: stringValue((premium?.od_premium ?? 0) > 0 ? premium?.od_premium : premium?.net_premium),
+      netPremium: stringValue(premium?.net_premium),
       gstAmount: stringValue(premium?.gst_amount),
       grossPremium: stringValue(premium?.gross_premium ?? policy.premium_amount),
       startDate: policy.start_date,
@@ -383,6 +393,7 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
             key={customer.updated_at ?? "customer"}
             mode="edit"
             insurers={insurerOptions}
+            manufacturers={manufacturers}
             customers={customerOptions}
             rms={rmOptions}
             sources={sourceOptions}
