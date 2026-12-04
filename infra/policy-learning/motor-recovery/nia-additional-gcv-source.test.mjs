@@ -87,3 +87,14 @@ test("same strict NIA source classifier is enforced in queue and final booking a
    'PDF reconciliation'
  ])assert.ok(booking.includes(critical),"canonical gate was lost: "+critical);
 });
+
+
+test("canonical NIA handoff must preserve PDF and map only a certified Tata OEM",()=>{
+ const handoff=readFileSync(new URL("../../../apps/web-portal/app/policy-intakes/handoff-actions.ts",import.meta.url),"utf8");
+ assert.ok(handoff.includes('if(verified?.parserId==="new_india_cv_native_pdf")'));
+ assert.ok(handoff.includes('assessNiaNamedAuthorityUnregisteredConversion(source).eligible'));
+ assert.ok(handoff.includes('assessNiaAdditionalGcvSource(source).eligible'));
+ assert.ok(handoff.includes('if(sourceCertified&&printedMake==="TATA MOTOR")'));
+ assert.ok(handoff.includes('if(tata)mapped.next.make=tata'));
+ assert.ok(handoff.includes('option.trim().toUpperCase()==="TATA"'));
+});
