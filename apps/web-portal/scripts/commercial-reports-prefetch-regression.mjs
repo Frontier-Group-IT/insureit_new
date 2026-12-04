@@ -74,7 +74,9 @@ assert.match(managementExport, /await requireCapability\("view_reports"\)/, "RM 
 assert.match(managementExport, /const operationalOnly = !fullCommercialAccess && \(\s*profile\?\.role === "relationship_manager" \|\|/, "RMs receive operational-only exports, not commercial access");
 assert.match(managementExport, /\(!fullCommercialAccess && !operationalOnly\)/, "Other restricted roles remain denied");
 assert.match(managementExport, /operationalOnly && request\.nextUrl\.searchParams\.has\("snapshot"\)/, "Restricted users cannot export archived snapshots");
-assert.match(managementExport, /loadManagementPack\(profile, \{ month, from, to, business, category \}, \{ operationalOnly \}\)/, "Export must use authenticated profile and operational-only loader");
+assert.match(managementExport,
+  /const pack = archived\?\.pack \?\? await loadManagementPack\(profile, \{ month, from, to, business,(?: businessSelection,)? category \}, \{ operationalOnly \}\);/,
+  "Live export must use authenticated profile and operational-only loader, and archived path must remain separately guarded");
 assert.match(managementExport, /new Set\(\["Business", "Distribution", "Claims", "Renewal snapshot", "Operations snapshot"\]\)/, "Operational CSV sections must exclude Finance and Governance");
 assert.match(managementExport, /operationalOnly \? allRows\.filter\(\(\[section\]\) => operationalSections\.has\(section\)\) : allRows/, "Restricted CSV must apply section allowlist");
 assert.match(managementLoader, /options\.operationalOnly \? Promise\.resolve\(\{ report: emptyFinanceReport\(\) \}\) : loadFinanceReport\(profile, monthQuery\)/, "Restricted export must never load financial reports");
