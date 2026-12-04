@@ -16,6 +16,6 @@ export async function GET(request:NextRequest){
   return new Response(`\uFEFF${lines.join("\r\n")}`,{status:200,headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="insureit-operations-compliance-${indiaDate(new Date())}.csv"`,"Cache-Control":"private, no-store, max-age=0"}});
  }catch(error){console.error("[reports-export] operations export failed",error instanceof Error?error.message:"unknown error");return new Response("The report export is temporarily unavailable.",{status:500,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}})}
 }
-function toQuery(search:URLSearchParams):OperationsQuery{return{horizon:search.get("horizon")??undefined,exception:search.get("exception")??undefined}}
+function toQuery(search:URLSearchParams):OperationsQuery{return{horizon:search.get("horizon")??undefined,exception:search.get("exception")??undefined,business:search.get("business")??undefined,businessSelection:search.get("businessSelection")??undefined}}
 function csvCell(value:unknown){const text=value==null?"":String(value);return `"${text.replace(/"/g,'""')}"`}
 function indiaDate(date:Date){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(date)}
