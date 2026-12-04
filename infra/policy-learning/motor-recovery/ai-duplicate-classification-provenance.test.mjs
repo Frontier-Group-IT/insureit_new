@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const page=readFileSync("apps/web-portal/app/development/ai-policy-onboarding/page.tsx","utf8");
+const queue=readFileSync("apps/web-portal/lib/ai-policy-onboarding-queue-server.ts","utf8");
+const ui=readFileSync("apps/web-portal/components/development/semi-auto-policy-workspace.tsx","utf8");
+const sql=readFileSync("supabase/migrations/20261205002000_ai_intake_duplicate_match_evidence.sql","utf8");
+test("confirmed duplicate classification stays visible when ingestion is disabled",()=>{
+ assert.match(queue,/export async function loadAiQueueDuplicateDisplay/);
+ const loader=queue.slice(queue.indexOf("export async function loadAiQueueDuplicateDisplay"),queue.indexOf("export type AiDuplicateEvidence"));
+ assert.doesNotMatch(loader,/aiQueueEnabled\(/);
+ assert.match(loader,/\.eq\("state","duplicate"\)/);
+ assert.match(loader,/\.contains\("exception_codes",\["duplicate_policy"\]\)/);
+ assert.match(page,/await loadAiQueueDuplicateDisplay\(workspaceRows\.map\(row=>row\.id\)\)/);
+ assert.match(page,/for\(const id of queueDuplicateIds\)duplicateIds\.add\(id\)/);
+ assert.match(page,/effectivePolicyIntakeBucket\(row,duplicateIds\.has\(row\.id\)/);
+ assert.match(page,/intakeCounts\[displayBucket\(row\)\]\+\+/);
+ assert.match(page,/displayBucket\(row\) === selectedView/);
+});
+test("provenance only persists a match after canonical duplicate completion",()=>{
+ assert.match(queue,/if\(confirmed\)await recordAiQueueDuplicateEvidence\(item,match\)/);
+ assert.match(queue,/if\(completed && isDuplicate\)/);
+ assert.match(queue,/const match=duplicate\.matches\.get\(intake\.id\)/);
+ assert.match(queue,/match\.kind==="registered_policy"\?match\.policyId:null/);
+ assert.match(queue,/match\.kind==="earlier_intake"\?match\.intakeId:null/);
+ assert.match(queue,/if\(error && error\.code!=="23505"\)/);
+ assert.match(sql,/match_kind IN \('registered_policy','earlier_intake'\)/);
+ assert.match(sql,/matched_policy_id uuid/);
+ assert.match(sql,/matched_intake_id uuid/);
+ assert.match(sql,/ENABLE ROW LEVEL SECURITY/);
+ assert.match(sql,/REVOKE ALL .* FROM PUBLIC,anon,authenticated/);
+ assert.match(sql,/GRANT SELECT,INSERT .* TO service_role/);
+});
+test("legacy duplicates without proof are never attributed to a guessed record",()=>{
+ assert.match(ui,/Duplicate · Match reference not recorded/);
+ assert.match(ui,/Confirmed duplicate · original match reference was not saved/);
+ assert.match(ui,/Duplicate · Booked policy/);
+ assert.match(ui,/Duplicate · Earlier intake/);
+ assert.match(page,/duplicate_match_kind:/);
+ assert.match(page,/duplicate_match_ref:/);
+ assert.match(page,/duplicate_policy_number:/);
+});

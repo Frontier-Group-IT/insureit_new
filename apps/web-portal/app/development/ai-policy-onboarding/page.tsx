@@ -11,7 +11,7 @@ import { effectivePolicyIntakeBucket, policyIntakeBucket, type IntakeStatusBucke
 import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-read-access";
 import { isN8nWorkbenchPrimary, semiAutoN8nEnabledForIntake } from "@/lib/policy-intake-semi-auto-n8n";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
-import { aiQueueEnabled, loadAiQueueDisplay } from "@/lib/ai-policy-onboarding-queue-server";
+import { aiQueueEnabled, loadAiQueueDisplay, loadAiQueueDuplicateDisplay, loadAiQueueDuplicateEvidence } from "@/lib/ai-policy-onboarding-queue-server";
 import { autoBookingEnabled } from "@/lib/ai-policy-auto-booking-server";
 
 export const dynamic = "force-dynamic";
@@ -66,17 +66,17 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
   const workspaceRows = !unavailable && duplicates?.ok ? candidates : [];
   const queueActive = primaryN8n && aiQueueEnabled();
   const queue = queueActive ? await loadAiQueueDisplay(workspaceRows.map(row=>row.id)) : new Map();
-  // Effective duplicate status is the union of canonical OCR matches and
-  // *confirmed* AI queue duplicates. In particular, a queue-only duplicate
-  // must not linger in Processing just because intake OCR is still pending.
-  // Never accept a generic exception/diagnostic as proof of a duplicate.
-  // This is display-only; booking still independently checks duplicates.
+  // Read the durable queue duplicate result even when ingestion is disabled:
+  // an operational feature flag must never push a confirmed duplicate back
+  // into Processing. If the authoritative duplicate query fails, fail closed
+  // rather than showing it as an eligible intake.
+  const queueDuplicateIds=await loadAiQueueDuplicateDisplay(workspaceRows.map(row=>row.id));
+  const duplicateEvidence=await loadAiQueueDuplicateEvidence([...queueDuplicateIds]);
+  const canonicalMatches=duplicates?.ok?duplicates.matches:new Map();
+  // Historical OCR matching remains independent. Booking still checks
+  // duplicates again in the canonical database transaction.
   const duplicateIds = duplicates?.ok ? new Set(duplicates.matches.keys()) : new Set<string>();
-  for (const row of workspaceRows) {
-    const item = queue.get(row.id);
-    if (item?.state === "duplicate" && item.exception_codes.includes("duplicate_policy"))
-      duplicateIds.add(row.id);
-  }
+  for(const id of queueDuplicateIds)duplicateIds.add(id);
   // Compute all tabs/counts from the SAME effective duplicate set before
   // pagination, bulk-convert, retries, and row rendering. No database writes.
   const autoRequested=autoBookingEnabled();
@@ -429,6 +429,19 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
       processing_lane: row.processing_lane,
       intake_bucket: displayBucket(row),
       is_duplicate: policyIntakeBucket(row, duplicateIds.has(row.id)) === "duplicate",
+      duplicate_match_kind: duplicateEvidence.get(row.id)?.match_kind
+        ??canonicalMatches.get(row.id)?.kind??null,
+      duplicate_match_ref:duplicateEvidence.get(row.id)?.match_kind==="registered_policy"
+        ?duplicateEvidence.get(row.id)?.matched_policy_id??null
+        :duplicateEvidence.get(row.id)?.match_kind==="earlier_intake"
+          ?duplicateEvidence.get(row.id)?.matched_intake_id??null
+          :canonicalMatches.get(row.id)?.kind==="registered_policy"
+            ?(canonicalMatches.get(row.id) as {kind:"registered_policy";policyId:string}).policyId
+            :canonicalMatches.get(row.id)?.kind==="earlier_intake"
+              ?(canonicalMatches.get(row.id) as {kind:"earlier_intake";intakeId:string}).intakeId
+              :null,
+      duplicate_policy_number:duplicateEvidence.get(row.id)?.normalized_policy_number
+        ??canonicalMatches.get(row.id)?.normalizedPolicyNumber??null,
       n8n_enabled: semiAutoN8nEnabledForIntake(row.id),
       ai_state: queue.get(row.id)?.state ?? null,
       ai_parser_id: queue.get(row.id)?.parser_id ?? null,

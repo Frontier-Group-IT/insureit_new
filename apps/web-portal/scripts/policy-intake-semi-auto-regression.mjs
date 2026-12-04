@@ -97,9 +97,18 @@ assert(page.includes('requireCapability("manage_system", "approve")'), "Route re
 assert(page.includes("fetchAllPages<CandidateIntake"), "Candidate list must load all relevant rows before pagination");
 assert(page.includes("loadPolicyIntakeDuplicateMatches(admin, list.data ?? [])"), "Shared authoritative duplicate detection must run for every candidate");
 assert(page.includes('policyIntakeBucket(row, duplicateIds.has(row.id))'), "Effective status must match the Policy Intake register");
-assert(page.includes('item?.state === "duplicate" && item.exception_codes.includes("duplicate_policy")')
-  && page.includes('duplicateIds.add(row.id)'),
-  "A confirmed AI-queue duplicate must appear in the Duplicate bucket even while intake OCR is pending");
+assert(page.includes("await loadAiQueueDuplicateDisplay(workspaceRows.map(row=>row.id))")
+  && page.includes("for(const id of queueDuplicateIds)duplicateIds.add(id)"),
+  "Confirmed queue duplicates must stay in Duplicate even with OCR pending or ingestion disabled");
+const queueServer=text("lib/ai-policy-onboarding-queue-server.ts");
+const displayLoader=queueServer.slice(
+  queueServer.indexOf("export async function loadAiQueueDuplicateDisplay"),
+  queueServer.indexOf("export type AiDuplicateEvidence"),
+);
+assert(displayLoader.includes('.eq("state","duplicate")')
+  && displayLoader.includes('.contains("exception_codes",["duplicate_policy"])')
+  && !displayLoader.includes("aiQueueEnabled()"),
+  "Duplicate display must require confirmed queue evidence independent of ingestion feature flags");
 assert(page.indexOf("const queue = queueActive ? await loadAiQueueDisplay") <
   page.indexOf("const intakeCounts: Record<IntakeStatusBucket, number>"),
   "Load queue duplicate evidence before computing unified status tab counts");
@@ -874,8 +883,9 @@ assert(!workerText.includes("const bundledPeriodsVerified=!bundled;")
 assert(workerText.includes('const state:AiQueueState=isDuplicate?"duplicate"')
   && workerText.includes('e.code!=="preflight_pending"')
   && workerText.includes('certifiedIffcoNewVehicle&&e.code==="registration_pending_review"')
-  && workerText.includes('existingDuplicate.matches.has(intake.id)')
-  && workerText.indexOf('existingDuplicate.matches.has(intake.id)')<workerText.indexOf('const extraction=await previewSemiAutoN8nExtraction'),
+  && workerText.includes('const match=existingDuplicate.matches.get(intake.id)')
+  && workerText.includes('if(confirmed)await recordAiQueueDuplicateEvidence(item,match)')
+  && workerText.indexOf('const match=existingDuplicate.matches.get(intake.id)')<workerText.indexOf('const extraction=await previewSemiAutoN8nExtraction'),
   "Recognized duplicate must bypass expensive n8n and preflight pending is not a document exception");
 assert(duplicateQueueSql.includes("policy_intake_ai_processing_queue_state_check")
   && duplicateQueueSql.includes("'duplicate'")

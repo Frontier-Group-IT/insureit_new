@@ -74,6 +74,67 @@ function retryAfter(minutes: number) {
   return new Date(Date.now()+minutes*60_000).toISOString();
 }
 
+/** Read-only classification must outlive the ingestion feature flag.
+ * Never use this display evidence to authorize or retry a booking.
+ */
+export async function loadAiQueueDuplicateDisplay(ids:readonly string[]):Promise<Set<string>> {
+  const result=new Set<string>();
+  if(!ids.length)return result;
+  const admin=createSupabaseAdminClient();
+  for(let offset=0;offset<ids.length;offset+=100){
+    const {data,error}=await admin.from("policy_intake_ai_processing_queue")
+      .select("intake_id,state,exception_codes")
+      .in("intake_id",ids.slice(offset,offset+100))
+      .eq("state","duplicate")
+      .contains("exception_codes",["duplicate_policy"]);
+    if(error)throw new Error("duplicate_classification_unavailable");
+    for(const item of data??[]){
+      if(UUID.test(item.intake_id) && item.state==="duplicate"
+         &&Array.isArray(item.exception_codes)
+         &&item.exception_codes.includes("duplicate_policy"))
+        result.add(item.intake_id);
+    }
+  }
+  return result;
+}
+export type AiDuplicateEvidence={
+  intake_id:string;document_id:string;normalized_policy_number:string;
+  match_kind:"registered_policy"|"earlier_intake";
+  matched_policy_id:string|null;matched_intake_id:string|null;
+};
+/** Keep match provenance out of the OCR fields and any public API. */
+export async function loadAiQueueDuplicateEvidence(ids:readonly string[]):Promise<Map<string,AiDuplicateEvidence>>{
+  const out=new Map<string,AiDuplicateEvidence>();
+  if(!ids.length)return out;
+  const admin=createSupabaseAdminClient();
+  for(let start=0;start<ids.length;start+=100){
+    const {data,error}=await admin.from("policy_intake_ai_duplicate_match_evidence")
+      .select("intake_id,document_id,normalized_policy_number,match_kind,matched_policy_id,matched_intake_id")
+      .in("intake_id",ids.slice(start,start+100));
+    // Older deployments don't have the evidence table; do not fabricate a reference.
+    if(error)return new Map();
+    for(const item of data??[]){
+      if(UUID.test(item.intake_id))out.set(item.intake_id,item as AiDuplicateEvidence);
+    }
+  }
+  return out;
+}
+async function recordAiQueueDuplicateEvidence(item:Claimed,match:import("@/lib/policy-intake-duplicate").PolicyIntakeDuplicateMatch):Promise<void>{
+  if(!match.normalizedPolicyNumber || !/^[A-Z0-9]{5,100}$/.test(match.normalizedPolicyNumber))return;
+  const admin=createSupabaseAdminClient();
+  const {error}=await admin.from("policy_intake_ai_duplicate_match_evidence").insert({
+    intake_id:item.intake_id,document_id:item.document_id,
+    normalized_policy_number:match.normalizedPolicyNumber,
+    match_kind:match.kind,
+    matched_policy_id:match.kind==="registered_policy"?match.policyId:null,
+    matched_intake_id:match.kind==="earlier_intake"?match.intakeId:null,
+  });
+  // The canonical duplicate classification remains terminal even if optional
+  // provenance cannot be saved. Never risk a new booking to repair metadata.
+  if(error && error.code!=="23505")
+    console.warn("[ai-policy] duplicate evidence persistence unavailable",{code:error.code??"unknown"});
+}
+
 export function aiQueueEnabled() {
   return process.env.INSUREIT_AI_QUEUE_ENABLED === "true" && isN8nWorkbenchPrimary();
 }
@@ -262,13 +323,15 @@ async function processClaim(item: Claimed, parserRevision: string) {
       created_at:intake.created_at,ocr_fields:intake.ocr_fields,
     }]);
     if(!existingDuplicate.ok)throw new Error("Canonical duplicate lookup unavailable");
-    if(existingDuplicate.matches.has(intake.id)){
-      await finishClaim(item,{
+    const match=existingDuplicate.matches.get(intake.id);
+    if(match){
+      const confirmed=await finishClaim(item,{
         state:"duplicate",exception_codes:["duplicate_policy"],field_keys:[],
         parser_id:null,checks_passed:0,extraction_fingerprint:null,
         last_error_code:null,processed_at:new Date().toISOString(),
         retry_after:retryAfter(1440),
       });
+      if(confirmed)await recordAiQueueDuplicateEvidence(item,match);
       return;
     }
   }
@@ -623,6 +686,10 @@ async function processClaim(item: Claimed, parserRevision: string) {
     processed_at:new Date().toISOString(),
     retry_after:retryAfter(1440),
   });
+  if(completed && isDuplicate){
+    const match=duplicate.matches.get(intake.id);
+    if(match)await recordAiQueueDuplicateEvidence(item,match);
+  }
   // The same canonical, current-document guard fills only an EMPTY saved
   // n8n issue-date field, never a manual value. A missing PDF-issued date
   // stays blank: do not replace it with today's date or OD/TP start.

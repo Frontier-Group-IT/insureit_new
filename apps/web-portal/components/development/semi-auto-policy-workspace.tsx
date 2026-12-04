@@ -23,6 +23,10 @@ export type SemiAutoIntakeRow = {
   assigned_to_profile_id: string | null;
   n8n_enabled?: boolean;
   is_duplicate?: boolean;
+  /** Display-only canonical duplicate match; never used for booking authorization. */
+  duplicate_match_kind?:"registered_policy"|"earlier_intake"|null;
+  duplicate_match_ref?:string|null;
+  duplicate_policy_number?:string|null;
   intake_bucket?: Exclude<IntakeStatusBucket, "all">;
   processing_lane?: "automation" | "manual";
   ai_state?: "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | null;
@@ -873,8 +877,18 @@ function canOfferManualQueueTransfer(row:SemiAutoIntakeRow):boolean {
                       <button type="button" title="Open exception" onClick={()=>{setExceptionRow(row);setCustomerReview(null);}} className="flex min-w-0 items-center gap-2 text-left">
                         <span className={"h-2 w-2 shrink-0 rounded-full "+(row.is_duplicate?"bg-slate-400":row.ai_booking_state==="uncertain"||row.ai_booking_state==="review_required"?"bg-amber-500":row.ai_booking_state==="claimed"?"bg-sky-500":row.ai_state==="verified"?"bg-emerald-500":row.ai_state==="processing"?"bg-sky-500":"bg-amber-500")}/>
                         <span className="sr-only">Parser not trained · Reprocess</span>
-                        <span className="max-w-[200px] truncate font-medium text-slate-700" title={bookingLedgerLabel(row)??(row.ai_diagnostic_code ? parserDiagnostic(row.ai_diagnostic_code)?.detail : visibleReviewCodes(row).map(code=>aiIssueTitles[code]??code).join(", "))}>
-                          {row.is_duplicate?"Duplicate":bookingLedgerLabel(row)??(row.ai_diagnostic_code?(parserDiagnostic(row.ai_diagnostic_code)?.title??"Parser error"):visibleReviewCodes(row).length?(aiIssueTitles[visibleReviewCodes(row)[0]]??"Needs review"):aiStateLabel[row.ai_state??""]??"Queued")}
+                        <span className="max-w-[200px] truncate font-medium text-slate-700" title={row.is_duplicate
+                          ?row.duplicate_match_kind==="registered_policy"
+                            ?"Already-booked policy · "+(row.duplicate_policy_number??"policy number not recorded")+" · "+(row.duplicate_match_ref??"reference unavailable")
+                            :row.duplicate_match_kind==="earlier_intake"
+                              ?"Earlier intake · "+(row.duplicate_policy_number??"policy number not recorded")+" · "+(row.duplicate_match_ref??"reference unavailable")
+                              :"Confirmed duplicate · original match reference was not saved"
+                          :bookingLedgerLabel(row)??(row.ai_diagnostic_code ? parserDiagnostic(row.ai_diagnostic_code)?.detail : visibleReviewCodes(row).map(code=>aiIssueTitles[code]??code).join(", "))}>
+                          {row.is_duplicate
+                            ?row.duplicate_match_kind==="registered_policy"?"Duplicate · Booked policy"
+                              :row.duplicate_match_kind==="earlier_intake"?"Duplicate · Earlier intake"
+                              :"Duplicate · Match reference not recorded"
+                            :bookingLedgerLabel(row)??(row.ai_diagnostic_code?(parserDiagnostic(row.ai_diagnostic_code)?.title??"Parser error"):visibleReviewCodes(row).length?(aiIssueTitles[visibleReviewCodes(row)[0]]??"Needs review"):aiStateLabel[row.ai_state??""]??"Queued")}
                         </span>
                         {(row.ai_exceptions?.length??0)>1?<span className="rounded-md bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800">+{(row.ai_exceptions?.length??0)-1}</span>:null}
                       </button>
@@ -1234,6 +1248,20 @@ function canOfferManualQueueTransfer(row:SemiAutoIntakeRow):boolean {
               <ShieldAlert className="h-4 w-4 text-amber-700"/> Exception details<span className="sr-only">Resolve policy exceptions</span>
             </h3>
             <p className="mt-2 text-[11px] text-[#62748e]">Intake {exceptionRow.intake_number}</p>
+            {exceptionRow.is_duplicate ? (
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-700">
+                <p className="font-bold text-slate-900">Duplicate policy · booking blocked</p>
+                <p className="mt-1">{exceptionRow.duplicate_match_kind==="registered_policy"
+                  ?"Matched an already-booked Policy Register record."
+                  :exceptionRow.duplicate_match_kind==="earlier_intake"
+                    ?"Matched an earlier submitted policy intake."
+                    :"The original match reference was not recorded for this historical duplicate."}</p>
+                {exceptionRow.duplicate_policy_number?<p className="mt-1 break-all"><strong>Policy number:</strong> {exceptionRow.duplicate_policy_number}</p>:null}
+                {exceptionRow.duplicate_match_ref?<p className="mt-1 break-all"><strong>{exceptionRow.duplicate_match_kind==="registered_policy"?"Policy ID":"Earlier intake ID"}:</strong> <span className="font-mono">{exceptionRow.duplicate_match_ref}</span></p>:null}
+                <p className="mt-2 text-slate-500">This is display-only evidence. Canonical booking independently blocks duplicate policies.</p>
+              </div>
+            ):null}
+
             {exceptionRow.ai_diagnostic_code ? (
               <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] leading-5 text-amber-950">
                 <p className="font-bold">{parserDiagnostic(exceptionRow.ai_diagnostic_code)?.title}</p>
