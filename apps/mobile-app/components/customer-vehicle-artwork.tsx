@@ -15,7 +15,7 @@ export function customerVehicleFallback(vehicle: VehicleIdentity): ImageSourcePr
   return require('../assets/vehicles/pcp-car.webp');
 }
 
-export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean }) {
+export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false, onArtworkSize }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean; onArtworkSize?: (size: { width: number; height: number }) => void }) {
   const key = JSON.stringify([vehicle.customer_id, vehicle.id, vehicle.make, vehicle.model, vehicle.year]);
   const [remote, setRemote] = useState<{ key: string; token: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -36,5 +36,5 @@ export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = fal
     headers: { Authorization: 'Bearer ' + remote.token },
     cache: 'reload' as const,
   } : fallback ?? customerVehicleFallback(vehicle);
-  return <Image key={useRemote ? key + ':remote' : key + ':fallback'} source={source} style={style} resizeMode="contain" accessibilityLabel={useRemote ? 'Vehicle model illustration' : 'Vehicle category illustration'} onError={() => { if (useRemote) setFailed(key); }} />;
+  return <Image key={useRemote ? key + ':remote' : key + ':fallback'} source={source} style={style} resizeMode="contain" onLoad={event => { const { width, height } = event.nativeEvent.source; if (fitHero && Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) onArtworkSize?.({ width, height }); }} accessibilityLabel={useRemote ? 'Vehicle model illustration' : 'Vehicle category illustration'} onError={() => { if (useRemote) setFailed(key); }} />;
 }
