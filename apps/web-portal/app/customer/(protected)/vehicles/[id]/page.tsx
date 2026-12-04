@@ -76,12 +76,7 @@ export default async function CustomerVehicleDetailPage({
     <div className="customer-vehicle-detail space-y-2">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/vehicles" />
 
-      <header className="relative isolate w-full overflow-hidden rounded-2xl border border-[#D4E4FC] bg-[linear-gradient(125deg,#EFF5FF_0%,#DCEBFF_58%,#C9E0FC_100%)] text-[#142D51] shadow-[0_8px_22px_rgba(36,89,151,.07)]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-[12%] top-[30%] h-[65%] w-[90%] -rotate-[12deg] rounded-[100%] bg-white/35" />
-          <div className="absolute -right-[15%] -top-[55%] h-[110%] w-[70%] rotate-[18deg] rounded-[100%] bg-[#B5D6FC]/40" />
-          <div className="absolute -bottom-[65%] right-[-5%] h-[95%] w-[90%] rounded-[100%] bg-[#EFF9FF]/55" />
-        </div>
+      <header className="customer-vehicle-header relative isolate w-full overflow-hidden rounded-2xl border border-[#D4E4FC] bg-white text-[#142D51] shadow-[0_8px_22px_rgba(36,89,151,.07)]">
         <Link
           href={{ pathname: "/customer/vehicles", query: { account: account.id } }}
           aria-label="Close vehicle details and return to Vehicle Register"
@@ -131,7 +126,7 @@ export default async function CustomerVehicleDetailPage({
             </div>
             <dl className={section.title === "Specification" ? "grid flex-1 auto-rows-fr divide-y divide-[#E5EDF6] pt-1" : "grid flex-1 grid-cols-2 auto-rows-fr gap-1 pt-1 sm:grid-cols-3"}>
               {section.fields.map(({ label, value, icon: Icon }) => (
-                <div key={label} className={section.title === "Specification" ? "flex min-w-0 items-center gap-2 px-2 py-1.5" : "flex min-w-0 items-center gap-1.5 rounded-md bg-[#F2F5FA] px-2 py-1"}>
+                <div key={label} className={section.title === "Specification" ? "flex min-w-0 items-center gap-2 px-2 py-1.5" : "customer-vehicle-compliance-field flex min-w-0 items-center gap-1.5 rounded-md border border-[#E1E9F3] bg-white px-2 py-1"}>
                   <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#496583]"/>
                   <div className={section.title === "Specification" ? "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2" : "min-w-0 flex-1"}>
                     <dt className="text-[10px] font-medium leading-tight text-[#657992]">{label}</dt>
