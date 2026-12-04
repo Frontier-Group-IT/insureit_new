@@ -18,8 +18,7 @@ export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiag
  // Other insurers (e.g. SBI General) may appear later as prior-policy history,
  // and must not override the issuing company. Preserve the original PDF and
  // hold only this untrained product layout, never route it to ICICI 3005.
- if(/\bSOMPO GENERAL INSURANCE COMPANY LIMITED\b/.test(head.slice(0,4500))
-    &&/\bCERTIFICATE OF INSURANCE CUM POLICY SCHEDULE\b/.test(head.slice(0,5500))
+ if(/\bSOMPO GENERAL INSURANCE COMPANY LIMITED\s+CERTIFICATE OF INSURANCE CUM POLICY SCHEDULE\b/.test(head.slice(0,5500))
     &&/\bPRODUCT NAME\s*:\s*MOTOR\s*-\s*PRIVATE CAR PACKAGE POLICY\b/.test(head.slice(0,5500)))
     return "n8n_layout_untrained_sompo_private_car_package";
  // The short IFFCO Tokio endorsement is an amendment to an existing
