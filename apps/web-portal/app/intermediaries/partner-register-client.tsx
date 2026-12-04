@@ -47,9 +47,9 @@ type BusinessPeriod = "all" | "mtd" | "last_month" | "custom";
 
 const NORMAL_PAGE_SIZE = 10;
 const partnerActionBaseClassName = "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border bg-transparent px-3 text-[9px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:translate-y-px";
-const partnerCreateActionClassName = `${partnerActionBaseClassName} border-emerald-500 text-emerald-600 hover:bg-emerald-50 focus-visible:ring-emerald-300`;
-const partnerReviewActionClassName = `${partnerActionBaseClassName} border-orange-400 text-orange-600 hover:bg-orange-50 focus-visible:ring-orange-300`;
-const partnerViewActionClassName = `${partnerActionBaseClassName} border-[#315FEA] text-[#315FEA] hover:bg-[#EEF3FF] focus-visible:ring-[#818CF8]`;
+const partnerCreateActionClassName = `${partnerActionBaseClassName} intermediary-action-green border-emerald-500 text-emerald-600 hover:bg-emerald-50 focus-visible:ring-emerald-300`;
+const partnerReviewActionClassName = `${partnerActionBaseClassName} intermediary-action-amber border-orange-400 text-orange-600 hover:bg-orange-50 focus-visible:ring-orange-300`;
+const partnerViewActionClassName = `${partnerActionBaseClassName} intermediary-action-blue border-[#315FEA] text-[#315FEA] hover:bg-[#EEF3FF] focus-visible:ring-[#818CF8]`;
 
 export function PartnerRegisterClient({
   rows,
@@ -300,7 +300,7 @@ function FilterButton({ label, count, active, onClick }: { label: string; count:
 function PartnerTable({ rows }: { rows: PartnerRegisterRow[] }) {
   const money = (value: number | null) => value === null ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
   return <div className="overflow-x-auto">
-    <table className="w-full min-w-[1180px] table-fixed text-left text-[10.5px]">
+    <table className="operations-intermediary-table w-full min-w-[1180px] table-fixed text-left text-[10.5px]">
       <thead className="border-b text-[8.5px] uppercase text-[#64748B]"><tr>
         <th className="w-[18%] px-4 py-3">Partner Name</th>
         <th className="w-[12%] px-3 py-3">Mobile Number</th>
@@ -340,7 +340,7 @@ function renderAction(row: PartnerRegisterRow) {
 function Status({ value, tone = "default" }: { value: string; tone?: "default" | "linked" | "portal" | "account" }) {
   const normalized = value.toLowerCase();
   const cls = tone === "linked" ? normalized.includes("active") ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-violet-200 bg-violet-50 text-violet-700" : tone === "portal" ? "border-sky-200 bg-sky-50 text-sky-700" : tone === "account" ? normalized.includes("active") ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-slate-700";
-  return <span className={`inline-flex rounded-md border px-2 py-1 text-[8.5px] font-semibold ${cls}`}>{value}</span>;
+  return <span data-register-status={tone === "linked" ? normalized.includes("active") ? "green" : "blue" : tone === "portal" ? "blue" : tone === "account" ? normalized.includes("active") ? "green" : "amber" : "slate"} className={`inline-flex rounded-md border px-2 py-1 text-[8.5px] font-semibold ${cls}`}>{value}</span>;
 }
 
 function PartnerDeletePanel({ rows, embedded = false }: { rows: PartnerRegisterRow[]; embedded?: boolean }) {
@@ -352,7 +352,7 @@ function PartnerDeletePanel({ rows, embedded = false }: { rows: PartnerRegisterR
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
   const selectedApplication = rows.find((row) => row.isApplicationOnly && row.applicationId === selectedApplicationId) ?? null;
   const selected = rows.find((row) => row.id === selectedId) ?? null;
-  return <section className={embedded ? "border-b border-red-100 bg-gradient-to-r from-red-50 via-white to-amber-50" : "overflow-hidden rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-amber-50 shadow-sm"}>
+  return <section className={embedded ? "it-super-user-delete-panel border-b border-red-100 bg-gradient-to-r from-red-50 via-white to-amber-50" : "it-super-user-delete-panel overflow-hidden rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-amber-50 shadow-sm"}>
     <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center gap-3 border-b border-red-100 px-5 py-3 text-left">
       <span className="grid h-10 w-10 place-items-center rounded-xl bg-red-100 text-red-600"><AlertTriangle className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-red-700">IT Super User Only</span><span className="block text-[13px] font-semibold text-[#17203A]">Delete Partner Master Record</span></span>
