@@ -1,4 +1,4 @@
-name: Temporary VAPT 350-migration replay (disposable, offline)
+name: Temporary VAPT 603-migration replay (disposable, offline)
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   replay:
     if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/vapt-local-migration-replay-20261204'
-    name: Replay 350 migrations in disposable local Supabase
+    name: Replay 603 migrations in disposable local Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -36,7 +36,7 @@ jobs:
           test -z "${SUPABASE_ACCESS_TOKEN:-}"
           test -z "${SUPABASE_DB_PASSWORD:-}"
           test -z "${SUPABASE_PROJECT_REF:-}"
-      - name: Stage first 350 migrations with single test-only OCR collision override
+      - name: Stage first 603 migrations with single test-only OCR collision override
         shell: bash
         run: |
           set -euo pipefail
@@ -45,17 +45,29 @@ jobs:
           cd "$dir"
           supabase init
           mkdir -p "$dir/supabase/migrations"
-          mapfile -t files < <(find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | head -n 350)
-          test "${#files[@]}" -eq 350
+          mapfile -t files < <(find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | head -n 603)
+          test "${#files[@]}" -eq 603
           for file in "${files[@]}"; do
             cp "$GITHUB_WORKSPACE/supabase/migrations/$file" "$dir/supabase/migrations/$file"
           done
           test -f "$dir/supabase/migrations/202608210001_policy_ocr_training_labels.sql"
           test ! -f "$dir/supabase/migrations/20260821120000_policy_ocr_training_labels.sql"
           mv "$dir/supabase/migrations/202608210001_policy_ocr_training_labels.sql" "$dir/supabase/migrations/20260821120000_policy_ocr_training_labels.sql"
-          echo "Local diagnostic-only OCR migration version override; this does not edit source or production."
+          # Additional diagnostic-only identity collisions. These overrides
+          # are NOT approved migration history repairs and NEVER leave $RUNNER_TEMP.
+          for mapping in \
+            "20260915143000_partner_activity_policy_event_timestamp.sql:20260915143001_partner_activity_policy_event_timestamp.sql" \
+            "20260918134500_partner_customer_activity.sql:20260918134501_partner_customer_activity.sql" \
+            "20260919103000_partner_claim_source_classification.sql:20260919051359_partner_claim_source_classification.sql"; do
+            old_name="${mapping%%:*}"
+            new_name="${mapping#*:}"
+            test -f "$dir/supabase/migrations/$old_name"
+            test ! -e "$dir/supabase/migrations/$new_name"
+            mv "$dir/supabase/migrations/$old_name" "$dir/supabase/migrations/$new_name"
+          done
+          echo "Four diagnostic-only timestamp overrides in ephemeral local Docker; no source or production edits."
           echo "First migration: ${files[0]}"
-          echo "Last selected migration: ${files[349]}"
+          echo "Last selected migration: ${files[602]}"
           echo "Copied ${#files[@]} files into an ephemeral unlinked project."
       - name: Run disposable local migration replay
         shell: bash
@@ -72,7 +84,7 @@ jobs:
             tail -n 95 "$RUNNER_TEMP/vapt-local-reset.log"
             exit 1
           fi
-          echo "PASS: first 350 SQL files replayed into disposable local Supabase."
+          echo "PASS: first 603 SQL files replayed into disposable local Supabase."
           supabase migration list --local | tail -n 18
       - name: Stop temporary local Supabase containers
         if: always()
