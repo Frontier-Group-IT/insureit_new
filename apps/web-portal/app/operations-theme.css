@@ -254,3 +254,10 @@ html[data-operations-theme="dark"] [data-register-status] > [class~="bg-current"
 html[data-operations-theme="dark"] [data-vehicle-next-action="amber"] { color: #fde68a; }
 html[data-operations-theme="dark"] [data-vehicle-next-action="green"] { color: #86efac; }
 html[data-operations-theme="dark"] [data-vehicle-next-action="blue"] { color: #93c5fd; }
+
+/* Policy onboarding summary: keep the unfilled ring subdued and progress legible. */
+html[data-operations-theme="dark"] .policy-completion-ring circle[stroke="#E3EAF2"] { stroke: #365174; }
+html[data-operations-theme="dark"] .policy-completion-ring #policyCompletionGradient stop:first-child { stop-color: #93c5fd; }
+html[data-operations-theme="dark"] .policy-completion-ring #policyCompletionGradient stop:last-child { stop-color: #5eead4; }
+html[data-operations-theme="dark"] .policy-completion-ring > span { color: var(--operations-text-strong); }
+html[data-operations-theme="dark"] [data-policy-summary-accent="true"] { color: #a5b4fc; }
