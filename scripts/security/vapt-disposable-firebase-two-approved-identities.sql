@@ -55,6 +55,11 @@ $fixture$;
 GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,
   public.claims,public.claim_documents,public.policy_documents,public.vehicles,
   public.policies TO authenticated;
+-- Production-effective authenticated EXECUTE privileges on both legacy claim-scope helpers.
+-- The full-migration replay does not reproduce these grants; this transactional
+-- fixture mimics verified production grants without changing the baseline.
+GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid,uuid) TO authenticated;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
