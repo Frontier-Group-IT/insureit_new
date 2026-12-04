@@ -11,7 +11,6 @@ assert.ok(screen.includes("findNodeHandle(input as unknown as Parameters<typeof 
 assert.ok(screen.includes("scrollResponderScrollNativeHandleToKeyboard(handle, 28, true)"), 'Scroll focused input into view');
 assert.ok(screen.includes("Keyboard.addListener('keyboardDidShow', bringFocusedInputIntoView)"), 'Respond to fully opened keyboard');
 assert.ok(screen.includes("show.remove()"), 'Dispose keyboard listener');
-assert.ok(screen.includes("!awareKeyboardLayout ? 'padding' : undefined")===false, 'Guard against duplicate padding in keyboard-aware mode');
 assert.ok(screen.includes("!stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined"), 'No double keyboard avoidance on iOS');
 assert.ok(screen.includes("automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}"), 'Native keyboard insets enabled for aware scroll');
 assert.ok(screen.includes("awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }"), 'Add extra bottom scroll room');
