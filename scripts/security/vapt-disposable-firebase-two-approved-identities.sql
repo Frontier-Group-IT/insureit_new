@@ -26,8 +26,8 @@ VALUES
 INSERT INTO public.customer_firebase_identity_links
  (firebase_project_id,firebase_uid,profile_id,verified_phone_at_approval,approved_at,is_approved,is_active)
 VALUES
- ('insureit-customer-auth','synthetic-firebase-user-a','a1000000-0000-4000-8000-000000000001','+919876543201',now(),true,true),
- ('insureit-customer-auth','synthetic-firebase-user-b','b1000000-0000-4000-8000-000000000002','+919876543202',now(),true,true);
+ ('insureit-customer-auth','a5000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','+919876543201',now(),true,true),
+ ('insureit-customer-auth','b5000000-0000-4000-8000-000000000002','b1000000-0000-4000-8000-000000000002','+919876543202',now(),true,true);
 
 -- Claim rows require a customer-linked vehicle. Use throwaway synthetic vehicles.
 INSERT INTO public.vehicles(id,customer_id,vehicle_no,vehicle_type)
@@ -51,7 +51,7 @@ $fixture$;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
- '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-a","phone_number":"+919876543201"}',true);
+ '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"a5000000-0000-4000-8000-000000000001","phone_number":"+919876543201"}',true);
 DO $verify_a$
 BEGIN
  IF (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>1
@@ -64,7 +64,7 @@ END
 $verify_a$;
 
 SELECT set_config('request.jwt.claims',
- '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-b","phone_number":"+919876543202"}',true);
+ '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"b5000000-0000-4000-8000-000000000002","phone_number":"+919876543202"}',true);
 DO $verify_b$
 BEGIN
  IF (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>1
@@ -78,7 +78,7 @@ $verify_b$;
 
 -- Known UID with wrong verified phone must fail to resolve.
 SELECT set_config('request.jwt.claims',
- '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-a","phone_number":"+919876543202"}',true);
+ '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"a5000000-0000-4000-8000-000000000001","phone_number":"+919876543202"}',true);
 DO $verify_phone$
 BEGIN
  IF public.customer_firebase_profile_id() IS NOT NULL OR
