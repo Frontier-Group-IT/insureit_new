@@ -13,6 +13,7 @@ on:
       - 'scripts/security/vapt-disposable-priority-firebase-reconstruction.sql'
       - 'scripts/security/vapt-disposable-firebase-negative-claims.sql'
       - 'scripts/security/vapt-disposable-firebase-two-approved-identities.sql'
+      - 'scripts/security/vapt-priority-policy-definition-parity.sql'
   workflow_dispatch:
 
 permissions:
@@ -144,6 +145,15 @@ jobs:
           PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 \
             -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-firebase-two-approved-identities.sql"
+      - name: Compare six priority RLS definitions to production metadata digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          PGPASSWORD=postgres psql -X -q -t -A -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -F '|' -f "$GITHUB_WORKSPACE/scripts/security/vapt-priority-policy-definition-parity.sql" \
+            | sed 's/^/PRIORITY_POLICY_PARITY|/'
+          echo "::notice::Definition-hash comparison is diagnostic. Full production authorization parity remains NO-GO."
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
