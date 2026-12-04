@@ -31,7 +31,7 @@ do update set
   expires_at = excluded.expires_at,
   updated_at = now();
 
-do $
+do $$
 begin
   -- A schema-only replay intentionally starts without employee profiles.
   -- Keep the strict production assertion when any profiles exist, but
