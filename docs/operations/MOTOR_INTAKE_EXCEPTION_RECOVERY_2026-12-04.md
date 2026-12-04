@@ -293,3 +293,11 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 - Existing UIIC GCV vehicle-replacement endorsement **4185** satisfies **neither** newly added product predicate: source routing does not redirect this endorsement to the new product-specific candidate. This **does not** certify endorsement booking or legacy GCV extraction.
 - The n8n safe test tool requires pinning credential-bearing HTTP download and webhook input, while the actual PDF parsing node executes from a binary PDF. A reconstructed JSON-only pin cannot establish a real file-download/PDF-parser/webhook end-to-end pass. **End-to-end draft execution is STILL OPEN**; do not substitute this routing-only check for it.
 - Post-documentation commit CI: previous head `81b60c0` had both jobs green. New documentation commit `50cf1df6a6b96d3217d80ee20d348a83281392f5` showed focused Motor job **success** and full portal job **in progress** when checked. Any new head must have its own CI rechecked.
+
+
+### P1 source-route regression added to PR #5482 (continuation)
+
+- Commit `0ca04316054189d1674c30ec15ec92d892ba47dd` updates `infra/policy-learning/motor-recovery/uiic-native-route.test.mjs` with a **synthetic snapshot** of the exact two n8n draft IF-node routing predicates. It checks three TP product fixtures, bundled private car, ordinary UIIC GCV, replacement endorsement and a negative non-UIIC insurer. This supplements the already present portal-level classification tests without altering active parser/booking code.
+- Separate from the synthetic test, the **actual historical native PDF texts** for n8n runs 4188, 4187, 4184 and 4183 matched the intended draft branch conditions, while historical GCV endorsement 4185 matched neither. This was read-only evaluation; the source text and policyholder identifiers were not committed.
+- At initial check, focused Motor workflow for `0ca0431` was queued ([Actions run #47277898397](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47277898397)). **Requery the final check status and full web portal CI before relying on this HEAD.**
+- No production queue/booking/metadata record changes or workflow publication. Continue toward *genuine n8n draft PDF + webhook* execution with authenticated test-only inputs and existing PDF bytes; a synthetic snapshot alone does not close the end-to-end gate.
