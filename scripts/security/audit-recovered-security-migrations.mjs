@@ -3,7 +3,7 @@
  * Offline, READ-ONLY integrity check for privately recovered migration statements.
  * Does not read databases, run SQL, write SQL, or authorize execution.
  */
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile,readdir,lstat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {basename,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -42,9 +42,15 @@ export function auditRecoveredSources(manifest,sources) {
 async function main(args){
  if(args.length!==2)throw Error('Usage: node audit-recovered-security-migrations.mjs MANIFEST.json PRIVATE_SQL_DIRECTORY');
  const manifest=JSON.parse(await readFile(resolve(args[0]),'utf8'));
- const dir=resolve(args[1]),filenames=(await readdir(dir)).filter(x=>x.endsWith('.sql'));
- if(filenames.some(x=>basename(x)!==x))throw Error('Unsafe source filename');
- const sources=new Map(await Promise.all(filenames.map(async x=>[x,await readFile(join(dir,x))])));
+ const dir=resolve(args[1]),filenames=await readdir(dir);
+ const expected=new Set(manifest.entries.map(x=>x.version+'_'+x.name+'.sql'));
+ if(filenames.some(x=>basename(x)!==x||!expected.has(x)) || filenames.length!==expected.size)
+   throw Error('Missing, unlisted or unsafe source-directory entry');
+ const sources=new Map(await Promise.all(filenames.map(async x=>{
+   const file=join(dir,x), stat=await lstat(file);
+   if(!stat.isFile() || stat.isSymbolicLink()) throw Error('Source must be regular file, not link: '+x);
+   return [x,await readFile(file)];
+ })));
  const result=auditRecoveredSources(manifest,sources);
  console.log(JSON.stringify(result,null,2));
  console.warn('INTEGRITY VERIFIED ONLY. SQL EXECUTION NOT AUTHORIZED. STAGING PARITY STILL NO-GO.');
