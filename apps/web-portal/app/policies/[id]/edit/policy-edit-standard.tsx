@@ -16,7 +16,7 @@ import { loadPolicyPayinBilling } from "@/app/policies/policy-payin-billing-acti
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getCustomerManager } from "@/lib/master-data-server";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
-import { getActiveInsuranceCompanyOptions } from "@/lib/reference-data-cache";
+import { getActiveInsuranceCompanyOptions, getActiveVehicleManufacturerOptions } from "@/lib/reference-data-cache";
 
 type PolicyRow = {
   id: string; customer_id: string; vehicle_id: string | null; insurance_company_id: string;
@@ -272,6 +272,7 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
   }
 
   if (isNonMotor) {
+    const manufacturers = (await getActiveVehicleManufacturerOptions()).map(option => option.value);
     const details = nonMotorDetailsResult.data;
     const risk = details?.risk_details ?? {};
     const additional = details?.additional_details ?? {};
@@ -392,6 +393,7 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
             key={customer.updated_at ?? "customer"}
             mode="edit"
             insurers={insurerOptions}
+            manufacturers={manufacturers}
             customers={customerOptions}
             rms={rmOptions}
             sources={sourceOptions}
