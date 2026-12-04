@@ -9,6 +9,7 @@ const compact = value => String(value).replace(/[^A-Za-z0-9]/g, "").toUpperCase(
 const WARNING_A="Registration evidence is missing or is not a recognized unregistered RTO prefix.";
 const WARNING_B="Review required: registration_complete";
 export const NIA_RAJASTHAN_RTO_RULE_ID="nia_rj_rto_only_unregistered_v1";
+export const NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE="NIA original PDF confirms Rajasthan RTO-only prefix, chassis and engine; no plate";
 
 export function certifyNiaRajasthanRtoOnlyPrefix(payload, originalPdfText) {
   if (!obj(payload)
@@ -61,7 +62,7 @@ export function certifyNiaRajasthanRtoOnlyPrefix(payload, originalPdfText) {
     failed_checks:[],warnings:[],
     fields:fields.map(f=>f.key==="vehicle_registration_status"
       ?{...f,value:"unregistered",
-        evidence:"NIA original PDF confirms Rajasthan RTO-only prefix, chassis and engine; no plate"}
+        evidence:NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE}
       :f),
   };
 }
