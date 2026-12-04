@@ -448,3 +448,26 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 2. Obtain existing policy/endorsement identity and owner/vehicle canonical evidence for `148AAF`; keep review until that is independently reconciled.
 3. `90CD57` remains separately blocked by absent independently printed vehicle fuel. An unselected kit/vehicle model is NOT source proof.
 4. Complete genuine end-to-end n8n draft webhook PDF path for the newly fixed UIIC / Tata / SBI / Magma cases, then review PR, source contracts and controlled rollout. Do not publish, deploy or book without release gates.
+
+
+## 2026-12-04 — Latest production reconciliation after draft parser source fixes
+
+Read-only query to production `Insureit_Web` Supabase after branch commit `6804e785a1f391bc0f19548d75497490df4db116`. This snapshot **supersedes the old assertion that all 23 remain open**. No SQL writes, retries, policy bookings or migration application were performed by the agent during this reconciliation.
+
+| Scope | Intake status | Queue state | Count |
+| --- | --- | --- | ---: |
+| Motor / automation | in_review | verified | **4** |
+| Motor / automation | processing | exception | **12** |
+| Motor / automation | processing | failed | **3** |
+| Motor / automation | processing | unsupported | **2** |
+| Non-Motor / manual | completed | unsupported (historical extraction queue) | **1** |
+| Non-Motor / manual | in_review | unsupported | **1** |
+| **Total tracked** | | | **23** |
+
+**Important delta:** Non-Motor `41FF80` is **now marked `completed` in the manual lane** (previous snapshot was in_review). Non-Motor `9A7F7D` remains `in_review` / manual. Both stay expressly **excluded from Motor automation**. The completed intake status does not independently prove policy-copy and finance-ledger parity; the manual team may have completed it separately. Do NOT requeue or rebook it.
+
+**Motor status:** all **21 Motor intakes remain non-finalized by intake status**: 4 verified-but-held, 12 parser exceptions, 3 failed exhausted workers, 2 unsupported layouts. The in-memory n8n draft parser fixes have **not** been published/deployed/replayed; therefore no automatic production status change from those code edits is claimed. Distinguish queue `verified` from finalized canonical policy.
+
+**Current release isolation:** GitHub PR #5482 remains a draft branch. Local n8n workflow `0uGscm0WUegvxa6V` saved draft `538ed128-3ca9-426e-b007-58369c4b4870` with the UIIC endorsement, Tata two-wheeler, SBI Swift and Magma Honda source changes. Production published version remains `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`. IFFCO endorsement hold is portal branch code only.
+
+**Next verification gate:** check full/focused GitHub CI on exact current HEAD (prior heads were superseded during commits), then original-PDF n8n draft webhook execution, negative successful-layout regression, canonical customer/vehicle identity, endorsement handling and controlled release. Do not merge/publish or run replay migration solely because standalone source checks pass.
