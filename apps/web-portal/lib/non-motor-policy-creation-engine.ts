@@ -58,7 +58,29 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
   const admin = createSupabaseAdminClient();
   // Intake document links are accepted only for this reviewer, this policy
   // type and its saved source. A client-supplied intake ID is never sufficient.
-  const sourceIntakeId=clean(payload.sourceIntakeId);
+  // Recover an intake reference when a reviewer created the policy from the
+  // standalone Non-Motor form rather than the intake handoff link.
+  // Only an exact, unique PDF-name + assigned reviewer + source match qualifies.
+  let sourceIntakeId=clean(payload.sourceIntakeId);
+  if (!sourceIntakeId) {
+    const candidateNumber=normalizePolicyNumber(clean(payload.policy.policyNumber));
+    if (candidateNumber && /^[A-Z0-9_-]+$/.test(candidateNumber)) {
+      const {data:matches,error:matchError}=await admin.from("policy_intake_requests")
+        .select("id,lead_source_code,lead_source_name,file_name")
+        .eq("assigned_to_profile_id",profile.id)
+        .eq("status","in_review")
+        .eq("policy_type","non_motor")
+        .ilike("file_name",candidateNumber+".pdf")
+        .limit(2)
+        .returns<Array<{id:string;lead_source_code:string|null;lead_source_name:string|null;file_name:string|null}>>();
+      if (!matchError && matches?.length===1 &&
+          matches[0].file_name?.toUpperCase()===candidateNumber+".PDF" &&
+          matches[0].lead_source_code?.trim()===clean(payload.source.intermediaryCode) &&
+          matches[0].lead_source_name?.trim().toLowerCase()===clean(payload.source.leadSource).toLowerCase()) {
+        sourceIntakeId=matches[0].id;
+      }
+    }
+  }
   type Staged = {document_type:string;file_name:string;storage_bucket:string;storage_path:string;mime_type:string;file_size:number};
   let stagedDocuments:Staged[]=[];
   if(sourceIntakeId){
@@ -268,7 +290,7 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
         if(attachmentError)throw new Error("non_motor_document_link_failed");
       }
       const {data:completed,error:completeError}=await admin.from("policy_intake_requests")
-        .update({status:"completed",attention_reason:null}).eq("id",sourceIntakeId)
+        .update({status:"completed",attention_reason:null,final_policy_id:policy.id,finalized_by_profile_id:profile.id,finalized_at:new Date().toISOString()}).eq("id",sourceIntakeId)
         .eq("assigned_to_profile_id",profile.id).eq("status","processing")
         .select("id").maybeSingle<{id:string}>();
       if(completeError||!completed)throw new Error("non_motor_intake_completion_failed");
