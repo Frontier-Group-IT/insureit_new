@@ -87,6 +87,25 @@ jobs:
           PGPASSWORD=postgres psql -X -q -t -A -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -F '|' -f "$GITHUB_WORKSPACE/scripts/security/supabase-object-hash-inventory.sql" \
             | sed 's/^/OBJECT_HASH|/'
+      - name: Read-only critical RLS metadata parity checkpoint (NO-GO until complete)
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=$(PGPASSWORD=postgres psql -X -q -t -A -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -c "
+            SELECT COUNT(*) FROM pg_policies
+            WHERE schemaname='public' AND (
+              (tablename='claim_documents' AND policyname IN ('firebase_customer_claim_documents_select','staff_delete_reserved_for_it_super_user'))
+              OR (tablename='policy_documents' AND policyname IN ('firebase_customer_policy_documents_select','staff_delete_reserved_for_it_super_user'))
+              OR (tablename='claims' AND policyname='firebase_customer_claims_select')
+              OR (tablename='claim_document_verifications' AND policyname='staff_delete_reserved_for_it_super_user')
+            );
+          ")
+          echo "LOCAL_CRITICAL_POLICY_IDENTITIES_PRESENT=$count/6"
+          if [ "$count" -ne 6 ]; then
+            echo "::warning::STAGING PARITY NO-GO: isolated replay lacks required production Firebase / restrictive DELETE RLS identities ($count/6). No security equivalence claim."
+          else
+            echo "::notice::All six critical names exist; policy definitions, grants and synthetic authorization still require verification. NOT certified."
+          fi
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
