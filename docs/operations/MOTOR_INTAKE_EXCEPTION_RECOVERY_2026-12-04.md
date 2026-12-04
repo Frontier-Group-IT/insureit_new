@@ -335,3 +335,36 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 3. Independently reconcile the endorsement's original policy, replacement chassis, current registered vehicle and owner before any canonical write; never create a second standalone policy for the endorsement.
 4. Continue other Motor insurer-specific source failures (Magma/Tata/SBI/IFFCO/Oriental/ICICI), existing working parser regression and four canonical ownership/customer holds.
 5. Production code merge/deploy, n8n publish, replay SQL migration/application and recovery attempts remain **not done**. The two Non-Motor manual cases remain excluded.
+
+
+## 2026-12-04 — P1 Tata AIG two-wheeler liability source correction (draft only)
+
+**Scope:** This changes only the n8n **draft** interpretation of explicit IMT 17 paid-driver Personal Accident premium in **Tata AIG Bundled Two-Wheeler** policies, using exact source evidence. No private-car PA/TP logic changed. No production workflow publication, portal deployment, queue replay, canonical policy or financial write.
+
+### Original PDF finding and exact regression
+
+- Historical n8n execution **4181** (Tata AIG two-wheeler bundled) had 17/18 checks; **only** `liability_components_reconciled` failed. Original native PDF's Section II explicitly prints **Basic TP ₹3,273**, **Owner-Driver CPA ₹375**, **Personal Accident Cover to Paid Driver (IMT 17) ₹35**, and **Total Liability Premium (B) ₹3,683**. This is a **printed PA** component, not the separate private-car “Legal liability to paid driver” field.
+- Existing `Tata AIG Private Car 18-Check Parser` Code node set `legal=isTw?0:...` in its two-wheeler branch, losing the ₹35 and making the sum ₹3,648 instead of ₹3,683, despite source proof.
+- In-memory replay of **the exact current n8n Code-node JavaScript** with a two-wheeler-only source parser added changed run **4181 from 17/18 to 18/18 checks**, adding ₹35 to `paid_driver_liability`. The only check whose value changed was `liability_components_reconciled`, and the printed premium/OD/add-on/net/tax figures were left intact.
+- Same replay against prior real Tata AIG **private-car SAOD** PDF execution **4176** yielded **byte-for-byte identical original and patched output**, still 17/18 with pre-existing `vehicle_registration_status_verified` review hold. This is evidence of scoped noninterference; it does not cure that registration hold.
+
+### GitHub implementation and automated negative fixtures
+
+- Commit `23316a6f5a663bf4d8649f8c608f37f9cc37645f` added **`infra/policy-learning/motor-recovery/tata-aig-two-wheeler-imt17.mjs`**, which accepts a single explicitly labelled IMT17 paid-driver PA row, a printed number of persons, printed insured sum and an **immediately following** rupee-rated charge. No printed row means 0; a malformed/ambiguous/duplicate row returns null to fail the main reconciliation rather than guessing.
+- Commit `c292e2162cd5a9f1791fe7c8160414e52f32239c` added **`tata-aig-two-wheeler-imt17.test.mjs`** positive and negative fixtures (₹35 source, owner CPA isolation, missing amount, duplicate IMT17 rows, invalid person count and unrelated printed liability).
+- Commit `3a16633541c1e6aa4d3eee61e804641f9df0ff17` adds this new test to **`.github/workflows/verify-motor-intake-worker.yml`**.
+
+### n8n draft synchronized and independently read back
+
+- Updated `Tata AIG Private Car 18-Check Parser` Code node in connected local workflow `0uGscm0WUegvxa6V`, inserting the GitHub source helper and calling it **only when `isTw`**, with null resulting in `NaN` and a failed reconciliation. No node or connection changed; prior stable private-car code preserved.
+- Saved draft version is now **`650ae769-cc58-4a29-a751-abb0e1d449f7`**. Published production version remains **`a5c25ba9-4634-46a2-bf1a-1d0187df62b4`** with 56 nodes in draft.
+- Independently fetched the **saved n8n draft code** after update and reran it in memory on the original PDF texts: **4181 = 18/18, ₹35 paid-driver, ₹3,683 liability, review_required=true, auto_finalize_allowed=false**; **4176 private-car SAOD = 17/18, unchanged `vehicle_registration_status_verified` hold**.
+- **End-to-end webhook execution and canonical booking remain untested and unauthorized**. A parser passing all checks does not itself release any customer/vehicle or financial preflight.
+
+### Handoff / release requirements
+
+1. Confirm final focused Motor CI and full portal CI on the latest GitHub HEAD after these commits and Markdown update; earlier exact heads do not certify a new head.
+2. Test the actual n8n **draft** PDF/webhook response and negative layouts, without changing the published workflow.
+3. Retain current signed-PDF, customer-master, ownership, duplicate, finance, lease/attempt and manual Non-Motor protections.
+4. Move on to SBI **4182**, Magma **4180/4175**, IFFCO **4186/4174**, unsupported Oriental/ICICI formats and the four canonical booking holds. Use source-backed modifications only; do not synthesize fuel or missing insurer charges.
+5. Do not apply diagnostic replay migration, merge or publish before controlled release gates.
