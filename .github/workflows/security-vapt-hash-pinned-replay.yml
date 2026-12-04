@@ -1,0 +1,80 @@
+name: INSUREIT VAPT SHA-pinned disposable full migration replay
+
+on:
+  push:
+    branches:
+      - security/vapt-replay-605-hash-pinned-20261204
+    paths:
+      - '.github/workflows/security-vapt-hash-pinned-replay.yml'
+      - 'scripts/security/disposable-replay-reviewed-20261204.json'
+      - 'scripts/security/prepare-disposable-migration-replay.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/vapt-replay-605-hash-pinned-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout proposed replay tooling only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI v2
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.106.0
+      - name: Assert disconnected local test runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_PASSWORD:-}"
+          test -z "${SUPABASE_PROJECT_REF:-}"
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+          test -z "${DATABASE_URL:-}"
+          test -z "${POSTGRES_URL:-}"
+          supabase --version
+      - name: Prepare ALL migration copies with checksum-locked exceptions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' -type f | wc -l)" -ge 605
+          base="$RUNNER_TEMP/insureit-vapt-replay"
+          mkdir -p "$base"
+          cd "$base"
+          supabase init
+          node "$GITHUB_WORKSPACE/scripts/security/prepare-disposable-migration-replay.mjs" \
+            "$GITHUB_WORKSPACE/supabase/migrations" \
+            "$GITHUB_WORKSPACE/scripts/security/disposable-replay-reviewed-20261204.json" \
+            "$base/supabase/migrations"
+          test -f "$base/supabase/migrations/REPLAY_ONLY_REPORT.json"
+          node -e "const x=require(process.argv[1]);if(x.inputFiles<605 || x.outputFiles!==x.inputFiles || x.temporaryRenames.length!==3 || x.partialRepairBlocksOmitted.length!==2 || x.omittedFiles.length)process.exit(2)" \
+            "$base/supabase/migrations/REPLAY_ONLY_REPORT.json"
+      - name: Replay all current SQL migrations in unlinked local Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/insureit-vapt-replay"
+          if ! supabase start > "$RUNNER_TEMP/vapt-hash-pinned-start.log" 2>&1; then
+            grep -E 'Applying migration|ERROR:|SQLSTATE|At statement|cannot|violates' "$RUNNER_TEMP/vapt-hash-pinned-start.log" | tail -n 30 || true
+            tail -n 75 "$RUNNER_TEMP/vapt-hash-pinned-start.log"
+            exit 1
+          fi
+          if ! supabase db reset --no-seed > "$RUNNER_TEMP/vapt-hash-pinned-reset.log" 2>&1; then
+            tail -n 90 "$RUNNER_TEMP/vapt-hash-pinned-reset.log"
+            exit 1
+          fi
+          echo "PASS: checksum-locked current migration corpus replay and clean reset in disposable local database."
+          supabase migration list --local | tail -n 12
+      - name: Stop and discard isolated local containers
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/insureit-vapt-replay/supabase/config.toml"; then
+            cd "$RUNNER_TEMP/insureit-vapt-replay"
+            supabase stop --no-backup || true
+          fi
