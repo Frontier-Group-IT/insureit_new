@@ -6,6 +6,7 @@ export type PolicyLayoutDiagnostic =
   | "n8n_layout_untrained_liberty_two_wheeler_tp"
   | "n8n_layout_untrained_oriental_two_wheeler_package"
   | "n8n_layout_untrained_oriental_misc_class_d_package"
+  | "n8n_layout_untrained_sompo_private_car_package"
   | "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
   | "n8n_layout_untrained_uiic_motorcycle_liability"
   | "n8n_layout_untrained_uiic_private_car_bundled"
@@ -13,6 +14,13 @@ export type PolicyLayoutDiagnostic =
   | "held_iffco_commercial_vehicle_endorsement_requires_review";
 export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiagnostic|null{
  const head=text.slice(0,16000).replace(/\s+/g," ").toUpperCase();
+ // SOMPO is the CURRENT insurer on its own issued private-car package PDF.
+ // Other insurers (e.g. SBI General) may appear later as prior-policy history,
+ // and must not override the issuing company. Preserve the original PDF and
+ // hold only this untrained product layout, never route it to ICICI 3005.
+ if(/\bSOMPO GENERAL INSURANCE COMPANY LIMITED\s+CERTIFICATE OF INSURANCE CUM POLICY SCHEDULE\b/.test(head.slice(0,5500))
+    &&/\bPRODUCT NAME\s*:\s*MOTOR\s*-\s*PRIVATE CAR PACKAGE POLICY\b/.test(head.slice(0,5500)))
+    return "n8n_layout_untrained_sompo_private_car_package";
  // The short IFFCO Tokio endorsement is an amendment to an existing
  // commercial vehicle policy, not a complete fresh policy/certificate.
  // Do not route its invoice to the ordinary IFFCO CV full-policy parser.

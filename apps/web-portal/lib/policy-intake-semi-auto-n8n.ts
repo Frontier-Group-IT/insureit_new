@@ -187,6 +187,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_liberty_two_wheeler_tp",
       "n8n_layout_untrained_oriental_two_wheeler_package",
       "n8n_layout_untrained_oriental_misc_class_d_package",
+      "n8n_layout_untrained_sompo_private_car_package",
       "n8n_layout_untrained_uiic_motorcycle_liability",
       "n8n_layout_untrained_uiic_private_car_bundled",
       "held_uiic_replacement_endorsement_requires_review",
@@ -258,6 +259,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "A new insurer or policy-product layout has no trained parser. The intake has been grouped for parser training; repeated retries of this PDF will not change the result."
           : code==="n8n_layout_untrained_liberty_two_wheeler_tp"
           ? "Liberty General Two-Wheeler Liability Only policy detected. The Liberty TP/CPA parser is not trained; do not route to ICICI or retry the same version."
+          : code==="n8n_layout_untrained_sompo_private_car_package"
+          ? "SOMPO General Insurance Motor Private Car Package policy identified from the issuing insurer and its printed product schedule. A dedicated SOMPO original-PDF parser is not yet certified; do not misroute the current policy to ICICI or to the historical insurer mentioned elsewhere in the PDF."
           : code==="n8n_layout_untrained_oriental_two_wheeler_package"
           ? "Oriental Motorised Two-Wheeler Package policy detected. The commercial GCCV parser is the wrong product family; this requires a dedicated two-wheeler OD/TP/CPA parser."
           : code==="n8n_layout_untrained_uiic_motorcycle_liability"
