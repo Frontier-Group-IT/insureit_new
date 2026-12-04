@@ -27,6 +27,8 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify SBI General exact Swift Zxi plus model scope
+        run: node --test infra/policy-learning/motor-recovery/sbi-general-swift-zxi-plus.test.mjs
       - name: Verify Tata AIG two-wheeler IMT17 liability source and negative cases
         run: node --test infra/policy-learning/motor-recovery/tata-aig-two-wheeler-imt17.test.mjs
       - name: Verify UIIC replacement endorsement source section isolation
