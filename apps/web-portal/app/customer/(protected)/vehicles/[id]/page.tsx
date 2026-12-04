@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, CarFront, Car, ClipboardCheck, Gauge, Hash, Eye } from "lucide-react";
+import { CalendarDays, CarFront, Car, ClipboardCheck, Gauge, Hash, Eye, X } from "lucide-react";
 import { ManufacturerMark } from "../customer-vehicles-register";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
@@ -82,7 +82,15 @@ export default async function CustomerVehicleDetailPage({
           <div className="absolute -right-[15%] -top-[55%] h-[110%] w-[70%] rotate-[18deg] rounded-[100%] bg-[#B5D6FC]/40" />
           <div className="absolute -bottom-[65%] right-[-5%] h-[95%] w-[90%] rounded-[100%] bg-[#EFF9FF]/55" />
         </div>
-        <div className="relative z-10 flex items-center gap-2.5 px-3 pt-3 sm:px-4 sm:pt-3">
+        <Link
+          href={{ pathname: "/customer/vehicles", query: { account: account.id } }}
+          aria-label="Close vehicle details and return to Vehicle Register"
+          title="Back to Vehicle Register"
+          className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#C5D7EF] bg-white text-[#17365F] shadow-sm transition-colors hover:bg-[#EFF5FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC] sm:right-4"
+        >
+          <X aria-hidden="true" className="h-5 w-5"/>
+        </Link>
+        <div className="relative z-10 flex items-center gap-2.5 px-3 pt-3 pr-14 sm:px-4 sm:pt-3 sm:pr-16">
           <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl border border-white/75 bg-white/85 shadow-sm">
             <ManufacturerMark make={vehicle.make??""}/>
           </span>
@@ -92,7 +100,7 @@ export default async function CustomerVehicleDetailPage({
           </div>
         </div>
         <div className="relative z-10 grid min-w-0 items-center gap-2 px-3 pb-3 pt-2 sm:px-4 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
-        <div className="flex h-[180px] min-w-0 w-full items-center justify-center px-2 py-1 sm:h-[230px] lg:h-[230px]">
+        <div className="customer-vehicle-artwork flex h-[180px] min-w-0 w-full items-center justify-center rounded-xl bg-white px-2 py-1 sm:h-[230px] lg:h-[230px]">
           {vehicleImage ? (
             <FittedVehicleArtwork src={vehicleImage} alt={[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle"} className="h-full w-full object-contain drop-shadow-[0_18px_14px_rgba(24,55,91,.16)]" />
           ) : (
