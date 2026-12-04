@@ -36,6 +36,10 @@ test("replay cannot touch OCR/drafts, human work, verified rows or booking",()=>
     "policy_intake_ai_auto_booking_attempts booking",
     "q.lease_id is null",
   ])assert.ok(sql.includes(required),required);
+  // Every established one-use booking-recovery ledger must remain immutable.
+  for(const name of ["policy_intake_ai_auto_booking_recovery_attempts","policy_intake_ai_canonical_recovery_attempts","policy_intake_ai_digit_20261126_recovery_attempts","policy_intake_ai_icici_od_http502_recovery","policy_intake_ai_icici_od_second_stage_attempts","policy_intake_ai_icici_recovery_attempts","policy_intake_ai_icici_uncertain_recovery_attempts","policy_intake_ai_nia_finalizer_auth_recovery_attempts","policy_intake_ai_nia_handoff_recovery_attempts","policy_intake_ai_reconciled_recovery_attempts","policy_intake_ai_stranded_claim_recovery","policy_intake_ai_tata_bh_repair_attempts","policy_intake_ai_uiic_haryana_auth_repair_attempts","policy_intake_ai_uiic_haryana_review_attempts","policy_intake_ai_uiic_tractor_recovery_attempts"]){
+    assert.ok(sql.includes("from public."+name+" prior_"),name);
+  }
   assert.doesNotMatch(sql,/\bdelete\b|\btruncate\b|update\s+public\.(policies|policy_documents|policy_intake_requests|policy_intake_onboarding_drafts)\b/i);
   assert.match(sql,/update public\.policy_intake_ai_processing_queue q/);
 });
