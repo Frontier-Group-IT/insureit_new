@@ -187,6 +187,10 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_liberty_two_wheeler_tp",
       "n8n_layout_untrained_oriental_two_wheeler_package",
       "n8n_layout_untrained_oriental_misc_class_d_package",
+      "n8n_layout_untrained_uiic_motorcycle_liability",
+      "n8n_layout_untrained_uiic_private_car_bundled",
+      "held_uiic_replacement_endorsement_requires_review",
+      "held_iffco_commercial_vehicle_endorsement_requires_review",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
       "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
@@ -206,6 +210,19 @@ export async function previewSemiAutoN8nExtraction(
       "held_magma_package_or_cpa_conflict","held_magma_od_addons_ncb_unreconciled",
       "held_oriental_issuance_not_verified","held_oriental_saod_not_new_tp",
       "held_oriental_gccv_component_invalid",
+      // Exact portal-owned new-product validation failures are source reviews,
+      // not n8n transport outages. Keep the diagnostic machine-readable.
+      "n8n_extension_uiic_bundled_source_invalid",
+      "n8n_extension_uiic_tp_source_invalid",
+      "n8n_extension_uiic_bundled_financial_split_invalid",
+      "n8n_extension_uiic_tp_tax_or_cpa_invalid",
+      "n8n_extension_identity_or_vehicle_invalid",
+      "n8n_extension_invalid_date","n8n_extension_invalid_coverage",
+      "n8n_extension_financial_reconciliation_failed",
+      "n8n_extension_contract_invalid","n8n_extension_premium_shape_invalid",
+      "n8n_extension_duplicate_field","n8n_extension_required_field_missing",
+      "n8n_extension_check_set_invalid",
+      "n8n_extension_field_shape_invalid",
       "n8n_nontata_identity_or_contract_invalid",
       // Exact Go Digit JCB verification failures are parser reviews, never
       // a missing/unavailable n8n webhook.
@@ -243,6 +260,14 @@ export async function previewSemiAutoN8nExtraction(
           ? "Liberty General Two-Wheeler Liability Only policy detected. The Liberty TP/CPA parser is not trained; do not route to ICICI or retry the same version."
           : code==="n8n_layout_untrained_oriental_two_wheeler_package"
           ? "Oriental Motorised Two-Wheeler Package policy detected. The commercial GCCV parser is the wrong product family; this requires a dedicated two-wheeler OD/TP/CPA parser."
+          : code==="n8n_layout_untrained_uiic_motorcycle_liability"
+          ? "United India Motorcycle/Scooter Liability Only is not a GCV policy. Train the source-certified two-wheeler third-party/CPA parser before auto onboarding."
+          : code==="n8n_layout_untrained_uiic_private_car_bundled"
+          ? "United India Private Car 1-year Own Damage plus 3-year Liability bundle needs its dedicated OD/TP coverage parser; the GCV rules are not applicable."
+          : code==="held_uiic_replacement_endorsement_requires_review"
+          ? "United India vehicle-replacement endorsement detected. Validate the existing policy, old/new vehicle ownership, and current certificate before any canonical booking; do not create a second fresh policy."
+          : code==="held_iffco_commercial_vehicle_endorsement_requires_review"
+          ? "IFFCO Tokio Commercial Vehicle endorsement detected. Match the amendment with the existing canonical policy, insured vehicle and ownership before any update; do not book a second standalone policy."
           : code==="n8n_uiic_printed_zero_cubic_capacity_review"
           ? "United India GCV policy prints 0cc for engine capacity. This is a source-verification exception, not an n8n outage. Obtain the insurer-corrected certificate or other accepted insurer evidence; do not substitute GVW or auto-book."
           : code==="digit_jcb_tp_itemization_review"
@@ -287,7 +312,13 @@ export async function previewSemiAutoN8nExtraction(
         ? "The n8n PDF processing request timed out. The saved OCR is still available below."
         : "n8n could not complete the current PDF re-extraction or response validation. Check the n8n workflow logs.";
     console.error("[ai-policy] n8n re-extraction failed", {code: code.slice(0,80) || "unknown"});
+    // Preserve only exact known transport codes for the Motor queue's
+    // allowlisted diagnostic. A generic n8n_unavailable conceals 530 origin
+    // errors and makes a healthy workflow look like a parser failure.
+    const bridgeCode=/^n8n_(?:bridge_http_failure_(?:401|403|404|405|408|429|500|502|503|504|530)|nontata_http_530)$/.test(code)
+      ? code : undefined;
     return { ok: false, reason: "unavailable",
+      diagnosticCode:bridgeCode,
       error: problem + " No old OCR fallback, Intake update or booking was performed." };
   }
   // The only currently validated n8n parser is for Motor ICICI 3005.

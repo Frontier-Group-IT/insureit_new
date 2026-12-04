@@ -1,0 +1,73 @@
+name: Verify Motor intake worker diagnostics
+on:
+  pull_request:
+    paths:
+      - "apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs"
+      - "apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs"
+      - "apps/web-portal/lib/ai-policy-onboarding-queue-server.ts"
+      - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
+      - "apps/web-portal/lib/policy-nontata-commercial-n8n.ts"
+      - "apps/web-portal/lib/policy-known-layout-classification.ts"
+      - "infra/policy-learning/motor-recovery/**"
+      - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
+      - ".github/workflows/verify-motor-intake-worker.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  worker-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify P0 privacy-safe diagnostic taxonomy
+        run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
+      - name: Syntax check JavaScript helper
+        run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify exact-four NIA source re-evaluation remains guarded
+        run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-replay.test.mjs
+      - name: Verify NIA exact GCV source admission with registration and CPA negative cases
+        run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-source.test.mjs
+      - name: Verify IFFCO CV endorsement source hold and normal-policy exclusion
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs
+      - name: Verify Magma Honda source fuel, PA waiver and paid-driver accounting
+        run: node --test infra/policy-learning/motor-recovery/magma-honda-amaze-source.test.mjs
+      - name: Verify SBI General exact Swift Zxi plus model scope
+        run: node --test infra/policy-learning/motor-recovery/sbi-general-swift-zxi-plus.test.mjs
+      - name: Verify Tata AIG two-wheeler IMT17 liability source and negative cases
+        run: node --test infra/policy-learning/motor-recovery/tata-aig-two-wheeler-imt17.test.mjs
+      - name: Verify UIIC replacement endorsement source section isolation
+        run: node --test infra/policy-learning/motor-recovery/uiic-replacement-certificate-scope.test.mjs
+      - name: Verify original-PDF United India Motor product family routing
+        run: node --test infra/policy-learning/motor-recovery/uiic-source-family.test.mjs
+      - name: Verify actual portal UIIC native-source classifier
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-native-route.test.mjs
+      - name: Verify UIIC source-premium contracts with negative fixtures
+        run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-financial.test.mjs
+      - name: Verify one-time Motor diagnostic replay isolation
+        run: node --test infra/policy-learning/motor-recovery/motor-diagnostic-replay-regression.mjs
+      - name: Verify source-only UIIC Motor candidate field extraction
+        run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-candidate.test.mjs
+      - name: Verify default-off UIIC portal source contract and legacy gates
+        run: node --test infra/policy-learning/motor-recovery/uiic-portal-contract-regression.mjs
+      - name: Verify public read-only n8n health routing (no credentials)
+        run: |
+          node --input-type=module <<'NODE'
+          // Production webhook hostname, not pending insureit.in DNS.
+          const url = 'https://n8n.nishant.uk/healthz';
+          const ac = new AbortController();
+          const timer = setTimeout(()=>ac.abort(),8000);
+          try {
+            const response = await fetch(url,{method:'GET',signal:ac.signal,redirect:'error',headers:{Accept:'application/json'}});
+            if(response.status !== 200) throw Error('health_endpoint_http_not_200');
+            const body=await response.text();
+            if(body.length>256) throw Error('health_response_too_large');
+            let data;
+            try{data=JSON.parse(body)}catch{throw Error('health_response_invalid_json')}
+            if(data?.status !== 'ok')throw Error('health_response_not_ok');
+            console.log('Public n8n health route returns expected bounded JSON');
+          } finally {clearTimeout(timer)}
+          NODE

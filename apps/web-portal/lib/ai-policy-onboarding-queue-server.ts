@@ -8,10 +8,12 @@ import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate"
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
 import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-commercial-direct-eligibility";
+import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
 import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { isPolicyN8nHealthy } from "@/lib/policy-n8n-health-guard.mjs";
+import { AiWorkerStageError, aiWorkerDiagnosticCode } from "@/lib/ai-policy-onboarding-queue-error.mjs";
 
 export type AiQueueState =
   | "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | "duplicate";
@@ -101,7 +103,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
         source_verified:typeof r.parser_id==="string"
           &&Boolean(r.extraction_fingerprint)
           &&hasVerifiedN8nParserEvidence(r.parser_id,Number(r.checks_passed),[]),
-        diagnostic_code:typeof r.last_error_code==="string" && (/^n8n_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap") ? r.last_error_code : null,
+        diagnostic_code:typeof r.last_error_code==="string" && (/^(?:n8n|worker)_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap") ? r.last_error_code : null,
       });
     }
   }
@@ -174,16 +176,26 @@ export async function processAiQueueBatch(options?: {preferredIntakeId?:string;m
       try {
         await processClaim(item,parserRevision);
         processed++;
-      } catch {
+      } catch (caught) {
         failed++;
+        // Persist only a closed internal stage/kind taxonomy, NEVER raw
+        // exceptions or their messages. Old generic worker_retryable_failure
+        // concealed the reason even when n8n completed successfully.
+        const diagnostic=aiWorkerDiagnosticCode(caught);
+        console.warn("[ai-policy] Motor worker failed",{
+          intake_id:item.intake_id,document_id:item.document_id,diagnostic
+        });
         try {
           await finishClaim(item,{
             state:"failed",exception_codes:["extraction_failed"],field_keys:[],
             parser_id:null,checks_passed:0,extraction_fingerprint:null,
-            last_error_code:"worker_retryable_failure",processed_at:null,retry_after:retryAfter(5),
+            last_error_code:diagnostic,processed_at:null,retry_after:retryAfter(5),
           });
         } catch {
           // Expired leases remain reclaimable; never forge a successful state.
+          console.warn("[ai-policy] Motor worker completion guard unavailable",{
+            intake_id:item.intake_id,diagnostic:"worker_queue_finish_unexpected"
+          });
         }
       }
     }));
@@ -207,6 +219,10 @@ async function finishClaim(item: Claimed, update: QueueUpdate) {
 }
 
 async function processClaim(item: Claimed, parserRevision: string) {
+  // Stage is only used for bounded diagnostics; it has NO effect on booking,
+  // leases, current-PDF guards, or downstream eligibility rules.
+  let stage="intake_lookup";
+  try {
   const admin=createSupabaseAdminClient();
   const {data:intake,error}=await admin.from("policy_intake_requests")
     .select("id,intake_number,created_at,policy_type,status,ocr_status,ocr_fields,customer_mobile,matched_customer_id,assigned_to_profile_id")
@@ -223,6 +239,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   // A policy number already classified as a duplicate by the canonical
   // Register must be retired from the extraction queue WITHOUT downloading
   // or calling n8n. Never delete the original Intake or its policy copy.
+  stage="duplicate_precheck";
   if (intake.ocr_fields?.some(f=>f.key==="policy_number"&&f.value?.trim())) {
     const existingDuplicate=await loadPolicyIntakeDuplicateMatches(admin,[{
       id:intake.id,intake_number:intake.intake_number,status:intake.status,
@@ -252,12 +269,22 @@ async function processClaim(item: Claimed, parserRevision: string) {
     return;
   }
 
+  stage="n8n_extract";
   const extraction=await previewSemiAutoN8nExtraction(item.intake_id);
   if (!extraction.ok) {
     const untrained=extraction.reason==="untrained_or_unverified";
     // A recognized parser that rejected the PDF's verification contract is
     // not an untrained layout. Keep its safe diagnostic for the reviewer.
     const safeDiagnostic=extraction.diagnosticCode??"parser_not_trained";
+    const bridgeTransportCode=extraction.reason==="unavailable" &&
+      /^n8n_(?:bridge_http_failure_(?:401|403|404|405|408|429|500|502|503|504|530)|nontata_http_530)$/.test(safeDiagnostic)
+      ? safeDiagnostic : null;
+    if(bridgeTransportCode)console.warn("[ai-policy] n8n transient transport",{
+      intake_id:item.intake_id,document_id:item.document_id,diagnostic:bridgeTransportCode,
+    });
+    // Preserve canonical SQL's special 5-to-12-attempt recovery budget,
+    // which is keyed to the exact 'n8n_unavailable' string. Only logs gain
+    // the HTTP-specific diagnostic; queue state and retry budget do not change.
     // Unknown insurer/product families are a TRAINING gap, not an OCR or PDF
     // integrity failure. Group all same-layout intakes under one actionable
     // product diagnosis and do not burn n8n retries on the same untrained code.
@@ -303,6 +330,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   const customerName=normalizedName(values.get("insured_name")??"");
   const phone=normalizedPhone(intake.customer_mobile);
   // All matching is read-only. Never select or create a customer in the worker.
+  stage="master_lookup";
   const [{data:matches,error:customerError},{data:draft,error:draftError},
     {data:brands,error:brandsError},{data:related,error:relatedError}] = await Promise.all([
     fetchAllPages<Customer,unknown>((from,to)=>admin.from("customers")
@@ -333,6 +361,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
     || otherPolicyInsuredDiffers;
   // The normal register duplicate detector must also run on the NEW n8n
   // policy number. Otherwise a failed Google OCR Intake remains undetectable.
+  stage="duplicate_check";
   const duplicate=await loadPolicyIntakeDuplicateMatches(admin,[{
     id:intake.id,intake_number:intake.intake_number,status:intake.status,
     created_at:intake.created_at,ocr_fields:extraction.preview.fields,
@@ -369,6 +398,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
       : tata18
         ? "sync_verified_ai_intake_tata_18_ocr_v1"
         : "sync_verified_ai_intake_ocr_v2";
+    stage="verified_ocr_sync";
     const synced=await admin.rpc(syncName,{
       p_intake_id:intake.id,p_document_id:item.document_id,p_lease_id:item.lease_id,
       p_parser_revision:parserRevision,
@@ -390,6 +420,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
       return;
     }
   }
+  stage="eligibility";
   const model=normalizedName(values.get("vehicle_model")??"");
   const rawMake=normalizedName(values.get("vehicle_make")??"");
   // CHETAK is Bajaj's EV product marque, including BLUE 2903 and
@@ -399,20 +430,25 @@ async function processClaim(item: Claimed, parserRevision: string) {
     && model.length>=2 && model.length<=100
     && ["TWO WHEELER","TWP"].includes(normalizedName(values.get("vehicle_class")??""))
     && normalizedName(values.get("vehicle_fuel_type")??"")==="ELECTRIC";
-  // NIA writes "TATA MOTOR" on its GCV schedule. For the separately
-  // trained 1918 AZURA family this is the canonical Tata manufacturer,
-  // not a missing brand. Never infer a brand for unknown NIA models.
+  // NIA prints TATA MOTOR on its certificate. Accept the canonical
+  // TATA brand only under one of TWO independent source-certified contracts:
+  // the existing AZURA/Intra family, or exact registered Signa / partial
+  // unregistered T.1921 with independently certified zero-CPA tax evidence.
+  // Unknown variants remain review-only; never alias the entire NIA insurer.
+  const niaSourceInput={
+    parserId:extraction.preview.parserId,
+    checksPassed:extraction.preview.checksPassed,
+    warnings:extraction.preview.warnings,
+    fields:extraction.preview.fields,
+    commercialPremium:extraction.preview.commercialPremium,
+  };
   const niaModelCertified=extraction.preview.parserId==="new_india_cv_native_pdf"
-    &&assessNiaNamedAuthorityUnregisteredConversion({
-      parserId:extraction.preview.parserId,
-      checksPassed:extraction.preview.checksPassed,
-      warnings:extraction.preview.warnings,
-      fields:extraction.preview.fields,
-      commercialPremium:extraction.preview.commercialPremium,
-    }).eligible;
-  const recognizedNiaTata=niaModelCertified
+    &&assessNiaNamedAuthorityUnregisteredConversion(niaSourceInput).eligible;
+  const niaAdditionalCertified=extraction.preview.parserId==="new_india_cv_native_pdf"
+    &&assessNiaAdditionalGcvSource(niaSourceInput).eligible;
+  const recognizedNiaTata=(niaModelCertified||niaAdditionalCertified)
     &&rawMake==="TATA MOTOR"
-    &&["1918 AZURA","TATA INTRA V30 TRUCK"].includes(model);
+    &&["1918 AZURA","TATA INTRA V30 TRUCK","SIGNA 4832.TK","SIGNA 5532.S","TATA T.1921 UTLRA"].includes(model);
   // The motor master lists marque/brands, not every insurer's legal OEM name.
   // Only exact already-certified insurer/source combinations may use an
   // equivalent brand; a generic unknown make still triggers review.
@@ -507,7 +543,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   // printed CPA/GST or named-authority evidence for direct booking.
   // Do not turn such an intake green just because its generic fields exist.
   if(extraction.preview.parserId==="new_india_cv_native_pdf"
-    &&!niaReview.eligible&&!isDuplicate
+    &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate
     &&!codes.includes("booking_review_required"))
     codes.push("booking_review_required");
   // National GCV record import needs page-6 invoice source evidence.
@@ -521,6 +557,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   const state:AiQueueState=isDuplicate?"duplicate"
     :assessment.state==="unsupported"?"unsupported"
     :codes.length?"exception":"verified";
+  stage="queue_finish";
   const completed=await finishClaim(item,{
     state, exception_codes:codes,field_keys:extraction.preview.fields.map(f=>f.key),
     parser_id:extraction.preview.parserId,
@@ -529,7 +566,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
     last_error_code:nationalCpaReview&&!isDuplicate
       ?"national_gcv_owner_driver_cpa_unverified"
       :extraction.preview.parserId==="new_india_cv_native_pdf"
-      &&!niaReview.eligible&&!isDuplicate?"nia_"+niaReview.reason:null,
+      &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate?"nia_"+niaReview.reason:null,
     processed_at:new Date().toISOString(),
     retry_after:retryAfter(1440),
   });
@@ -539,11 +576,14 @@ async function processClaim(item: Claimed, parserRevision: string) {
   if(completed && (state==="verified" || state==="exception") && !isDuplicate
     && extraction.preview.checksPassed===13 && extraction.preview.warnings.length===0
     && issuanceDateVerified && pdfIssuanceDate){
+    stage="issuance_sync";
     const backfill=await admin.rpc("fill_verified_ai_draft_issuance_date_v1",{
       p_intake_id:item.intake_id,p_document_id:item.document_id,
       p_fingerprint:extraction.preview.fingerprint,
       p_issuance_date:pdfIssuanceDate,
     });
     if(backfill.error)console.error("[ai-policy] verified issuance draft sync unavailable");
+  }  } catch (error) {
+    throw new AiWorkerStageError(stage,error);
   }
 }

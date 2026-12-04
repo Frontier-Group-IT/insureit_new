@@ -18,6 +18,7 @@ import { mapVerifiedGoDigitCommercialPremium, mapVerifiedIffcoCommercialPremium,
 import { assessProductVariantDirectConversion, mapVerifiedProductVariantPremium, PRODUCT_VARIANT_PARSERS } from "@/lib/policy-product-variant-direct-eligibility";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
 import { assessNiaNamedAuthorityUnregisteredConversion, assessStandardCommercialDirectConversion, assessUiicGcvDirectConversion, assessUiicPrivateCarDirectConversion } from "@/lib/policy-commercial-direct-eligibility";
+import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
 import { resolveManufacturingYearEvidence } from "@/lib/policy-n8n-onboarding-enrichment";
 import { checkSemiAutoReadiness, type SemiAutoIssue } from "@/lib/policy-intake-semi-auto";
 import { isN8nWorkbenchPrimary, previewSemiAutoN8nExtraction, applySemiAutoN8nExtraction, type SemiAutoN8nResult } from "@/lib/policy-intake-semi-auto-n8n";
@@ -818,13 +819,19 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
       try {verifiedMoney=mapVerifiedIffcoCommercialPremium(commercial,Number(cpaFields[0].value));}
       catch {return fail("IFFCO premium","IFFCO OD, TP, CPA, net, GST or gross differs from the original PDF.");}
     }else if(nia){
-      const assessment=assessNiaNamedAuthorityUnregisteredConversion({
+      const niaEvidence={
         parserId:extracted.preview.parserId,checksPassed:extracted.preview.checksPassed,
         warnings:extracted.preview.warnings,fields:extracted.preview.fields,
         commercialPremium:commercial,
-      });
-      if(!assessment.eligible)
-        return fail("New India evidence","The current NIA PDF is not certified for direct booking: "+assessment.reason);
+      };
+      const originalSource=assessNiaNamedAuthorityUnregisteredConversion(niaEvidence);
+      const additionalSource=assessNiaAdditionalGcvSource(niaEvidence);
+      // Keep the final canonical booking gate in lockstep with queue admission.
+      // New Signa/T.1921 layouts must independently prove original PDF, CPA
+      // and finance; a queue state alone is never booking authorization.
+      if(!originalSource.eligible&&!additionalSource.eligible)
+        return fail("New India evidence","The current NIA PDF is not certified for direct booking: "
+          +originalSource.reason+" / "+additionalSource.reason);
       const cpaFields=extracted.preview.fields.filter(f=>f.key==="cpa_premium");
       if(cpaFields.length!==1)
         return fail("New India CPA","Owner-driver CPA must be independently printed and verified.");

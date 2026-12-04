@@ -15,7 +15,7 @@ import { normalizeNationalGcvLeadingDot } from "@/lib/policy-national-gcv-insure
 import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-nia-zero-charge-source";
 
 type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
-type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf";
+type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
 type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf";
@@ -23,7 +23,7 @@ const HELD_INSURERS = new Set<string>([
   "magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",
   "oriental_private_car_standalone_od_native_pdf","oriental_gccv_package_native_pdf",
 ]);
-const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf","go_digit_two_wheeler_od_native_pdf","united_india_tractor_tp_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf"]);
+const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf","go_digit_two_wheeler_od_native_pdf","united_india_tractor_tp_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","united_india_motorcycle_tp_native_pdf","united_india_private_car_bundled_native_pdf"]);
 type OcrField = { key: string; label: string; value: string; confidence: null; page: number | null; evidence: string };
 export type NonTataCommercialRead = {
   parserId: Insurer;
@@ -122,6 +122,14 @@ function insurerForText(head: string): Insurer | null {
   if (/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)
       && /PRIVATE CAR\s*-\s*PACKAGE POLICY/i.test(product))
     matches.push("united_india_private_car_package_native_pdf");
+  // Explicitly disabled by default. The published n8n version is untouched.
+  if(process.env.INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED==="true"
+    &&/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)){
+    if(/MOTORCYCLE\s*\/\s*SCOOTER\s*-\s*LIABILITY ONLY/i.test(product))
+      matches.push("united_india_motorcycle_tp_native_pdf");
+    if(/PRIVATE CAR\s*-\s*1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER/i.test(product))
+      matches.push("united_india_private_car_bundled_native_pdf");
+  }
   // When the exact new GCCV product is enabled, it must not compete
   // with the legacy Oriental GCCV classifier and fall through to ICICI.
   // Preserve the legacy route for every other Oriental policy layout.
@@ -272,7 +280,12 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   const knownUntrained=classifyKnownUntrainedPolicyLayout(text);
   if(knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
      || knownUntrained==="n8n_layout_untrained_oriental_misc_class_d_package"
-     || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha")
+     || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
+     || (process.env.INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED!=="true" && (
+       knownUntrained==="n8n_layout_untrained_uiic_motorcycle_liability"
+       || knownUntrained==="n8n_layout_untrained_uiic_private_car_bundled"))
+     || knownUntrained==="held_uiic_replacement_endorsement_requires_review"
+     || knownUntrained==="held_iffco_commercial_vehicle_endorsement_requires_review")
     throw new Error(knownUntrained);
   const initial=insurerForText(text);
   // RECORD-KEEPING rule: insurer-issued policy source fields are preserved.
@@ -299,6 +312,19 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
 
 
 const NEW_VARIANT_CHECKS: Record<NewProductVariant, string[]> = {
+  united_india_motorcycle_tp_native_pdf:[
+    "issue_receipt_evidenced","printed_engine_chassis","zero_od","tp_reconciled",
+    "taxes_reconciled","gross_reconciled","stamp_separately_printed","cpa_disposition_printed",
+    "policy_printed","insured_printed","source_vehicle_engine_chassis","make_and_model_printed",
+    "fuel_year_capacity_printed","product_registration_consistent",
+    "source_coverage_periods_verified","issuer_product_verified","original_pdf_identity_present"],
+  united_india_private_car_bundled_native_pdf:[
+    "issue_receipt_evidenced","printed_engine_chassis","separate_od_tp_intervals",
+    "od_reconciled","tp_cpa_driver_reconciled","net_reconciled","gst_reconciled",
+    "gross_reconciled","stamp_separately_printed","policy_printed","insured_printed",
+    "source_vehicle_engine_chassis","make_and_model_printed","fuel_year_capacity_printed",
+    "product_registration_consistent","source_coverage_periods_verified",
+    "issuer_product_verified","original_pdf_identity_present"],
   zurich_kotak_private_car_tp_native_pdf:[
     "insurer_verified","product_verified","policy_identity_verified","policy_period_verified",
     "issuance_date_evidenced","registration_authority_verified","vehicle_identification_verified",
@@ -398,11 +424,16 @@ function validateNewVariant(
  "vehicle_registration_status","vehicle_registration_number",
  "vehicle_chassis_number","vehicle_engine_number","vehicle_capacity","vehicle_fuel_type",
  "idv","od_premium","tp_premium","cpa_premium"];
- if(required.some(k=>!byKey.get(k))
-   ||byKey.get("vehicle_registration_status")!=="registered"
-   ||!(completePlate(byKey.get("vehicle_registration_number")||"")
-     ||isVerifiedHdfcHpNoSeriesRegistration(insurer,
-       byKey.get("vehicle_registration_number")||"",fields,payload.checks)))
+ const uiicBundled=insurer==="united_india_private_car_bundled_native_pdf";
+ const uiicTp=insurer==="united_india_motorcycle_tp_native_pdf";
+ const registered=byKey.get("vehicle_registration_status")==="registered"
+   &&(completePlate(byKey.get("vehicle_registration_number")||"")
+      ||isVerifiedHdfcHpNoSeriesRegistration(insurer,
+       byKey.get("vehicle_registration_number")||"",fields,payload.checks));
+ const exactUiicNew=uiicBundled
+   &&byKey.get("vehicle_registration_status")==="registration_pending"
+   &&byKey.get("vehicle_registration_number")==="NEW";
+ if(required.some(k=>!byKey.get(k))||(!registered&&!exactUiicNew))
    throw new Error("n8n_extension_identity_or_vehicle_invalid");
  for(const key of ["policy_issuance_date","policy_start_date","policy_end_date"]){
    const value=byKey.get(key)||"";
@@ -420,6 +451,15 @@ function validateNewVariant(
      ||!(Number(byKey.get("idv"))>0)
      ||!(Number(byKey.get("cpa_premium"))>0))
      throw new Error("n8n_extension_sbi_package_product_invalid");
+ }else if(uiicBundled){
+   if(byKey.get("policy_product")!=="Bundled"
+     ||byKey.get("vehicle_class")!=="Private Car"
+     ||!(Number(byKey.get("idv"))>0)||!(Number(byKey.get("cpa_premium"))>0)
+     ||!byKey.get("vehicle_manufacturing_year")
+     ||byKey.get("policy_end_date")===byKey.get("third_party_end_date")
+     ||byKey.get("third_party_start_date")!==byKey.get("policy_start_date")
+     ||(byKey.get("third_party_end_date")||"")<(byKey.get("policy_end_date")||""))
+     throw new Error("n8n_extension_uiic_bundled_source_invalid");
  }else if(insurer==="liberty_two_wheeler_tp_native_pdf"){
    if(byKey.get("policy_product")!=="Third-Party Only"
       ||byKey.get("vehicle_class")!=="Two Wheeler"
@@ -430,6 +470,14 @@ function validateNewVariant(
          &&byKey.get("vehicle_model")==="CLASSIC STD 350 EFI"
          &&byKey.get("vehicle_capacity")==="346"))
        throw new Error("n8n_extension_liberty_tp_product_invalid");
+ }else if(uiicTp){
+   if(byKey.get("policy_product")!=="Third-Party Only"
+     ||byKey.get("vehicle_class")!=="Two Wheeler"
+     ||byKey.get("idv")!=="0"||byKey.get("od_premium")!=="0"
+     ||byKey.get("cpa_premium")!=="0"
+     ||!byKey.get("vehicle_manufacturing_year")
+     ||byKey.get("third_party_end_date")!==byKey.get("policy_end_date"))
+     throw new Error("n8n_extension_uiic_tp_source_invalid");
  }else if(insurer==="go_digit_two_wheeler_od_native_pdf"){
    if(byKey.get("policy_product")!=="Stand-alone Own Damage"
      ||byKey.get("vehicle_class")!=="Two Wheeler"||!byKey.get("vehicle_registration_year")
@@ -472,9 +520,20 @@ function validateNewVariant(
  const {od,tp,net,gst,gross}=p as {od:number,tp:number,net:number,gst:number,gross:number};
  const sbi=insurer==="sbi_general_private_car_package_native_pdf";
  const liberty=insurer==="liberty_two_wheeler_tp_native_pdf";
- const cpa=sbi||liberty?p.cpa:0,addOn=sbi?p.addOn:0,odBasic=sbi?p.odBasic:0;
+ const cpa=sbi||liberty||uiicBundled?p.cpa:0,
+  addOn=sbi||uiicBundled?p.addOn:0,odBasic=sbi||uiicBundled?p.odBasic:0;
  if(liberty&&(!isMoney(cpa)||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)))
    throw new Error("n8n_extension_liberty_cpa_missing_or_mismatch");
+ if(uiicBundled&&(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
+   ||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)
+   ||Math.abs(cents((odBasic as number)+(addOn as number))-cents(od))>51
+   ||(cpa as number)<=0))
+   throw new Error("n8n_extension_uiic_bundled_financial_split_invalid");
+ if(uiicTp&&(!isMoney(p.cgst)||!isMoney(p.sgst)
+   ||p.taxRegime!=="CGST_SGST"
+   ||Math.abs(cents((p.cgst as number)+(p.sgst as number))-cents(gst))>1
+   ||cents(od)!==0||cents(Number(byKey.get("cpa_premium")))!==0))
+   throw new Error("n8n_extension_uiic_tp_tax_or_cpa_invalid");
  const ncbPercent=sbi?p.ncbPercent:0,ncbDiscount=sbi?p.ncbDiscount:0;
  const effectiveOd=sbi?p.odBasicAfterNcb:0;
  if(sbi&&(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
@@ -495,7 +554,7 @@ function validateNewVariant(
  // supplied phone is handled by canonical booking identity/duplicate checks.
  return {parserId:insurer,parserVersion:"insureit-product-extension-v1",
    fields,warnings:[],checksPassed:expected.length,
-   premium:{od,tp,net,gst,gross,...(liberty?{cpa:cpa as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
+   premium:{od,tp,net,gst,gross,...(liberty||uiicBundled?{cpa:cpa as number}:{}),...(uiicBundled?{addOn:addOn as number,odBasic:odBasic as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
       ncbDiscount:ncbDiscount as number,odBasicAfterNcb:effectiveOd as number}:{})}};
 }
 

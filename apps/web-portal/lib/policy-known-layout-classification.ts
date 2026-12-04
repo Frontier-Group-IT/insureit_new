@@ -6,9 +6,33 @@ export type PolicyLayoutDiagnostic =
   | "n8n_layout_untrained_liberty_two_wheeler_tp"
   | "n8n_layout_untrained_oriental_two_wheeler_package"
   | "n8n_layout_untrained_oriental_misc_class_d_package"
-  | "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha";
+  | "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
+  | "n8n_layout_untrained_uiic_motorcycle_liability"
+  | "n8n_layout_untrained_uiic_private_car_bundled"
+  | "held_uiic_replacement_endorsement_requires_review"
+  | "held_iffco_commercial_vehicle_endorsement_requires_review";
 export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiagnostic|null{
  const head=text.slice(0,16000).replace(/\s+/g," ").toUpperCase();
+ // The short IFFCO Tokio endorsement is an amendment to an existing
+ // commercial vehicle policy, not a complete fresh policy/certificate.
+ // Do not route its invoice to the ordinary IFFCO CV full-policy parser.
+ if(/\bIFFCO\s*-\s*TOKIO GENERAL INSURANCE CO\.?\s*LTD\b/.test(head.slice(0,3000))
+   &&/\bENDORSEMENT COMMERCIAL VEHICLE PACKAGE POLICY\b/.test(head.slice(0,3500))
+   &&/\bPOLICY SCHEDULE CUM TAX INVOICE\b/.test(head.slice(0,5000)))
+   return "held_iffco_commercial_vehicle_endorsement_requires_review";
+ // Exact United India product-family evidence in ORIGINAL native PDF.
+ // GCV endorsements are NOT fresh policies: stop before generic GCV finance
+ // parsing and keep canonical vehicle-replacement review mandatory.
+ if(/\bUNITED INDIA INSURANCE COMPANY LIMITED\b/.test(head.slice(0,6500))) {
+   if(/\bENDORSEMENT SCHEDULE\b/.test(head.slice(0,4000))
+      &&/\bREPLACEMENT OF VEHICLE\b/.test(head.slice(0,6000))
+      &&/\bGCV PUBLIC CARRIER OTHER THAN 3 WHEELER\b/.test(head))
+     return "held_uiic_replacement_endorsement_requires_review";
+   if(/\bMOTORCYCLE\s*\/\s*SCOOTER\s*-\s*LIABILITY ONLY\b/.test(head.slice(0,4500)))
+     return "n8n_layout_untrained_uiic_motorcycle_liability";
+   if(/\bPRIVATE CAR\s*-\s*1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER\b/.test(head.slice(0,4500)))
+     return "n8n_layout_untrained_uiic_private_car_bundled";
+ }
  if(/\bLIBERTY GENERAL INSURANCE LIMITED\b/.test(head)
   &&/\bTWO WHEELER LIABILITY ONLY POLICY\s*\(\s*1 YEAR TP ONLY\s*\)/.test(head)
   &&/INSURED MOTOR VEHICLE DETAILS AND PREMIUM COMPUTATION/.test(head))
