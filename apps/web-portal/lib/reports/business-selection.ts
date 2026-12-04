@@ -1,5 +1,5 @@
 // Shared selection contract for the Reports Overview multi-select rollout.
-// Not connected to existing scalar report loaders until their union semantics are verified.
+// Shared Overview URL and validated RPC filter contract.
 export const REPORT_BUSINESS_OPTIONS = [
   { key: "motor", label: "Motor" },
   { key: "non_motor", label: "Non Motor" },
@@ -24,4 +24,16 @@ export function toggleReportBusinessSelection(selection: readonly ReportBusiness
   if (key === "all") return REPORT_BUSINESS_OPTIONS.every(option => current.has(option.key)) ? [] : REPORT_BUSINESS_OPTIONS.map(option => option.key);
   if (current.has(key)) current.delete(key); else current.add(key);
   return REPORT_BUSINESS_OPTIONS.filter(option => current.has(option.key)).map(option => option.key);
+}
+
+export function reportBusinessRpcScope(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const selection = parseReportBusinessSelection(value);
+  if (selection.length === REPORT_BUSINESS_OPTIONS.length) return undefined;
+  return REPORT_BUSINESS_OPTIONS.filter(option => selection.includes(option.key)).map(option => option.label).join(",") || "none";
+}
+export function selectOverviewBusiness(selection: readonly ReportBusinessKey[], key: ReportBusinessKey | "all"): ReportBusinessKey[] {
+  if (key === "all") return parseReportBusinessSelection("all");
+  if (selection.length === REPORT_BUSINESS_OPTIONS.length) return [key];
+  return toggleReportBusinessSelection(selection, key);
 }
