@@ -82,7 +82,7 @@ export function IntermediaryPortalUsersWorkspace({ rows, extraRows, initialQuery
       </div>
       {loadError ? <div className="px-4 py-12 text-center"><p className="text-[11px] font-semibold text-red-700">Portal users are temporarily unavailable.</p><p className="mt-1 text-[9.5px] text-[#64748B]">Please refresh the page or try again shortly.</p></div> : pageRows.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-[10.5px]">
+          <table className="operations-intermediary-table w-full min-w-[900px] text-left text-[10.5px]">
             <thead className="border-b text-[8.5px] uppercase text-[#64748B]"><tr><th className="px-4 py-3">Account</th><th className="px-3 py-3">Account type</th><th className="px-3 py-3">Account</th><th className="px-3 py-3">Portal status</th><th className="px-3 py-3">Invitation sent</th><th className="px-3 py-3">Application</th><th className="px-3 py-3 text-right">Portal action</th></tr></thead>
             <tbody className="divide-y">{pageRows.map(item=>{
               if(item.kind==="extra"){
@@ -162,7 +162,7 @@ function Status({ value }: { value: string }) {
       : normalized === "disabled" || normalized === "suspended"
         ? "border-red-200 bg-red-50 text-red-700"
         : "border-amber-200 bg-amber-50 text-amber-700";
-  return <span className={`inline-flex rounded-full border px-2 py-1 text-[8.5px] font-semibold capitalize ${style}`}>{label}</span>;
+  return <span data-register-status={normalized === "active" ? "green" : normalized === "invited" ? "blue" : normalized === "disabled" || normalized === "suspended" ? "red" : "amber"} className={`inline-flex rounded-full border px-2 py-1 text-[8.5px] font-semibold capitalize ${style}`}>{label}</span>;
 }
 
 
@@ -175,14 +175,14 @@ function BranchPortalAction({ row }: { row: AdditionalPortalAccount }) {
       <input type="hidden" name="entity_id" value={row.branchId} />
       <input type="hidden" name="login_email" value={row.loginEmail} />
       <input type="hidden" name="phone" value={row.phone} />
-      <FormSubmitButton label="Create Portal User" pendingLabel="Creating..." className="inline-flex h-8 items-center rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-[9px] font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60" />
+      <FormSubmitButton label="Create Portal User" pendingLabel="Creating..." className="inline-flex h-8 items-center rounded-lg border intermediary-action-green border-emerald-300 bg-emerald-50 px-3 text-[9px] font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60" />
     </form>;
   }
   if (row.status === "active") {
     return <form action={resendGroupBranchPortalInvite} className="inline-flex">
       <input type="hidden" name="entity_type" value="branch" />
       <input type="hidden" name="entity_id" value={row.branchId} />
-      <FormSubmitButton label="Resend Invite" pendingLabel="Sending..." className="inline-flex h-8 items-center rounded-lg border border-blue-200 bg-blue-50 px-3 text-[9px] font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60" />
+      <FormSubmitButton label="Resend Invite" pendingLabel="Sending..." className="inline-flex h-8 items-center rounded-lg border intermediary-action-blue border-blue-200 bg-blue-50 px-3 text-[9px] font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60" />
     </form>;
   }
   return <Link prefetch={false} href={row.manageHref} className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-[9px] font-semibold text-[#17365D]">Manage</Link>;
@@ -198,7 +198,7 @@ function PortalAction({ row }: { row: PortalUserRow }) {
     return <form action={createIntermediaryPortalLogin} className="inline-flex">
       <input type="hidden" name="intermediary_id" value={intermediary.id} />
       <input type="hidden" name="return_path" value="/intermediaries/portal-users" />
-      <FormSubmitButton label="Create Portal Account" pendingLabel="Creating..." className="inline-flex h-8 items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-[9px] font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60" />
+      <FormSubmitButton label="Create Portal Account" pendingLabel="Creating..." className="inline-flex h-8 items-center justify-center rounded-lg border intermediary-action-green border-emerald-300 bg-emerald-50 px-3 text-[9px] font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60" />
     </form>;
   }
 
@@ -206,11 +206,11 @@ function PortalAction({ row }: { row: PortalUserRow }) {
     return <form action={resendIntermediaryPortalInvite} className="inline-flex">
       <input type="hidden" name="intermediary_id" value={intermediary.id} />
       <input type="hidden" name="return_path" value="/intermediaries/portal-users" />
-      <FormSubmitButton label="Resend Invite" pendingLabel="Sending..." className="inline-flex h-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-3 text-[9px] font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60" />
+      <FormSubmitButton label="Resend Invite" pendingLabel="Sending..." className="inline-flex h-8 items-center justify-center rounded-lg border intermediary-action-blue border-blue-200 bg-blue-50 px-3 text-[9px] font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60" />
     </form>;
   }
 
-  if (status === "active") return <span className="inline-flex rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[9px] font-bold text-emerald-700">Active</span>;
+  if (status === "active") return <span data-register-status="green" className="inline-flex rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[9px] font-bold text-emerald-700">Active</span>;
   if (status === "disabled" || status === "suspended") return <span className="text-[9px] font-semibold text-[#94A3B8]">Managed from account review</span>;
   return <span className="text-[9px] text-[#94A3B8]">—</span>;
 }
