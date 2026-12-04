@@ -95,7 +95,8 @@ test("adapter changes no working parser, PDF, customer, policy or booked records
   const nonTata=readFileSync(new URL("../../../apps/web-portal/lib/policy-nontata-commercial-n8n.ts",import.meta.url),"utf8");
   assert.match(nonTata,/certifyNiaRajasthanRtoOnlyPrefix\(payload,sourceText\)/);
   assert.match(nonTata,/insurer==="new_india_cv_native_pdf"/);
-  assert.match(nonTata,/reviewedPayload!==payload/);
+  assert.match(nonTata,/NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE/);
+  assert.ok(nonTata.includes("const read=validate(payload, insurer, requestIds, signature)"));
   const helper=readFileSync(new URL("../../../apps/web-portal/lib/policy-nia-rajasthan-rto-source.mjs",import.meta.url),"utf8");
   assert.doesNotMatch(helper,/\bfetch\s*\(|\bupdate\s+public\.|\bdelete\s+from\b|\brpc\s*\(/i);
 });
