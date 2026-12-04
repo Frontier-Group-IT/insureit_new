@@ -121,6 +121,21 @@ assert(page.includes('FittedVehicleArtwork'), "Existing vehicle artwork mapping 
 const themeCss = read("app/customer/(protected)/customer-theme.css");
 assert(themeCss.includes('.customer-vehicle-detail .customer-vehicle-artwork') && themeCss.includes('background-color: #ffffff !important'), "White artwork must remain white in dark theme");
 assert(themeCss.includes('.customer-vehicle-detail .customer-vehicle-close'), "Close contrast must work in dark theme");
+
+assert(page.includes('customer-vehicle-header relative isolate'), "Header needs a scoped white background");
+assert(page.includes('rounded-2xl border border-[#D4E4FC] bg-white text-[#142D51]'), "Entire vehicle header must be white");
+assert(!page.includes('bg-[linear-gradient(125deg'), "Old blue hero gradient must be removed");
+assert(!page.includes('pointer-events-none absolute inset-0 overflow-hidden'), "Decorative hero overlays must be removed");
+assert(page.includes('customer-vehicle-compliance-field flex min-w-0 items-center'), "Compliance fields must use the white-field class");
+assert(page.includes('border border-[#E1E9F3] bg-white px-2 py-1'), "Compliance field backgrounds must be white with subtle borders");
+for (const selector of [
+  '.customer-vehicle-detail .customer-vehicle-header',
+  '.customer-vehicle-detail .customer-vehicle-compliance-field',
+  '.customer-vehicle-compliance-field dt',
+  '.customer-vehicle-compliance-field dd',
+  '.customer-vehicle-compliance-field svg',
+]) assert(themeCss.includes(selector), "Dark mode needs explicit readable white surfaces: "+selector);
+
 assert(page.includes("customer-vehicle-detail space-y-2"), "Vehicle detail page must opt into scoped dark-contrast rules");
 for(const part of [
   'section[aria-label="Specification"] dt',
