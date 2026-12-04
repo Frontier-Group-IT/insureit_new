@@ -52,3 +52,24 @@ test("worker routes only exact NIA claim through separate finisher and canonical
  assert.ok(worker.includes("convertVerifiedAiIntake(claim.intake_id,true)"));
  assert.ok(handoff.includes("||niaReview.eligible||niaAdditionalReview.eligible||uiicReview.eligible"));
 });
+
+
+test("production 42702 fix qualifies recovery RETURNING without weakening exact-one claim guards",()=>{
+ const fixed=readFileSync(new URL("../../../supabase/migrations/20261204140000_fix_nia_handoff_claim_42702.sql",import.meta.url),"utf8");
+ assert.ok(fixed.includes("insert into public.policy_intake_ai_nia_handoff_recovery_attempts as nia_claim"));
+ assert.ok(fixed.includes("returning nia_claim.intake_id,nia_claim.document_id,nia_claim.extraction_fingerprint"));
+ assert.ok(!fixed.includes("  returning intake_id,document_id,extraction_fingerprint"));
+ for(const guard of [
+   "current_user <> 'service_role'",
+   "p_limit <> 1",
+   "i.id='cfa26e42-e25b-4e62-be6e-38daad0d6bd8'::uuid",
+   "q.last_error_code='nia_registration_must_remain_unregistered'",
+   "q.parser_id='new_india_cv_native_pdf' and q.checks_passed=16",
+   "d.is_current=true",
+   "a.state='review_required'",
+   "a.failure_code='canonical_booking_review'",
+   "on conflict on constraint policy_intake_ai_nia_handoff_recovery_attempts_pkey do nothing",
+   "for update of q skip locked"
+ ])assert.ok(fixed.includes(guard),"lost NIA one-time guard: "+guard);
+ assert.doesNotMatch(fixed,/\bdelete from\b|\btruncate\b|\bupdate public\.policy_intake_ai_auto_booking_attempts\b/i);
+});
