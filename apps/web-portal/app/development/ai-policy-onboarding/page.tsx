@@ -72,6 +72,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
   // rather than showing it as an eligible intake.
   const queueDuplicateIds=await loadAiQueueDuplicateDisplay(workspaceRows.map(row=>row.id));
   const duplicateEvidence=await loadAiQueueDuplicateEvidence([...queueDuplicateIds]);
+  const canonicalMatches=duplicates?.ok?duplicates.matches:new Map();
   // Historical OCR matching remains independent. Booking still checks
   // duplicates again in the canonical database transaction.
   const duplicateIds = duplicates?.ok ? new Set(duplicates.matches.keys()) : new Set<string>();
@@ -429,18 +430,18 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
       intake_bucket: displayBucket(row),
       is_duplicate: policyIntakeBucket(row, duplicateIds.has(row.id)) === "duplicate",
       duplicate_match_kind: duplicateEvidence.get(row.id)?.match_kind
-        ??duplicates?.matches.get(row.id)?.kind??null,
+        ??canonicalMatches.get(row.id)?.kind??null,
       duplicate_match_ref:duplicateEvidence.get(row.id)?.match_kind==="registered_policy"
         ?duplicateEvidence.get(row.id)?.matched_policy_id??null
         :duplicateEvidence.get(row.id)?.match_kind==="earlier_intake"
           ?duplicateEvidence.get(row.id)?.matched_intake_id??null
-          :duplicates?.matches.get(row.id)?.kind==="registered_policy"
-            ?(duplicates.matches.get(row.id) as {kind:"registered_policy";policyId:string}).policyId
-            :duplicates?.matches.get(row.id)?.kind==="earlier_intake"
-              ?(duplicates.matches.get(row.id) as {kind:"earlier_intake";intakeId:string}).intakeId
+          :canonicalMatches.get(row.id)?.kind==="registered_policy"
+            ?(canonicalMatches.get(row.id) as {kind:"registered_policy";policyId:string}).policyId
+            :canonicalMatches.get(row.id)?.kind==="earlier_intake"
+              ?(canonicalMatches.get(row.id) as {kind:"earlier_intake";intakeId:string}).intakeId
               :null,
       duplicate_policy_number:duplicateEvidence.get(row.id)?.normalized_policy_number
-        ??duplicates?.matches.get(row.id)?.normalizedPolicyNumber??null,
+        ??canonicalMatches.get(row.id)?.normalizedPolicyNumber??null,
       n8n_enabled: semiAutoN8nEnabledForIntake(row.id),
       ai_state: queue.get(row.id)?.state ?? null,
       ai_parser_id: queue.get(row.id)?.parser_id ?? null,
