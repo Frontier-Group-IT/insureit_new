@@ -19,3 +19,9 @@ This supplements `INSUREIT_VAPT_OBJECT_IDENTITY_GAPS_2026-12-04.md`. **Read-only
 ## Next gates
 
 Use private production and isolated inventories with the fail-closed object comparison, including exact identity hashes and separately verified metadata hashes; classify missing identities. Verify source-to-installed-definition hashes for high-risk functions/policies. Then run *synthetic-only* positive/negative authorization checks in isolated environment after security-critical parity is established.
+
+## Additional read-only check: critical DELETE policy semantics
+
+Production `claim_documents` has three **PERMISSIVE** DELETE policies (customer-own-claim, effective-manage-claims, manager-delete), plus a separate **RESTRICTIVE** `staff_delete_reserved_for_it_super_user` DELETE policy for authenticated roles. Likewise, `policy_documents` has a **RESTRICTIVE** staff-delete policy. The named restrictive policies are production-only identities missing from the isolated replay. Because PostgreSQL combines restrictive policies with permissive policies by AND, these missing rules may materially change DELETE behavior in synthetic staging. Their presence in production is **not evidence of an exploitable policy**; exact predicate behavior still needs synthetic-user testing.
+
+This check only read `pg_policies` metadata (policy names, mode, command, roles and predicate hashes). It did not execute DELETE, retrieve policy bodies, or access customer records.
