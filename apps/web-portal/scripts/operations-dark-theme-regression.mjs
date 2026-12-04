@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
@@ -23,3 +24,12 @@ mapped("border-[#CBD5E1]", "border-color");
 assert.ok(!selectors.has(scope + ' [class~="bg-[#17365D]"]'), "Preserve primary action backgrounds");
 assert.ok(!selectors.has(scope + ' [class~="text-white"]'), "Preserve light foregrounds");
 console.log("Operations theme: compiled CSS contains scoped Policy Register, breadcrumb, sidebar and shared surface mappings.");
+
+const midnight = readFileSync(new URL("../app/operations-theme.css", import.meta.url), "utf8");
+const midnightRoot = postcss.parse(midnight);
+midnightRoot.walkRules(rule => assert.ok(rule.selectors.every(selector => selector.startsWith(scope)), "Theme must remain scoped: " + rule.selector));
+for (const [name, value] of [["--operations-surface", "#162238"], ["--surface-app", "#0b1224"], ["--operations-input", "#0e192c"], ["--operations-accent", "#609cff"]]) {
+  assert.ok(midnight.includes(name + ": " + value), "Missing approved midnight color " + name);
+}
+assert.ok(midnight.includes('nav[aria-label="Policy sections"] button[aria-current="step"]'), "Missing active onboarding section styling");
+console.log("Midnight palette and Operations-only scoping verified.");
