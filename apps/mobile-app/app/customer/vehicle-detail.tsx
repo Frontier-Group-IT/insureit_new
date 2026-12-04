@@ -91,7 +91,7 @@ export default function VehicleDetailScreen() {
   if (!vehicle) return <Screen title="Vehicle Detail"><EmptyState title="Vehicle not found" body="Please choose another vehicle from your list." /></Screen>;
 
   return (
-    <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false}>
+    <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false} connectCustomerHeader>
       <View style={styles.heroCard}>
         <View style={styles.heroTop}>
           <View style={styles.heroCopy}>
