@@ -2,16 +2,30 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { UniversalBottomTabs } from '@/components/ui';
+import { getSelectedCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { checkForCustomerUpdate } from '@/lib/customer-updates';
 import { palette, roleTheme } from '@/lib/theme';
 import { useCustomerBiometricLock } from '@/providers/customer-biometric-lock-provider';
 
 export default function CustomerSettingsAppInfoScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [selectedContext, setSelectedContext] = useState<CustomerAccountContext | null>(null);
+  const [contextReady, setContextReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    void getSelectedCustomerContext()
+      .then((context) => { if (mounted) setSelectedContext(context); })
+      .catch(() => { /* Keep the standard customer navigation if context is unavailable. */ })
+      .finally(() => { if (mounted) setContextReady(true); });
+    return () => { mounted = false; };
+  }, []);
   const biometricLock = useCustomerBiometricLock();
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState('');
@@ -46,20 +60,19 @@ export default function CustomerSettingsAppInfoScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color={palette.ink} />
-          </Pressable>
-          <View style={styles.headerIcon}>
-            <MaterialCommunityIcons name="cog-outline" size={24} color={roleTheme.customer.accent} />
-          </View>
-          <View style={styles.headerCopy}>
-            <Text style={styles.eyebrow}>ACCOUNT</Text>
-            <Text style={styles.title}>Settings & app info</Text>
-          </View>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
+        </Pressable>
+        <View style={styles.headerIcon}>
+          <MaterialCommunityIcons name="cog-outline" size={24} color="#FFFFFF" />
         </View>
-
+        <View style={styles.headerCopy}>
+          <Text style={styles.eyebrow}>ACCOUNT</Text>
+          <Text style={styles.title}>Settings & app info</Text>
+        </View>
+      </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <SectionLabel>DEVICE SECURITY</SectionLabel>
         <View style={styles.card}>
           <View style={styles.securityRow}>
@@ -107,6 +120,7 @@ export default function CustomerSettingsAppInfoScreen() {
         </Pressable>
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       </ScrollView>
+      {contextReady ? <UniversalBottomTabs role="customer" pathname="/customer/settings-app-info" bottomInset={insets.bottom} customerContext={selectedContext} /> : null}
     </SafeAreaView>
   );
 }
@@ -126,13 +140,14 @@ function InfoRow({ label, value, last = false }: { label: string; value: string;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F5F7FB' },
-  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32 },
-  header: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  header: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.navy, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#12305F' },
   backButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  headerIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF' },
+  headerIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#17345B' },
   headerCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { color: roleTheme.customer.accent, fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.4 },
-  title: { marginTop: 2, color: palette.ink, fontSize: 20, lineHeight: 25, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  eyebrow: { color: '#BDCCE2', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.4 },
+  title: { marginTop: 2, color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   sectionLabel: { marginTop: 34, marginBottom: 10, color: '#6F7C90', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 1.4 },
   card: { overflow: 'hidden', borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
   securityRow: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
