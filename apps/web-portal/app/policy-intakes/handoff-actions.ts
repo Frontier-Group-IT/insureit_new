@@ -17,6 +17,7 @@ import { mapVerifiedN8nMotorPremium, mapVerifiedIffcoCommercialPremium, mapVerif
 import { assessProductVariantDirectConversion, mapVerifiedProductVariantPremium, PRODUCT_VARIANT_PARSERS } from "@/lib/policy-product-variant-direct-eligibility";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
 import { assessNiaNamedAuthorityUnregisteredConversion, assessStandardCommercialDirectConversion, assessUiicGcvDirectConversion, assessUiicPrivateCarDirectConversion } from "@/lib/policy-commercial-direct-eligibility";
+import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { trainedN8nParserProfile, hasVerifiedN8nParserEvidence } from "@/lib/ai-policy-onboarding-eligibility";
 import { enrichVerifiedN8nOnboardingFields, resolveManufacturingYearEvidence } from "@/lib/policy-n8n-onboarding-enrichment";
@@ -570,6 +571,25 @@ async function preparePolicyIntakeHandoffInternal(
     sourceParserId:verified?.parserId,sourceChecksPassed:verified?.checksPassed,
     sourceWarnings:verified?.warnings,
   });
+  // NIA's legal OEM label is TATA MOTOR, while the active vehicle master
+  // names the marque Tata. Preserve original PDF evidence and normalize ONLY
+  // the freshly prepared canonical onboarding draft after one of the two
+  // independent insurer/PDF/CPA/premium admission contracts passes.
+  // Unknown NIA models never inherit this mapping; no master is modified.
+  if(verified?.parserId==="new_india_cv_native_pdf"){
+    const source={
+      parserId:verified.parserId,checksPassed:verified.checksPassed,
+      warnings:verified.warnings,fields:verified.fields,
+      commercialPremium:verified.commercialPremium,
+    };
+    const sourceCertified=assessNiaNamedAuthorityUnregisteredConversion(source).eligible
+      ||assessNiaAdditionalGcvSource(source).eligible;
+    const printedMake=verified.fields.find(field=>field.key==="vehicle_make")?.value.trim().toUpperCase();
+    if(sourceCertified&&printedMake==="TATA MOTOR"){
+      const tata=manufacturerOptions.find(option=>option.trim().toUpperCase()==="TATA");
+      if(tata)mapped.next.make=tata;
+    }
+  }
   // Do not infer Package from arbitrary insurer words. The exact 18-check
   // Go Digit NEW JCB source already verifies both printed OD and TP, CPA,
   // current document and independent canonical premium. Its generic printed
