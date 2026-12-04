@@ -8,6 +8,7 @@ on:
       - '.github/workflows/security-vapt-hash-pinned-replay.yml'
       - 'scripts/security/disposable-replay-reviewed-20261204.json'
       - 'scripts/security/prepare-disposable-migration-replay.mjs'
+      - 'scripts/security/supabase-object-hash-inventory.sql'
   workflow_dispatch:
 
 permissions:
@@ -79,6 +80,13 @@ jobs:
           out="$GITHUB_WORKSPACE/vapt-local-fingerprint.csv"
           PGPASSWORD=postgres psql -X -q -t -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -A -F ',' -f "$GITHUB_WORKSPACE/scripts/security/supabase-schema-fingerprint.sql" > "$out"
           python3 -c "import csv,sys; rows=[r for r in csv.reader(open(sys.argv[1])) if len(r)==3]; assert len(rows)==15 and len({r[0] for r in rows})==15; [print('LOCAL_COUNT '+r[0]+'='+r[1]) for r in rows]" "$out"
+      - name: Print hashed catalog identities for read-only parity review
+        shell: bash
+        run: |
+          set -euo pipefail
+          PGPASSWORD=postgres psql -X -q -t -A -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -F '|' -f "$GITHUB_WORKSPACE/scripts/security/supabase-object-hash-inventory.sql" \
+            | sed 's/^/OBJECT_HASH|/'
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
