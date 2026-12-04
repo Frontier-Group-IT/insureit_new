@@ -7,6 +7,7 @@ import { assessAiPolicyIntake, acceptedTataAigIssuanceDate, hasVerifiedN8nParser
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
+import { assessProductVariantDirectConversion } from "@/lib/policy-product-variant-direct-eligibility";
 import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-commercial-direct-eligibility";
 import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
 import {MAGMA_HONDA_CPA_WAIVER_SOURCE} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
@@ -569,11 +570,22 @@ async function processClaim(item: Claimed, parserRevision: string) {
   // canonical booking authorizations. Retain the exact PDF's verified fields
   // and extraction hash, but always keep these candidates in a review state.
   // No terminal booking attempt or vehicle/customer/policy is created here.
+  const uiicMotorcycleTpAdmitted=extraction.preview.parserId==="united_india_motorcycle_tp_native_pdf"
+    &&verifiedParserEvidence
+    &&assessProductVariantDirectConversion({
+      parserId:extraction.preview.parserId,
+      checksPassed:extraction.preview.checksPassed,
+      warnings:extraction.preview.warnings,
+      fields:extraction.preview.fields,
+      commercialPremium:extraction.preview.commercialPremium,
+    }).eligible;
+  // Bundled private-car remains held until its separate OD/TP/CPA mapper
+  // is independently certified. Never generalize motorcycle TP admission.
   const uiicSourceOnlyCandidate=[
     "united_india_motorcycle_tp_native_pdf",
     "united_india_private_car_bundled_native_pdf",
   ].includes(extraction.preview.parserId)
-    &&verifiedParserEvidence;
+    &&verifiedParserEvidence&&!uiicMotorcycleTpAdmitted;
   if(uiicSourceOnlyCandidate&&!isDuplicate&&!codes.includes("booking_review_required"))
     codes.push("booking_review_required");
   // A 16/16 NIA result can be a correct extraction yet still lack the
