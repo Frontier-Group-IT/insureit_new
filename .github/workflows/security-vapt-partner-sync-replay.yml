@@ -1,0 +1,25 @@
+name: INSUREIT partner sync migration replay contract
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/202607290009_fix_partner_register_iib_status.sql'
+      - 'scripts/security/migration-partner-sync-return-contract.mjs'
+      - '.github/workflows/security-vapt-partner-sync-replay.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate historical return-type replacement and execution grants
+        run: node scripts/security/migration-partner-sync-return-contract.mjs
