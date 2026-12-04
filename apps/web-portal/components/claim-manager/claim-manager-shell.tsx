@@ -5,6 +5,7 @@ import { getAuthenticatedProfile, getServerAccessToken } from "@/lib/auth-server
 import { internalLaunchHome, isIntermediaryOnlyLaunch } from "@/lib/launch-scope";
 import { getEffectivePermissionAccessMap } from "@/lib/effective-permissions";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
+import { FullscreenToggle } from "@/components/claim-manager/fullscreen-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { HistoryBackButton } from "@/components/history-back-button";
 import { AppNavigation } from "@/components/claim-manager/app-navigation";
@@ -53,6 +54,7 @@ export async function ClaimManagerShell({ title, backHref = internalLaunchHome, 
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <FullscreenToggle />
                 {!isIntermediaryOnlyLaunch && canViewNotifications ? <Link href="/notifications" prefetch={false} aria-label="Notifications" className="relative grid h-11 w-11 place-items-center rounded-2xl border border-white/55 bg-white/52 text-[#183456] shadow-[0_8px_24px_rgba(28,39,68,.10)] backdrop-blur-xl hover:border-[#7D91B4] hover:text-[#6759ff]">
                   <Bell className="h-[18px] w-[18px]" />
                 </Link> : null}
