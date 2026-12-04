@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import { INTERNAL_JOURNEY_STAGES, projectInternalClaim } from "@insureit/claim-journey";
 import Image from "next/image";
 import { FileText, ShieldCheck } from "lucide-react";
@@ -12,7 +14,7 @@ import { claimStatuses, isCustomerActionAwaited, isDocumentVerificationPending, 
 import { getInsurerLogo } from "@/lib/insurer-logo";
 
 type SearchParams = { queue?: string; journey?: string; status?: string; q?: string; page?: string; mode?: string };
-const CLAIMS_PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 const workflowStages = INTERNAL_JOURNEY_STAGES.map((stage) => ({
   key: stage.key.replaceAll("_", "-"),
   label: stage.label,
@@ -86,10 +88,11 @@ function ClaimSection({ title, count, tone, assistanceRequested = 0, children }:
 }
 
 function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRow[]; page: number; onPageChange: (page: number) => void }) {
-  const totalPages = Math.max(1, Math.ceil(rows.length / CLAIMS_PAGE_SIZE));
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(Math.max(page, 1), totalPages);
-  const start = (safePage - 1) * CLAIMS_PAGE_SIZE;
-  const visibleRows = rows.slice(start, start + CLAIMS_PAGE_SIZE);
+  const start = (safePage - 1) * pageSize;
+  const visibleRows = rows.slice(start, start + pageSize);
   return <>
     <div className="overflow-hidden rounded-lg border border-[#E1E7F0] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.045)]">
       <div className="overflow-x-auto">
@@ -106,7 +109,7 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
       </div>
     </div>
     <div className="flex items-center justify-between gap-4 border-t border-[#E4EAF2] bg-white px-5 py-4 text-[11px] font-normal text-[#344256]">
-      <p>Showing {rows.length ? start + 1 : 0}–{Math.min(rows.length, safePage * CLAIMS_PAGE_SIZE)} of {rows.length}</p>
+      <p>Showing {rows.length ? start + 1 : 0}–{Math.min(rows.length, safePage * pageSize)} of {rows.length}</p>
       <div className="flex items-center gap-5">
         <button type="button" disabled={safePage <= 1} onClick={() => onPageChange(safePage - 1)} className="h-9 rounded-lg border border-[#DCE4EF] bg-white px-4 font-medium text-[#52647C] disabled:text-[#AAB4C2] disabled:opacity-60">Previous</button>
         <span className="min-w-[32px] text-center font-semibold text-[#344256]">{safePage} / {totalPages}</span>
