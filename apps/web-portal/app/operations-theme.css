@@ -362,3 +362,8 @@ html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-
 html[data-operations-theme="dark"] .operations-associate-section-heading {
   color: var(--operations-text-strong);
 }
+
+/* Accounts workspace headings must not retain the light-mode navy foreground. */
+html[data-operations-theme="dark"] .operations-finance-heading {
+  color: var(--operations-text-strong);
+}
