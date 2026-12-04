@@ -231,6 +231,16 @@ const text=[
 const envFile=join(root,'apps','web-portal','.env.local');
 if(existsSync(envFile))throw Error('Do not overwrite pre-existing local .env');
 writeFileSync(envFile,text,{mode:0o600});
+// Verify the isolated API role's exact grants *before* provisioning. The
+// production primary-admin trigger is never disabled or modified here.
+// Report only booleans and counts from this disposable Docker instance.
+const authPreflightSql="select has_schema_privilege('service_role','public','USAGE')::text||'|'||has_table_privilege('service_role','public.profiles','SELECT')::text||'|'||has_table_privilege('service_role','public.profiles','INSERT')::text||'|'||has_table_privilege('service_role','public.profiles','UPDATE')::text||'|'||(select rolbypassrls::text from pg_roles where rolname='service_role')||'|'||(select count(*)::text from auth.users)";
+const authPreflight=spawnSync('docker',['exec',container,'psql','-X','-U','postgres','-d','postgres','-At','-v','ON_ERROR_STOP=1','-c',authPreflightSql],{
+ encoding:'utf8',timeout:10000,maxBuffer:512
+});
+if(authPreflight.status!==0)throw Error('LOCAL_AUTH_PROFILE_PRECHECK_UNAVAILABLE');
+console.log('LOCAL_AUTH_PROFILE_GRANTS_USAGE_SELECT_INSERT_UPDATE_BYPASS_USERS:',authPreflight.stdout.trim());
+
 // Seed LOCAL authenticated operator; no customer or policy data; no booking.
 const seed=spawnSync('node',[join(root,'infra','policy-learning','agent-d','seed-local-operator.mjs')],{
  cwd:root,encoding:'utf8',timeout:40000,env:{...process.env,
