@@ -2,28 +2,32 @@
    by theme/operations-theme-plugin.ts, including legacy arbitrary hex values. */
 html[data-operations-theme="dark"] {
   color-scheme: dark;
-  --operations-surface: #1e293b;
-  --operations-surface-raised: #334155;
-  --operations-border: #475569;
-  --operations-text-strong: #f1f5f9;
-  --operations-text-muted: #b9c8da;
-  --surface-app: #0f172a;
+  --operations-accent: #609cff;
+  --operations-accent-text: #93c5fd;
+  --operations-input: #0e192c;
+  --operations-surface: #162238;
+  --operations-surface-raised: #263d5d;
+  --operations-border: #365174;
+  --operations-text-strong: #f8fafc;
+  --operations-text-muted: #b9cce7;
+  --surface-app: #0b1224;
   --surface-panel: var(--operations-surface);
-  --surface-muted: #253348;
-  --border-subtle: #334155;
+  --surface-muted: #1d304d;
+  --border-subtle: #263d5d;
   --border-strong: var(--operations-border);
   --text-primary: var(--operations-text-strong);
   --text-secondary: var(--operations-text-muted);
-  --brand-accent-soft: #312e81;
+  --brand-accent-soft: #253e72;
   --shadow-panel: 0 12px 35px rgba(0,0,0,.22);
 }
 html[data-operations-theme="dark"] body {
-  background: var(--surface-app);
+  background: radial-gradient(ellipse at 85% 0%, #17335a 0%, transparent 48%), radial-gradient(ellipse at 0% 20%, #142343 0%, transparent 40%), var(--surface-app);
+  background-attachment: fixed;
   color: var(--text-primary);
 }
 html[data-operations-theme="dark"] header.sticky {
-  background: #172338 !important;
-  border-color: #334155;
+  background: linear-gradient(110deg, #101e36, #192e4c) !important;
+  border-color: #304565;
 }
 html[data-operations-theme="dark"] :is(.portal-card,.portal-surface,.ui-page-hero,.ui-toolbar,.ui-glass-panel,.ui-table-shell) {
   background: var(--surface-panel);
@@ -31,58 +35,58 @@ html[data-operations-theme="dark"] :is(.portal-card,.portal-surface,.ui-page-her
   border-color: var(--border-subtle);
 }
 html[data-operations-theme="dark"] :is(.portal-card,.ui-glass-panel,.ui-toolbar,.ui-page-hero,.ui-table-shell)::before {
-  background: linear-gradient(90deg, transparent, #475569, transparent);
+  background: linear-gradient(90deg, transparent, #365174, transparent);
 }
 html[data-operations-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
-  background: #172338 !important;
+  background: var(--operations-input) !important;
   color: var(--text-primary) !important;
   border-color: var(--operations-border);
   box-shadow: none;
 }
 html[data-operations-theme="dark"] :is(input,textarea)::placeholder {
-  color: #a6b5ca;
+  color: #9eb5d3;
   opacity: 1;
 }
 html[data-operations-theme="dark"] label {
   color: var(--text-secondary);
 }
 html[data-operations-theme="dark"] :is(button,a,input,select,textarea,summary):focus-visible {
-  outline: 2px solid #a5b4fc;
+  outline: 2px solid #80b5ff;
   outline-offset: 2px;
 }
 html[data-operations-theme="dark"] :is(input,select,textarea):focus {
-  border-color: #a5b4fc;
+  border-color: #80b5ff;
 }
 html[data-operations-theme="dark"] nav[aria-label="Breadcrumb"] [aria-current="page"] {
-  color: #f1f5f9;
-  background: #293952;
-  border-color: #475569;
+  color: #f8fafc;
+  background: #213b60;
+  border-color: #365174;
 }
 html[data-operations-theme="dark"] nav[aria-label="Breadcrumb"] a {
   color: #cbd5e1;
 }
 html[data-operations-theme="dark"] button[aria-label="Go back"] {
   color: #e2e8f0;
-  background: #293952;
-  border-color: #475569;
+  background: #213b60;
+  border-color: #365174;
 }
 html[data-operations-theme="dark"] :is(.desktop-sidebar-expanded,.desktop-sidebar-collapsed) > aside nav a[class~="bg-white"] {
-  background: #334b70;
-  color: #f1f5f9;
+  background: #244b80;
+  color: #f8fafc;
 }
 html[data-operations-theme="dark"] :is(.desktop-sidebar-expanded,.desktop-sidebar-collapsed) > aside nav a[class~="bg-white"]:hover {
-  background: #3e577c;
+  background: #2b5890;
 }
 html[data-operations-theme="dark"] :is(.desktop-sidebar-expanded,.desktop-sidebar-collapsed) > aside nav a[class~="bg-white"] svg {
-  color: #b8c7ff;
+  color: #a9d2ff;
 }
 html[data-operations-theme="dark"] [role="group"][aria-label="Theme"] button[aria-pressed="true"] {
-  color: #e0e7ff;
-  background: #465d84;
-  box-shadow: 0 0 0 1px #8197bc;
+  color: #e4f0ff;
+  background: #2c5183;
+  box-shadow: 0 0 0 1px #609cff;
 }
 html[data-operations-theme="dark"] [role="group"][aria-label="Policy period"] [class~="bg-white"] {
-  background: #253348;
+  background: #1d304d;
 }
 html[data-operations-theme="dark"] main table {
   color: var(--text-primary);
@@ -91,11 +95,66 @@ html[data-operations-theme="dark"] main thead {
   color: var(--text-secondary);
 }
 html[data-operations-theme="dark"] main tbody tr:hover {
-  background-color: #293952;
+  background-color: #213b60;
 }
 html[data-operations-theme="dark"] main :is(hr,fieldset) {
   border-color: var(--operations-border);
 }
 html[data-operations-theme="dark"] [class~="hover:bg-red-50"]:hover {
-  background-color: #422530;
+  background-color: #492638;
+}
+
+/* Midnight-blue refinement: keep all changes inside the opt-in Operations theme. */
+html[data-operations-theme="dark"] :is(.portal-card,.portal-surface,.ui-page-hero,.ui-toolbar,.ui-glass-panel,.ui-table-shell) {
+  box-shadow: 0 12px 30px rgba(3,10,26,.25);
+}
+html[data-operations-theme="dark"] :is(.desktop-sidebar-expanded,.desktop-sidebar-collapsed) > aside {
+  background: linear-gradient(165deg, #101c3c 0%, #142b47 72%, #102139 100%);
+}
+html[data-operations-theme="dark"] nav[aria-label="Policy sections"] {
+  background: #151f35;
+  border-color: #304565;
+}
+html[data-operations-theme="dark"] nav[aria-label="Policy sections"] button[aria-current="step"] {
+  color: var(--operations-accent-text) !important;
+  background: #203c62 !important;
+  border-bottom-color: var(--operations-accent) !important;
+  box-shadow: none;
+}
+html[data-operations-theme="dark"] nav[aria-label="Policy sections"] button[aria-current="step"] span {
+  color: inherit !important;
+}
+html[data-operations-theme="dark"] nav[aria-label="Policy sections"] button[aria-current="step"]::before,
+html[data-operations-theme="dark"] nav[aria-label="Policy sections"] button[aria-current="step"]::after {
+  background-image: none !important;
+  background-color: transparent !important;
+}
+html[data-operations-theme="dark"] nav[aria-label="Policy sections"] button:not([aria-current="step"]):hover {
+  color: #dceaff;
+  background: #1d304d;
+}
+html[data-operations-theme="dark"] #policy-summary-fixed-card {
+  background: var(--operations-surface);
+}
+html[data-operations-theme="dark"] :is(button,a)[class~="bg-[#17365D]"][class~="text-white"],
+html[data-operations-theme="dark"] :is(button,a)[class~="bg-[#203A63]"][class~="text-white"] {
+  background-image: linear-gradient(125deg, #234d8a, #3263a5);
+  color: #fff;
+}
+html[data-operations-theme="dark"] :is(button,a)[class~="bg-[#17365D]"][class~="text-white"]:not(:disabled):hover,
+html[data-operations-theme="dark"] :is(button,a)[class~="bg-[#203A63]"][class~="text-white"]:not(:disabled):hover {
+  background-image: linear-gradient(125deg, #2d5da0, #3975bd);
+}
+html[data-operations-theme="dark"] :is(input,select,textarea):not(:disabled):focus {
+  border-color: var(--operations-accent);
+  box-shadow: 0 0 0 2px rgba(96,156,255,.18);
+}
+html[data-operations-theme="dark"] :is(input,select,textarea)[aria-invalid="true"] {
+  border-color: #fb7185;
+}
+html[data-operations-theme="dark"] main tbody tr:hover {
+  background-color: #203655;
+}
+html[data-operations-theme="dark"] [role="group"][aria-label="Theme"] button[aria-pressed="true"] {
+  background: #254b80;
 }
