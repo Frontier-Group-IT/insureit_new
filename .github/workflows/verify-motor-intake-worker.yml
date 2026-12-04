@@ -54,6 +54,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/uiic-motorcycle-tp-canonical-class.test.mjs
       - name: Verify exact-three United India motorcycle terminal TWP recovery uses canonical booking
         run: node --test infra/policy-learning/motor-recovery/uiic-motorcycle-tp-terminal-class-recovery.test.mjs
+      - name: Verify exact UIIC motorcycle insured source label and customer conflict isolation
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-motorcycle-tp-insured-evidence.test.mjs
       - name: Verify issuing SOMPO Private Car Package is not confused with historical SBI insurer
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/sompo-private-car-source-layout.test.mjs
       - name: Verify exact-four NIA source re-evaluation remains guarded
