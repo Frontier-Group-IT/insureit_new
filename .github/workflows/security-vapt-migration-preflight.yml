@@ -1,0 +1,30 @@
+name: INSUREIT VAPT migration inventory preflight
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/security/supabase-migration-parity.mjs'
+      - 'scripts/security/supabase-migration-parity.test.mjs'
+      - '.github/workflows/security-vapt-migration-preflight.yml'
+      - 'supabase/migrations/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Read-only migration inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit-test fail-closed staging parity logic
+        run: node --test scripts/security/supabase-migration-parity.test.mjs
+      - name: Inspect version collisions (no database access)
+        run: node scripts/security/supabase-migration-parity.mjs
