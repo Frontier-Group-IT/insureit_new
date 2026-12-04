@@ -744,3 +744,16 @@
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section table tbody td:first-child {
   color: #eef4ff !important;
 }
+
+/* Vehicle artwork should remain white even when the surrounding portal is dark. */
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-artwork,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close {
+  background-color: #ffffff !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close {
+  color: #17365f !important;
+  border-color: #c5d7ef !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close:hover {
+  background-color: #eff5ff !important;
+}
