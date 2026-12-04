@@ -423,11 +423,16 @@ function validateNewVariant(
  "vehicle_registration_status","vehicle_registration_number",
  "vehicle_chassis_number","vehicle_engine_number","vehicle_capacity","vehicle_fuel_type",
  "idv","od_premium","tp_premium","cpa_premium"];
- if(required.some(k=>!byKey.get(k))
-   ||byKey.get("vehicle_registration_status")!=="registered"
-   ||!(completePlate(byKey.get("vehicle_registration_number")||"")
-     ||isVerifiedHdfcHpNoSeriesRegistration(insurer,
-       byKey.get("vehicle_registration_number")||"",fields,payload.checks)))
+ const uiicBundled=insurer==="united_india_private_car_bundled_native_pdf";
+ const uiicTp=insurer==="united_india_motorcycle_tp_native_pdf";
+ const registered=byKey.get("vehicle_registration_status")==="registered"
+   &&(completePlate(byKey.get("vehicle_registration_number")||"")
+      ||isVerifiedHdfcHpNoSeriesRegistration(insurer,
+       byKey.get("vehicle_registration_number")||"",fields,payload.checks));
+ const exactUiicNew=uiicBundled
+   &&byKey.get("vehicle_registration_status")==="registration_pending"
+   &&byKey.get("vehicle_registration_number")==="NEW";
+ if(required.some(k=>!byKey.get(k))||(!registered&&!exactUiicNew))
    throw new Error("n8n_extension_identity_or_vehicle_invalid");
  for(const key of ["policy_issuance_date","policy_start_date","policy_end_date"]){
    const value=byKey.get(key)||"";
@@ -445,6 +450,15 @@ function validateNewVariant(
      ||!(Number(byKey.get("idv"))>0)
      ||!(Number(byKey.get("cpa_premium"))>0))
      throw new Error("n8n_extension_sbi_package_product_invalid");
+ }else if(uiicBundled){
+   if(byKey.get("policy_product")!=="Bundled"
+     ||byKey.get("vehicle_class")!=="Private Car"
+     ||!(Number(byKey.get("idv"))>0)||!(Number(byKey.get("cpa_premium"))>0)
+     ||!byKey.get("vehicle_manufacturing_year")
+     ||byKey.get("policy_end_date")===byKey.get("third_party_end_date")
+     ||byKey.get("third_party_start_date")!==byKey.get("policy_start_date")
+     ||(byKey.get("third_party_end_date")||"")<(byKey.get("policy_end_date")||""))
+     throw new Error("n8n_extension_uiic_bundled_source_invalid");
  }else if(insurer==="liberty_two_wheeler_tp_native_pdf"){
    if(byKey.get("policy_product")!=="Third-Party Only"
       ||byKey.get("vehicle_class")!=="Two Wheeler"
@@ -455,6 +469,14 @@ function validateNewVariant(
          &&byKey.get("vehicle_model")==="CLASSIC STD 350 EFI"
          &&byKey.get("vehicle_capacity")==="346"))
        throw new Error("n8n_extension_liberty_tp_product_invalid");
+ }else if(uiicTp){
+   if(byKey.get("policy_product")!=="Third-Party Only"
+     ||byKey.get("vehicle_class")!=="Two Wheeler"
+     ||byKey.get("idv")!=="0"||byKey.get("od_premium")!=="0"
+     ||byKey.get("cpa_premium")!=="0"
+     ||!byKey.get("vehicle_manufacturing_year")
+     ||byKey.get("third_party_end_date")!==byKey.get("policy_end_date"))
+     throw new Error("n8n_extension_uiic_tp_source_invalid");
  }else if(insurer==="go_digit_two_wheeler_od_native_pdf"){
    if(byKey.get("policy_product")!=="Stand-alone Own Damage"
      ||byKey.get("vehicle_class")!=="Two Wheeler"||!byKey.get("vehicle_registration_year")
@@ -497,9 +519,20 @@ function validateNewVariant(
  const {od,tp,net,gst,gross}=p as {od:number,tp:number,net:number,gst:number,gross:number};
  const sbi=insurer==="sbi_general_private_car_package_native_pdf";
  const liberty=insurer==="liberty_two_wheeler_tp_native_pdf";
- const cpa=sbi||liberty?p.cpa:0,addOn=sbi?p.addOn:0,odBasic=sbi?p.odBasic:0;
+ const cpa=sbi||liberty||uiicBundled?p.cpa:0,
+  addOn=sbi||uiicBundled?p.addOn:0,odBasic=sbi||uiicBundled?p.odBasic:0;
  if(liberty&&(!isMoney(cpa)||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)))
    throw new Error("n8n_extension_liberty_cpa_missing_or_mismatch");
+ if(uiicBundled&&(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
+   ||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)
+   ||Math.abs(cents((odBasic as number)+(addOn as number))-cents(od))>51
+   ||(cpa as number)<=0))
+   throw new Error("n8n_extension_uiic_bundled_financial_split_invalid");
+ if(uiicTp&&(!isMoney(p.cgst)||!isMoney(p.sgst)
+   ||p.taxRegime!=="CGST_SGST"
+   ||Math.abs(cents((p.cgst as number)+(p.sgst as number))-cents(gst))>1
+   ||cents(od)!==0||cents(Number(byKey.get("cpa_premium")))!==0))
+   throw new Error("n8n_extension_uiic_tp_tax_or_cpa_invalid");
  const ncbPercent=sbi?p.ncbPercent:0,ncbDiscount=sbi?p.ncbDiscount:0;
  const effectiveOd=sbi?p.odBasicAfterNcb:0;
  if(sbi&&(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
@@ -520,7 +553,7 @@ function validateNewVariant(
  // supplied phone is handled by canonical booking identity/duplicate checks.
  return {parserId:insurer,parserVersion:"insureit-product-extension-v1",
    fields,warnings:[],checksPassed:expected.length,
-   premium:{od,tp,net,gst,gross,...(liberty?{cpa:cpa as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
+   premium:{od,tp,net,gst,gross,...(liberty||uiicBundled?{cpa:cpa as number}:{}),...(uiicBundled?{addOn:addOn as number,odBasic:odBasic as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
       ncbDiscount:ncbDiscount as number,odBasicAfterNcb:effectiveOd as number}:{})}};
 }
 
