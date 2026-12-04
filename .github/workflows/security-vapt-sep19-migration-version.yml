@@ -1,0 +1,25 @@
+name: INSUREIT September 19 migration identity regression
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20260919*.sql'
+      - 'scripts/security/migration-sep19-version-regression.test.mjs'
+      - '.github/workflows/security-vapt-sep19-migration-version.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify production-recorded timestamp and uniqueness
+        run: node --test scripts/security/migration-sep19-version-regression.test.mjs
