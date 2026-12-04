@@ -363,16 +363,16 @@ function formatDate(value?: string | null) {
 }
 
 const styles = StyleSheet.create({
-  heroCard: { marginTop: 0, marginHorizontal: -14, overflow: 'hidden', borderRadius: 0, marginBottom: 10, backgroundColor: palette.navy },
+  heroCard: { marginTop: 0, marginHorizontal: -14, overflow: 'hidden', borderRadius: 0, marginBottom: 10, backgroundColor: '#FFFFFF' },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
   heroCopy: { flex: 1, minWidth: 0 },
   heroVehicleLine: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0 },
-  vehicleNo: { flexShrink: 1, color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  vehiclePolicyHelper: { color: 'rgba(255,255,255,0.78)', fontSize: 10.5, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 3 },
+  vehicleNo: { flexShrink: 1, color: palette.navy, fontSize: 18, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
+  vehiclePolicyHelper: { color: '#617086', fontSize: 10.5, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 3 },
   vehiclePolicyHelperExpired: { color: '#FFD8D5' },
-  vehicleImageShell: { width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
+  vehicleImageShell: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   vehicleImage: { width: '100%', height: '100%' },
-  compactPolicyAction: { minHeight: 30, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#FFFFFF', marginLeft: 'auto' },
+  compactPolicyAction: { minHeight: 30, borderRadius: 10, borderWidth: 1, borderColor: '#CDD8E8', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#FFFFFF', marginLeft: 'auto' },
   compactPolicyActionText: { color: palette.navy, fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   activeBadge: { minHeight: 28, borderRadius: 999, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9F8EE', marginLeft: 'auto' },
   activeBadgeText: { color: '#18794E', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },

@@ -95,6 +95,9 @@ jobs:
       - name: Customer Settings navy header and bottom navigation regression
         run: node apps/mobile-app/scripts/customer-settings-app-info-navigation-regression.mjs
 
+      - name: Customer Vehicle Details seamless white hero regression
+        run: node apps/mobile-app/scripts/customer-vehicle-seamless-white-hero-regression.mjs
+
       - name: Customer secure multi-account regression
         run: node apps/mobile-app/scripts/customer-multi-account-security-regression.mjs
 
