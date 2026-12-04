@@ -40,7 +40,7 @@ for (const token of ['<form', 'type="submit"', 'resolveAssistanceIntake', 'compl
 for (const token of ['.insert(', '.update(', '.delete(', '.upsert(', '.rpc(']) {
   assert.ok(!loader.includes(token), `External read-only loader must not perform mutations: ${token}`);
 }
-const migration = read("../../../supabase/migrations/20261105170000_self_managed_claim_operations_stage_parity.sql");
+const migration = read("../../../supabase/migrations/20261105120737_self_managed_claim_operations_stage_parity.sql");
 const rollback = read("../../../supabase/rollbacks/20261105170000_self_managed_claim_operations_stage_parity_rollback.sql");
 assert.match(migration, /persist_managed_claim_stage_transition_from_details/, "Stage transition trigger must support self-managed claims.");
 assert.match(migration, /persist_initial_document_submission_from_stage_details/, "Initial document trigger must support self-managed claims.");
