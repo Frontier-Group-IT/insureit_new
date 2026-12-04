@@ -78,12 +78,15 @@ export default function CustomerSettingsAppInfoScreen() {
       const { error } = await (supabase as any).from('service_enquiries').insert({
         enquiry_no: '', service_type: 'support_ticket', source: 'customer_dashboard',
         customer_id: customer.id, created_by: session.user.id, category: 'other', priority: 'low',
+        guest_name:null,guest_phone:null,guest_email:null,vehicle_id:null,vehicle_no:null,claim_id:null,assigned_to:null,
+        consent_accepted_at:null,consent_version:null,terms_version:null,privacy_policy_version:null,
         subject: 'Customer app feedback: ' + sentiment,
         description: sentiment + (comment.trim() ? '\n' + comment.trim() : ''),
         details: { supportCategory: 'other', priority: 'low', feedback: true, sentiment: rating, appVersion, runtimeVersion },
         consent_accepted: false, whatsapp_opt_in: false, status: 'open',
       });
       if (error) throw error;
+      await AsyncStorage.removeItem('insureit.feedback.reminder.' + session.user.id).catch(()=>undefined);
       setFeedback(false); setRating(null); setComment('');
       Alert.alert('Thank you', 'Your feedback has been submitted.');
     } catch { setFeedbackMessage('Feedback could not be submitted. Please try again.'); }
@@ -162,7 +165,7 @@ export default function CustomerSettingsAppInfoScreen() {
         {section === 'main' ? <>
           <SectionLabel>SECURITY & PREFERENCES</SectionLabel>
           <View style={styles.card}>
-            <SettingsRow icon="shield-check-outline" title="Security" subtitle="Biometric re-entry and app lock" onPress={() => setSection('security')} />
+            <SettingsRow icon="shield-check-outline" title="Security" subtitle="Biometric re-entry and pattern lock" onPress={() => setSection('security')} />
             <SettingsRow icon="translate" title="Language" subtitle="English · other languages not yet available" onPress={() => Alert.alert('Language', 'INSUREIT currently supports English.')} last />
           </View>
           <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
@@ -203,10 +206,10 @@ export default function CustomerSettingsAppInfoScreen() {
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
 
         <View style={[styles.card,{marginTop:10}]}>
-          <SettingsRow icon="lock-pattern" title={biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'} subtitle={biometricLock.patternEnabled?'Enabled on this device':'Draw a nine-dot unlock pattern'} onPress={()=>{if(Platform.OS==='web'){Alert.alert('Pattern lock','Available in the installed app.');return;}setFirstPattern(null);setPatternMessage('');setPatternSetup(true);}} last={!biometricLock.patternEnabled}/>
+          <SettingsRow icon="lock-pattern" title={biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'} subtitle={biometricLock.patternEnabled?'Enabled on this device':'Draw a nine-dot unlock pattern'} onPress={()=>{if(!biometricLock.ready)return;if(Platform.OS==='web'){Alert.alert('Pattern lock','Available in the installed app.');return;}setFirstPattern(null);setPatternMessage('');setPatternSetup(true);}} last={!biometricLock.patternEnabled}/>
           {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
         </View>
-        <Text style={styles.message}>App locks after 2 minutes away. Use enrolled device authentication if you forget your pattern.</Text>
+        <Text style={styles.message}>When enabled, app lock activates after 2 minutes away. Pattern setup and recovery require enrolled device authentication.</Text>
         <Text style={styles.message}>Customer accounts use mobile OTP. No account password is required.</Text>
         </> : null}
         {section === 'about' ? <>
@@ -234,7 +237,7 @@ export default function CustomerSettingsAppInfoScreen() {
         </Pressable> : null}
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       </ScrollView>
-      <Modal visible={patternSetup} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
+      <Modal visible={patternSetup && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
         <View style={styles.modalBackdrop}><View style={[styles.modalCard,{alignItems:'center'}]}>
           <Text style={styles.modalTitle}>{firstPattern?'Confirm your pattern':'Create your pattern'}</Text>
           <CustomerPatternPad disabled={patternSaving} onComplete={handlePattern}/>
@@ -242,7 +245,7 @@ export default function CustomerSettingsAppInfoScreen() {
           <Pressable accessibilityRole="button" disabled={patternSaving} onPress={()=>{setPatternSetup(false);setFirstPattern(null);}} style={styles.feedbackOption}><Text style={styles.rowTitle}>Cancel</Text></Pressable>
         </View></View>
       </Modal>
-      <Modal visible={feedback} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
+      <Modal visible={feedback && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>How are you liking INSUREIT?</Text>
@@ -284,7 +287,7 @@ function InfoRow({ label, value, last = false }: { label: string; value: string;
 }
 
 const styles = StyleSheet.create({
-  modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:24},
+  modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:12},
   modalCard:{backgroundColor:'#FFFFFF',borderRadius:20,padding:18,gap:8},
   modalTitle:{fontSize:18,fontWeight:'700',color:palette.navy,textAlign:'center'},
   feedbackOption:{padding:12,borderRadius:12,backgroundColor:'#EEF5FF',alignItems:'center'},
