@@ -29,9 +29,10 @@ test('replacing restrictive DELETE with permissive is a hard NO-GO',()=>{
  assert.equal(x.invalid.length,1);
 });
 test('unverified role and disabled RLS fail closed',()=>{
- const rows=valid();rows[0].roles='{anon}';rows[1].rls_enabled=false;
- const x=verifyCriticalPolicies(rows);
- assert.equal(x.invalid.length,2);
+ const rows=valid();rows[0].roles='{anon}';
+ assert.equal(verifyCriticalPolicies(rows).invalid.length,1);
+ const disabled=valid();for(const row of disabled)if(row.table_name==='claim_documents')row.rls_enabled=false;
+ assert.equal(verifyCriticalPolicies(disabled).invalid.length,2);
 });
 test('duplicate or conflicting catalog metadata fails closed',()=>{
  const rows=valid();assert.throws(()=>verifyCriticalPolicies([...rows,rows[0]]),/Duplicate/);
