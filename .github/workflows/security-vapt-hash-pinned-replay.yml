@@ -70,6 +70,50 @@ jobs:
           fi
           echo "PASS: checksum-locked current migration corpus replay and clean reset in disposable local database."
           supabase migration list --local | tail -n 12
+      - name: Capture disposable catalog fingerprint (no production access)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          out="$RUNNER_TEMP/vapt-local-fingerprint.tsv"
+          PGPASSWORD=postgres psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -A -F 
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/insureit-vapt-replay/supabase/config.toml"; then
+            cd "$RUNNER_TEMP/insureit-vapt-replay"
+            supabase stop --no-backup || true
+          fi
+\t' \
+            -f "$GITHUB_WORKSPACE/scripts/security/supabase-schema-fingerprint.sql" > "$out"
+          python3 - "$out" <<'PY'
+          import csv,sys
+          rows=list(csv.DictReader(open(sys.argv[1]),delimiter='\t'))
+          expected={'public_tables','public_columns','public_table_effective_grants',
+            'public_views','public_functions','public_function_effective_grants',
+            'public_indexes','public_constraints','public_triggers','public_enum_values',
+            'public_policies','public_default_acl','storage_object_policies',
+            'storage_object_permissions','storage_buckets'}
+          actual={row['component'] for row in rows}
+          if actual!=expected or len(rows)!=len(expected):
+              raise SystemExit('Missing/duplicate fingerprint categories')
+          for row in rows:
+              if not row['object_count'].isdigit() or len(row['fingerprint'])!=32:
+                  raise SystemExit('Malformed catalog fingerprint')
+          # Print only counts, not fingerprint digests or schema definitions.
+          for row in rows:
+              print(f"LOCAL_COUNT {row['component']}={row['object_count']}")
+          print('PASS: all 15 disposable schema fingerprint categories captured')
+          PY
+          cp "$out" "$GITHUB_WORKSPACE/vapt-local-fingerprint.tsv"
+      - name: Preserve disposable fingerprint for protected review
+        uses: actions/upload-artifact@v4
+        with:
+          name: vapt-disposable-schema-fingerprint
+          path: vapt-local-fingerprint.tsv
+          retention-days: 1
+          if-no-files-found: error
       - name: Stop and discard isolated local containers
         if: always()
         shell: bash
