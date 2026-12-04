@@ -1,0 +1,25 @@
+name: INSUREIT August 19 migration identity regression
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20260819*.sql'
+      - 'scripts/security/migration-aug19-version-regression.mjs'
+      - '.github/workflows/security-vapt-aug19-migration-version.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check replay filenames, timestamps and order
+        run: node scripts/security/migration-aug19-version-regression.mjs
