@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Funnel, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
+import { externalPolicyCategoryArtwork } from "@/lib/policy-category-artwork";
 import {
   BrokerRegisterShell,
   BrokerRegisterToolbar,
@@ -345,6 +346,10 @@ function ColumnSelect({ value, onChange, children, label }: { value: string; onC
 }
 
 function ExternalVehicleCell({ policy, missing = "-" }: { policy: ExternalPolicyViewRow; missing?: string }) {
+  // Old external records do not store business_line. Only explicitly named
+  // non-motor/life/health types may use insurance-category artwork.
+  const categoryArtwork=externalPolicyCategoryArtwork(policy.policy_type);
+  if (categoryArtwork) return <span className="flex min-w-0 items-center gap-2"><Image src={categoryArtwork} alt={`${policy.policy_type} insurance category`} width={44} height={44} className="h-11 w-11 shrink-0 object-contain" unoptimized/><span className="min-w-0 break-words leading-tight">{policy.policy_type}</span></span>;
   if (!policy.vehicles) return <span>{missing}</span>;
   return <span className="flex min-w-0 items-center gap-2"><OperationsVehicleArtwork scope="external-policy" id={policy.id} type={policy.vehicles.vehicle_type}/><span className="min-w-0 break-all leading-tight" title={policy.vehicles.vehicle_no}>{policy.vehicles.vehicle_no}</span></span>;
 }
