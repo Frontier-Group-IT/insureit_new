@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Search } from "lucide-react";
 import { FreshAccountReviewLink } from "./applications/account-review-back-link";
@@ -24,7 +26,7 @@ export type StructuredAccountRegisterRow = {
   searchText: string;
 };
 
-const ACCOUNT_PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 const SELECTED_FILTER_CLASS = "bg-[#E7E7E7] text-[#17203A]";
 
 export function StructuredAccountRegisterClient({
@@ -66,12 +68,13 @@ export function StructuredAccountRegisterClient({
     [searchedRows, status],
   );
   const totalRecords = visibleRows.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / ACCOUNT_PAGE_SIZE));
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
   const safePage = Math.min(currentPage, totalPages);
-  const pageStartIndex = (safePage - 1) * ACCOUNT_PAGE_SIZE;
-  const pageRows = visibleRows.slice(pageStartIndex, pageStartIndex + ACCOUNT_PAGE_SIZE);
+  const pageStartIndex = (safePage - 1) * pageSize;
+  const pageRows = visibleRows.slice(pageStartIndex, pageStartIndex + pageSize);
   const showingStart = totalRecords === 0 ? 0 : pageStartIndex + 1;
-  const showingEnd = totalRecords === 0 ? 0 : Math.min(pageStartIndex + ACCOUNT_PAGE_SIZE, totalRecords);
+  const showingEnd = totalRecords === 0 ? 0 : Math.min(pageStartIndex + pageSize, totalRecords);
 
   useEffect(() => {
     const params = new URLSearchParams();
