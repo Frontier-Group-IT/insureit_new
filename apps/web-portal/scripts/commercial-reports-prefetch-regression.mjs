@@ -66,3 +66,20 @@ assert.doesNotMatch(
 );
 
 console.log("Commercial/reports prefetch regression passed.");
+
+
+const managementExport = await readFile(new URL("../app/reports/export/management-pack/route.ts", import.meta.url), "utf8");
+const managementLoader = await readFile(new URL("../lib/reports/management-pack.ts", import.meta.url), "utf8");
+assert.match(managementExport, /await requireCapability\("view_reports"\)/, "RM exports must require reporting capability");
+assert.match(managementExport, /const operationalOnly = !fullCommercialAccess && \(\s*profile\?\.role === "relationship_manager" \|\|/, "RMs receive operational-only exports, not commercial access");
+assert.match(managementExport, /\(!fullCommercialAccess && !operationalOnly\)/, "Other restricted roles remain denied");
+assert.match(managementExport, /operationalOnly && request\.nextUrl\.searchParams\.has\("snapshot"\)/, "Restricted users cannot export archived snapshots");
+assert.match(managementExport, /loadManagementPack\(profile, \{ month, from, to, business, category \}, \{ operationalOnly \}\)/, "Export must use authenticated profile and operational-only loader");
+assert.match(managementExport, /new Set\(\["Business", "Distribution", "Claims", "Renewal snapshot", "Operations snapshot"\]\)/, "Operational CSV sections must exclude Finance and Governance");
+assert.match(managementExport, /operationalOnly \? allRows\.filter\(\(\[section\]\) => operationalSections\.has\(section\)\) : allRows/, "Restricted CSV must apply section allowlist");
+assert.match(managementLoader, /options\.operationalOnly \? Promise\.resolve\(\{ report: emptyFinanceReport\(\) \}\) : loadFinanceReport\(profile, monthQuery\)/, "Restricted export must never load financial reports");
+assert.match(managementLoader, /const canViewGovernance = !options\.operationalOnly && await hasEffectiveCapability/, "Restricted export cannot load governance");
+for (const loader of ["loadPolicyBusinessNetReport", "loadDistributionReport", "loadClaimsReport", "loadRenewalReport", "loadOperationsReport"]) {
+  assert.ok(managementLoader.includes(loader + "(profile,"), loader + " must use the authenticated report scope");
+}
+console.log("RM operational management export security regression passed.");
