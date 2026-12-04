@@ -70,3 +70,21 @@ test("does not silently infer absent vehicle or policy evidence",()=>{
  assert.equal(parse(bundle.replace("Registration Number NEW","Registration Number MP20ABC1234")).candidateReady,false);
  assert.equal(parse(bundle.replace("IGST(18%)","IGST(0%)")).candidateReady,false);
 });
+
+
+test("bundled split engine is admitted only with exact certificate and chassis corroboration",()=>{
+ const split=bundle
+  .replace("Engine No. DUMB14567 Chassis Number MEXK26D21VT009157",
+   "No DUM B14567 MEXK26D21VT009157")
+  .replace("Obsolete Vehicle & Engine Number No & DUMB14567",
+   "Obsolete Vehicle & Engine Number No & DUM B14567 Year Of Manufacture\nVehicle Weight(Kg.)\n2026");
+ const passed=parse(split);
+ assert.equal(passed.candidateReady,true,JSON.stringify(passed.checks));
+ const e=passed.fields.find(f=>f.key==="vehicle_engine_number");
+ assert.equal(e?.value,"DUMB14567");
+ assert.match(e?.evidence||"",/split tokens match certificate and schedule/);
+ const mismatched=split.replace("No DUM B14567 MEXK26D21VT009157","No DUM C14567 MEXK26D21VT009157");
+ assert.equal(parse(mismatched).candidateReady,false);
+ const chassisMismatch=split.replace("No DUM B14567 MEXK26D21VT009157","No DUM B14567 MEXK26D21VT009158");
+ assert.equal(parse(chassisMismatch).candidateReady,false);
+});
