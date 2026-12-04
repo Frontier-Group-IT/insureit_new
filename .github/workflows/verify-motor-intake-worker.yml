@@ -14,6 +14,7 @@ on:
       - "supabase/migrations/20261204150000_ai_ocr_duplicate_trigger_linear_scan.sql"
       - "supabase/migrations/20261204160000_ai_nia_5e6746_finalizer_auth_recovery.sql"
       - "supabase/migrations/20261204171000_ai_motor_rulepack_source_replays.sql"
+      - "supabase/migrations/20261204183000_uiic_motor_source_candidate_rulepack_replay.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -67,6 +68,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/motor-diagnostic-replay-regression.mjs
       - name: Verify source-only UIIC Motor candidate field extraction
         run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-candidate.test.mjs
+      - name: Verify scoped UIIC candidate source-only replay and no booking authorization
+        run: node --test infra/policy-learning/motor-recovery/uiic-motor-candidate-replay-regression.test.mjs
       - name: Verify default-off UIIC portal source contract and legacy gates
         run: node --test infra/policy-learning/motor-recovery/uiic-portal-contract-regression.mjs
       - name: Verify public read-only n8n health routing (no credentials)
