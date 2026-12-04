@@ -66,6 +66,21 @@ jobs:
             mv "$dir/supabase/migrations/$old_name" "$dir/supabase/migrations/$new_name"
           done
           echo "Four diagnostic-only timestamp overrides in ephemeral local Docker; no source or production edits."
+          # Diagnostic-only check: a clean database without any profiles should
+          # not fail a user-specific permission grant. For populated databases,
+          # preserve the migration's original strict assertion.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations/20260924185500_varun_vehicle_transfer_permission.sql"
+          original=p.read_text()
+          anchor="  if not exists (\\n    select 1\\n    from public.employee_permission_overrides epo"
+          replacement="  if exists (select 1 from public.profiles) and not exists (\\n    select 1\\n    from public.employee_permission_overrides epo"
+          if original.count(anchor)!=1:
+              raise SystemExit("Historical permission assertion structure changed; no temporary patch applied")
+          p.write_text(original.replace(anchor,replacement))
+          print("Diagnostic-only: permit empty-profile schema replay; enforce original permission assertion whenever profiles exist")
+          PY
           echo "First migration: ${files[0]}"
           echo "Last selected migration: ${files[602]}"
           echo "Copied ${#files[@]} files into an ephemeral unlinked project."
