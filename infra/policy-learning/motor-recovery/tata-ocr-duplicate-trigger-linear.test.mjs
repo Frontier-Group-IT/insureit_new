@@ -21,7 +21,7 @@ test("optimized duplicate reconciliation keeps the exact original identity, advi
     "where q.state='verified'",
     "i.status in ('processing','ready_for_review','in_review','needs_attention')",
     "policy_no_normalized=v_number",
-    "and (earliest.created_at,earliest.id)<(candidate.created_at,candidate.id)",
+    "or (earliest.created_at,earliest.id)<(candidate.created_at,candidate.id)",
     "exception_codes=array['duplicate_policy']::text[]",
     "last_error_code=null,retry_after=now(),processed_at=now(),updated_at=now()",
     "q.intake_id=candidate.id and q.state='verified'",
