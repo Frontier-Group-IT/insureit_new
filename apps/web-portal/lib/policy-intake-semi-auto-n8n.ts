@@ -218,6 +218,8 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_extension_identity_or_vehicle_invalid",
       "n8n_extension_invalid_date","n8n_extension_invalid_coverage",
       "n8n_extension_financial_reconciliation_failed",
+      "n8n_extension_contract_invalid","n8n_extension_premium_shape_invalid",
+      "n8n_extension_duplicate_field","n8n_extension_required_field_missing",
       "n8n_extension_check_set_invalid",
       "n8n_extension_field_shape_invalid",
       "n8n_nontata_identity_or_contract_invalid",
