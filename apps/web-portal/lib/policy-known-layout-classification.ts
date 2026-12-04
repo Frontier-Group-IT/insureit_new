@@ -9,9 +9,17 @@ export type PolicyLayoutDiagnostic =
   | "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
   | "n8n_layout_untrained_uiic_motorcycle_liability"
   | "n8n_layout_untrained_uiic_private_car_bundled"
-  | "held_uiic_replacement_endorsement_requires_review";
+  | "held_uiic_replacement_endorsement_requires_review"
+  | "held_iffco_commercial_vehicle_endorsement_requires_review";
 export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiagnostic|null{
  const head=text.slice(0,16000).replace(/\s+/g," ").toUpperCase();
+ // The short IFFCO Tokio endorsement is an amendment to an existing
+ // commercial vehicle policy, not a complete fresh policy/certificate.
+ // Do not route its invoice to the ordinary IFFCO CV full-policy parser.
+ if(/\bIFFCO\s*-\s*TOKIO GENERAL INSURANCE CO\.?\s*LTD\b/.test(head.slice(0,3000))
+   &&/\bENDORSEMENT COMMERCIAL VEHICLE PACKAGE POLICY\b/.test(head.slice(0,3500))
+   &&/\bPOLICY SCHEDULE CUM TAX INVOICE\b/.test(head.slice(0,5000)))
+   return "held_iffco_commercial_vehicle_endorsement_requires_review";
  // Exact United India product-family evidence in ORIGINAL native PDF.
  // GCV endorsements are NOT fresh policies: stop before generic GCV finance
  // parsing and keep canonical vehicle-replacement review mandatory.
