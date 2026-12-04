@@ -21,7 +21,18 @@ export function buildUiicMotorSourceCandidate(source){
    ||find(text,/\bName of the Insured\s*\n\s*([A-Z][A-Z .]{3,100})\s*\n/i);
  const schedule=text.slice(text.search(/\bVEHICLE DETAILS\b/i));
  const chassis=find(schedule,/\bChassis Number\s+([A-Z0-9]{12,25})\b/i);
- const engine=find(schedule,/\bNo\s*&\s*([A-Z0-9]{9,25})\b/i);
+ // Some bundled UIIC certificate exports split a printed engine into two
+ // native-text tokens, e.g. "ABC D12345". Join ONLY when the certificate
+ // repeats both tokens next to the SAME chassis as the vehicle schedule.
+ const directEngine=find(schedule,/\bNo\s*&\s*([A-Z0-9]{9,25})\b/i);
+ const parts=/\bNo\s*&\s*([A-Z0-9]{3,10})\s+([A-Z0-9]{4,12})\b/i.exec(schedule);
+ const certPrefix=text.slice(0,Math.max(0,text.search(/\bVEHICLE DETAILS\b/i)));
+ const certEngine=/\bNo\s+([A-Z0-9]{3,10})\s+([A-Z0-9]{4,12})\s+([A-Z0-9]{12,25})\b/i.exec(certPrefix);
+ const corroboratedSplit=family==="private_car_bundled" &&parts&&certEngine
+   &&parts[1]===certEngine[1]&&parts[2]===certEngine[2]
+   &&certEngine[3]===chassis
+   &&(parts[1]+parts[2]).length>=9&&(parts[1]+parts[2]).length<=25;
+ const engine=directEngine||(corroboratedSplit?parts[1]+parts[2]:"");
  const registration=find(schedule,/\bRegistration Number\s+((?:[A-Z]{2}\s*-\s*\d{1,2}\s*-\s*[A-Z]{1,3}\s*-\s*\d{3,4})|NEW)\b/i);
  const plate=registration.replace(/[\s-]/g,"").toUpperCase();
  const rawModel=find(schedule,/\bVehicle Make\s*&\s*Model\s*\n([\s\S]{3,150}?)\nType Of Body\s*\/\s*Fuel/i)
@@ -30,7 +41,7 @@ export function buildUiicMotorSourceCandidate(source){
  const make=slash>=0?rawModel.slice(0,slash).trim():"";
  const model=slash>=0?rawModel.slice(slash+1).replace(/\s+/g," ").trim():"";
  const fuel=find(schedule,/\b(?:Body\s*\/\s*Fuel\s*Type|Fuel\s*Type)\s*[\s\S]{0,65}?\b(Petrol|Diesel|Electric|CNG)\b/i);
- const year=find(schedule,/\bYear Of\s*Manufacture\s*(?:\n|\s)+(20\d{2})\b/i);
+ const year=find(schedule,/\bYear\s+Of\s+Manufacture\s+(?:Vehicle\s+Weight\(Kg\.\)\s+)?(20\d{2})\b/i);
  const capacity=find(schedule,/\bCubic Capacity\/KW\s+(\d{2,5})\b/i);
  const productFamily=family==="motorcycle_liability"?"Third-Party Only":"Bundled";
  const registered=family==="motorcycle_liability";
@@ -70,7 +81,7 @@ export function buildUiicMotorSourceCandidate(source){
   field("vehicle_manufacturing_year",year,"UIIC printed Year Of Manufacture"),
   field("vehicle_capacity",capacity,"UIIC printed Cubic Capacity/KW"),
   field("vehicle_chassis_number",chassis,"UIIC printed Chassis Number"),
-  field("vehicle_engine_number",engine,"UIIC printed Engine Number"),
+  field("vehicle_engine_number",engine,corroboratedSplit?"UIIC engine split tokens match certificate and schedule, same chassis":"UIIC printed Engine Number"),
   field("idv",registered?0:financial.od>0?Number(find(text,/\bInsured's Declared Value\s+([\d,]+)/i).replace(/,/g,"")):NaN,"UIIC printed IDV; zero is valid only for liability-only"),
   field("od_premium",financial.od,"UIIC independently reconciled OD"),
   field("tp_premium",financial.tp,"UIIC independently reconciled TP"),
