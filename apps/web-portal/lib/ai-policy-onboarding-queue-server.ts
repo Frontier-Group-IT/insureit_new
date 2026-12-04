@@ -12,6 +12,7 @@ import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { isPolicyN8nHealthy } from "@/lib/policy-n8n-health-guard.mjs";
+import { AiWorkerStageError, aiWorkerDiagnosticCode } from "@/lib/ai-policy-onboarding-queue-error.mjs";
 
 export type AiQueueState =
   | "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | "duplicate";
@@ -101,7 +102,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
         source_verified:typeof r.parser_id==="string"
           &&Boolean(r.extraction_fingerprint)
           &&hasVerifiedN8nParserEvidence(r.parser_id,Number(r.checks_passed),[]),
-        diagnostic_code:typeof r.last_error_code==="string" && (/^n8n_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap") ? r.last_error_code : null,
+        diagnostic_code:typeof r.last_error_code==="string" && (/^(?:n8n|worker)_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap") ? r.last_error_code : null,
       });
     }
   }
@@ -174,16 +175,26 @@ export async function processAiQueueBatch(options?: {preferredIntakeId?:string;m
       try {
         await processClaim(item,parserRevision);
         processed++;
-      } catch {
+      } catch (caught) {
         failed++;
+        // Persist only a closed internal stage/kind taxonomy, NEVER raw
+        // exceptions or their messages. Old generic worker_retryable_failure
+        // concealed the reason even when n8n completed successfully.
+        const diagnostic=aiWorkerDiagnosticCode(caught);
+        console.warn("[ai-policy] Motor worker failed",{
+          intake_id:item.intake_id,document_id:item.document_id,diagnostic
+        });
         try {
           await finishClaim(item,{
             state:"failed",exception_codes:["extraction_failed"],field_keys:[],
             parser_id:null,checks_passed:0,extraction_fingerprint:null,
-            last_error_code:"worker_retryable_failure",processed_at:null,retry_after:retryAfter(5),
+            last_error_code:diagnostic,processed_at:null,retry_after:retryAfter(5),
           });
         } catch {
           // Expired leases remain reclaimable; never forge a successful state.
+          console.warn("[ai-policy] Motor worker completion guard unavailable",{
+            intake_id:item.intake_id,diagnostic:"worker_queue_finish_unexpected"
+          });
         }
       }
     }));
@@ -207,6 +218,10 @@ async function finishClaim(item: Claimed, update: QueueUpdate) {
 }
 
 async function processClaim(item: Claimed, parserRevision: string) {
+  // Stage is only used for bounded diagnostics; it has NO effect on booking,
+  // leases, current-PDF guards, or downstream eligibility rules.
+  let stage="intake_lookup";
+  try {
   const admin=createSupabaseAdminClient();
   const {data:intake,error}=await admin.from("policy_intake_requests")
     .select("id,intake_number,created_at,policy_type,status,ocr_status,ocr_fields,customer_mobile,matched_customer_id,assigned_to_profile_id")
@@ -223,6 +238,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   // A policy number already classified as a duplicate by the canonical
   // Register must be retired from the extraction queue WITHOUT downloading
   // or calling n8n. Never delete the original Intake or its policy copy.
+  stage="duplicate_precheck";
   if (intake.ocr_fields?.some(f=>f.key==="policy_number"&&f.value?.trim())) {
     const existingDuplicate=await loadPolicyIntakeDuplicateMatches(admin,[{
       id:intake.id,intake_number:intake.intake_number,status:intake.status,
@@ -252,6 +268,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
     return;
   }
 
+  stage="n8n_extract";
   const extraction=await previewSemiAutoN8nExtraction(item.intake_id);
   if (!extraction.ok) {
     const untrained=extraction.reason==="untrained_or_unverified";
@@ -303,6 +320,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   const customerName=normalizedName(values.get("insured_name")??"");
   const phone=normalizedPhone(intake.customer_mobile);
   // All matching is read-only. Never select or create a customer in the worker.
+  stage="master_lookup";
   const [{data:matches,error:customerError},{data:draft,error:draftError},
     {data:brands,error:brandsError},{data:related,error:relatedError}] = await Promise.all([
     fetchAllPages<Customer,unknown>((from,to)=>admin.from("customers")
@@ -333,6 +351,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
     || otherPolicyInsuredDiffers;
   // The normal register duplicate detector must also run on the NEW n8n
   // policy number. Otherwise a failed Google OCR Intake remains undetectable.
+  stage="duplicate_check";
   const duplicate=await loadPolicyIntakeDuplicateMatches(admin,[{
     id:intake.id,intake_number:intake.intake_number,status:intake.status,
     created_at:intake.created_at,ocr_fields:extraction.preview.fields,
@@ -369,6 +388,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
       : tata18
         ? "sync_verified_ai_intake_tata_18_ocr_v1"
         : "sync_verified_ai_intake_ocr_v2";
+    stage="verified_ocr_sync";
     const synced=await admin.rpc(syncName,{
       p_intake_id:intake.id,p_document_id:item.document_id,p_lease_id:item.lease_id,
       p_parser_revision:parserRevision,
@@ -390,6 +410,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
       return;
     }
   }
+  stage="eligibility";
   const model=normalizedName(values.get("vehicle_model")??"");
   const rawMake=normalizedName(values.get("vehicle_make")??"");
   // CHETAK is Bajaj's EV product marque, including BLUE 2903 and
@@ -521,6 +542,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   const state:AiQueueState=isDuplicate?"duplicate"
     :assessment.state==="unsupported"?"unsupported"
     :codes.length?"exception":"verified";
+  stage="queue_finish";
   const completed=await finishClaim(item,{
     state, exception_codes:codes,field_keys:extraction.preview.fields.map(f=>f.key),
     parser_id:extraction.preview.parserId,
@@ -539,11 +561,14 @@ async function processClaim(item: Claimed, parserRevision: string) {
   if(completed && (state==="verified" || state==="exception") && !isDuplicate
     && extraction.preview.checksPassed===13 && extraction.preview.warnings.length===0
     && issuanceDateVerified && pdfIssuanceDate){
+    stage="issuance_sync";
     const backfill=await admin.rpc("fill_verified_ai_draft_issuance_date_v1",{
       p_intake_id:item.intake_id,p_document_id:item.document_id,
       p_fingerprint:extraction.preview.fingerprint,
       p_issuance_date:pdfIssuanceDate,
     });
     if(backfill.error)console.error("[ai-policy] verified issuance draft sync unavailable");
+  }  } catch (error) {
+    throw new AiWorkerStageError(stage,error);
   }
 }
