@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
+import { OperationsThemeSelector, useOperationsTheme } from "@/components/claim-manager/operations-theme";
 import { Camera } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import type { Profile } from "@/lib/auth-config";
@@ -16,6 +17,7 @@ type UserMenuProps = {
   roleDisplayOverride?: string | null;
   branchContactName?: string | null;
   showBranchContact?: boolean;
+  showOperationsTheme?: boolean;
 };
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -39,7 +41,8 @@ function Avatar({ src, initials, className }: { src: string | null; initials: st
   );
 }
 
-export function UserMenu({ profile, user, homeHref = internalLaunchHome, displayNameOverride, roleDisplayOverride, branchContactName, showBranchContact = false }: UserMenuProps) {
+export function UserMenu({ profile, user, homeHref = internalLaunchHome, displayNameOverride, roleDisplayOverride, branchContactName, showBranchContact = false, showOperationsTheme = false }: UserMenuProps) {
+  const operationsTheme = useOperationsTheme(showOperationsTheme, user?.id);
   const menuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -229,6 +232,7 @@ export function UserMenu({ profile, user, homeHref = internalLaunchHome, display
               </dl>
             </div>
           ) : null}
+          {showOperationsTheme ? <OperationsThemeSelector {...operationsTheme} /> : null}
           {resetMessage ? <div className="border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">{resetMessage}</div> : null}
           <button
             className="flex w-full items-center justify-between border-t border-slate-100 px-4 py-3 text-left text-sm font-semibold text-navy-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
