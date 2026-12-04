@@ -76,6 +76,20 @@ export function assessProductVariantDirectConversion(input:Input):{eligible:bool
         field("vehicle_make")==="TATA"&&/^PUNCH\s+ADVENTURE$/i.test(field("vehicle_model"))&&field("vehicle_capacity")==="1199",
         field("vehicle_make")==="MAHINDRA"&&/^XUV\s*300\s+W8\s*\(O\)$/i.test(field("vehicle_model"))&&field("vehicle_capacity")==="1197",
         field("vehicle_make")==="MARUTI"&&/^VITARA BREZZA LXI$/i.test(field("vehicle_model"))&&field("vehicle_capacity")==="1462"&&field("vehicle_manufacturing_year")==="2021",
+        // Repeatable SBI Swift ZXI+ admission. The isolated 20-check SBI
+        // source parser must have verified the original registered policy,
+        // and the printed make/model/variant, year, engine CC and fuel labels
+        // must agree. No generic MARUTI model or inferred fuel shortcut.
+        field("vehicle_make")==="MARUTI"
+          &&field("vehicle_model")==="SWIFT ZXI +"
+          &&field("vehicle_capacity")==="1197"
+          &&Number(field("vehicle_manufacturing_year"))>=2018
+          &&Number(field("vehicle_manufacturing_year"))<=new Date().getUTCFullYear()
+          &&map.get("vehicle_make")?.evidence==="Native PDF: Vehicle Make Model & Variant"
+          &&map.get("vehicle_model")?.evidence==="Native PDF: Vehicle Make Model & Variant"
+          &&map.get("vehicle_capacity")?.evidence==="Native PDF: CC"
+          &&map.get("vehicle_manufacturing_year")?.evidence==="Native PDF: Year of Manufacture"
+          &&map.get("vehicle_fuel_type")?.evidence==="Native PDF: Fuel",
        ].some(Boolean))
      ||field("vehicle_fuel_type")!=="Petrol"
      ||Number(field("idv"))<=0||printed.od<=0||printed.tp<=0
