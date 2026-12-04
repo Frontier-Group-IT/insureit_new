@@ -368,3 +368,31 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 3. Retain current signed-PDF, customer-master, ownership, duplicate, finance, lease/attempt and manual Non-Motor protections.
 4. Move on to SBI **4182**, Magma **4180/4175**, IFFCO **4186/4174**, unsupported Oriental/ICICI formats and the four canonical booking holds. Use source-backed modifications only; do not synthesize fuel or missing insurer charges.
 5. Do not apply diagnostic replay migration, merge or publish before controlled release gates.
+
+
+## 2026-12-04 — P1 SBI General Private Car exact Swift Zxi+ source fix (draft only)
+
+**Scope:** Source-specific vehicle make/model extension for original PDF execution **4182**. Current master/ownership, insurer premiums, OCR sync and booking rules are unchanged. No live policies or queue rows modified.
+
+### Original-source diagnosis and premium proof
+
+- Original native PDF **4182** prints a separately labelled **Vehicle Make: Maruti Suzuki; Vehicle Model: Swift; Vehicle Variant: Zxi +**, Year of Manufacture 2021, Petrol, 1,197 CC. Current n8n `SBI General Private Car Package Parser` hardcoded only Tata Punch Adventure, Mahindra XUV300 W8(O) and Maruti Vitara Brezza LXI, so `variant=null` and `make_model_evidenced` and `od_including_addons_reconciled` failed despite otherwise valid source.
+- Printed OD figures verified independently: **Basic OD ₹1,446.88**, six printed add-ons (₹431.78, ₹1,942.99, ₹431.78, ₹500, ₹250 and ₹130) total **₹3,686.55**; NCB **20%** on basic OD = **₹289.38** discount; **net OD ₹4,844.05**. TP ₹3,416 + CPA ₹325 = TP with CPA ₹3,741; printed total net ₹8,585.05, GST ₹1,545.30 and gross ₹10,130.
+- In-memory execution of actual n8n parser Code-node JS against native PDF source 4182, with **only** the strict source-derived Swift Zxi+ classifier added, cleared the two checks and changed exactly the two `make_model_evidenced` and `od_including_addons_reconciled` values. No premium amount was overwritten or invented.
+- A negative counterfixture mutating original PDF variant to Swift Vxi+ produced **byte-for-byte identical original and new parser output**, demonstrating fail-closed variant routing. No broadened default for other Maruti vehicles.
+
+### Repository commits and draft synchronization
+
+- `40cd8e9f394238823eb84bc936835c502f7f2084` adds `infra/policy-learning/motor-recovery/sbi-general-swift-zxi-plus.mjs` — requires insurer, `YOUR VEHICLE DETAILS`, and exactly one explicit `Vehicle Make Maruti Suzuki / Vehicle Model Swift / Vehicle Variant Zxi +` source block; fuel/year/cc/chassis/registration and finance remain separate existing checks.
+- `9eb2e8c893cc8a2d75f4a06c9338c1323e7bc0c7` adds synthetic positive/negative classifier fixtures, including other Swift variants, other model/insurer, marketing text, missing vehicle details and duplicated exact model blocks.
+- `200c95214eb66edf5be5d4178160127d5ccbb118` adds `sbi-general-swift-zxi-plus.test.mjs` to focused Motor workflow. **GitHub Actions #47279909151 passed** for focused `worker-diagnostics` on that commit. Exact full portal CI on latest subsequent head still requires checking.
+- Synchronized exact helper into `SBI General Private Car Package Parser` in the **unpublished local n8n draft**. Saved version is now **`37ae1902-ae58-45e2-8796-b4cd674ff463`**, published version still **`a5c25ba9-4634-46a2-bf1a-1d0187df62b4`**, 56 nodes; no node/connection edits.
+- Independently read the SAVED draft Code node, reran original PDF native text in memory: **20/20 source checks, no failed checks, parser `sbi_general_private_car_package_native_pdf`, correct Swift Zxi+ fields and printed premium, `review_required=true`, `auto_finalize_allowed=false`**.
+
+### Remaining release gates / handoff
+
+1. Keep PR #5482 draft and check new HEAD full portal CI + focused Motor CI; the full check on prior docs commit `1c9ee1ab` was in progress when checked.
+2. All three newly fixed source families **UIIC GCV replacement**, **Tata AIG bundled two-wheeler IMT17**, and **SBI General Swift Zxi+** are updated in **draft only**, and require actual n8n draft PDF webhook execution, portal exact-contract validation, negative/known-success regression and canonical eligibility before any live booking.
+3. The UIIC replacement must remain a canonical *endorsement* review hold; do not treat its 18 source checks as standalone policy approval.
+4. Continue Magma, IFFCO, unsupported Oriental and ICICI variants, UIIC motorcycle/bundled activation gate, four customer/vehicle canonical holds, and three exhausted worker claims.
+5. No production workflow publish, portal merge/deploy, feature-flag activation, migration application, bulk retry, or ledger write. Non-Motor manual `9A7F7D` and `41FF80` remain explicitly excluded.
