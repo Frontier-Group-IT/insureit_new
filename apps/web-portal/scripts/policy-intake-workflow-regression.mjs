@@ -133,8 +133,8 @@ assert(workspace.includes("Policy Intake Queue"),"Operations intake queue must u
 assert(workspace.includes("Action Required")&&workspace.includes("RegisterPagination"),"Operations intake queue must expose status views and pagination");
 assert(workspace.includes("rowTones")&&workspace.includes("ready_for_review"),"Intake rows must retain status-based background coding");
 assert(workspace.includes("All Lead Source")&&workspace.includes("All Detail Status")&&workspace.includes("From date")&&workspace.includes("To date"),"Operations queue must expose lead-source, OCR and date filters");
-assert(workspace.includes("inReview: bucketCounts.in_review") && workspace.includes("for (const row of baseFiltered) bucketCounts[intakeBucket(row)]++"),"Global In Review uses the canonical effective status buckets, excluding derived duplicates");
-assert(workspace.includes('myActiveWork: baseFiltered.filter((row) => intakeBucket(row) === "in_review"') && workspace.includes('row.assigned_to_profile_id === currentProfileId'),"My Active Work remains assigned-reviewer subset of effective In Review");
+assert(workspace.includes("inReview: bucketCounts.in_review") && workspace.includes('if (isManualWork(row) || ["completed","duplicate","rejected"].includes(bucket)) bucketCounts[bucket]++'),"Global In Review uses the canonical effective status buckets, excluding derived duplicates");
+assert(workspace.includes('myActiveWork: baseFiltered.filter((row) => isManualWork(row) && intakeBucket(row) === "in_review"') && workspace.includes('row.assigned_to_profile_id === currentProfileId'),"My Active Work remains assigned-reviewer subset of effective In Review");
 assert(workspace.includes('{ value: "in_review", label: "In Review", count: stats.inReview }'),"Reviewer queue must expose global In Review as a primary status bucket");
 assert(workspace.includes('My Active Work <span className="ml-1.5 opacity-80">{stats.myActiveWork}</span>'),"Reviewer queue must keep My Active Work as a separate personal shortcut");
 assert(workspace.includes("Policy Type"),"Policy Intake Queue must show Policy Type beside Lead Source");
@@ -232,3 +232,9 @@ assert(rejectDetail.includes('data.processing_lane === "manual"')
 assert(actions.includes('.eq("processing_lane","manual").is("final_policy_id",null)')
   && actions.includes('reason of 10–1000 characters'),
   "The rejection backend must enforce manual ownership, unbooked state and a mandatory meaningful reason");
+
+assert(intakeList.includes("const rows = allRows;") && workspace.includes('if (view === "all") return true;'), "All Records must retain both authorized lanes");
+assert(workspace.includes('if (["open","action","in_review","processing","mine"].includes(view) && !isManualWork(row)) return false;'), "Actionable views must remain manual only");
+assert(workspace.includes("Intake Type") && workspace.includes('if (!isManualWork(row)) return false;'), "Show lane and suppress automatic retry");
+assert(detail.includes('!duplicateBlocked && data.processing_lane === "manual" && owner'), "Only manual intakes can receive correction uploads");
+assert(actions.includes('intake.processing_lane!=="manual"') && actions.includes('data.processing_lane!=="manual"'), "Both replacement upload stages must reject automatic intakes");

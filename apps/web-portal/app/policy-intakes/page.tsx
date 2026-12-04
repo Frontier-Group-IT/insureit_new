@@ -72,10 +72,8 @@ export default async function PolicyIntakesPage({ searchParams }: { searchParams
     scope: intakeOrFilter ? "hierarchy" : submitterFilter ? "submitter" : "organization",
   });
   const allRows = data ?? [];
-  // Normal Operations queues never expose AI-owned pending Intakes.
-  // Completed, rejected and duplicate history remains scoped as before.
-  const rows = allRows.filter(row => !["processing","ready_for_review","in_review","needs_attention"].includes(row.status)
-    || row.processing_lane === "manual");
+  // Keep all authorized rows for history; actionable tabs filter lanes in the workspace.
+  const rows = allRows;
   // A privileged viewer with no rows must not be told the organization has no intakes
   // without checking the underlying table independently. This is only a diagnostic
   // consistency guard; it does not change authorization or widen any user's scope.
@@ -195,7 +193,7 @@ export default async function PolicyIntakesPage({ searchParams }: { searchParams
     {profile.role === "it_super_user" && !unavailable ? <ItSuperUserDeletePanel
       entity="policy_intake"
       title="Delete policy intake record"
-      records={workspaceRows.map((intake) => ({
+      records={workspaceRows.filter(intake => intake.processing_lane === "manual").map((intake) => ({
         id: intake.id,
         label: intake.intake_number,
         detail: [intake.status.replaceAll("_", " "), intake.lead_source_name, intake.customer_mobile].filter(Boolean).join(" • "),

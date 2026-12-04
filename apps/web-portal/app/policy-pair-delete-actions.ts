@@ -8,6 +8,7 @@ type StorageFile = { storage_bucket: string; storage_path: string };
 type CompletedIntakeRow = {
   id: string;
   intake_number: string;
+  processing_lane: string;
   status: string;
   final_policy_id: string | null;
   storage_bucket: string | null;
@@ -85,7 +86,7 @@ export async function deletePolicyWithCompletedIntake(policyId: string): Promise
   const admin = createSupabaseAdminClient();
   const { data: completedIntakes, error: intakeError } = await admin
     .from("policy_intake_requests")
-    .select("id,intake_number,status,final_policy_id,storage_bucket,storage_path")
+    .select("id,intake_number,status,final_policy_id,storage_bucket,storage_path,processing_lane")
     .eq("final_policy_id", policyId)
     .eq("status", "completed")
     .limit(2)
@@ -101,7 +102,10 @@ export async function deletePolicyWithCompletedIntake(policyId: string): Promise
     return { ok: false, error: "This policy has multiple completed Policy Intakes linked to it. Review the records before deleting anything." };
   }
 
+  const {data:linkedLanes,error:linkedLaneError}=await admin.from("policy_intake_requests").select("processing_lane").eq("final_policy_id",policyId).returns<Array<{processing_lane:string}>>();
+  if(linkedLaneError || !linkedLanes || linkedLanes.some(row=>row.processing_lane!=="manual")) return {ok:false,error:"Cannot delete a policy linked to an Automatic Policy Intake."};
   const intake = completedIntakes[0];
+  if (intake.processing_lane !== "manual") return {ok:false,error:"Automatic Policy Intakes are view-only and cannot be deleted."};
   const [intakeDocumentsResult, policyDocumentsResult] = await Promise.all([
     admin
       .from("policy_intake_documents")

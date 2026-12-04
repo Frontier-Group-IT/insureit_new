@@ -37,7 +37,7 @@ assert(handoff.includes('intake.processing_lane!=="manual"')
   && handoff.includes('assignmentQuery=assignmentQuery.eq("processing_lane",intake.processing_lane)')
   && !workspace.includes("transferFailedAiIntakeToManual"),
   "Manual handoff must be lane-guarded and preserve reviewer CAS.");
-assert(register.includes('row.processing_lane === "manual"')
+assert(intakeWorkspace.includes('return row.processing_lane === "manual"')
   && studio.includes('.eq("processing_lane", "automation")'),
   "Normal Operations pending and AI Studio must have separate server-authorized queue scopes.");
 assert(retry.includes("old manual OCR retry is retired"),
@@ -61,7 +61,7 @@ assert(studio.includes("effectivePolicyIntakeBucket(row,duplicateIds.has(row.id)
 assert(register.includes("effectivePolicyIntakeBucket(row, duplicate, evidence, autoRequested)")
   && register.includes("loadAiQueueDisplay(openRows.map(row => row.id))"),
   "The normal Policy Intake register must load AI evidence for the same authorized Intake IDs.");
-assert(intakeWorkspace.includes("for (const row of baseFiltered) bucketCounts[intakeBucket(row)]++")
+assert(intakeWorkspace.includes('if (isManualWork(row) || ["completed","duplicate","rejected"].includes(bucket)) bucketCounts[bucket]++')
   && intakeWorkspace.includes("return row.effective_bucket ?? policyIntakeBucket(row, false)"),
   "Normal register counts and rows must share the effective status.");
 assert(buckets.includes('queue.exception_codes?.includes("duplicate_policy") === true'),
@@ -77,10 +77,12 @@ assert(laneMigration.includes("check (processing_lane in ('automation','manual')
   &&laneMigration.includes("move_policy_intake_automation_to_manual_v2")
   &&laneMigration.includes("where i.processing_lane='automation'"),
   "Explicit queue split and audited transfer must be declared by the new migration.");
-assert(register.includes("allRows.filter")
+assert(register.includes("const rows = allRows;")
+  &&intakeWorkspace.includes('if (view === "all") return true;')
+  &&intakeWorkspace.includes('if (["open","action","in_review","processing","mine"].includes(view) && !isManualWork(row)) return false;')
   &&intakeWorkspace.includes("Manual Pending")
   &&intakeWorkspace.includes("Awaiting Review"),
-  "Normal Intake table layout remains intact, with manual queue labels and server filtering.");
+  "Normal Intake table layout remains intact, with manual queue labels and lane-specific workspace filtering.");
 
 // Verified extraction is not successful booking: held/assigned records must
 // be transferable under the same audited IT-only manual queue workflow.

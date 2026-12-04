@@ -221,12 +221,13 @@ export async function deleteMasterRecord(entity: DeletableMasterEntity, id: stri
   } else if (entity === "policy_intake") {
     const { data: existing, error: existingError } = await admin
       .from("policy_intake_requests")
-      .select("id, final_policy_id, storage_bucket, storage_path")
+      .select("id, final_policy_id, storage_bucket, storage_path, processing_lane")
       .eq("id", id)
-      .maybeSingle<{ id: string; final_policy_id: string | null; storage_bucket: string | null; storage_path: string | null }>();
+      .maybeSingle<{ id: string; final_policy_id: string | null; storage_bucket: string | null; storage_path: string | null; processing_lane: string }>();
 
     if (existingError) return { ok: false, error: `Unable to verify the ${config.label}: ${existingError.message}` };
     if (!existing) return { ok: false, error: `This ${config.label} no longer exists.` };
+    if (existing.processing_lane !== "manual") return {ok:false,error:"Automatic Policy Intakes are view-only and cannot be deleted."};
     linkedFinalPolicyId = existing.final_policy_id;
     if (existing.storage_bucket && existing.storage_path) {
       policyIntakeSourceFile = { storage_bucket: existing.storage_bucket, storage_path: existing.storage_path };
@@ -267,14 +268,15 @@ export async function deleteMasterRecord(entity: DeletableMasterEntity, id: stri
   if (entity === "policy") {
     const { data: linkedIntakes, error: linkedIntakesError } = await admin
       .from("policy_intake_requests")
-      .select("id, status")
+      .select("id, status, processing_lane")
       .eq("final_policy_id", id)
-      .returns<LinkedPolicyIntake[]>();
+      .returns<Array<LinkedPolicyIntake & {processing_lane:string}>>();
 
     if (linkedIntakesError) {
       return { ok: false, error: `Unable to check linked policy intakes: ${linkedIntakesError.message}` };
     }
 
+    if (linkedIntakes?.some(intake => intake.processing_lane !== "manual")) return {ok:false,error:"Cannot delete a policy linked to an Automatic Policy Intake."};
     const classification = classifyPolicyIntakeDeleteLinks(linkedIntakes ?? []);
     rejectedPolicyIntakeIds = classification.rejectedIds;
     if (classification.blockingCount > 0) {
@@ -375,6 +377,7 @@ export async function deleteMasterRecord(entity: DeletableMasterEntity, id: stri
       .from("policy_intake_requests")
       .delete()
       .eq("id", id)
+      .eq("processing_lane","manual")
       .is("final_policy_id", null)
       .select("id")
       .maybeSingle<{ id: string }>();

@@ -7,6 +7,7 @@ import { PolicyIntakeRejectButton } from "@/components/policy-intake-reject-butt
 import { PolicyIntakeResponseUpload } from "@/components/policy-intake-response-upload";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
+import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-read-access";
 import { requirePolicyIntakeViewer } from "@/lib/policy-intake-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { PolicyIntakeOcrField } from "@/app/policy-intakes/ocr-actions";
@@ -89,15 +90,15 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
   const admin = createSupabaseAdminClient();
   const { data } = await admin.from("policy_intake_requests").select("id,intake_number,status,lead_source_name,lead_source_type,lead_source_code,customer_mobile,matched_customer_id,file_name,ocr_status,ocr_fields,ocr_warnings,attention_reason,created_at,submitted_by_profile_id,submitted_by_portal_account_id,assigned_to_profile_id,final_policy_id,processing_lane").eq("id", id).maybeSingle<Intake>();
   if (!data) return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">Intake not found.</div></AppShell>;
-  // The Operations queue must not be bypassed by opening a guessed AI Intake URL.
-  // IT/Super Admin retain the dedicated AI Studio review path.
-  const isItViewer=["it_super_user","super_admin"].includes(profile.role??"");
-  if (!isItViewer && data.processing_lane==="automation"
-      && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status))
-    return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">This Intake is managed by AI Onboarding and is not available for manual review.</div></AppShell>;
-
+  const automatic = data.processing_lane === "automation";
+  const scope = await getPartnerEmployeeIntakeReadScope({actor_kind:"employee",profile_id:profile.id});
+  let scoped = admin.from("policy_intake_requests").select("id").eq("id",id);
+  if (scope.mode === "or") scoped = scoped.or(scope.predicates);
+  else if (scope.mode === "submitter") scoped = scoped.eq("submitted_by_profile_id",scope.profileId);
+  const allowed = scope.mode === "none" ? null : await scoped.maybeSingle();
+  if (!allowed?.data || allowed.error) return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">You do not have access to this intake.</div></AppShell>;
   const owner = data.submitted_by_profile_id === profile.id;
-  if (!reviewer && !finalizer && !owner) return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">You do not have access to this intake.</div></AppShell>;
+  if (!automatic && !reviewer && !finalizer && !owner) return <AppShell title="Policy Intake" backHref="/policy-intakes"><div className="rounded-xl bg-white p-5 text-[11px]">You do not have access to this intake.</div></AppShell>;
 
   const duplicateCheck = await loadPolicyIntakeDuplicateMatches(admin, [data]);
   const duplicateMatch = duplicateCheck.ok ? duplicateCheck.matches.get(data.id) ?? null : null;
@@ -129,12 +130,12 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
   const vehicleFields = orderedFields(fields, vehicleKeys);
   const policyFields = orderedFields(fields, policyKeys);
 
-  return <AppShell title="Policy Intake Review" backHref="/policy-intakes">
+  return <AppShell title={automatic ? "Policy Intake View" : "Policy Intake Review"} backHref="/policy-intakes">
     <div className="mx-auto grid max-w-[1360px] gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <main className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white shadow-[0_14px_40px_rgba(15,23,42,.06)]">
         <header className="border-b border-[#E5ECF5] bg-[#F8FAFC] px-4 py-3.5 sm:px-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div><p className="text-[8px] font-bold uppercase tracking-[.12em] text-[#64748B]">Policy Intake Review</p><h1 className="mt-1 text-[17px] font-semibold text-[#0F172A]">{data.intake_number}</h1><p className="mt-1 text-[9px] text-[#64748B]">Submitted by <span className="font-semibold text-[#334155]">{submittedBy}</span> · {new Date(data.created_at).toLocaleString("en-IN")}</p></div>
+            <div><p className="text-[8px] font-bold uppercase tracking-[.12em] text-[#64748B]">{automatic ? "Automatic Intake · View only" : "Policy Intake Review"}</p><h1 className="mt-1 text-[17px] font-semibold text-[#0F172A]">{data.intake_number}</h1><p className="mt-1 text-[9px] text-[#64748B]">Submitted by <span className="font-semibold text-[#334155]">{submittedBy}</span> · {new Date(data.created_at).toLocaleString("en-IN")}</p></div>
             <span className={`inline-flex self-start rounded-full px-2.5 py-1 text-[8.5px] font-bold ${statusClass(data, Boolean(duplicateMatch))}`}>{statusLabel(data, Boolean(duplicateMatch))}</span>
           </div>
           <div className="mt-3 grid gap-2 border-t border-[#E5ECF5] pt-3 sm:grid-cols-3">
@@ -142,7 +143,8 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
             <HeaderMeta icon={<ShieldCheck className="h-3.5 w-3.5" />} label="Lead source" value={data.lead_source_name} hint={`${data.lead_source_type.toUpperCase()}${data.lead_source_code ? ` · ${data.lead_source_code}` : ""}`} />
             <HeaderMeta icon={<FileText className="h-3.5 w-3.5" />} label="Policy copy" value={data.file_name} hint="Original source document" />
           </div>
-          {["it_super_user","super_admin"].includes(profile.role??"") ? <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[10px] text-blue-900">All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
+          {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[10px] text-blue-900">All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
+          {automatic ? <div className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-[10px] text-blue-900">Automatic Intake · View only. Processing is managed by AI Policy Studio.</div> : null}
           {data.attention_reason ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[9px] font-medium text-amber-900">Operations note: {data.attention_reason}</div> : null}
         </header>
 
@@ -177,12 +179,12 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           <p className="text-[8px] font-bold uppercase tracking-[.08em]">Duplicate policy intake</p>
           <p className="mt-1.5 text-[9px] leading-4">{duplicateMatch.kind === "registered_policy" ? `Policy ${duplicateMatch.policyNumber} already exists in the Policy Register.` : `Policy ${duplicateMatch.normalizedPolicyNumber} was already submitted under ${duplicateMatch.intakeNumber}.`}</p>
           <p className="mt-1 text-[8px] leading-4 text-rose-700">Review and Policy Onboarding actions are disabled for this intake.</p>
-          {(reviewer || finalizer) ? <Link href={duplicateMatch.kind === "registered_policy" ? `/policies/${duplicateMatch.policyId}/edit` : `/policy-intakes/${duplicateMatch.intakeId}`} className="mt-2 inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-[8.5px] font-bold text-rose-800 hover:bg-rose-100">{duplicateMatch.kind === "registered_policy" ? "View Existing Policy" : "View Earlier Intake"}</Link> : null}
+          {!automatic && (reviewer || finalizer) ? <Link href={duplicateMatch.kind === "registered_policy" ? `/policies/${duplicateMatch.policyId}/edit` : `/policy-intakes/${duplicateMatch.intakeId}`} className="mt-2 inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-[8.5px] font-bold text-rose-800 hover:bg-rose-100">{duplicateMatch.kind === "registered_policy" ? "View Existing Policy" : "View Earlier Intake"}</Link> : null}
         </section> : null}
         {!duplicateCheck.ok ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[8.5px] leading-4 text-amber-900">Duplicate protection could not be verified. Review and Policy Onboarding actions are temporarily disabled.</div> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && finalizer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeHandoffButton id={data.id} status={data.status} /> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeRejectButton id={data.id} /> : null}
-        {!duplicateBlocked && owner && data.status === "needs_attention" ? <PolicyIntakeResponseUpload id={data.id} /> : null}
+        {!duplicateBlocked && data.processing_lane === "manual" && owner && data.status === "needs_attention" ? <PolicyIntakeResponseUpload id={data.id} /> : null}
         <div className="rounded-xl bg-[#F3F7FB] px-3 py-2.5 text-[8.5px] leading-4 text-[#64748B]"><UserRound className="mb-1.5 h-3.5 w-3.5 text-[#315B9A]" />The current policy copy remains the source document. AI Policy Studio validates PDF evidence before registration.</div>
       </aside>
     </div>
