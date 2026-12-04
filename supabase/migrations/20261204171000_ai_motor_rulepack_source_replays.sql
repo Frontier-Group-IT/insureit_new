@@ -82,6 +82,66 @@ begin
        where booking.intake_id=i.id
      )
      and not exists (
+       select 1 from public.policy_intake_ai_auto_booking_recovery_attempts prior_0
+       where prior_0.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_canonical_recovery_attempts prior_1
+       where prior_1.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_digit_20261126_recovery_attempts prior_2
+       where prior_2.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_icici_od_http502_recovery prior_3
+       where prior_3.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_icici_od_second_stage_attempts prior_4
+       where prior_4.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_icici_recovery_attempts prior_5
+       where prior_5.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_icici_uncertain_recovery_attempts prior_6
+       where prior_6.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_nia_finalizer_auth_recovery_attempts prior_7
+       where prior_7.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_nia_handoff_recovery_attempts prior_8
+       where prior_8.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_reconciled_recovery_attempts prior_9
+       where prior_9.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_stranded_claim_recovery prior_10
+       where prior_10.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_tata_bh_repair_attempts prior_11
+       where prior_11.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_uiic_haryana_auth_repair_attempts prior_12
+       where prior_12.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_uiic_haryana_review_attempts prior_13
+       where prior_13.intake_id=i.id
+     )
+     and not exists (
+       select 1 from public.policy_intake_ai_uiic_tractor_recovery_attempts prior_14
+       where prior_14.intake_id=i.id
+     )
+     and not exists (
        select 1 from public.policy_intake_ai_rulepack_replays previous
        where previous.intake_id=q.intake_id
          and previous.document_id=q.document_id
