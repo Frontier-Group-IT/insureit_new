@@ -272,7 +272,10 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   const knownUntrained=classifyKnownUntrainedPolicyLayout(text);
   if(knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
      || knownUntrained==="n8n_layout_untrained_oriental_misc_class_d_package"
-     || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha")
+     || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
+     || knownUntrained==="n8n_layout_untrained_uiic_motorcycle_liability"
+     || knownUntrained==="n8n_layout_untrained_uiic_private_car_bundled"
+     || knownUntrained==="held_uiic_replacement_endorsement_requires_review")
     throw new Error(knownUntrained);
   const initial=insurerForText(text);
   // RECORD-KEEPING rule: insurer-issued policy source fields are preserved.
