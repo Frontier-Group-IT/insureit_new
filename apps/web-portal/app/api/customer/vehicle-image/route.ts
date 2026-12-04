@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { createSupabaseWithAccessToken } from "@/lib/auth";
+import { getAuthenticatedProfile } from "@/lib/auth-server";
 import { resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
 import { loadVehicleImageCatalog } from "@/lib/vehicle-image-catalog";
@@ -9,9 +11,21 @@ const missing=()=>new NextResponse(null,{status:404,headers:{"Cache-Control":"pr
 export async function GET(request:Request){
  const params=new URL(request.url).searchParams,accountId=params.get("account"),vehicleId=params.get("vehicle");
  if(!accountId||!vehicleId)return missing();
- const {account}=await resolveCustomerWebScope(accountId);
- const supabase=await createCustomerServerSupabaseClient();
- const scoped=await supabase.from("vehicles").select("make,model,year").eq("customer_id",account.id).eq("id",vehicleId).maybeSingle();
+ const authorization=request.headers.get("authorization");
+ let supabase;
+ if(authorization!==null){
+  const token=/^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
+  if(!token)return missing();
+  const auth=await getAuthenticatedProfile(token);
+  if(!auth.user||!auth.profile?.is_active||auth.profile.role!=="customer")return missing();
+  supabase=createSupabaseWithAccessToken(token);
+  const contexts=await supabase.rpc("get_accessible_customer_contexts");
+  if(contexts.error||!Array.isArray(contexts.data)||!contexts.data.some((row:{customer_id:string})=>row.customer_id===accountId))return missing();
+ }else{
+  await resolveCustomerWebScope(accountId);
+  supabase=await createCustomerServerSupabaseClient();
+ }
+ const scoped=await supabase.from("vehicles").select("make,model,year").eq("customer_id",accountId).eq("id",vehicleId).maybeSingle();
  const vehicle=scoped.error?null:scoped.data;
  if(!vehicle||!vehicle.model)return missing();
  try{

@@ -1,3 +1,4 @@
+import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -259,7 +260,7 @@ export default function VehiclesScreen() {
                   </Pressable>
                 </View>
 
-                <Image source={vehicleImage} style={styles.truckImage} resizeMode="contain" />
+                <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} style={styles.truckImage} />
 
                 <Text style={styles.vehicleMake} numberOfLines={2}>
                   {vehicleMake}

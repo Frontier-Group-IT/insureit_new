@@ -35,7 +35,9 @@ assert.match(sell, /<CustomerVehicleArtwork accountId=\{accountId\} vehicleId=\{
 assert.ok(sell.includes('fallback={<img src={customerExchangeVehicleArt(vehicle.vehicle_type, vehicle.vehicle_category)}'), "Missing model artwork retains category illustration");
 assert.ok(sell.includes('model={name + " reference image"}'), "Reference artwork must not be represented as seller photography");
 assert.ok(artwork.includes('onError={()=>setFailed(src)}'), "Unavailable artwork must show the fallback");
-assert.ok(imageRoute.includes('.eq("customer_id",account.id).eq("id",vehicleId)'), "Artwork lookup must remain scoped to the authorized account and vehicle");
+assert.ok(imageRoute.includes('.eq("customer_id",accountId).eq("id",vehicleId)'), "Artwork lookup must remain scoped to the authorized account and vehicle");
+assert.ok(imageRoute.includes("await resolveCustomerWebScope(accountId)") && imageRoute.includes("row.customer_id===accountId"), "Both browser and native paths must verify account membership before reading vehicles");
+assert.ok(imageRoute.indexOf("row.customer_id===accountId") < imageRoute.indexOf('await loadVehicleImageCatalog()'), "Native authorization must precede privileged artwork lookup");
 assert.ok(imageRoute.includes("resolveFamilyArtwork(vehicle.model"), "Reuse existing model-family resolution");
 console.log("Customer Exchange recovery and model artwork regression passed.");
 
