@@ -422,3 +422,29 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 2. Execute real n8n **draft** PDF/webhook path and verify current document/reference and portal response. In-memory code execution alone is not end-to-end certification.
 3. Continue unsupported Oriental and ICICI, IFFCO fuel/classification, Magma 4175 independent registration/fuel evidence, verified canonical customer/ownership review, and exhausted-worker replay diagnostics.
 4. Leave PR #5482 **draft**. Do not publish n8n, merge/deploy, enable source flags, apply one-time replay SQL, requeue or book production policies until release gates pass. Non-Motor manual exclusions `9A7F7D` and `41FF80` remain in place.
+
+
+## 2026-12-04 — P1 IFFCO Commercial Vehicle endorsement admission gate
+
+**Scope:** Diagnose Motor `148AAF`, n8n native PDF execution **4186**. This is a *commercial-vehicle endorsement invoice*, not the previously trained full CV policy/certificate format. Do not interpret 15 failed ordinary IFFCO CV checks as proof the existing full-policy parser is broken; do not auto-create a second policy for an endorsement.
+
+### Source-specific finding
+
+- Original native PDF 4186 is **3,723 text characters**. Its header reads **IFFCO - TOKIO GENERAL INSURANCE CO. LTD**, **Endorsement Commercial Vehicle Package Policy**, **Policy Schedule Cum Tax Invoice**, **ORIGINAL FOR RECIPIENT**. The existing full CV parser returned only six fields and **15 failed checks out of 18**, because the required full-policy OD/TP/IDV/certificate evidence is absent.
+- Historical successfully parsed full CV PDF execution **4174** is a different ~36KB text layout; its prior parser passed **18/18** and returned 24 fields. Read-only comparison of the exact proposed three-header source predicate against original texts: 4186 **matched**, 4174 **did not match**.
+- Thus classify 4186 as **`held_iffco_commercial_vehicle_endorsement_requires_review`**: match existing canonical policy, insurer endorsement nature, insured owner/current vehicle and accounting before any authorised change. No fresh full-policy booking and no fabricated premiums.
+
+### Code, fixtures and safeguards
+
+- Commit `852b8481611543d56acd5430fda619be4f7b976c` extends `apps/web-portal/lib/policy-known-layout-classification.ts` with the exact IFFCO header + endorsement + invoice condition. Existing United India, Oriental and full IFFCO layouts remain separate.
+- Commit `69d42766cd000e29ba40afa7f5f07fe4816fdd8f` makes `policy-nontata-commercial-n8n.ts` fail closed on that specific code **before** dispatch to the normal commercial PDF parser. This is diagnostic review, not transport failure and not a retriable OCR problem.
+- Commit `d3e15ae1122098afaf6fe076336a3cb286abf3bd` allowlists the diagnostic and adds a precise operator-facing explanation in `policy-intake-semi-auto-n8n.ts`, with no raw PDF/PII leakage.
+- Commit `be787fc013f0029c996023a98b402f3e7df0d7a1` adds `infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs`; commit `0e68b43c8d4a0d2ddebbbf822e5bd1769ec7a3cc` registers this positive/negative TypeScript-source test in focused Motor CI. Verify final CI status on exact latest HEAD before claiming success.
+- No n8n workflow change for IFFCO; existing published IFFCO parser is preserved, and ordinary IFFCO CV stays on its previous route. This portal classification is currently **branch-only** and not active in production.
+
+### Pending
+
+1. Verify focused Motor and full web CI after this change; compile and test IFFCO endorsement admission before release.
+2. Obtain existing policy/endorsement identity and owner/vehicle canonical evidence for `148AAF`; keep review until that is independently reconciled.
+3. `90CD57` remains separately blocked by absent independently printed vehicle fuel. An unselected kit/vehicle model is NOT source proof.
+4. Complete genuine end-to-end n8n draft webhook PDF path for the newly fixed UIIC / Tata / SBI / Magma cases, then review PR, source contracts and controlled rollout. Do not publish, deploy or book without release gates.
