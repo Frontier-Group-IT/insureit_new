@@ -23,6 +23,10 @@ export type SemiAutoIntakeRow = {
   assigned_to_profile_id: string | null;
   n8n_enabled?: boolean;
   is_duplicate?: boolean;
+  /** Display-only canonical duplicate match; never used for booking authorization. */
+  duplicate_match_kind?:"registered_policy"|"earlier_intake"|null;
+  duplicate_match_ref?:string|null;
+  duplicate_policy_number?:string|null;
   intake_bucket?: Exclude<IntakeStatusBucket, "all">;
   processing_lane?: "automation" | "manual";
   ai_state?: "pending" | "processing" | "exception" | "verified" | "unsupported" | "failed" | null;
@@ -873,8 +877,18 @@ function canOfferManualQueueTransfer(row:SemiAutoIntakeRow):boolean {
                       <button type="button" title="Open exception" onClick={()=>{setExceptionRow(row);setCustomerReview(null);}} className="flex min-w-0 items-center gap-2 text-left">
                         <span className={"h-2 w-2 shrink-0 rounded-full "+(row.is_duplicate?"bg-slate-400":row.ai_booking_state==="uncertain"||row.ai_booking_state==="review_required"?"bg-amber-500":row.ai_booking_state==="claimed"?"bg-sky-500":row.ai_state==="verified"?"bg-emerald-500":row.ai_state==="processing"?"bg-sky-500":"bg-amber-500")}/>
                         <span className="sr-only">Parser not trained · Reprocess</span>
-                        <span className="max-w-[200px] truncate font-medium text-slate-700" title={bookingLedgerLabel(row)??(row.ai_diagnostic_code ? parserDiagnostic(row.ai_diagnostic_code)?.detail : visibleReviewCodes(row).map(code=>aiIssueTitles[code]??code).join(", "))}>
-                          {row.is_duplicate?"Duplicate":bookingLedgerLabel(row)??(row.ai_diagnostic_code?(parserDiagnostic(row.ai_diagnostic_code)?.title??"Parser error"):visibleReviewCodes(row).length?(aiIssueTitles[visibleReviewCodes(row)[0]]??"Needs review"):aiStateLabel[row.ai_state??""]??"Queued")}
+                        <span className="max-w-[200px] truncate font-medium text-slate-700" title={row.is_duplicate
+                          ?row.duplicate_match_kind==="registered_policy"
+                            ?"Already-booked policy · "+(row.duplicate_policy_number??"policy number not recorded")+" · "+(row.duplicate_match_ref??"reference unavailable")
+                            :row.duplicate_match_kind==="earlier_intake"
+                              ?"Earlier intake · "+(row.duplicate_policy_number??"policy number not recorded")+" · "+(row.duplicate_match_ref??"reference unavailable")
+                              :"Confirmed duplicate · original match reference was not saved"
+                          :bookingLedgerLabel(row)??(row.ai_diagnostic_code ? parserDiagnostic(row.ai_diagnostic_code)?.detail : visibleReviewCodes(row).map(code=>aiIssueTitles[code]??code).join(", "))}>
+                          {row.is_duplicate
+                            ?row.duplicate_match_kind==="registered_policy"?"Duplicate · Booked policy"
+                              :row.duplicate_match_kind==="earlier_intake"?"Duplicate · Earlier intake"
+                              :"Duplicate · Match reference not recorded"
+                            :bookingLedgerLabel(row)??(row.ai_diagnostic_code?(parserDiagnostic(row.ai_diagnostic_code)?.title??"Parser error"):visibleReviewCodes(row).length?(aiIssueTitles[visibleReviewCodes(row)[0]]??"Needs review"):aiStateLabel[row.ai_state??""]??"Queued")}
                         </span>
                         {(row.ai_exceptions?.length??0)>1?<span className="rounded-md bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800">+{(row.ai_exceptions?.length??0)-1}</span>:null}
                       </button>
