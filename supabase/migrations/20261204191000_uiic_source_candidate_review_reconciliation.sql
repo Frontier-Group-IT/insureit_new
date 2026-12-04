@@ -39,8 +39,10 @@ with qualified as materialized (
      or (q.parser_id='united_india_private_car_bundled_native_pdf' and q.checks_passed=18))
    and not exists(select 1 from public.policy_intake_onboarding_drafts dr where dr.intake_id=i.id)
    and not exists(select 1 from public.policy_intake_ai_auto_booking_attempts b where b.intake_id=i.id)
-   and not exists(select 1 from public.policy_intake_ai_rulepack_replays r
-     where r.intake_id=i.id and r.document_id=q.document_id) is false
+   and exists(select 1 from public.policy_intake_ai_rulepack_replays r
+     where r.intake_id=i.id and r.document_id=q.document_id
+       and r.rule_id in ('uiic_motorcycle_tp_source_candidate_v1',
+         'uiic_private_car_bundled_source_candidate_v1'))
    and not exists(select 1 from public.policy_intake_ai_uiic_source_candidate_review_acks ack
       where ack.intake_id=i.id and ack.document_id=q.document_id)
  for update of q skip locked
