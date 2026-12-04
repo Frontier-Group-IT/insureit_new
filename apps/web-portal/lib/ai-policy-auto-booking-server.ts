@@ -10,6 +10,8 @@ import { classifyCanonicalBookingReview } from "@/lib/policy-canonical-booking-r
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
+import { certifyAndBookAgentDNonMotor } from "@/lib/agent-d-nonmotor-source-producer";
+import { agentDNonMotorIsolatedDatabase } from "@/lib/agent-d-isolated-database";
 
 type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean};
 type FinalState="booked"|"review_required"|"uncertain";
@@ -531,4 +533,23 @@ export async function runAutoBookingBatch():Promise<{
   }
   }
   return{enabled:true,claimed:claims.length,booked,review,uncertain};
+}
+
+/**
+ * Exact-source, authenticated Non-Motor candidate integration seam.
+ * This is NOT scheduled/activated. Called only by an authorized isolated
+ * nonproduction test harness under the existing IT operator auth controls.
+ * The private producer verifies original PDF bytes and a separate n8n source
+ * fingerprint, then the protected SQL finalizer atomically books the policy.
+ * Production deployment is categorically excluded even if a flag is set.
+ */
+export async function runAgentDNonMotorCandidateOnce(intakeId:string){
+  if(!agentDNonMotorIsolatedDatabase()
+     ||process.env.INSUREIT_AGENT_D_NONMOTOR_CANDIDATE!=="enabled-in-isolated-test"
+     ||!autoBookingEnabled())
+    return {ok:false as const,code:"isolated_nonmotor_booking_disabled"};
+  if(!UUID.test(intakeId))
+    return {ok:false as const,code:"invalid_intake_id"};
+  const token=await verifiedOperatorToken();
+  return withVerifiedPartnerApiToken(token,()=>certifyAndBookAgentDNonMotor(intakeId));
 }
