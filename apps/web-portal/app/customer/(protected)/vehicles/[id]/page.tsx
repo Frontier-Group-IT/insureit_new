@@ -86,7 +86,7 @@ export default async function CustomerVehicleDetailPage({
           href={{ pathname: "/customer/vehicles", query: { account: account.id } }}
           aria-label="Close vehicle details and return to Vehicle Register"
           title="Back to Vehicle Register"
-          className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#C5D7EF] bg-white text-[#17365F] shadow-sm transition-colors hover:bg-[#EFF5FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC] sm:right-4"
+          className="customer-vehicle-close absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#C5D7EF] bg-white text-[#17365F] shadow-sm transition-colors hover:bg-[#EFF5FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC] sm:right-4"
         >
           <X aria-hidden="true" className="h-5 w-5"/>
         </Link>
