@@ -91,6 +91,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
     && (queue.get(row.id)?.exception_codes.length??0)===0
     && !duplicateIds.has(row.id)
   ):[];
+  const sourceVerifiedInReviewIds=new Set(sourceVerifiedInReview.map(row=>row.id));
   const terminalBookingHoldIds=new Set<string>();
   let bookingClassificationAvailable=true;
   for(let offset=0;offset<sourceVerifiedInReview.length;offset+=100){
@@ -106,7 +107,7 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
   // Recovered intakes with a newer separate ledger are still never claimed
   // as unattempted; a terminal original claim is a review, not Processing.
   const displayBucket=(row:CandidateIntake):Exclude<IntakeStatusBucket,"all"> => {
-    if(sourceVerifiedInReview.some(candidate=>candidate.id===row.id)
+    if(sourceVerifiedInReviewIds.has(row.id)
       && (!bookingClassificationAvailable||terminalBookingHoldIds.has(row.id)))
       return "in_review";
     return effectivePolicyIntakeBucket(row,duplicateIds.has(row.id),queue.get(row.id),autoRequested);
