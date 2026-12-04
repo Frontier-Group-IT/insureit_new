@@ -566,7 +566,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
     last_error_code:nationalCpaReview&&!isDuplicate
       ?"national_gcv_owner_driver_cpa_unverified"
       :extraction.preview.parserId==="new_india_cv_native_pdf"
-      &&!niaReview.eligible&&!isDuplicate?"nia_"+niaReview.reason:null,
+      &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate?"nia_"+niaReview.reason:null,
     processed_at:new Date().toISOString(),
     retry_after:retryAfter(1440),
   });
