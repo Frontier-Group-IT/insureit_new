@@ -189,3 +189,28 @@ Do not change customer/vehicle ownership or approve these by guessing. These mus
 3. Complete insurer/source-specific Motor parsers for Magma, Tata AIG, SBI, IFFCO and unsupported Oriental/ICICI product, preserving existing successful profiles. No Non-Motor effort in this milestone.
 4. Only after full source fixtures, CI, reviewed PR and deployment gates: publish approved n8n draft, deploy reviewed portal branch, then enable feature flag explicitly. Do not globally change parser-revision fingerprint or reopen unrelated historical intake rows.
 5. Confirm tunnel health, guard in *active* Vercel deployment, current PDF identity and no duplicate. Apply the audited replay migration only after review; invoke at most one known exhausted worker per explicit follow-up. Resolve each canonical hold separately. Verify policy, original copy, finance ledger, and idempotency before marking complete here.
+
+
+## 2026-12-04 — Final draft synchronization and Motor-only release gates
+
+### Further source fix and n8n draft synchronization
+
+- United India `A76C08` certificate and vehicle schedule both print the engine as **two tokens** beside the same chassis; the previous candidate would have rejected it despite matching source evidence. `uiic-motor-source-candidate.mjs` now joins those two tokens **only** when the certificate repeats exactly the same pair, the certificate chassis matches the vehicle schedule, and the length is valid. No guess from make/model or a different vehicle is allowed. Its manufacturing-year parser also tolerates a source-printed intervening "Vehicle Weight(Kg.)" label. Commit `56429004506907c06fac13509772f9ef32143a60`; positive and negative cross-document/chassis tests in `uiic-motor-source-candidate.test.mjs` commit `7611fdbfafa3d4157782903260b7631242869bca`, focused CI #47275888183 **passed**.
+- Synchronized the exact updated GitHub source helper into n8n draft Code node `United India Motor Source Candidate Parser`; post-write draft version **`a3258cf3-34d8-4db4-93ea-de67e7b1a190`**. **Published production version remains `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`.** No publish, webhook replay or booking occurred.
+- Added portal source rejection taxonomy: commits `ebc34b6175e17f8b7fd76772496b8b385b3a2650` and `ea3db0739ad2b8f9f26cd47e2bdb5e2dfe69a3ff` preserve locally allowlisted UIIC source/identity/tax and malformed extension-contract codes as **review holds**, not transient n8n outages.
+- Independent Vercel production environment inspection confirmed **`INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED` is absent** (feature disabled); the previously configured `INSUREIT_AI_N8N_HEALTH_GUARD` key exists, but activation on an actual production deployment requires a deployment verification. Neither flag permits bypass of customer, duplicate, vehicle ownership or canonical booking checks.
+- Current production read-only reconciliation continues at **21 Motor automation**, **2 Non-Motor manual**, and **zero finalized** across this 23-intake incident scope. No production queue, retry counter, customer master, original PDF or insurer premium was modified here.
+
+### Exact release and recovery checklist — NOT YET SATISFIED
+
+- [x] Focused CI regression suites for worker diagnostics, UIIC product classification, source finance, field candidate, negative engine fixtures, public n8n health, portal feature gate and replay migration
+- [ ] Full web portal CI green at the final reviewed PR commit (previously running; check fresh GitHub runs)
+- [ ] Run the **draft** UIIC parser with original current PDFs for all three Motorcycle/Scooter TP cases and the bundled private-car case; verify strict 17/18 checks, immutable request/document IDs, correct engine/chassis, separate coverage periods, manufacturer master alignment, and existing trained-parser negative fixtures
+- [ ] Source-certified fix/review for United India vehicle replacement endorsement `265C52`; do not create a second policy for an endorsement
+- [ ] Complete other Motor insurer failures: Magma, Tata AIG, SBI, IFFCO, Oriental and ICICI; do not infer fuel or finance from unselected proposal boxes or missing amounts
+- [ ] Resolve four already source-verified canonical booking holds using real customer master and vehicle ownership records; never bypass identity/duplicate safeguards
+- [ ] Review the PR, approve and deploy the portal code, explicitly publish the n8n draft and then enable the feature flag **only after** end-to-end original-PDF results and regression signoff
+- [ ] Review/apply the exact-three-intake diagnostic replay migration and perform **one-at-a-time** reclaims only after the new worker diagnostic release is demonstrably live; preserve previous attempts in the ledger and verify each final policy and finance ledger before closing
+- [ ] Re-run `infra/policy-learning/motor-recovery/recovery-preflight-readonly.sql` and update the exact remaining count and case states in this handoff
+
+**Operator caution:** an `ok:true` n8n run, a successful review-only source candidate, a green focused test, and a `verified` queue row are all distinct from a finalized policy. Automatic onboarding remains blocked until canonical booking integrity is independently proven.
