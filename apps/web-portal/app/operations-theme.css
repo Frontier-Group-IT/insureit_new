@@ -347,3 +347,13 @@ html[data-operations-theme="dark"] tr[data-application-overdue="true"]:hover {
 html[data-operations-theme="dark"] [data-application-documents-pending="true"] {
   color: #fde68a;
 }
+
+/* Intermediary registers: semantic action surfaces and restrained dividers. */
+html[data-operations-theme="dark"] .operations-intermediary-table tbody.divide-y > tr + tr { border-color: #365174; }
+html[data-operations-theme="dark"] .operations-intermediary-table thead { border-color: #365174; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-green { background-color: #12392f; border-color: #28654e; color: #86efac; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-amber { background-color: #392d19; border-color: #795a2c; color: #fde68a; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-blue { background-color: #1b3457; border-color: #385d87; color: #93c5fd; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-green:not(:disabled):hover { background-color: #194939; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-amber:not(:disabled):hover { background-color: #49391f; }
+html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-blue:not(:disabled):hover { background-color: #254b80; }
