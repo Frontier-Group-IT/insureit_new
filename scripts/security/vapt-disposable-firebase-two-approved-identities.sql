@@ -1,0 +1,74 @@
+-- DISPOSABLE CI ONLY: two approved synthetic Firebase identity fixtures, always ROLLBACK.
+-- Uses actual reconstructed production-derived customer profile/scope helper definitions.
+-- Does NOT test token signature verification; SQL sets fabricated request.jwt.claims.
+\set ON_ERROR_STOP on
+BEGIN;
+
+-- Fixture UUIDs are fixed synthetic values, never copied from production.
+INSERT INTO auth.users(id,email,aud,role)
+VALUES
+ ('a1000000-0000-4000-8000-000000000001','synthetic-a@vapt.invalid','authenticated','authenticated'),
+ ('b1000000-0000-4000-8000-000000000002','synthetic-b@vapt.invalid','authenticated','authenticated')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO public.profiles(id,full_name,role,phone,is_active)
+VALUES
+ ('a1000000-0000-4000-8000-000000000001','VAPT Synthetic A','customer','+919876543201',true),
+ ('b1000000-0000-4000-8000-000000000002','VAPT Synthetic B','customer','+919876543202',true)
+ON CONFLICT(id) DO UPDATE SET
+ full_name=EXCLUDED.full_name,role=EXCLUDED.role,phone=EXCLUDED.phone,is_active=EXCLUDED.is_active;
+
+INSERT INTO public.customers(id,customer_code,contact_name,phone,profile_id)
+VALUES
+ ('a2000000-0000-4000-8000-000000000001','VAPT-SYN-A','Synthetic Customer A','+919876543201','a1000000-0000-4000-8000-000000000001'),
+ ('b2000000-0000-4000-8000-000000000002','VAPT-SYN-B','Synthetic Customer B','+919876543202','b1000000-0000-4000-8000-000000000002');
+
+INSERT INTO public.customer_firebase_identity_links
+ (firebase_project_id,firebase_uid,profile_id,verified_phone_at_approval,approved_at,is_approved,is_active)
+VALUES
+ ('insureit-customer-auth','synthetic-firebase-user-a','a1000000-0000-4000-8000-000000000001','+919876543201',now(),true,true),
+ ('insureit-customer-auth','synthetic-firebase-user-b','b1000000-0000-4000-8000-000000000002','+919876543202',now(),true,true);
+
+DO $fixture$
+BEGIN
+ IF (SELECT count(*) FROM public.customer_firebase_identity_links)<>2 THEN
+   RAISE EXCEPTION 'VAPT fixture must contain exactly two synthetic identity links';
+ END IF;
+END
+$fixture$;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+ '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-a","phone_number":"+919876543201"}',true);
+DO $verify_a$
+BEGIN
+ IF public.customer_firebase_profile_id() IS DISTINCT FROM 'a1000000-0000-4000-8000-000000000001'::uuid
+ OR public.customer_firebase_can_read_customer('a2000000-0000-4000-8000-000000000001') IS DISTINCT FROM true
+ OR public.customer_firebase_can_read_customer('b2000000-0000-4000-8000-000000000002') IS DISTINCT FROM false
+ THEN RAISE EXCEPTION 'Customer A positive/negative customer-scope test failed'; END IF;
+END
+$verify_a$;
+
+SELECT set_config('request.jwt.claims',
+ '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-b","phone_number":"+919876543202"}',true);
+DO $verify_b$
+BEGIN
+ IF public.customer_firebase_profile_id() IS DISTINCT FROM 'b1000000-0000-4000-8000-000000000002'::uuid
+ OR public.customer_firebase_can_read_customer('b2000000-0000-4000-8000-000000000002') IS DISTINCT FROM true
+ OR public.customer_firebase_can_read_customer('a2000000-0000-4000-8000-000000000001') IS DISTINCT FROM false
+ THEN RAISE EXCEPTION 'Customer B positive/negative customer-scope test failed'; END IF;
+END
+$verify_b$;
+
+-- Known UID with wrong verified phone must fail to resolve.
+SELECT set_config('request.jwt.claims',
+ '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"synthetic-firebase-user-a","phone_number":"+919876543202"}',true);
+DO $verify_phone$
+BEGIN
+ IF public.customer_firebase_profile_id() IS NOT NULL OR
+    public.customer_firebase_can_read_customer('a2000000-0000-4000-8000-000000000001') IS TRUE
+ THEN RAISE EXCEPTION 'Wrong phone unexpectedly authorized'; END IF;
+END
+$verify_phone$;
+ROLLBACK;
+SELECT 'PASS: approved synthetic A/B Firebase profile resolver and cross-customer scope denial, rolled back' AS result;
