@@ -80,11 +80,37 @@ export default async function SemiAutoPolicyOnboardingPage({ searchParams }: { s
   // Compute all tabs/counts from the SAME effective duplicate set before
   // pagination, bulk-convert, retries, and row rendering. No database writes.
   const autoRequested=autoBookingEnabled();
-  // A verified, unassigned Intake is awaiting automatic preflight, NOT
-  // awaiting human action. Its canonical DB status remains unchanged, and
-  // the worker still revalidates all booking rules before registration.
-  const displayBucket=(row:CandidateIntake):Exclude<IntakeStatusBucket,"all"> =>
-    effectivePolicyIntakeBucket(row,duplicateIds.has(row.id),queue.get(row.id),autoRequested);
+  // Verified source PDF does not mean a successful canonical booking.
+  // A durable terminal booking attempt must not be counted as Processing.
+  // Read-only and bounded; on query failure retain the canonical In Review
+  // bucket rather than claiming the policy is in progress.
+  const sourceVerifiedInReview=autoRequested?workspaceRows.filter(row=>
+    row.status==="in_review" && row.policy_type==="motor"
+    && row.assigned_to_profile_id===null
+    && queue.get(row.id)?.state==="verified"
+    && (queue.get(row.id)?.exception_codes.length??0)===0
+    && !duplicateIds.has(row.id)
+  ):[];
+  const terminalBookingHoldIds=new Set<string>();
+  let bookingClassificationAvailable=true;
+  for(let offset=0;offset<sourceVerifiedInReview.length;offset+=100){
+    const result=await admin.from("policy_intake_ai_auto_booking_attempts")
+      .select("intake_id,state")
+      .in("intake_id",sourceVerifiedInReview.slice(offset,offset+100).map(row=>row.id));
+    if(result.error){bookingClassificationAvailable=false;break;}
+    for(const attempt of result.data??[]){
+      if(["review_required","uncertain"].includes(attempt.state))
+        terminalBookingHoldIds.add(attempt.intake_id);
+    }
+  }
+  // Recovered intakes with a newer separate ledger are still never claimed
+  // as unattempted; a terminal original claim is a review, not Processing.
+  const displayBucket=(row:CandidateIntake):Exclude<IntakeStatusBucket,"all"> => {
+    if(sourceVerifiedInReview.some(candidate=>candidate.id===row.id)
+      && (!bookingClassificationAvailable||terminalBookingHoldIds.has(row.id)))
+      return "in_review";
+    return effectivePolicyIntakeBucket(row,duplicateIds.has(row.id),queue.get(row.id),autoRequested);
+  };
   const intakeCounts: Record<IntakeStatusBucket, number> = {
     action_required:0,in_review:0,processing:0,completed:0,duplicate:0,rejected:0,all:workspaceRows.length,
   };
