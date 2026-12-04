@@ -11,10 +11,12 @@
  * JCB 455-5N loader: https://www.jcb.com/en-IN/products/machines/wheel-loaders/455/
  * JCB 455-5N wheel-loader diesel engine specification:
  * https://5.imimg.com/data5/SELLER/Doc/2025/12/570866470/SM/ZN/RL/3763192/jcb-455-5n-wheel-loader.pdf
+ * JCB 3DX diesel range: https://5.imimg.com/data5/SELLER/Doc/2024/12/476547545/YN/BH/AK/238230035/jcb-3dx-backhoe-loader.pdf
  */
 export type InsurerMachineField={key:string;label:string;value:string;confidence:null;page:number|null;evidence:string};
 const VM117_NDD=/^VMT?\s*117\s+LC\s+NDD\s+COMPACTOR$/i;
 const JCB_455_5N=/^JCB\s+455[- ]5N\s+(?:WHEEL\s+)?LOADER$/i;
+const JCB_3DX=/^JCB 3DX BACKHOE LOADER$/i;
 export function enrichIffcoCertifiedMachineFamily<T extends InsurerMachineField>(
   fields:readonly T[], parserId:string,
 ):T[]{
@@ -29,7 +31,14 @@ export function enrichIffcoCertifiedMachineFamily<T extends InsurerMachineField>
   // conflicting PDF-printed make/fuel.
   const vm117=VM117_NDD.test(model)&&["VMT","VM117","JCB",""].includes(make.toUpperCase());
   const loader455=JCB_455_5N.test(model)&&make.toUpperCase()==="JCB";
-  if((!vm117&&!loader455)||(fuel&&fuel.toUpperCase()!=="DIESEL"))return [...fields];
+  const capacity=current.get("vehicle_capacity");
+  const jcb3dx=JCB_3DX.test(model)&&make.toUpperCase()==="JCB"
+    &&current.get("vehicle_model")?.evidence==="Native PDF policy schedule"
+    &&current.get("vehicle_make")?.evidence==="Native PDF policy schedule"
+    &&capacity?.value.trim()==="4765"
+    &&capacity.evidence==="IFFCO PDF page 1: CC in insured vehicle row; not seating capacity"
+    &&/^20(?:1[8-9]|2[0-5])$/.test(current.get("vehicle_manufacturing_year")?.value??"");
+  if((!vm117&&!loader455&&!jcb3dx)||(fuel&&fuel.toUpperCase()!=="DIESEL"))return [...fields];
   const result=[...fields];
   const addOrReplace=(key:string,value:string,evidence:string)=>{
     const index=result.findIndex(f=>f.key===key);
@@ -43,6 +52,7 @@ export function enrichIffcoCertifiedMachineFamily<T extends InsurerMachineField>
   // fuel type and never override a conflicting printed Electric/Hydrogen.
   if(!fuel)addOrReplace("vehicle_fuel_type","Diesel",
     vm117?"Manufacturer-model Diesel specification (JCB VM117 NDD); NOT PDF-printed"
-      :"Manufacturer-model Diesel specification (JCB 455-5N wheel loader); NOT PDF-printed");
+      :loader455?"Manufacturer-model Diesel specification (JCB 455-5N wheel loader); NOT PDF-printed"
+      :"Manufacturer-model Diesel specification (JCB 3DX 4.8L Backhoe Loader); NOT PDF-printed");
   return result;
 }
