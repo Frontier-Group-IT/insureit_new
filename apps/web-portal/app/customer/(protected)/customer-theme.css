@@ -757,3 +757,40 @@
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close:hover {
   background-color: #eff5ff !important;
 }
+
+
+/* Vehicle Details: the header and compliance inputs use clean white surfaces in both themes. */
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-compliance-field {
+  background-color: #ffffff !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header {
+  color: #142d51 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header h1,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dd {
+  color: #153459 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header p,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dt {
+  color: #526988 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dl > div {
+  background-color: #f5f8fc !important;
+  border-color: #dce6f3 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dl svg {
+  color: #175dad !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field {
+  border-color: #dce6f3 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field dt {
+  color: #526988 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field dd {
+  color: #17365f !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field svg {
+  color: #496583 !important;
+}
