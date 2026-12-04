@@ -6,8 +6,8 @@ export function verifiedPolicyManufacturerBrand(input){
  // identities, never an inferred brand for unrelated insurers or products.
  if(input.parserId==="united_india_motorcycle_tp_native_pdf"){
    if(input.checksPassed!==17||!Array.isArray(input.warnings)||input.warnings.length)return null;
-   const make=input.make.trim().replace(/\\s+/g," ").toUpperCase();
-   const model=input.model.trim().replace(/\\s+/g," ").toUpperCase();
+   const make=input.make.trim().replace(/\s+/g," ").toUpperCase();
+   const model=input.model.trim().replace(/\s+/g," ").toUpperCase();
    if(make==="HERO MOTOCORP LTD"&&model==="HF DELUXE")return "HERO";
    if(make==="BAJAJ AUTO LTD"&&["DISCOVER","PLATINA"].includes(model))return "BAJAJ";
    return null;
