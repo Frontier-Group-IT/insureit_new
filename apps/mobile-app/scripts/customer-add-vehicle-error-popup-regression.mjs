@@ -29,12 +29,13 @@ expectNotIncludes("setMessage('Search and select the insurer to save policy deta
 
 // Add Vehicle must not apply two simultaneous automatic keyboard adjustments on iOS.
 const screenSource = fs.readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8');
-expectIncludes('topSpacing="compact" keyboardLayout="stable"', 'Add Vehicle opts in to stable keyboard geometry');
+expectIncludes('topSpacing="compact" keyboardLayout="aware"', 'Add Vehicle opts into keyboard-aware geometry');
 if (!screenSource.includes("keyboardLayout = 'automatic'") ||
-    !screenSource.includes("const stableKeyboardLayout = keyboardLayout === 'stable'") ||
-    !screenSource.includes("Platform.OS === 'ios' && !stableKeyboardLayout ? 'padding' : undefined") ||
-    !screenSource.includes('automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}')) {
-  throw new Error('Stable keyboard mode must disable both iOS keyboard padding and automatic scroll insets while preserving defaults on all other screens.');
+    !screenSource.includes("const awareKeyboardLayout = keyboardLayout === 'aware'") ||
+    !screenSource.includes("!stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined") ||
+    !screenSource.includes('automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}') ||
+    !screenSource.includes('scrollResponderScrollNativeHandleToKeyboard(handle, 28, true)')) {
+  throw new Error('Aware keyboard mode must focus-scroll the field without duplicate iOS padding while preserving default behavior on other screens.');
 }
 if (!screenSource.includes('keyboardShouldPersistTaps="handled"') ||
     !screenSource.includes('<ScrollView') ||
