@@ -60,6 +60,20 @@ GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,
 -- fixture mimics verified production grants without changing the baseline.
 GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_claim_portal_user() TO authenticated;
+
+-- Explicit fail-fast check of known production claims RLS dependencies. A
+-- reconstructed policy alone is insufficient if SQL grants differ from prod.
+DO $grants$
+BEGIN
+ IF NOT has_table_privilege('authenticated','public.claims','SELECT')
+    OR NOT has_table_privilege('authenticated','public.customer_memberships','SELECT')
+    OR NOT has_function_privilege('authenticated','public.can_access_customer(uuid)','EXECUTE')
+    OR NOT has_function_privilege('authenticated','public.can_access_customer(uuid,uuid)','EXECUTE')
+    OR NOT has_function_privilege('authenticated','public.is_claim_portal_user()','EXECUTE')
+ THEN RAISE EXCEPTION 'TEST PRECHECK NO-GO: authenticated claim-policy privileges not aligned with production'; END IF;
+END
+$grants$;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
