@@ -92,8 +92,8 @@ jobs:
           new=root/"20261105120737_self_managed_claim_operations_stage_parity.sql"
           sql=old.read_text()
           needle="WHERE n.nspname = 'public' AND p.proname = fn AND p.pronargs = 0;"
-          patch="""WHERE n.nspname = 'public' AND p.proname = fn
-       AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified', 'complete_spot_survey') THEN 2 ELSE 0 END;"""
+          patch=("WHERE n.nspname = 'public' AND p.proname = fn "
+                 "AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified', 'complete_spot_survey') THEN 2 ELSE 0 END;")
           if sql.count(needle)!=1 or new.exists():
               raise SystemExit("Expected Nov 05 signature lookup/version missing")
           new.write_text(sql.replace(needle,patch))
