@@ -275,6 +275,9 @@ async function processClaim(item: Claimed, parserRevision: string) {
     // A recognized parser that rejected the PDF's verification contract is
     // not an untrained layout. Keep its safe diagnostic for the reviewer.
     const safeDiagnostic=extraction.diagnosticCode??"parser_not_trained";
+    const bridgeTransportCode=extraction.reason==="unavailable" &&
+      /^n8n_(?:bridge_http_failure_(?:401|403|404|405|408|429|500|502|503|504|530)|nontata_http_530)$/.test(safeDiagnostic)
+      ? safeDiagnostic : "n8n_unavailable";
     // Unknown insurer/product families are a TRAINING gap, not an OCR or PDF
     // integrity failure. Group all same-layout intakes under one actionable
     // product diagnosis and do not burn n8n retries on the same untrained code.
@@ -301,7 +304,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
       exception_codes:[validationFailed?"extraction_failed":untrained?"unsupported_layout":"extraction_failed"],
       field_keys:[],parser_id:null,checks_passed:0,extraction_fingerprint:null,
       last_error_code:untrained?safeDiagnostic:retryExhausted
-        ?"n8n_unavailable_retry_exhausted":"n8n_unavailable",
+        ?"n8n_unavailable_retry_exhausted":bridgeTransportCode,
       processed_at:untrained||retryExhausted?new Date().toISOString():null,
       retry_after:retryAfter(retryMinutes),
     });
