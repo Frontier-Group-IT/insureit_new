@@ -1,0 +1,27 @@
+name: INSUREIT CSP preview security regression
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web-portal/next.config.mjs'
+      - 'apps/web-portal/scripts/security-csp-preview-regression.mjs'
+      - '.github/workflows/security-csp-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  csp-preview:
+    name: Verify CSP preview isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run CSP preview regression
+        run: node apps/web-portal/scripts/security-csp-preview-regression.mjs

@@ -31,6 +31,18 @@ const contentSecurityPolicy = [
 
 const embeddedEditorContentSecurityPolicy = contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
+// Opt-in, PREVIEW-ONLY audit. The enforced CSP is intentionally unchanged.
+// Inline scripts are reported, not blocked, until nonce-based rendering has
+// been validated against real application routes and third-party integrations.
+const cspPreviewAuditEnabled =
+  process.env.VERCEL_ENV === "preview" && process.env.INSUREIT_CSP_REPORT_ONLY === "1";
+const strictCspForPreviewAudit = (policy) =>
+  policy.replace(/(script-src[^;]*?)\s'unsafe-inline'/, "$1");
+const reportOnlyHeadersFor = (policy) =>
+  cspPreviewAuditEnabled
+    ? [{ key: "Content-Security-Policy-Report-Only", value: strictCspForPreviewAudit(policy) }]
+    : [];
+
 const firebaseOtpTestContentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -50,10 +62,12 @@ const firebaseOtpTestContentSecurityPolicy = [
 
 const firebaseOtpTestHeaders = [
   { key: "Content-Security-Policy", value: firebaseOtpTestContentSecurityPolicy },
+  ...reportOnlyHeadersFor(firebaseOtpTestContentSecurityPolicy),
 ];
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  ...reportOnlyHeadersFor(contentSecurityPolicy),
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -69,6 +83,7 @@ const voiceLabHeaders = [
 
 const embeddedEditorHeaders = [
   { key: "Content-Security-Policy", value: embeddedEditorContentSecurityPolicy },
+  ...reportOnlyHeadersFor(embeddedEditorContentSecurityPolicy),
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
 ];
 
