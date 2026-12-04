@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import operationsTheme from "./theme/operations-theme-plugin";
 
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
@@ -22,7 +23,7 @@ const config: Config = {
       }
     }
   },
-  plugins: []
+  plugins: [operationsTheme]
 };
 
 export default config;
