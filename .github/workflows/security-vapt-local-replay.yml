@@ -20,7 +20,7 @@ jobs:
       - name: Checkout candidate PR only (no stored credentials)
         uses: actions/checkout@v4
         with:
-          ref: fix/vapt-user-specific-permission-replay-20261204
+          ref: main
           persist-credentials: false
       - name: Install pinned Supabase CLI v2
         uses: supabase/setup-cli@v1
@@ -36,7 +36,7 @@ jobs:
           test -z "${SUPABASE_ACCESS_TOKEN:-}"
           test -z "${SUPABASE_DB_PASSWORD:-}"
           test -z "${SUPABASE_PROJECT_REF:-}"
-      - name: Stage first 603 migrations with four temporary timestamp overrides
+      - name: Stage latest main with three temporary collision overrides
         shell: bash
         run: |
           set -euo pipefail
@@ -57,15 +57,30 @@ jobs:
           # are NOT approved migration history repairs and NEVER leave $RUNNER_TEMP.
           for mapping in \
             "20260915143000_partner_activity_policy_event_timestamp.sql:20260915143001_partner_activity_policy_event_timestamp.sql" \
-            "20260918134500_partner_customer_activity.sql:20260918134501_partner_customer_activity.sql" \
-            "20260919103000_partner_claim_source_classification.sql:20260919051359_partner_claim_source_classification.sql"; do
+            "20260918134500_partner_customer_activity.sql:20260918134501_partner_customer_activity.sql"; do
             old_name="${mapping%%:*}"
             new_name="${mapping#*:}"
             test -f "$dir/supabase/migrations/$old_name"
             test ! -e "$dir/supabase/migrations/$new_name"
             mv "$dir/supabase/migrations/$old_name" "$dir/supabase/migrations/$new_name"
           done
-          echo "Four diagnostic-only timestamp overrides in ephemeral local Docker; no source or production edits."
+          # Test the exact pending October claim-detail correction, but only
+          # in the disposable file copy. Never update main or a cloud database.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations"
+          source=root/"20261019173000_partner_claim_detail_internal_policy_precedence.sql"
+          destination=root/"20261019125612_partner_claim_detail_internal_policy_precedence.sql"
+          content=source.read_text()
+          needle="\n$function$\n\ncommit;"
+          if content.count(needle)!=1 or destination.exists():
+              raise SystemExit("October claim-detail migration differs from expected input")
+          destination.write_text(content.replace(needle,"\n$function$;\n\ncommit;"))
+          source.unlink()
+          print("Diagnostic-only October SQL terminator and production timestamp applied to local copy")
+          PY
+          echo "Three diagnostic-only collision overrides and one October syntax candidate in local Docker."
           echo "First migration: ${files[0]}"
           echo "Last selected migration: ${files[602]}"
           echo "Copied ${#files[@]} files into an ephemeral unlinked project."
