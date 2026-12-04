@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
+import { vehicleArtworkBounds } from "@/lib/vehicle-artwork-bounds";
 import { createSupabaseWithAccessToken } from "@/lib/auth";
 import { getAuthenticatedProfile } from "@/lib/auth-server";
 import { resolveCustomerWebScope } from "@/lib/customer-web-data";
@@ -40,6 +42,26 @@ export async function GET(request:Request){
  const path=family?familyPath:resolveVehicleImage({manufacturerId:id,model:vehicle.model,year:vehicle.year},(data??[]).map(r=>({manufacturerId:r.manufacturer_id,model:r.model_key,variant:r.variant_key,year:r.model_year,active:r.is_active,path:r.storage_path})));
  if(!path)return missing();
  const object=await admin.storage.from("vehicle-images").download(path);if(object.error||!object.data)return missing();
- return new NextResponse(await object.data.arrayBuffer(),{headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ const original=await object.data.arrayBuffer();
+ let output: ArrayBuffer=original;
+ if(params.get("fit")==="hero"){
+  try{
+   const input=Buffer.from(original);
+   const decoder=sharp(input,{limitInputPixels:1080000,failOn:"error"});
+   const metadata=await decoder.metadata();
+   if(metadata.format==="webp"&&(metadata.pages??1)===1&&metadata.width&&metadata.height){
+    const sample=await decoder.clone().resize({width:512,height:512,fit:"inside",withoutEnlargement:true}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    const bounds=vehicleArtworkBounds(new Uint8ClampedArray(sample.data),sample.info.width,sample.info.height);
+    if(bounds){
+     const sx=metadata.width/sample.info.width,sy=metadata.height/sample.info.height;
+     const left=Math.floor(bounds.left*sx),top=Math.floor(bounds.top*sy);
+     const right=Math.min(metadata.width,Math.ceil((bounds.left+bounds.width)*sx)),bottom=Math.min(metadata.height,Math.ceil((bounds.top+bounds.height)*sy));
+     const fitted=await decoder.clone().extract({left,top,width:right-left,height:bottom-top}).webp({quality:90}).toBuffer();
+     output=Uint8Array.from(fitted).buffer;
+    }
+   }
+  }catch{ /* Keep the original if safe boundary fitting is unavailable. */ }
+ }
+ return new NextResponse(output,{headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }catch{return missing();}
 }
