@@ -277,7 +277,13 @@ async function processClaim(item: Claimed, parserRevision: string) {
     const safeDiagnostic=extraction.diagnosticCode??"parser_not_trained";
     const bridgeTransportCode=extraction.reason==="unavailable" &&
       /^n8n_(?:bridge_http_failure_(?:401|403|404|405|408|429|500|502|503|504|530)|nontata_http_530)$/.test(safeDiagnostic)
-      ? safeDiagnostic : "n8n_unavailable";
+      ? safeDiagnostic : null;
+    if(bridgeTransportCode)console.warn("[ai-policy] n8n transient transport",{
+      intake_id:item.intake_id,document_id:item.document_id,diagnostic:bridgeTransportCode,
+    });
+    // Preserve canonical SQL's special 5-to-12-attempt recovery budget,
+    // which is keyed to the exact 'n8n_unavailable' string. Only logs gain
+    // the HTTP-specific diagnostic; queue state and retry budget do not change.
     // Unknown insurer/product families are a TRAINING gap, not an OCR or PDF
     // integrity failure. Group all same-layout intakes under one actionable
     // product diagnosis and do not burn n8n retries on the same untrained code.
@@ -304,7 +310,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
       exception_codes:[validationFailed?"extraction_failed":untrained?"unsupported_layout":"extraction_failed"],
       field_keys:[],parser_id:null,checks_passed:0,extraction_fingerprint:null,
       last_error_code:untrained?safeDiagnostic:retryExhausted
-        ?"n8n_unavailable_retry_exhausted":bridgeTransportCode,
+        ?"n8n_unavailable_retry_exhausted":"n8n_unavailable",
       processed_at:untrained||retryExhausted?new Date().toISOString():null,
       retry_after:retryAfter(retryMinutes),
     });
