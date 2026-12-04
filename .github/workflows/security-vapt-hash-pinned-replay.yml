@@ -11,6 +11,7 @@ on:
       - 'scripts/security/supabase-object-hash-inventory.sql'
       - 'scripts/security/vapt-firebase-prerequisite-readonly.sql'
       - 'scripts/security/vapt-disposable-priority-firebase-reconstruction.sql'
+      - 'scripts/security/vapt-disposable-firebase-negative-claims.sql'
   workflow_dispatch:
 
 permissions:
@@ -126,6 +127,13 @@ jobs:
             -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-priority-firebase-reconstruction.sql"
           echo "::notice::Priority 6/6 reconstructed in local-only test overlay; original baseline remains NO-GO and production parity NOT established."
+      - name: Reject unmapped and fabricated Firebase claims in isolated reconstruction
+        shell: bash
+        run: |
+          set -euo pipefail
+          PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-firebase-negative-claims.sql"
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
