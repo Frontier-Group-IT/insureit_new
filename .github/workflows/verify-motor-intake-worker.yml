@@ -5,6 +5,8 @@ on:
       - "apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs"
       - "apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs"
       - "apps/web-portal/lib/ai-policy-onboarding-queue-server.ts"
+      - "apps/web-portal/lib/ai-policy-onboarding-eligibility.ts"
+      - "apps/web-portal/lib/policy-trained-make-alias.mjs"
       - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
       - "apps/web-portal/lib/policy-nontata-commercial-n8n.ts"
       - "apps/web-portal/lib/policy-nia-rajasthan-rto-source.mjs"
@@ -15,6 +17,7 @@ on:
       - "supabase/migrations/20261204160000_ai_nia_5e6746_finalizer_auth_recovery.sql"
       - "supabase/migrations/20261204171000_ai_motor_rulepack_source_replays.sql"
       - "supabase/migrations/20261204183000_uiic_motor_source_candidate_rulepack_replay.sql"
+      - "supabase/migrations/20261204191000_uiic_source_candidate_review_reconciliation.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -68,6 +71,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/motor-diagnostic-replay-regression.mjs
       - name: Verify source-only UIIC Motor candidate field extraction
         run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-candidate.test.mjs
+      - name: Verify UIIC 17/18 source profile and canonical booking hold
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-candidate-portal-source-review.test.mjs
       - name: Verify scoped UIIC candidate source-only replay and no booking authorization
         run: node --test infra/policy-learning/motor-recovery/uiic-motor-candidate-replay-regression.test.mjs
       - name: Verify default-off UIIC portal source contract and legacy gates
