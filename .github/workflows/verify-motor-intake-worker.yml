@@ -11,6 +11,7 @@ on:
       - "infra/policy-learning/motor-recovery/**"
       - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
       - "supabase/migrations/20261204150000_ai_ocr_duplicate_trigger_linear_scan.sql"
+      - "supabase/migrations/20261204160000_ai_nia_5e6746_finalizer_auth_recovery.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -32,6 +33,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-replay.test.mjs
       - name: Verify exact-once NIA handoff recovery and immutable booking ledger
         run: node --test infra/policy-learning/motor-recovery/nia-handoff-once.test.mjs
+      - name: Verify NIA finalizer authorization is one-use, exact-case and fail-closed
+        run: node --test infra/policy-learning/motor-recovery/nia-finalizer-auth-repair.test.mjs
       - name: Verify NIA queue-to-handoff parity and CPA source contract
         run: node --test infra/policy-learning/motor-recovery/nia-handoff-parity.test.mjs
       - name: Verify NIA exact GCV source admission with registration and CPA negative cases
