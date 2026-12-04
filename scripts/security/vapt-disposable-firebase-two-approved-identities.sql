@@ -29,11 +29,17 @@ VALUES
  ('insureit-customer-auth','synthetic-firebase-user-a','a1000000-0000-4000-8000-000000000001','+919876543201',now(),true,true),
  ('insureit-customer-auth','synthetic-firebase-user-b','b1000000-0000-4000-8000-000000000002','+919876543202',now(),true,true);
 
--- Real table RLS test uses two synthetic claims linked to the two synthetic customers.
-INSERT INTO public.claims(id,claim_no,customer_id)
+-- Claim rows require a customer-linked vehicle. Use throwaway synthetic vehicles.
+INSERT INTO public.vehicles(id,customer_id,vehicle_no,vehicle_type)
 VALUES
- ('a3000000-0000-4000-8000-000000000001','VAPT-SYN-CLAIM-A','a2000000-0000-4000-8000-000000000001'),
- ('b3000000-0000-4000-8000-000000000002','VAPT-SYN-CLAIM-B','b2000000-0000-4000-8000-000000000002');
+ ('a4000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','SYN-VAPT-A','car'),
+ ('b4000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000002','SYN-VAPT-B','car');
+
+-- Real table RLS test uses two synthetic claims linked to the two synthetic customers.
+INSERT INTO public.claims(id,claim_no,customer_id,vehicle_id)
+VALUES
+ ('a3000000-0000-4000-8000-000000000001','VAPT-SYN-CLAIM-A','a2000000-0000-4000-8000-000000000001','a4000000-0000-4000-8000-000000000001'),
+ ('b3000000-0000-4000-8000-000000000002','VAPT-SYN-CLAIM-B','b2000000-0000-4000-8000-000000000002','b4000000-0000-4000-8000-000000000002');
 
 DO $fixture$
 BEGIN
