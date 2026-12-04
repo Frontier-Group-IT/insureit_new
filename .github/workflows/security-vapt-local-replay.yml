@@ -54,6 +54,20 @@ jobs:
           echo "First migration: ${files[0]}"
           echo "Last migration: ${files[131]}"
           echo "No production database is linked or accessible."
+          # Test only a disposable copy of migration 128. Do NOT change the
+          # checked-in historical SQL until this hypothesis is verified.
+          python3 - <<'PY'
+          from pathlib import Path
+          from os import environ
+          p = Path(environ["RUNNER_TEMP"]) / "insureit-vapt-replay" / "supabase/migrations/202607290009_fix_partner_register_iib_status.sql"
+          s = p.read_text()
+          old = "begin;\n\ncreate or replace function public.sync_partner_intermediary(p_application_id uuid)"
+          new = "begin;\n\nDROP FUNCTION IF EXISTS public.sync_partner_intermediary(uuid);\n\ncreate or replace function public.sync_partner_intermediary(p_application_id uuid)"
+          if s.count(old) != 1:
+              raise SystemExit("Unexpected historical migration: replay patch refused")
+          p.write_text(s.replace(old, new))
+          print("Patched only local replay copy of migration 128: explicit function drop before return-type change")
+          PY
       - name: Run local migration replay and show first failure
         shell: bash
         run: |
