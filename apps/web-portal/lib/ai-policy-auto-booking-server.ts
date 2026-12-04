@@ -11,7 +11,7 @@ import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 
-type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean;niaHandoffRecovery?:boolean};
+type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean;niaHandoffRecovery?:boolean;niaFinalizerAuthRecovery?:boolean};
 type FinalState="booked"|"review_required"|"uncertain";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/i;
@@ -93,7 +93,7 @@ function safeReason(fields:readonly {field:string;message?:string}[]):{state:Fin
 }
 async function finish(claim:Claim,state:FinalState,code:string|null,policyId:string|null){
   const admin=createSupabaseAdminClient();
-  const {data,error}=await admin.rpc(claim.niaHandoffRecovery?"finish_ai_auto_booking_nia_handoff_recovery_v1":claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciOdHttp502Retry?"finish_ai_auto_booking_icici_od_http502_retry_v1":claim.iciciOdSecondStage?"finish_ai_auto_booking_icici_od_second_stage_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
+  const {data,error}=await admin.rpc(claim.niaFinalizerAuthRecovery?"finish_ai_auto_booking_nia_finalizer_auth_recovery_v1":claim.niaHandoffRecovery?"finish_ai_auto_booking_nia_handoff_recovery_v1":claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciOdHttp502Retry?"finish_ai_auto_booking_icici_od_http502_retry_v1":claim.iciciOdSecondStage?"finish_ai_auto_booking_icici_od_second_stage_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
     ?"finish_ai_auto_booking_canonical_recovery_v1":claim.stranded
     ?"finish_ai_auto_booking_stranded_v1":claim.recovery
     ?"finish_ai_auto_booking_liberty_recovery_v1":"finish_ai_auto_booking_v1",{
@@ -239,6 +239,29 @@ export async function runAutoBookingBatch():Promise<{
   }else{
     for(const item of (niaHandoff.data??[]) as Claim[]){
       const claim={...item,niaHandoffRecovery:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
+  // Separate one-time repair for the exact NIA ...5E6746 case after TWO
+  // immutable, terminal canonical review audits. Explicitly OFF by default.
+  // The new SQL claim proves matching current PDF, operator, certified NIA
+  // evidence and absence of a linked/duplicate policy. The canonical booking
+  // finalizer independently requires a live claimed row and verified 16/16
+  // queue state after its own current-original-PDF handoff.
+  if(process.env.INSUREIT_ENABLE_NIA_5E6746_FINALIZER_AUTH_REPAIR==="1"){
+    const niaFinalizer=await admin.rpc("claim_ai_auto_booking_nia_finalizer_auth_recovery_v1",{
+      p_operator_profile_id:operatorId,p_limit:1,
+    });
+    if(niaFinalizer.error){
+      const pgCode=typeof niaFinalizer.error.code==="string"
+        &&/^[0-9A-Z]{5}$/.test(niaFinalizer.error.code)
+        ?niaFinalizer.error.code:"unknown";
+      console.error("[ai-auto-booking] NIA finalizer repair claim unavailable",{pgCode});
+      throw Error("auto_booking_nia_finalizer_repair_unavailable");
+    }
+    for(const item of (niaFinalizer.data??[]) as Claim[]){
+      const claim={...item,niaFinalizerAuthRecovery:true};
       claims.push(claim);
       await processClaim(claim);
     }
