@@ -190,6 +190,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_uiic_motorcycle_liability",
       "n8n_layout_untrained_uiic_private_car_bundled",
       "held_uiic_replacement_endorsement_requires_review",
+      "held_iffco_commercial_vehicle_endorsement_requires_review",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
       "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
@@ -265,6 +266,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "United India Private Car 1-year Own Damage plus 3-year Liability bundle needs its dedicated OD/TP coverage parser; the GCV rules are not applicable."
           : code==="held_uiic_replacement_endorsement_requires_review"
           ? "United India vehicle-replacement endorsement detected. Validate the existing policy, old/new vehicle ownership, and current certificate before any canonical booking; do not create a second fresh policy."
+          : code==="held_iffco_commercial_vehicle_endorsement_requires_review"
+          ? "IFFCO Tokio Commercial Vehicle endorsement detected. Match the amendment with the existing canonical policy, insured vehicle and ownership before any update; do not book a second standalone policy."
           : code==="n8n_uiic_printed_zero_cubic_capacity_review"
           ? "United India GCV policy prints 0cc for engine capacity. This is a source-verification exception, not an n8n outage. Obtain the insurer-corrected certificate or other accepted insurer evidence; do not substitute GVW or auto-book."
           : code==="digit_jcb_tp_itemization_review"
