@@ -471,3 +471,59 @@ Read-only query to production `Insureit_Web` Supabase after branch commit `6804e
 **Current release isolation:** GitHub PR #5482 remains a draft branch. Local n8n workflow `0uGscm0WUegvxa6V` saved draft `538ed128-3ca9-426e-b007-58369c4b4870` with the UIIC endorsement, Tata two-wheeler, SBI Swift and Magma Honda source changes. Production published version remains `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`. IFFCO endorsement hold is portal branch code only.
 
 **Next verification gate:** check full/focused GitHub CI on exact current HEAD (prior heads were superseded during commits), then original-PDF n8n draft webhook execution, negative successful-layout regression, canonical customer/vehicle identity, endorsement handling and controlled release. Do not merge/publish or run replay migration solely because standalone source checks pass.
+
+
+## 2026-12-04 — Urgent backlog continuation: new NIA families, real n8n draft graph tests, and safe replay preparation
+
+**User goal:** Stop accumulating Processing intakes while protecting canonical customer/vehicle/finance integrity. The prior UI showed 25 Motor items in Processing. This checkpoint covers **newly arrived** December 4 New India Assurance cases in addition to the original 21-case Motor backlog; do not confuse the categories.
+
+### Fresh read-only production reconciliation (entire intake table, not just old 23)
+
+- **25 Motor / automation Processing** currently: 12 `exception` with previous classification reasons plus 3 new NIA `nia_nia_registration_must_remain_unregistered` and 1 new NIA `nia_nia_untrained_vehicle_or_product_variant`, 3 exhausted `failed`, 2 `unsupported`, and 4 `duplicate` (see live queue; the exact grouping of source error rows is the source of truth). Four Motor source-verified canonical holds remain `in_review` / `verified`.
+- Duplicate queue records are **not new policies**. Broader live review groups include 122 Motor `ready_for_review/duplicate`, 48 null-policy-type `ready_for_review/duplicate` and 25 null-policy-type `in_review/duplicate` (status counts may drift as operators work). Never “auto-onboard” duplicates into second canonical policies.
+- The **four NIA new cases** are:
+  - `C506B0` (original n8n run `4201`): registered Tata Signa 5532.S, 16/16 n8n original-PDF checks.
+  - `5E6746` (`4202`): registered Tata Signa 4832.TK, 16/16.
+  - `88FAE1` (`4203`): registered Tata Signa 5532.S, 16/16.
+  - `F7DCB2` (`4204`/`4205`): Tata T.1921 UTLRA with printed **MP-22 partial RTO prefix**; **unregistered by design**, not a fabricated license plate; 16/16.
+- Each of the four source PDFs contains matching printed mixed 18%/5% tax, NO separately charged owner-driver CPA, and a “none” owner-driver nominee. The existing `certifyNiaZeroChargedCpa` source proof (original PDF, line-item and tax-base checks) succeeded against the original texts with the adapter's five numeric premium fields. `n8n` raw `premium_components` also contains a non-numeric `tax_basis` explanation; pass only the typed numeric `{od,tp,net,gst,gross}` object to that certification function. The portal queue already reports `cpa_premium` in all four certified `field_keys`.
+- All four were blocked not by extraction, but by old **limited canonical eligibility**: `assessNiaNamedAuthorityUnregisteredConversion` only admitted legacy unregistered AZURA/Intra V30, and the worker only normalized the manufacturer label `TATA MOTOR` to active master brand `TATA` under that old contract.
+
+### NIA source-certified eligibility implementation
+
+- `apps/web-portal/lib/policy-nia-additional-gcv-source.mjs` and `.d.mts` added in commits `43763a17e2faeff6b4b5ceb5544b7bf49654f1cd` and `6e67420d8f35f459f2cccf58f0b3a7b4e839b6f6`. Exact **registered Signa 4832.TK (46,000–49,000 capacity)**, **registered Signa 5532.S (53,000–57,000)** and **MP-22 unregistered T.1921 UTLRA (18,000–20,000)** only. Full MP-20 registered plates stay registered, MP-22 remains source-backed unregistered. Requires 16/16, zero warnings, printed evidence, valid chassis/engine, exact model family, year and dates, existing independent zero-charged-CPA source stamp and OD/TP/net/GST/gross arithmetic. NO global NIA/brand alias and no bypass of customer/ownership/finance booking gates.
+- In-memory execution of the **exact saved GitHub helper** against original n8n extraction outputs `4201–4204`, with the independently source-certified zero CPA field and adapter's removal of the partial MP-22 number, returned `eligible:true` for all four. These are **eligibility/preflight inputs**, not canonical booking approvals.
+- `apps/web-portal/lib/ai-policy-onboarding-queue-server.ts` updated in commit `2dac0f21cf4ddf2d28bfbc42095bd1f443b4d0a0`: retains old AZURA/Intra source contract; admits certified additional family separately; restricts exact `TATA MOTOR` → active `TATA` brand mapping to these certified models and suppresses generic NIA `booking_review_required` only if one of the certified contracts passes. The production master has active `Tata` rows (read-only checked). No automatic customer creation or owner change happens in the queue worker.
+- `infra/policy-learning/motor-recovery/nia-additional-gcv-source.test.mjs` added (`dea2de2b5a640438b053b8cfa624f05210240c4a`) and focused CI registered (`c32c5d958888999cbcbd6daf9b1d08133fd86067`): registered+unregistered positive, wrong model/capacity, wrong RTO/plate, missing/incorrect zero CPA evidence, bad financials, duplicates, wrong insurer, unsupported brand and missing chassis negative fixtures.
+- Chassis/engine token check tightened to fully anchored exact source tokens in commit `012f15c5cb5c955d0cd97ba96927d5f88fa9fb24`; revalidated all four original NIA source identifiers against that exact constraint (all matched).
+- **CI repair:** Full web CI first failed on commit `012f15c5` because `apps/web-portal/scripts/ai-queue-transient-n8n-retry-regression.mjs` source-asserted the old string `const recognizedNiaTata=niaModelCertified`. Commit `f0a2ab561d9303457aac67c87996b41ab0f9d4f5` updated this regression to require BOTH old certified NIA contract and new extra contract without weakening source guards. Focused Motor CI passed on that new commit; full web CI needs fresh final check on the latest PR head.
+
+### New n8n DRAFT graph-level tests using original native PDF text
+
+- **No real external PDF download, webhook HTTP call, Supabase write, canonical policy booking, production workflow publish or live queue retry.** Tested the **actual saved local n8n DRAFT graph** with test trigger and HTTP download nodes pinned, and the `Read Policy PDF Text` node pinned to the unchanged native text captured from historical execution. This goes beyond standalone in-memory JS: real n8n IF routing, parser Code node and final wrapper Code node ran in new manual test executions, with synthetic test-only UUIDs and mock URL.
+- Verified **test `4207` (original `4188`)**, **`4209` (`4187`)**, **`4210` (`4184`)**: United India Motorcycle TP candidate `ok:true`, exact **17/17**, 23 fields, `review_required:true`, `auto_finalize_allowed:false`.
+- **`4211` (`4183`)**: United India bundled private car `ok:true`, **18/18**, 23 fields.
+- **`4212` (`4185`)**: United India GCV replacement endorsement, **18/18 source checks** but deliberately `ok:false` with mandatory original-policy/vehicle replacement review. No second standalone policy.
+- **`4213` (`4181`)**: Tata AIG bundled two-wheeler IMT17 `ok:true`, **18/18**; **`4214` (`4182`)**: SBI Swift Zxi+ `ok:true`, **20/20**; **`4215` (`4180`)**: Magma Honda source `ok:true`, **18/18**.
+- Negative and legacy control: **`4216` (`4176`)** Tata AIG SAOD `ok:false`, original registration hold preserved; **`4217` (`4175`)** Magma `ok:false`, original fuel/registration holds preserved; **`4218` (`4174`)** ordinary IFFCO GCV `ok:true`, **18/18**, existing parser preserved; **`4219` (`4186`)** IFFCO endorsement `ok:false`, old full-policy parser fails as expected (the new **portal** source classifier holds it before this route when deployed).
+- NIA existing published parser regressions: **`4220` (`4201`)** and **`4221` (`4204`)** `ok:true`, **16/16**, before applying new portal eligibility rules. These confirm new blockage is downstream, not NIA source parsing.
+- **All 14 new manual n8n graph runs reported `status:success`**, which is not automatic booking, live webhook success, binary PDF validation or proof of canonical customer/ownership readiness.
+- Saved DRAFT n8n `538ed128-3ca9-426e-b007-58369c4b4870`; published version still `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`. Do not publish until web code and end-to-end release gate checked.
+
+### Prepared exact-four NIA replay — not applied
+
+- Created source-bound, service-only, audit-ledger migration `supabase/migrations/20261204110000_ai_nia_additional_gcv_source_replay.sql` in commit `6883ce0046be6d912b2d64f179938f27e5951ce9`. It **only defines** a one-time RPC `queue_nia_additional_gcv_source_replay_v1` and ledger. Migration alone does not requeue or book anything.
+- RPC permits exactly the four suffixes with the two exact prior error codes and must have current document + matching storage path, 16/16 previous NIA checks, 1 prior worker attempt, no active lease, unassigned Motor automation, no final policy, no booking or canonical attempts, and certified CPA/chassis/engine field-keys. It requires `service_role`, an explicit reason `post_verified_nia_source_release`, and a unique ledger insertion before requeue. Original attempts/error are retained in audit.
+- Read-only production SQL applying all the stated preconditions returned **exactly four qualifying rows**, one per suffix. **No migration/application or RPC invocation was made.**
+- Added static safeguard test `infra/policy-learning/motor-recovery/nia-additional-gcv-replay.test.mjs` (`fb2070fef3b7902e685c5c79134483c54950b69c`), registered in focused Motor CI (`512d65580c2c5588c10b9fc4362bb98d8bdfdf81`). Recheck its check run before declaring it green.
+
+### Exact next steps (fresh agent)
+
+1. **Check CI on newest PR HEAD**; don't confuse canceled older full builds with green. If failure, read the exact GitHub job logs and fix only the failing contract. Old `recognizedNiaTata` textual assertion was updated already.
+2. Review NIA helper against all four original source outputs including 16/16, independent CPA, manufacturer master; inspect final portal TypeScript and bundled app tests. The n8n draft/manual-pin tests above do **not** exercise external PDF download or live canonical booking.
+3. Complete safe actual original-PDF signed-url webhook/binary path and portal response/booking preflight before publishing or merging. Do not reveal signed URLs or use fake refs for live booking.
+4. Only after deploy verification, use the exact service-only NIA replay RPC **one intake at a time**, verify queue re-extraction, policy/customer/vehicle/finance ledger and idempotency before the next. Do not globally reset all exceptions or duplicate states.
+5. Finish remaining Oriental/Magma/IFFCO/ICICI specific exceptions; four canonical identity/ownership holds and three exhausted diagnostic-worker cases still need independent recovery gates.
+6. Non-Motor manual exclusions, source-uncertain CPA/fuel, duplicate policy records and replacement endorsements must never be forcibly booked.
+
+**Production remains untouched in this checkpoint; branch PR #5482 is the only code change.**
