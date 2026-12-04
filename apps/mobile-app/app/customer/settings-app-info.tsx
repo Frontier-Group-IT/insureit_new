@@ -9,6 +9,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCurrentSession, getCustomerForUser, signOut } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { CustomerPatternPad } from '@/components/customer-pattern-pad';
+import { validPattern } from '@/lib/customer-pattern-security';
 import { UniversalBottomTabs } from '@/components/ui';
 import { getSelectedCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { checkForCustomerUpdate } from '@/lib/customer-updates';
@@ -35,6 +37,10 @@ export default function CustomerSettingsAppInfoScreen() {
   const [securityMessage, setSecurityMessage] = useState('');
 
   const [section, setSection] = useState<'main' | 'security' | 'about'>('main');
+  const [patternSetup,setPatternSetup]=useState(false);
+  const [firstPattern,setFirstPattern]=useState<string|null>(null);
+  const [patternMessage,setPatternMessage]=useState('');
+  const [patternSaving,setPatternSaving]=useState(false);
   const [feedback, setFeedback] = useState(false);
   const [rating, setRating] = useState<'positive' | 'negative' | null>(null);
   const [comment, setComment] = useState('');
@@ -45,6 +51,21 @@ export default function CustomerSettingsAppInfoScreen() {
   const appVersion = Constants.expoConfig?.version ?? '0.3.0';
   const runtimeVersion = Updates.runtimeVersion ?? appVersion;
 
+  async function changePattern(pattern:string|null) {
+    if(patternSaving)return;
+    setPatternSaving(true);
+    try {
+      const result=await biometricLock.configurePattern(pattern);
+      if(result.ok){setPatternSetup(false);setFirstPattern(null);setSecurityMessage(pattern?'Pattern lock enabled.':'Pattern lock disabled.');}
+      else {setPatternMessage(result.reason||'Unable to change pattern.');setSecurityMessage(result.reason||'Unable to change pattern.');}
+    }finally{setPatternSaving(false);}
+  }
+  function handlePattern(pattern:string){
+    if(!validPattern(pattern)){setPatternMessage('Connect at least four different dots.');return;}
+    if(!firstPattern){setFirstPattern(pattern);setPatternMessage('Draw the same pattern again to confirm.');return;}
+    if(firstPattern!==pattern){setFirstPattern(null);setPatternMessage('Patterns did not match. Create your pattern again.');return;}
+    void changePattern(pattern);
+  }
   async function submitFeedback() {
     if (!rating || sendingRef.current) return;
     sendingRef.current = true; setSending(true); setFeedbackMessage('');
@@ -181,6 +202,11 @@ export default function CustomerSettingsAppInfoScreen() {
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
 
+        <View style={[styles.card,{marginTop:10}]}>
+          <SettingsRow icon="lock-pattern" title={biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'} subtitle={biometricLock.patternEnabled?'Enabled on this device':'Draw a nine-dot unlock pattern'} onPress={()=>{if(Platform.OS==='web'){Alert.alert('Pattern lock','Available in the installed app.');return;}setFirstPattern(null);setPatternMessage('');setPatternSetup(true);}} last={!biometricLock.patternEnabled}/>
+          {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
+        </View>
+        <Text style={styles.message}>App locks after 2 minutes away. Use enrolled device authentication if you forget your pattern.</Text>
         <Text style={styles.message}>Customer accounts use mobile OTP. No account password is required.</Text>
         </> : null}
         {section === 'about' ? <>
@@ -208,6 +234,14 @@ export default function CustomerSettingsAppInfoScreen() {
         </Pressable> : null}
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       </ScrollView>
+      <Modal visible={patternSetup} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
+        <View style={styles.modalBackdrop}><View style={[styles.modalCard,{alignItems:'center'}]}>
+          <Text style={styles.modalTitle}>{firstPattern?'Confirm your pattern':'Create your pattern'}</Text>
+          <CustomerPatternPad disabled={patternSaving} onComplete={handlePattern}/>
+          <Text accessibilityLiveRegion="polite" style={styles.message}>{patternSaving?'Verifying device identity…':patternMessage}</Text>
+          <Pressable accessibilityRole="button" disabled={patternSaving} onPress={()=>{setPatternSetup(false);setFirstPattern(null);}} style={styles.feedbackOption}><Text style={styles.rowTitle}>Cancel</Text></Pressable>
+        </View></View>
+      </Modal>
       <Modal visible={feedback} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
