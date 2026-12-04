@@ -33,7 +33,11 @@ do update set
 
 do $$
 begin
-  if not exists (
+  -- A schema-only replay intentionally starts without employee profiles.
+  -- Keep the strict production assertion when any profiles exist, but
+  -- do not require a named production user inside a sterile test database.
+  if exists (select 1 from public.profiles)
+     and not exists (
     select 1
     from public.employee_permission_overrides epo
     join public.profiles p on p.id = epo.profile_id
