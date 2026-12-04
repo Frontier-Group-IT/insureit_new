@@ -27,6 +27,8 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify IFFCO CV endorsement source hold and normal-policy exclusion
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs
       - name: Verify Magma Honda source fuel, PA waiver and paid-driver accounting
         run: node --test infra/policy-learning/motor-recovery/magma-honda-amaze-source.test.mjs
       - name: Verify SBI General exact Swift Zxi plus model scope
