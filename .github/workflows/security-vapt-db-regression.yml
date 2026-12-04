@@ -1,0 +1,24 @@
+name: INSUREIT VAPT database metadata regression
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*_vapt_policy_intake_search_path_hardening.sql'
+      - 'scripts/vapt-policy-intake-search-path-regression.mjs'
+      - '.github/workflows/security-vapt-db-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify bounded metadata-only migration
+        run: node scripts/vapt-policy-intake-search-path-regression.mjs
