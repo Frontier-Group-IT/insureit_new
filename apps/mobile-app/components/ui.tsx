@@ -190,6 +190,8 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior={connectedVehicleHero ? 'never' : undefined}
+          automaticallyAdjustContentInsets={connectedVehicleHero ? false : undefined}
           automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}
         >
           {!showProfile ? (
