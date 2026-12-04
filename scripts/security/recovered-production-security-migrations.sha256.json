@@ -13,6 +13,20 @@
       "reviewedForExecution": false
     },
     {
+      "version": "20261008133756",
+      "name": "customer_firebase_identity_links_phase1_20261008",
+      "sha256": "055b11f74bbd97fa95e4ff84b52ac5da4fa7b37752a608b647aaf01ea6da816c",
+      "classification": "firebase-identity-table-ddl-review-required",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009051414",
+      "name": "customer_firebase_binding_guard_phase2_20261009",
+      "sha256": "e63c9cd439fa83126f36487d442da046bb4302884dd00bc8fa63589b9d071a8e",
+      "classification": "firebase-link-trigger-guard-review-required",
+      "reviewedForExecution": false
+    },
+    {
       "version": "20261009073353",
       "name": "customer_firebase_profile_resolver_phase3_20261009",
       "sha256": "1997dc6991dfb19e51a110a739d77891578f457c6926e339c755b9da1405c334",
