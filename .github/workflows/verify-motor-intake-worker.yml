@@ -23,6 +23,8 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify original-PDF United India Motor product family routing
+        run: node --test infra/policy-learning/motor-recovery/uiic-source-family.test.mjs
       - name: Verify public read-only n8n health routing (no credentials)
         run: |
           node --input-type=module <<'NODE'
