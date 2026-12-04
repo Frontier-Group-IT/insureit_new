@@ -14,6 +14,14 @@ const migration = await readFile(new URL("../../../supabase/migrations/202610031
 const schemaWorkflow = await readFile(new URL("../../../.github/workflows/apply-reports-overview-business-filter.yml", import.meta.url), "utf8");
 const deployWorkflow = await readFile(new URL("../../../.github/workflows/deploy-production.yml", import.meta.url), "utf8");
 
+const shared = await readFile(new URL("../components/reports/report-business-multiselect.tsx", import.meta.url), "utf8");
+const selection = await readFile(new URL("../lib/reports/business-selection.ts", import.meta.url), "utf8");
+const operationsToolbar = await readFile(new URL("../components/reports/operations-report-filters.tsx", import.meta.url), "utf8");
+const overviewToolbar = await readFile(new URL("../components/reports/reports-overview-toolbar.tsx", import.meta.url), "utf8");
+assert.ok(compactFilters.includes("<ReportBusinessMultiSelect"));
+assert.ok(operationsToolbar.includes("<ReportBusinessMultiSelect"));
+assert.ok(overviewToolbar.includes("<ReportBusinessMultiSelect"));
+assert.ok(shared.includes('role="menuitemcheckbox"') && shared.includes('pointerdown') && shared.includes('router.push(href)'));
 const businessLines = ["Motor", "Non Motor", "Life", "Health"];
 
 assert.match(
@@ -34,7 +42,7 @@ assert.match(
   "Policy Business reporting must keep the same four-line filter contract.",
 );
 for (const line of businessLines) {
-  assert.ok(compactFilters.includes(`{value:"${line}",label:"${line}"}`), `Reports business selector must keep the ${line} option.`);
+  assert.ok(selection.includes(`label: "${line}"`), `Reports business selector must keep the ${line} option.`);
 }
 
 assert.match(businessPage, /const businessQuery: PolicyBusinessQuery = \{ \.\.\.query,/, "Business report must receive the page query, including the business filter.");

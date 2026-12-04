@@ -1,3 +1,4 @@
+import { workspaceBusinessQuery } from "@/lib/reports/business-selection";
 import { NextRequest } from "next/server";
 import { requireCapability } from "@/lib/master-data-server";
 import { loadRenewalExport, type RenewalQuery } from "@/lib/reports/renewals";
@@ -5,7 +6,7 @@ import { loadRenewalExport, type RenewalQuery } from "@/lib/reports/renewals";
 export async function GET(request:NextRequest){
   const profile=await requireCapability("view_reports");
   try{
-    const {rows,truncated}=await loadRenewalExport(profile,toQuery(request.nextUrl.searchParams));
+    const {rows,truncated}=await loadRenewalExport(profile,workspaceBusinessQuery(toQuery(request.nextUrl.searchParams)));
     if(truncated)return new Response("This export contains more than 10,000 rows. Narrow the report filters before exporting.",{status:422,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
     const headers=["Expiry Date","Days to Expiry","Bucket","Policy No","Business Line","Category","Customer","Customer Code","Risk / Asset","Insurance Company","Relationship Manager","Intermediary Type","Intermediary Code","Net Premium","Status"];
     const lines=[headers.map(csv).join(",")];

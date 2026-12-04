@@ -1,3 +1,4 @@
+import { workspaceBusinessQuery, workspaceBusinessKey } from "@/lib/reports/business-selection";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Info } from "lucide-react";
@@ -19,7 +20,7 @@ type ChartRow={key:string;label:string;count:number;amount:number;secondary:numb
 
 export default async function RenewalReportsPage({searchParams}:Props){
   const profile=await requireCapability("view_reports");
-  const query=await searchParams;
+  const query = workspaceBusinessQuery(await searchParams);
   let renewalPayload:Awaited<ReturnType<typeof loadRenewalReport>>|null=null;
   let claimsReport:ClaimsReport=emptyClaimsReport();
   let claimRows:ClaimsRow[]=[];
@@ -28,7 +29,7 @@ export default async function RenewalReportsPage({searchParams}:Props){
   try{
     const [renewal,claims]=await Promise.all([
       loadRenewalReport(profile,query),
-      loadClaimsReport(profile,{period:"all"},200),
+      loadClaimsReport(profile,{period:"all",businessSelection:query.businessSelection,category:query.category},200),
     ]);
     renewalPayload=renewal;
     claimsReport=claims.report;
@@ -36,7 +37,7 @@ export default async function RenewalReportsPage({searchParams}:Props){
 
     const claimPages=Math.max(1,Math.ceil(claims.report.register.total_count/Math.max(claims.report.register.page_size,1)));
     for(let page=2;page<=claimPages;page++){
-      const next=await loadClaimsReport(profile,{period:"all",page:String(page)},200);
+      const next=await loadClaimsReport(profile,{period:"all",businessSelection:query.businessSelection,category:query.category,page:String(page)},200);
       claimRows.push(...next.report.register.rows);
     }
   }catch(error){
@@ -305,8 +306,8 @@ function shortName(name:string){const cleaned=name.replace(/General Insurance Co
 function pretty(value:string){return value.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())}
 function bucketLabel(key:RenewalBucket){return ({expired:"Expired",due_30:"0 – 30 days",due_31_60:"31 – 60 days",due_61_90:"61 – 90 days",due_91_180:"91 – 180 days",due_181_365:"181 – 365 days"} as Record<RenewalBucket,string>)[key]}
 function bucketClass(key:RenewalBucket){if(key==="due_30")return"portfolio-pill portfolio-pill-green";if(key==="due_31_60")return"portfolio-pill portfolio-pill-amber";if(key==="expired")return"portfolio-pill portfolio-pill-red";return"portfolio-pill portfolio-pill-orange"}
-function registerHref(f:RenewalFilters,tab:"renewals"|"claims"){const p=new URLSearchParams();p.set("horizon",String(f.horizonDays));if(f.insurerId)p.set("insurer",f.insurerId);if(f.rmEmployeeId)p.set("rm",f.rmEmployeeId);if(f.intermediaryCode)p.set("intermediary",f.intermediaryCode);if(f.businessLine)p.set("business",f.businessLine);if(f.category)p.set("category",f.category);if(tab==="claims")p.set("register","claims");return `/reports/renewals?${p.toString()}`}
-function href(base:string,f:RenewalFilters){const p=new URLSearchParams();p.set("horizon",String(f.horizonDays));if(f.insurerId)p.set("insurer",f.insurerId);if(f.rmEmployeeId)p.set("rm",f.rmEmployeeId);if(f.intermediaryCode)p.set("intermediary",f.intermediaryCode);if(f.businessLine)p.set("business",f.businessLine);if(f.category)p.set("category",f.category);return `${base}?${p.toString()}`}
+function registerHref(f:RenewalFilters,tab:"renewals"|"claims"){const p=new URLSearchParams();p.set("horizon",String(f.horizonDays));if(f.insurerId)p.set("insurer",f.insurerId);if(f.rmEmployeeId)p.set("rm",f.rmEmployeeId);if(f.intermediaryCode)p.set("intermediary",f.intermediaryCode);if(f.businessSelection)p.set("business",workspaceBusinessKey(f.businessSelection));else if(f.businessLine)p.set("business",f.businessLine);if(f.category)p.set("category",f.category);if(tab==="claims")p.set("register","claims");return `/reports/renewals?${p.toString()}`}
+function href(base:string,f:RenewalFilters){const p=new URLSearchParams();p.set("horizon",String(f.horizonDays));if(f.insurerId)p.set("insurer",f.insurerId);if(f.rmEmployeeId)p.set("rm",f.rmEmployeeId);if(f.intermediaryCode)p.set("intermediary",f.intermediaryCode);if(f.businessSelection)p.set("business",workspaceBusinessKey(f.businessSelection));else if(f.businessLine)p.set("business",f.businessLine);if(f.category)p.set("category",f.category);return `${base}?${p.toString()}`}
 function date(v:string|null){if(!v)return"—";const d=new Date(`${v}T00:00:00+05:30`);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(d)}
 function dateTime(v:string|null){if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(d)}
 function currency(v:number){return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(v||0)}

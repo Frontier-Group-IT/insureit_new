@@ -1,3 +1,4 @@
+import { workspaceBusinessQuery } from "@/lib/reports/business-selection";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import { NextRequest } from "next/server";
 import * as XLSX from "xlsx";
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store, max-age=0" },
     });
   }
-  const query = toQuery(request.nextUrl.searchParams);
+  const query = workspaceBusinessQuery(toQuery(request.nextUrl.searchParams));
   if (applicationId) {
     const { data: application, error: appError } = await createSupabaseAdminClient()
       .from("posp_misp_onboarding_profiles")

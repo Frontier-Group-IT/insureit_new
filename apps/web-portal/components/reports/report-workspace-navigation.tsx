@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+
+import { workspaceBusinessKey } from "@/lib/reports/business-selection";
 
 const PRIMARY = [
   { href: "/reports", label: "Overview", match: (p: string) => p === "/reports" },
@@ -12,6 +14,8 @@ const PRIMARY = [
 
 export function ReportWorkspaceNavigation() {
   const pathname = usePathname() || "/reports";
+  const searchParams = useSearchParams();
+  const business = workspaceBusinessKey(searchParams.get("businessSelection") ?? searchParams.get("business") ?? undefined);
 
   // Daily Report is a separate page, not one of the four Reporting Workspace tabs.
   if (pathname === "/reports/daily" || pathname.startsWith("/reports/daily/")) return null;
@@ -24,7 +28,7 @@ export function ReportWorkspaceNavigation() {
             <Link
               key={item.href}
               prefetch={false}
-              href={item.href}
+              href={business === "all" ? item.href : `${item.href}?business=${encodeURIComponent(business)}`}
               className={`reports-reference-tab ${active ? "reports-reference-tab--active" : ""}`}
             >
               {item.label}
