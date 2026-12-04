@@ -651,7 +651,7 @@ async function preparePolicyIntakeHandoffInternal(
   // split; an unknown family must never fall through as source-certified.
   const niaCertified=Boolean(niaSource&&(assessNiaNamedAuthorityUnregisteredConversion(niaSource).eligible
     ||assessNiaAdditionalGcvSource(niaSource).eligible));
-  const niaCpa=niaCertified?Number(verified.fields.find(f=>f.key==="cpa_premium")?.value):NaN;
+  const niaCpa=niaCertified?Number(verified?.fields.find(f=>f.key==="cpa_premium")?.value):NaN;
   const uiicCertified=verified!==undefined
     &&["united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf"].includes(verified.parserId)
     &&assessUiicGcvDirectConversion({
