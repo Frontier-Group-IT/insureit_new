@@ -64,6 +64,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/ai-duplicate-classification-provenance.test.mjs
       - name: Verify terminal booking reviews do not inflate AI Studio Processing
         run: node --test infra/policy-learning/motor-recovery/ai-studio-terminal-review-bucket.test.mjs
+      - name: Verify exact-source UIIC LPK original-only retry and duplicate protection
+        run: node --test infra/policy-learning/motor-recovery/uiic-lpk909-exact-source-replay.test.mjs
       - name: Verify issuing SOMPO Private Car Package is not confused with historical SBI insurer
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/sompo-private-car-source-layout.test.mjs
       - name: Verify exact-four NIA source re-evaluation remains guarded
