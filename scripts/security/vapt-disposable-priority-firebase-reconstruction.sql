@@ -101,6 +101,12 @@ CREATE POLICY firebase_customer_claims_select ON public.claims
   FOR SELECT TO authenticated
   USING (public.customer_firebase_can_read_customer(customer_id));
 
+-- Reproduce the recorded phase 4 policies-parent SELECT prerequisite:
+-- policy_documents SELECT checks a parent policies row through RLS.
+CREATE POLICY firebase_customer_policies_select ON public.policies
+  FOR SELECT TO authenticated
+  USING (public.customer_firebase_can_read_customer(customer_id));
+
 -- Phase 6 exact claim/customer relationship required for the document read.
 CREATE POLICY firebase_customer_claim_documents_select
 ON public.claim_documents FOR SELECT TO authenticated
@@ -145,6 +151,13 @@ BEGIN
       OR (tablename IN ('claim_documents','policy_documents','claim_document_verifications')
           AND policyname='staff_delete_reserved_for_it_super_user' AND cmd='DELETE' AND permissive='RESTRICTIVE'));
   IF n<>6 THEN RAISE EXCEPTION 'DISPOSABLE PARITY NO-GO: expected 6 policy mode identities, got %',n; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='policies'
+    AND policyname='firebase_customer_policies_select'
+    AND cmd='SELECT' AND permissive='PERMISSIVE'
+    AND roles='{authenticated}'::name[]) THEN
+      RAISE EXCEPTION 'DISPOSABLE PARITY NO-GO: parent policy customer SELECT missing';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.customer_firebase_identity_links) THEN
     RAISE EXCEPTION 'DISPOSABLE PARITY NO-GO: expected zero Firebase identity records';
   END IF;
