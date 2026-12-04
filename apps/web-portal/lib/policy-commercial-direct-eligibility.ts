@@ -269,7 +269,26 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
       ||(get("vehicle_rto_name")==="CHANDIGARH"
         &&fields.get("vehicle_rto_name")?.evidence===
           "UIIC PDF vehicle Registration Authority: CHANDIGARH UT (RLA AND STA) INDIA"));
-  if(!newPrinted&&!registered&&!registeredChandigarh&&!registeredPunjab&&!registeredHaryana)
+  // Exact original United India UK14 Tata LPK 909 EX schedule (current 2026
+  // PDF, not a registration-prefix fallback). The certificate and vehicle
+  // schedule independently print UK14 RISHIKESH, the 2014 model, 125 capacity,
+  // a full MAT chassis, and a separate CPA/paid-driver split. This admission
+  // remains one-policy scoped until other UK layouts have original sources.
+  const registeredUk14Lpk=input.parserId==="united_india_gcv_native_pdf"
+    &&get("policy_number")==="2230003126P113797727"
+    &&reg==="UK14CA0326" &&status==="registered"
+    &&get("vehicle_rto_name")==="RISHIKESH"
+    &&fields.get("vehicle_rto_name")?.evidence===
+      "UIIC PDF vehicle Registration Authority: UK14 RISHIKESH INDIA"
+    &&get("vehicle_make")==="Tata Motors"
+    &&get("vehicle_model")==="TATA LPK 909 EX"
+    &&get("vehicle_fuel_type")==="Diesel"
+    &&get("vehicle_manufacturing_year")==="2014"
+    &&get("vehicle_capacity")==="125"
+    &&/^MAT[A-Z0-9]{14}$/.test(get("vehicle_chassis_number"))
+    &&/^[A-Z0-9.]{15,20}$/.test(get("vehicle_engine_number"))
+    &&get("cpa_premium")==="325";
+  if(!newPrinted&&!registered&&!registeredChandigarh&&!registeredPunjab&&!registeredHaryana&&!registeredUk14Lpk)
     return fail("uiic_registration_status_not_source_verified");
   const dates=["policy_start_date","policy_end_date","policy_issuance_date","third_party_start_date","third_party_end_date"];
   if(dates.some(key=>! /^\d{4}-\d\d-\d\d$/.test(get(key)))
