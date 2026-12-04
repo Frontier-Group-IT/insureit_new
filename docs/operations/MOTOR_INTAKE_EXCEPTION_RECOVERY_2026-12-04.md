@@ -236,3 +236,50 @@ Every `ok:true` draft response was also `review_required:true`, `auto_finalize_a
 **Next fresh agent:** (1) verify latest full CI; (2) confirm the existing native-PDF source and response on *actual* n8n draft test execution without publishing; (3) resolve the remaining motor source failures for Magma, Tata, SBI, IFFCO, Oriental and ICICI without weakening successful contracts; (4) investigate four verified canonical holds with actual customer master and ownership evidence; (5) keep endorsements and any missing independent fuel or CPA source evidence in review; (6) only after approved deploy+flag gate and exact PDF preflight, apply one-time migration and replay each eligible exhausted worker individually, checking policy copy, canonical policy and ledger before recording a successful booking.
 
 **No production policy was finalized by this work.**
+
+
+## 2026-12-04 — Fresh-agent continuation: CI and live state reconfirmation
+
+**Scope:** Read-only release-gate verification and production queue/booking reconciliation. No production SQL writes, n8n publish, app deployment, live webhook replay, policy finalization or migration application performed during this checkpoint.
+
+### Release and workflow integrity verified independently
+
+- PR [#5482](https://github.com/Frontier-Group-IT/insureit_new/pull/5482) remains **open / draft / unmerged**, exact inspected GitHub HEAD `81b60c0cf1247dbc00d62368f64ce009aae8dc8b`.
+- **Full web portal check green on this exact head:** `regressions, typecheck, lint and build` completed `success`, [GitHub Actions #47276572547](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47276572547). This closes the prior handoff's pending final CI-build gate **for that inspected head only**; rerun/check again after future commits.
+- **Focused Motor worker diagnostic suite green on this exact head:** `worker-diagnostics` completed `success`, [GitHub Actions #47276572540](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47276572540).
+- The **connected local INSUREIT n8n instance** returned workflow `0uGscm0WUegvxa6V` with 56 draft nodes, **draft version `a3258cf3-34d8-4db4-93ea-de67e7b1a190`** and **published active version `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`**. They differ, confirming the UIIC Motor candidate changes **remain unpublished**. Exact nodes present in draft: `Is United India Motorcycle Liability?`, `Is United India Private Car Bundled?`, `United India Motor Source Candidate Parser`, `Return New Insurer Variant Review JSON`. This is graph verification, **not actual end-to-end test execution**.
+- Previous original-native-PDF in-memory evidence (17/17 on 4188/4187/4184; 18/18 on 4183) remains historical evidence, not a new webhook test. Do not mark the end-to-end n8n gate satisfied.
+
+### Read-only production queue and booking-attempt reconciliation
+
+Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and the latest `policy_intake_ai_auto_booking_attempts` by intake UUID; no customer names, phone numbers or original identifiers copied here.
+
+| Intake | Intake status / lane | Queue state / attempts | Latest booking failure | Correct next action |
+| --- | --- | --- | --- | --- |
+| `8D0360` | in_review / automation | verified / 1 | `canonical_booking_review` | Customer identity / canonical preflight; no OCR retry |
+| `083DC5` | in_review / automation | verified / 1 | `canonical_booking_review` | Exact insured customer match; no OCR retry |
+| `797E39` | in_review / automation | verified / 1 | `commercial_identity_review` | Commercial/customer identity; no OCR retry |
+| `8E1C54` | in_review / automation | verified / 1 | `vehicle_ownership` | Vehicle/customer ownership evidence; no OCR retry |
+| `2A31F2` | processing / automation | failed / 5 | no booking attempt | Post-deploy one-time diagnostic replay only after approval |
+| `8D97D4` | processing / automation | failed / 5 | no booking attempt | Same |
+| `53C0E4` | processing / automation | failed / 5 | no booking attempt | Same |
+| `0801B5`, `BC71C0`, `EF9191`, `A76C08` | processing / automation | exception / 1 | no booking attempt | Complete draft webhook/product response validation; old published parser currently review-only |
+| `265C52` | processing / automation | exception / 1 | no booking attempt | Replacement-vehicle endorsement reconciliation, never standalone duplicate booking |
+| `9A7F7D` | processing / **manual** | unsupported / 1 | no booking attempt | Excluded Non-Motor |
+| `41FF80` | in_review / **manual** | unsupported / 1 | no booking attempt | Excluded Non-Motor |
+
+- All three exhausted failures still show `last_error_code=worker_retryable_failure`; do **not** reset attempts, infer error stage from an unrelated n8n success or apply the unapplied replay migration prematurely.
+- All four existing canonical booking attempts show `state=review_required` and no `policy_id` in the latest attempt. This is **not a full cross-table finalized-policy/ledger audit**.
+- Read-only status aggregation for the 23 explicitly tracked intake suffixes: **17 Motor processing + 4 Motor in_review**, both automation; **1 Non-Motor processing + 1 Non-Motor in_review**, both manual. All 23 current Intake status values are non-final. This is a dated snapshot, not proof of no canonical policy outside the attempt table.
+- The UIIC draft's origin identity and source validation remain fail-closed. No change was made to other insurer parsers, the existing published workflow or production flags.
+
+### Continued execution gates
+
+1. **CI head gate: SATISFIED on `81b60c0`**. Re-check on every new commit.
+2. **Draft n8n end-to-end gate: OPEN**. Need safe current-PDF webhook/test execution with exact node results and current document identity; the earlier in-memory original-source passes do not satisfy this.
+3. **Other Motor insurer layouts: OPEN**. Work source-first, per-family; keep missing fuel/CPA/financial evidence on review rather than fabricate values.
+4. **Four canonical customer/vehicle holds: OPEN**. Do not run parser retries to solve identity decisions.
+5. **Replay SQL application and live production booking: NOT AUTHORIZED / NOT DONE**. Review one-time RPC, approve deployment, prove new worker diagnostics actually live, then replay at most one eligible Motor intake at a time and verify final policy/copy/finance/idempotency.
+6. Preserve **Non-Motor manual** exclusions `9A7F7D`, `41FF80` under all circumstances in this Motor milestone.
+
+**Next agent:** Compare this checkpoint with current PR HEAD, current draft vs published version, and live queue before any execution. Continue from draft end-to-end UIIC test and remaining per-insurer source fixes; do not equate a successful CI or source fixture with an on-boarded policy.
