@@ -287,7 +287,13 @@ export async function previewSemiAutoN8nExtraction(
         ? "The n8n PDF processing request timed out. The saved OCR is still available below."
         : "n8n could not complete the current PDF re-extraction or response validation. Check the n8n workflow logs.";
     console.error("[ai-policy] n8n re-extraction failed", {code: code.slice(0,80) || "unknown"});
+    // Preserve only exact known transport codes for the Motor queue's
+    // allowlisted diagnostic. A generic n8n_unavailable conceals 530 origin
+    // errors and makes a healthy workflow look like a parser failure.
+    const bridgeCode=/^n8n_(?:bridge_http_failure_(?:401|403|404|405|408|429|500|502|503|504|530)|nontata_http_530)$/.test(code)
+      ? code : undefined;
     return { ok: false, reason: "unavailable",
+      diagnosticCode:bridgeCode,
       error: problem + " No old OCR fallback, Intake update or booking was performed." };
   }
   // The only currently validated n8n parser is for Motor ICICI 3005.
