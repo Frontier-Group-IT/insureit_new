@@ -6,6 +6,8 @@ on:
       - 'scripts/security/compare-supabase-object-inventories.mjs'
       - 'scripts/security/compare-supabase-object-inventories.test.mjs'
       - '.github/workflows/security-vapt-object-identity-parity.yml'
+      - 'scripts/security/vapt-critical-policy-contract.mjs'
+      - 'scripts/security/vapt-critical-policy-contract.test.mjs'
   workflow_dispatch:
 
 permissions:
@@ -23,4 +25,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify strict hashed catalog identity comparison
-        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs
+        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs
