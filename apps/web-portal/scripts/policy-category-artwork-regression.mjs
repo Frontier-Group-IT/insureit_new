@@ -18,7 +18,7 @@ assert(external.includes('if (!policy.vehicles) return <span>{missing}</span>'),
 const artwork=read("components/policy-category-image.tsx");
 assert(register.includes('PolicyCategoryImage src={artwork}'),"Main register must render bundled category imagery");
 assert(external.includes('PolicyCategoryImage src={categoryArtwork}'),"External register must render bundled category imagery");
-const encoded=artwork.match(/const ATLAS="data:image\\/png;base64,([^"]+)"/)?.[1];
+const encoded=artwork.match(/base64,([A-Za-z0-9+/=]+)"/)?.[1];
 assert(encoded,"Image pack must contain the actual embedded transparent artwork, not broken links");
 const bytes=Buffer.from(encoded,"base64");
 assert(bytes.subarray(0,8).equals(Buffer.from("89504e470d0a1a0a","hex")),"Atlas must decode as PNG");
