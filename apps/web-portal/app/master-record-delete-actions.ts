@@ -268,14 +268,15 @@ export async function deleteMasterRecord(entity: DeletableMasterEntity, id: stri
   if (entity === "policy") {
     const { data: linkedIntakes, error: linkedIntakesError } = await admin
       .from("policy_intake_requests")
-      .select("id, status")
+      .select("id, status, processing_lane")
       .eq("final_policy_id", id)
-      .returns<LinkedPolicyIntake[]>();
+      .returns<Array<LinkedPolicyIntake & {processing_lane:string}>>();
 
     if (linkedIntakesError) {
       return { ok: false, error: `Unable to check linked policy intakes: ${linkedIntakesError.message}` };
     }
 
+    if (linkedIntakes?.some(intake => intake.processing_lane !== "manual")) return {ok:false,error:"Cannot delete a policy linked to an Automatic Policy Intake."};
     const classification = classifyPolicyIntakeDeleteLinks(linkedIntakes ?? []);
     rejectedPolicyIntakeIds = classification.rejectedIds;
     if (classification.blockingCount > 0) {
