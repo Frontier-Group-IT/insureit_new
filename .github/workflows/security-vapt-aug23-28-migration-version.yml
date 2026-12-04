@@ -1,0 +1,27 @@
+name: INSUREIT August 23/28 migration identity regression
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20260823*.sql'
+      - 'supabase/migrations/20260828*.sql'
+      - 'scripts/security/migration-aug23-28-version-regression.test.mjs'
+      - '.github/workflows/security-vapt-aug23-28-migration-version.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify migration names, timestamps and production order
+        run: node --test scripts/security/migration-aug23-28-version-regression.test.mjs
