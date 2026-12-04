@@ -42,3 +42,15 @@ Read-only review of the existing web-portal routes and corresponding database RP
 - The historical 0/6 critical policy identity gap in clean replay remains an **authorization-parity NO-GO**.
 
 No production rows, Storage objects, URLs, customer sessions or permissions were modified.
+
+## Follow-up hardening committed on PR #5551
+
+**Code fix:** `apps/web-portal/app/claim-documents/[id]/open/route.ts` now reads the document's parent `claims` row through the existing admin client and returns the same generic 404 if the parent claim is missing or its `customer_id` does not match `claim_documents.customer_id`. The staff `canAccessCustomer` check now uses the authoritative parent claim's customer ID, not only the denormalized document field.
+
+- The check executes **before** the staff/partner authorization branches and before any admin Storage `createSignedUrl`.
+- A mismatched orphan/corrupt record cannot be signed through this route merely because its document metadata refers to an accessible customer.
+- Existing customer-owned and correctly linked documents retain the same authorization decisions. The new parent-row read introduces one additional claim-metadata query per open request.
+- `scripts/security/vapt-claim-route-authorization.test.mjs` now asserts the parent claim lookup, consistency guard and authoritative customer permission check occur before signed-URL creation.
+- This prevents one inconsistent-data authorization path; **it does not validate production records** nor confirm Storage signed-URL endpoint scope in parity staging.
+
+This correction is code-only on the draft PR. It has **not** been merged or deployed to production.
