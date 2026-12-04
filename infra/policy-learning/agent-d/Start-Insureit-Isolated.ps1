@@ -126,6 +126,20 @@ if($PrivateSnapshotSql){
    & docker exec -i $dbContainer psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f - | Out-Null
  if($LASTEXITCODE -ne 0){throw 'Isolated schema snapshot import failed; no live database was touched.'}
 }
+# Strict LOCAL grant parity with verified production profile grants. The isolated
+# schema has been rebuilt inside the exact named disposable Docker container.
+# Do not disable RLS or the primary-admin role guard, and never grant client roles.
+$grantProbeSql = "select has_schema_privilege('service_role','public','USAGE')::text||'|'||has_table_privilege('service_role','public.profiles','SELECT')::text||'|'||has_table_privilege('service_role','public.profiles','INSERT')::text||'|'||has_table_privilege('service_role','public.profiles','UPDATE')::text"
+$grants = (& docker exec $dbContainer psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c $grantProbeSql | Out-String).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect isolated service_role profile privileges.' }
+if ($grants -ne 'true|true|true|true' -and $grants -ne 't|t|t|t') {
+  & docker exec $dbContainer psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'GRANT USAGE ON SCHEMA public TO service_role; GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO service_role;' | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'Isolated service_role profile grant parity failed.' }
+  $grants = (& docker exec $dbContainer psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c $grantProbeSql | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or ($grants -ne 'true|true|true|true' -and $grants -ne 't|t|t|t')) { throw 'Isolated profile grant parity not verified.' }
+  Write-Host 'Restored isolated-only minimal service_role profile privileges.'
+}
+
 $rng=[Security.Cryptography.RandomNumberGenerator]::Create()
 try {
  $tokenBytes=New-Object byte[] 48; $rng.GetBytes($tokenBytes)
