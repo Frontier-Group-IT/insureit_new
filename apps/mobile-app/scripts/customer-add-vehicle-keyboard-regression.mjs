@@ -7,7 +7,7 @@ assert.match(form, /keyboardLayout="aware"/, 'Add Vehicle explicitly opts into k
 assert.doesNotMatch(form, /keyboardLayout="stable"/, 'Add Vehicle no longer uses stable layout that lacks input visibility scrolling');
 assert.match(screen, /type ScreenKeyboardLayout = 'automatic' \| 'stable' \| 'aware'/, 'Other screens preserve existing keyboard modes');
 assert.ok(screen.includes("TextInput.State.currentlyFocusedInput()"), 'Locate currently focused native input');
-assert.ok(screen.includes("findNodeHandle(input)"), 'Resolve native input handle');
+assert.ok(screen.includes("findNodeHandle(input as unknown as Parameters<typeof findNodeHandle>[0])"), 'Resolve native input handle');
 assert.ok(screen.includes("scrollResponderScrollNativeHandleToKeyboard(handle, 28, true)"), 'Scroll focused input into view');
 assert.ok(screen.includes("Keyboard.addListener('keyboardDidShow', bringFocusedInputIntoView)"), 'Respond to fully opened keyboard');
 assert.ok(screen.includes("show.remove()"), 'Dispose keyboard listener');

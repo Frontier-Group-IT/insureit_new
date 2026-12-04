@@ -43,3 +43,7 @@ if (!screenSource.includes('keyboardShouldPersistTaps="handled"') ||
 }
 
 console.log('Customer Add Vehicle error popup regression passed.');
+
+// Verify focus-into-view keyboard regression as part of the existing mobile CI gate.
+const { execFileSync } = await import('node:child_process');
+execFileSync(process.execPath, [new URL('./customer-add-vehicle-keyboard-regression.mjs', import.meta.url).pathname], {stdio:'inherit'});

@@ -1,3 +1,7 @@
+## 2026-12-04 — Add Vehicle keyboard CI repair
+
+- **2026-12-04 — PR #5483 CI repair:** correct React Native NativeMethods-to-findNodeHandle TypeScript type boundary using explicit parameter type cast (runtime unchanged); run new keyboard regression under existing mobile CI Add Vehicle popup regression step. Original verification failed typecheck, fresh CI required before merge and production OTA.
+
 ## 2026-12-04 — Native Add Vehicle keyboard handling
 
 - **2026-12-04 — Customer native Add Vehicle keyboard visibility:** opt-in `Screen` keyboardLayout=aware moves focused input into visible scroll area after keyboardDidShow, uses native ScrollView keyboard insets on iOS and Android window resize, adds temporary bottom scroll space, allows on-drag dismissal; preserves fixed branded header. Other screens retain previous layout behavior. No changes to RC fetch, form validation, save, or fields. Native iPhone/Android manual QA, CI and merge pending.

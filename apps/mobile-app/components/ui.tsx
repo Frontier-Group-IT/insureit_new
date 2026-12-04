@@ -50,7 +50,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
     if (!awareKeyboardLayout) return;
     const bringFocusedInputIntoView = () => {
       const input = TextInput.State.currentlyFocusedInput();
-      const handle = input ? findNodeHandle(input) : null;
+      const handle = input ? findNodeHandle(input as unknown as Parameters<typeof findNodeHandle>[0]) : null;
       if (handle != null) scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(handle, 28, true);
     };
     const show = Keyboard.addListener('keyboardDidShow', bringFocusedInputIntoView);
