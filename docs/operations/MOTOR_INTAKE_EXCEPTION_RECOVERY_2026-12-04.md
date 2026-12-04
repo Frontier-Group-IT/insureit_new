@@ -214,3 +214,25 @@ Do not change customer/vehicle ownership or approve these by guessing. These mus
 - [ ] Re-run `infra/policy-learning/motor-recovery/recovery-preflight-readonly.sql` and update the exact remaining count and case states in this handoff
 
 **Operator caution:** an `ok:true` n8n run, a successful review-only source candidate, a green focused test, and a `verified` queue row are all distinct from a finalized policy. Automatic onboarding remains blocked until canonical booking integrity is independently proven.
+
+
+## 2026-12-04 — Full original-source dry-run acceptance and final CI handoff
+
+**New important test evidence:** Tested the **exact current n8n draft Code node** `United India Motor Source Candidate Parser`, followed by its `Return New Insurer Variant Review JSON` wrapper, in an isolated in-memory JS harness. The inputs were the **original native PDF texts** retrieved read-only from historical n8n executions (not manually constructed fixture PDFs). The test did not execute an n8n webhook, write a queue record, or touch booking.
+
+| Existing n8n run | Intake | Draft parser ID | Checks | Fields | Source premium reconciliation |
+| --- | --- | --- | --- | --- | --- |
+| `4188` | `0801B5` | `united_india_motorcycle_tp_native_pdf` | **17/17** | 23 | OD 0; TP/net 714; CGST+SGST 128; gross 842 |
+| `4187` | `BC71C0` | `united_india_motorcycle_tp_native_pdf` | **17/17** | 23 | OD 0; TP/net 714; CGST+SGST 128; gross 842 |
+| `4184` | `EF9191` | `united_india_motorcycle_tp_native_pdf` | **17/17** | 23 | OD 0; TP/net 714; CGST+SGST 128; gross 842 |
+| `4183` | `A76C08` | `united_india_private_car_bundled_native_pdf` | **18/18** | 23 | OD 26,701; TP 11,115; net 37,816; IGST 6,807; gross 44,623 |
+
+Every `ok:true` draft response was also `review_required:true`, `auto_finalize_allowed:false`, contained **zero failed checks**, and the check keys matched the current exact `NEW_VARIANT_CHECKS` array for that parser ID in `apps/web-portal/lib/policy-nontata-commercial-n8n.ts`. The bundled candidate's split engine required matching schedule and certificate tokens **and matching chassis**. Original-policy positive validation and synthetic negative checks are therefore supported; **actual end-to-end webhook execution, canonical customer/ownership and database booking remain unverified**.
+
+**Release verification:** focused Motor GitHub Actions run [#47276175903](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47276175903) completed **success** for prior code/head `0a05d2318843c447f2f34861da0a551f498577e5`. Full web portal run [#47276175964](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47276175964) was **in_progress/pending (Production build)** at this checkpoint; typecheck and lint had passed before production build. After this documentation-only commit, verify checks on the new PR head if GitHub reruns them; never describe in-progress CI as passed.
+
+**Isolation reconfirmed:** n8n draft `a3258cf3-34d8-4db4-93ea-de67e7b1a190` is unpublished; published version remains `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`; exact draft Code node begins with the same helper module contents as GitHub; production Vercel `INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED` was absent (OFF); un-applied diagnostic replay migration; 21 Motor automated and two explicitly manual Non-Motor, none finalized.
+
+**Next fresh agent:** (1) verify latest full CI; (2) confirm the existing native-PDF source and response on *actual* n8n draft test execution without publishing; (3) resolve the remaining motor source failures for Magma, Tata, SBI, IFFCO, Oriental and ICICI without weakening successful contracts; (4) investigate four verified canonical holds with actual customer master and ownership evidence; (5) keep endorsements and any missing independent fuel or CPA source evidence in review; (6) only after approved deploy+flag gate and exact PDF preflight, apply one-time migration and replay each eligible exhausted worker individually, checking policy copy, canonical policy and ledger before recording a successful booking.
+
+**No production policy was finalized by this work.**
