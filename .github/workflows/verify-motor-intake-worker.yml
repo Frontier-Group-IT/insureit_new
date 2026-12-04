@@ -23,3 +23,20 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify public read-only n8n health routing (no credentials)
+        run: |
+          node --input-type=module <<'NODE'
+          const url = 'https://n8n.insureit.in/healthz';
+          const ac = new AbortController();
+          const timer = setTimeout(()=>ac.abort(),8000);
+          try {
+            const response = await fetch(url,{method:'GET',signal:ac.signal,redirect:'error',headers:{Accept:'application/json'}});
+            if(response.status !== 200) throw Error('health_endpoint_http_not_200');
+            const body=await response.text();
+            if(body.length>256) throw Error('health_response_too_large');
+            let data;
+            try{data=JSON.parse(body)}catch{throw Error('health_response_invalid_json')}
+            if(data?.status !== 'ok')throw Error('health_response_not_ok');
+            console.log('Public n8n health route returns expected bounded JSON');
+          } finally {clearTimeout(timer)}
+          NODE
