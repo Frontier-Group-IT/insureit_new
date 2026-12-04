@@ -10,6 +10,20 @@ const email=process.env.INSUREIT_AGENT_D_OPERATOR_EMAIL;
 const password=process.env.INSUREIT_AGENT_D_OPERATOR_PASSWORD;
 if(url!=='http://127.0.0.1:54321'||!key||!email?.endsWith('@insureit.local')||
    !password||password.length<16)throw Error('local_operator_environment_invalid');
+function localDbFailureKind(error){
+ const message=String(error?.message||'').toLowerCase();
+ if(/permission denied for (schema|table|relation|sequence|function)/.test(message))
+  return 'db_object_grant';
+ if(/row.level security|rls policy|violates row.security/.test(message))
+  return 'row_security';
+ if(/primary it administrator|only primary it administrator/.test(message))
+  return 'primary_role_guard';
+ if(/jwt|invalid api key|invalid token/.test(message))return 'auth_service_key';
+ if(/violates (check|foreign key|unique|not.null)/.test(message))
+  return 'data_constraint';
+ return 'unclassified';
+}
+
 const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const users=await db.auth.admin.listUsers({page:1,perPage:100});
 if(users.error)throw Error('local_auth_unavailable');
@@ -34,7 +48,7 @@ const {error:primaryError}=await db.from('profiles').upsert({
  id:primary.id,role:'it_super_user',full_name:'LOCAL PRIMARY GUARD FIXTURE',
  email:primaryEmail,is_active:true
 },{onConflict:'id'});
-if(primaryError)throw Error('local_primary_guard_fixture_profile_failed:'+String(primaryError.code??'unknown'));
+if(primaryError)throw Error('local_primary_guard_fixture_profile_failed:'+String(primaryError.code??'unknown')+':'+localDbFailureKind(primaryError));
 // Use the separately authenticated LOCAL super_admin identity for real API
 // permissions checks; never grant a second exclusive it_super_user role.
 
@@ -52,7 +66,7 @@ const {error}=await db.from('profiles').upsert({
  id:u.id,role:'super_admin',full_name:'LOCAL ISOLATED IT OPERATOR',
  email,is_active:true
 },{onConflict:'id'});
-if(error)throw Error('local_operator_profile_authorization_failed:'+String(error.code??'unknown'));
+if(error)throw Error('local_operator_profile_authorization_failed:'+String(error.code??'unknown')+':'+localDbFailureKind(error));
 const login=createClient(url,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||key,
  {auth:{persistSession:false,autoRefreshToken:false}});
 const session=await login.auth.signInWithPassword({email,password});
