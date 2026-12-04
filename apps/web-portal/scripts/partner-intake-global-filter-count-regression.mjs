@@ -19,7 +19,9 @@ assert.match(route, /if \(employeeRead\?\.mode === "or"\) pageQuery = pageQuery.
 assert.match(route, /q = q.or\(intakeReadScope\)/, "Keep partner search scoped");
 assert.match(sitePage, /getPartnerEmployeeIntakeReadScope/, "Website resolves the exact same employee read scope as the Partner API");
 assert.match(sitePage, /loadPolicyIntakeDuplicateMatches\(admin, rows\)/, "Website uses the same duplicate algorithm");
-assert.match(siteWorkspace, /for \(const row of baseFiltered\) bucketCounts\[intakeBucket\(row\)\]\+\+/, "Website uses the shared effective bucket definitions");
+assert.match(siteWorkspace, /const bucket = intakeBucket\(row\)/, "Website uses the shared effective bucket definitions");
+assert.ok(siteWorkspace.includes('if (isManualWork(row) || ["completed","duplicate","rejected"].includes(bucket)) bucketCounts[bucket]++'), "Website actionable counts remain manual only; terminal counts include both lanes");
+assert.ok(siteWorkspace.includes('all: baseFiltered.length') && siteWorkspace.includes('if (view === "all") return true;') && sitePage.includes('const rows = allRows;'), "Website All Records includes all authorized lanes");
 assert.match(siteWorkspace, /router.refresh\(\)/, "Website refreshes current data without resetting filters");
 assert.match(siteWorkspace, /visibilitychange/, "Website refreshes after returning to the tab");
 assert.match(buckets, /row.status === "ready_for_review"/, "Ready belongs under Action Required unless duplicate");
