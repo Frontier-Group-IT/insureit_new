@@ -1,0 +1,30 @@
+name: INSUREIT VAPT schema fingerprint regression
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/security/supabase-schema-fingerprint.sql'
+      - 'scripts/security/compare-supabase-schema-fingerprints.mjs'
+      - 'scripts/security/compare-supabase-schema-fingerprints.test.mjs'
+      - '.github/workflows/security-vapt-schema-fingerprint.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-preflight:
+    name: Schema parity regression (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify fail-closed comparison
+        run: node --test scripts/security/compare-supabase-schema-fingerprints.test.mjs
