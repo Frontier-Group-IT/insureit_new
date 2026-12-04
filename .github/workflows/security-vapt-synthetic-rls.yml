@@ -6,6 +6,7 @@ on:
       - security/vapt-replay-605-hash-pinned-20261204
     paths:
       - 'scripts/security/vapt-synthetic-rls-semantics.sql'
+      - 'scripts/security/vapt-synthetic-storage-policy-or.sql'
       - '.github/workflows/security-vapt-synthetic-rls.yml'
   workflow_dispatch:
 
@@ -51,4 +52,6 @@ jobs:
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d synthetic_vapt \
             -f scripts/security/vapt-synthetic-rls-semantics.sql
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d synthetic_vapt \
+            -f scripts/security/vapt-synthetic-storage-policy-or.sql
           echo "TEST MODEL ONLY: production security parity is still NO-GO."
