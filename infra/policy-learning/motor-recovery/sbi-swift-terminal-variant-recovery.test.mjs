@@ -50,6 +50,26 @@ test("new unique ledger is service-role-only, terminal and never changes origina
  ])assert.ok(sql.includes(key),key);
  assert.doesNotMatch(sql,/(?:delete\s+from|truncate\s+table|update\s+public\.(?:policy_intake_ai_auto_booking_attempts|policies|policy_intake_requests|policy_documents))/i);
 });
+test("all historical one-use recovery attempts block new claims, even if reviewed",()=>{
+ const prior=[
+ "policy_intake_ai_auto_booking_recovery_attempts",
+ "policy_intake_ai_canonical_recovery_attempts",
+ "policy_intake_ai_digit_20261126_recovery_attempts",
+ "policy_intake_ai_icici_od_http502_recovery",
+ "policy_intake_ai_icici_od_second_stage_attempts",
+ "policy_intake_ai_icici_recovery_attempts",
+ "policy_intake_ai_icici_uncertain_recovery_attempts",
+ "policy_intake_ai_nia_finalizer_auth_recovery_attempts",
+ "policy_intake_ai_nia_handoff_recovery_attempts",
+ "policy_intake_ai_reconciled_recovery_attempts",
+ "policy_intake_ai_stranded_claim_recovery",
+ "policy_intake_ai_tata_bh_repair_attempts",
+ "policy_intake_ai_uiic_haryana_auth_repair_attempts",
+ "policy_intake_ai_uiic_haryana_review_attempts",
+ "policy_intake_ai_uiic_tractor_recovery_attempts",
+ ];
+ for(const name of prior)assert.ok(sql.includes("from public."+name+" historical_"),name);
+});
 test("production finalizer addition is anchored and pinned to reviewed exact live hash",()=>{
  assert.ok(sql.includes("058865978255e7e7cf117ffcb049b5ca"));
  assert.ok(sql.includes("sbi_swift_recovery_finalizer_drift"));
