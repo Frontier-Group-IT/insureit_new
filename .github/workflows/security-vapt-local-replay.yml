@@ -82,7 +82,25 @@ jobs:
           p.write_text(text[:start]+"-- TEST-ONLY: omitted production-specific eight-link repair in empty synthetic database.\n"+text[end:])
           print("Test-only: skipped data-specific Oct 31 backfill; preserved following claim-scope schema functions")
           PY
-          echo "Three diagnostic-only collision overrides and one isolated data-repair skip; source and production unchanged."
+          # Test only the restored function lookup signature and recorded
+          # version for the Nov 05 migration in a disposable file copy.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations"
+          old=root/"20261105170000_self_managed_claim_operations_stage_parity.sql"
+          new=root/"20261105120737_self_managed_claim_operations_stage_parity.sql"
+          sql=old.read_text()
+          needle="WHERE n.nspname = 'public' AND p.proname = fn AND p.pronargs = 0;"
+          patch="""WHERE n.nspname = 'public' AND p.proname = fn
+       AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified', 'complete_spot_survey') THEN 2 ELSE 0 END;"""
+          if sql.count(needle)!=1 or new.exists():
+              raise SystemExit("Expected Nov 05 signature lookup/version missing")
+          new.write_text(sql.replace(needle,patch))
+          old.unlink()
+          print("Diagnostic Nov 05 migration: select real two-UUID RPC signatures, match recorded production version")
+          PY
+          echo "Three diagnostic-only collision overrides plus data-specific skip and Nov 05 signature correction; no production edits."
           echo "First migration: ${files[0]}"
           echo "Last selected migration: ${files[602]}"
           echo "Copied ${#files[@]} files into an ephemeral unlinked project."
