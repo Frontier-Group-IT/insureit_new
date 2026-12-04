@@ -1,0 +1,25 @@
+name: Verify Motor intake worker diagnostics
+on:
+  pull_request:
+    paths:
+      - "apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs"
+      - "apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs"
+      - "apps/web-portal/lib/ai-policy-onboarding-queue-server.ts"
+      - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
+      - ".github/workflows/verify-motor-intake-worker.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  worker-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify P0 privacy-safe diagnostic taxonomy
+        run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
+      - name: Syntax check JavaScript helper
+        run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
