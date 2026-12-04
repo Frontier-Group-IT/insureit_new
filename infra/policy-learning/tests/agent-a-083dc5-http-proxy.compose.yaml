@@ -1,0 +1,20 @@
+services:
+  canary-upstream:
+    image: node:22.14.0-alpine
+    working_dir: /sandbox
+    command: [node, agent-a-083dc5-http-echo-server.mjs]
+    environment:
+      LOCAL_CANARY_SECRET: synthetic-local-only-echo-secret-1234567890
+    volumes:
+      - ./:/sandbox:ro
+    networks: [isolated_test]
+  proxy:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:18787:8080"]
+    volumes:
+      - ./agent-a-083dc5-http-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [isolated_test]
+    depends_on: [canary-upstream]
+networks:
+  isolated_test:
+    driver: bridge
