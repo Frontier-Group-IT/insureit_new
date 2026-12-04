@@ -21,6 +21,7 @@ on:
       - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
       - "supabase/migrations/20261204150000_ai_ocr_duplicate_trigger_linear_scan.sql"
       - "supabase/migrations/20261204160000_ai_nia_5e6746_finalizer_auth_recovery.sql"
+      - "supabase/migrations/20261204194550_ai_sbi_swift_zxi_terminal_variant_recovery.sql"
       - "supabase/migrations/20261204171000_ai_motor_rulepack_source_replays.sql"
       - "supabase/migrations/20261204183000_uiic_motor_source_candidate_rulepack_replay.sql"
       - "supabase/migrations/20261204191000_uiic_source_candidate_review_reconciliation.sql"
@@ -49,6 +50,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-replay.test.mjs
       - name: Verify exact-once NIA handoff recovery and immutable booking ledger
         run: node --test infra/policy-learning/motor-recovery/nia-handoff-once.test.mjs
+      - name: Verify SBI Swift terminal source-variant recovery is one-use and preserves finalizer authorization
+        run: node --test infra/policy-learning/motor-recovery/sbi-swift-terminal-variant-recovery.test.mjs
       - name: Verify NIA finalizer authorization is one-use, exact-case and fail-closed
         run: node --test infra/policy-learning/motor-recovery/nia-finalizer-auth-repair.test.mjs
       - name: Verify repeatable NIA Rajasthan RTO-only original-PDF certification
