@@ -553,6 +553,17 @@ async function processClaim(item: Claimed, parserRevision: string) {
     .filter(e=>e.code!=="preflight_pending"
       &&!(certifiedIffcoNewVehicle&&e.code==="registration_pending_review"))
     .map(e=>e.code);
+  // Source-certified UIIC motorcycle TP and bundled car profiles are NOT yet
+  // canonical booking authorizations. Retain the exact PDF's verified fields
+  // and extraction hash, but always keep these candidates in a review state.
+  // No terminal booking attempt or vehicle/customer/policy is created here.
+  const uiicSourceOnlyCandidate=[
+    "united_india_motorcycle_tp_native_pdf",
+    "united_india_private_car_bundled_native_pdf",
+  ].includes(extraction.preview.parserId)
+    &&verifiedParserEvidence;
+  if(uiicSourceOnlyCandidate&&!isDuplicate&&!codes.includes("booking_review_required"))
+    codes.push("booking_review_required");
   // A 16/16 NIA result can be a correct extraction yet still lack the
   // printed CPA/GST or named-authority evidence for direct booking.
   // Do not turn such an intake green just because its generic fields exist.
@@ -577,7 +588,9 @@ async function processClaim(item: Claimed, parserRevision: string) {
     parser_id:extraction.preview.parserId,
     checks_passed:extraction.preview.checksPassed,
     extraction_fingerprint:extraction.preview.fingerprint,
-    last_error_code:nationalCpaReview&&!isDuplicate
+    last_error_code:uiicSourceOnlyCandidate&&!isDuplicate
+      ?"uiic_canonical_product_admission_pending"
+      :nationalCpaReview&&!isDuplicate
       ?"national_gcv_owner_driver_cpa_unverified"
       :extraction.preview.parserId==="new_india_cv_native_pdf"
       &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate?"nia_"+niaReview.reason:null,
