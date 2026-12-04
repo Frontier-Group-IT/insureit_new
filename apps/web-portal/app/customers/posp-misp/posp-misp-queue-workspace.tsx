@@ -1,15 +1,18 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 type QueueRow = { id:string; partner_type:"posp"|"misp"; source:string; status:string; applicant_phone:string|null; applicant_name:string|null; city:string|null; external_onboarding_id:string|null; document_count:number; age_days:number; updated_at:string; total_count:number; missing_required_count?:number };
 type TypeFilter = "posp"|"misp"|null;
-const PAGE_SIZE = 20;
+const NORMAL_PAGE_SIZE = 20;
 
 export function PospMispQueueWorkspace({ rows, canReview, initialQuery, initialType }: { rows: QueueRow[]; canReview: boolean; initialQuery: string; initialType: TypeFilter }) {
   const [query, setQuery] = useState(initialQuery);
   const [type, setType] = useState<TypeFilter>(initialType);
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
   const normalized = query.trim().toLowerCase();
   const searchedRows = useMemo(() => rows.filter((row) => {
@@ -26,9 +29,9 @@ export function PospMispQueueWorkspace({ rows, canReview, initialQuery, initialT
     misp: searchedRows.filter((row) => row.partner_type === "misp").length,
   }), [searchedRows]);
   const filteredRows = type ? searchedRows.filter((row) => row.partner_type === type) : searchedRows;
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   useEffect(() => {
     const params = new URLSearchParams();
