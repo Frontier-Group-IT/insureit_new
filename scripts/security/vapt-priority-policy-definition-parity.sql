@@ -9,7 +9,8 @@ WITH expected(tablename,policyname,metadata_md5) AS (
  ('claim_documents','staff_delete_reserved_for_it_super_user','fa3b4da2e0233f45906fa891548a0bc2'),
  ('claims','firebase_customer_claims_select','66be19c9589de97b7039c8124fd84d29'),
  ('policy_documents','firebase_customer_policy_documents_select','542f15f6757f37c02560d1a9edb3e8b9'),
- ('policy_documents','staff_delete_reserved_for_it_super_user','fa3b4da2e0233f45906fa891548a0bc2')
+ ('policy_documents','staff_delete_reserved_for_it_super_user','fa3b4da2e0233f45906fa891548a0bc2'),
+ ('policies','firebase_customer_policies_select','66be19c9589de97b7039c8124fd84d29')
 )
 SELECT e.tablename,e.policyname,
  CASE WHEN p.policyname IS NULL THEN 'MISSING'
