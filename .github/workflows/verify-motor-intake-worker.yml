@@ -26,7 +26,8 @@ jobs:
       - name: Verify public read-only n8n health routing (no credentials)
         run: |
           node --input-type=module <<'NODE'
-          // This is the actual sanitized hostname configured in the production Vercel webhook URL.\n          const url = 'https://n8n.nishant.uk/healthz';
+          // Production webhook hostname, not pending insureit.in DNS.
+          const url = 'https://n8n.nishant.uk/healthz';
           const ac = new AbortController();
           const timer = setTimeout(()=>ac.abort(),8000);
           try {
