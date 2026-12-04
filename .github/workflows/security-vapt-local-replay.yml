@@ -20,7 +20,7 @@ jobs:
       - name: Checkout candidate PR only (no stored credentials)
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: fix/vapt-nov05-claim-rpc-arity-replay-20261204
           persist-credentials: false
       - name: Install pinned Supabase CLI v2
         uses: supabase/setup-cli@v1
@@ -82,25 +82,24 @@ jobs:
           p.write_text(text[:start]+"-- TEST-ONLY: omitted production-specific eight-link repair in empty synthetic database.\n"+text[end:])
           print("Test-only: skipped data-specific Oct 31 backfill; preserved following claim-scope schema functions")
           PY
-          # Test only the restored function lookup signature and recorded
-          # version for the Nov 05 migration in a disposable file copy.
+          # One-time December 03 incident only concerns two named real intakes.
+          # Skip this *data-specific block only* in the empty local schema.
           python3 - <<'PY'
           from pathlib import Path
-          import os
-          root=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations"
-          old=root/"20261105170000_self_managed_claim_operations_stage_parity.sql"
-          new=root/"20261105120737_self_managed_claim_operations_stage_parity.sql"
-          sql=old.read_text()
-          needle="WHERE n.nspname = 'public' AND p.proname = fn AND p.pronargs = 0;"
-          patch=("WHERE n.nspname = 'public' AND p.proname = fn "
-                 "AND p.pronargs = CASE WHEN fn IN ('advance_initial_documents_verified', 'complete_spot_survey') THEN 2 ELSE 0 END;")
-          if sql.count(needle)!=1 or new.exists():
-              raise SystemExit("Expected Nov 05 signature lookup/version missing")
-          new.write_text(sql.replace(needle,patch))
-          old.unlink()
-          print("Diagnostic Nov 05 migration: select real two-UUID RPC signatures, match recorded production version")
+          import os,re
+          p=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations/20261203091000_ai_parsed_policy_number_duplicate_routing.sql"
+          sql=p.read_text()
+          start=sql.index("do $incident$")
+          end=sql.index("$incident$;",start)+len("$incident$;")
+          segment=sql[start:end]
+          if "duplicate_pair_incident_preflight_failed" not in segment or "policy_intake_ai_processing_queue" not in segment:
+              raise SystemExit("Data-specific Dec03 preflight changed; aborting test patch")
+          if re.search(r"\b(CREATE|ALTER|DROP|GRANT|REVOKE)\s",segment,re.I):
+              raise SystemExit("Found DDL inside incident repair; refusing synthetic skip")
+          p.write_text(sql[:start]+"-- SYNTHETIC-ONLY: omitted exact-pair incident repair; surrounding functions preserved.\n"+sql[end:])
+          print("Diagnostic only: skipped two-intake incident repair in sterile local DB")
           PY
-          echo "Three diagnostic-only collision overrides plus data-specific skip and Nov 05 signature correction; no production edits."
+          echo "Three local-only collision overrides and two data-specific skips; production/repository SQL unchanged."
           echo "First migration: ${files[0]}"
           echo "Last selected migration: ${files[602]}"
           echo "Copied ${#files[@]} files into an ephemeral unlinked project."
