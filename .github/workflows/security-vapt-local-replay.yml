@@ -13,7 +13,7 @@ permissions:
 jobs:
   replay:
     if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/vapt-local-migration-replay-20261204'
-    name: Reproduce migrations 1-231 in disposable local Supabase
+    name: Reproduce migrations 1-236 in disposable local Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -21,6 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: fix/vapt-aug19-migration-versions-20261204
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v1
         with:
@@ -36,7 +37,7 @@ jobs:
           test -z "${SUPABASE_ACCESS_TOKEN:-}"
           test -z "${SUPABASE_DB_PASSWORD:-}"
           test -z "${SUPABASE_PROJECT_REF:-}"
-      - name: Create disposable project and copy first 231 migrations
+      - name: Create disposable project and copy first 236 migrations
         shell: bash
         run: |
           set -euo pipefail
@@ -45,29 +46,15 @@ jobs:
           cd "$dir"
           supabase init
           mkdir -p "$dir/supabase/migrations"
-          mapfile -t files < <(find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | head -n 231)
-          test "${#files[@]}" -eq 231
+          mapfile -t files < <(find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | head -n 236)
+          test "${#files[@]}" -eq 236
           for file in "${files[@]}"; do
             cp "$GITHUB_WORKSPACE/supabase/migrations/$file" "$dir/supabase/migrations/$file"
           done
           echo "Only the first ${#files[@]} repository migrations were staged."
           echo "First migration: ${files[0]}"
-          echo "Last migration: ${files[230]}"
+          echo "Last migration: ${files[235]}"
           echo "No production database is linked or accessible."
-          # Test only a disposable copy of migration 128. Do NOT change the
-          # checked-in historical SQL until this hypothesis is verified.
-          python3 - <<'PY'
-          from pathlib import Path
-          from os import environ
-          p = Path(environ["RUNNER_TEMP"]) / "insureit-vapt-replay" / "supabase/migrations/202607290009_fix_partner_register_iib_status.sql"
-          s = p.read_text()
-          old = "begin;\n\ncreate or replace function public.sync_partner_intermediary(p_application_id uuid)"
-          new = "begin;\n\nDROP FUNCTION IF EXISTS public.sync_partner_intermediary(uuid);\n\ncreate or replace function public.sync_partner_intermediary(p_application_id uuid)"
-          if s.count(old) != 1:
-              raise SystemExit("Unexpected historical migration: replay patch refused")
-          p.write_text(s.replace(old, new))
-          print("Patched only local replay copy of migration 128: explicit function drop before return-type change")
-          PY
       - name: Run local migration replay and show first failure
         shell: bash
         run: |
@@ -85,7 +72,7 @@ jobs:
             tail -n 125 "$RUNNER_TEMP/supabase-local-replay.log"
             exit 1
           fi
-          echo "The first 231 migration files replayed successfully into local Docker."
+          echo "The first 236 migration files replayed successfully into local Docker."
           supabase migration list --local | tail -n 15
       - name: Stop temporary local Supabase containers
         if: always()
