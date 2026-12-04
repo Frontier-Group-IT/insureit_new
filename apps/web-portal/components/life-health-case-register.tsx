@@ -67,7 +67,7 @@ export function LifeHealthCaseRegister({
   }, [normalizedQuery, rows, statusFilter]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm">
+    <section className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm">
       <div className="border-b border-[#E8EDF3] bg-white px-4 py-3">
         <div className="relative max-w-[720px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
@@ -97,7 +97,7 @@ export function LifeHealthCaseRegister({
         ) : null}
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="min-w-0 overflow-x-auto">
         <table className="w-full min-w-[1120px] text-center text-[10px]">
           <thead className="border-b bg-[#F8FAFC] text-[8px] uppercase tracking-[.05em] text-[#64748B]">
             <tr>
