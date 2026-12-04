@@ -335,3 +335,15 @@ html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-mo
 html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#155EEF]"] { background-color: #2563eb; color: #fff; }
 html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#EEF2F7]"] { background-color: #263d5d; color: #b9cce7; }
 html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button[class~="border-b-[#071D49]"] { border-bottom-color: #93c5fd; }
+
+/* Overdue application rows keep a restrained warning tint, not a translucent
+   light red overlay across the dark table. */
+html[data-operations-theme="dark"] tr[data-application-overdue="true"] {
+  background-color: #202537;
+}
+html[data-operations-theme="dark"] tr[data-application-overdue="true"]:hover {
+  background-color: #30283b;
+}
+html[data-operations-theme="dark"] [data-application-documents-pending="true"] {
+  color: #fde68a;
+}
