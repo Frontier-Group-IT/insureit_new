@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseReportBusinessSelection as parse,serializeReportBusinessSelection as serialize,toggleReportBusinessSelection as toggle,selectOverviewBusiness as select,reportBusinessRpcScope as rpcScope} from "../lib/reports/business-selection.ts";
+import {parseReportBusinessSelection as parse,serializeReportBusinessSelection as serialize,toggleReportBusinessSelection as toggle,selectOverviewBusiness as select,reportBusinessRpcScope as rpcScope,workspaceBusinessKey,workspaceBusinessQuery,writeWorkspaceBusiness} from "../lib/reports/business-selection.ts";
 const all = ["motor","non_motor","life","health"];
 assert.deepEqual(parse(undefined),all);
 assert.deepEqual(parse("all"),all);
@@ -23,9 +23,19 @@ assert.deepEqual(select(all,"motor"),["motor"]);
 assert.deepEqual(select(["motor"],"health"),["motor","health"]);
 assert.deepEqual(select(["motor","health"],"motor"),["health"]);
 assert.deepEqual(select(["health"],"all"),all);
-assert.deepEqual(select(["health"],"health"),[]);
+assert.deepEqual(select(["health"],"health"),all);
 assert.equal(rpcScope("motor,health"),"Motor,Health");
 assert.equal(rpcScope("none"),"none");
 assert.equal(rpcScope("all"),undefined);
 assert.equal(rpcScope(undefined),undefined);
 assert.equal(rpcScope("invalid"),"none");
+
+assert.equal(workspaceBusinessKey("Motor,Non Motor"),"motor,non_motor");
+assert.equal(workspaceBusinessQuery({business:"Motor,Health",category:"test"}).businessSelection,"motor,health");
+assert.equal(workspaceBusinessQuery({business:"Motor,Health",category:"test"}).category,undefined);
+assert.equal(workspaceBusinessQuery({business:"Non Motor",category:"test"}).category,"test");
+const params = new URLSearchParams("period=mtd&category=test&business=Non+Motor");
+writeWorkspaceBusiness(params,"motor,health");
+assert.equal(params.get("business"),"motor,health");
+assert.equal(params.get("category"),null);
+assert.equal(params.get("period"),"mtd");
