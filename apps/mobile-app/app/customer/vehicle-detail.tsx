@@ -1,3 +1,4 @@
+import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -91,10 +92,10 @@ export default function VehicleDetailScreen() {
   return (
     <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false}>
       <View style={styles.heroCard}>
+        <View style={styles.vehicleImageShell}>
+          <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} style={styles.vehicleImage} />
+        </View>
         <View style={styles.heroTop}>
-          <View style={styles.vehicleImageShell}>
-            <Image source={vehicleImage} style={styles.vehicleImage} resizeMode="contain" />
-          </View>
           <View style={styles.heroCopy}>
             <View style={styles.heroVehicleLine}>
               <Text style={styles.vehicleNo} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{vehicle.vehicle_no}</Text>
@@ -368,8 +369,8 @@ const styles = StyleSheet.create({
   vehicleNo: { flexShrink: 1, color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   vehiclePolicyHelper: { color: 'rgba(255,255,255,0.78)', fontSize: 10.5, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 3 },
   vehiclePolicyHelperExpired: { color: '#FFD8D5' },
-  vehicleImageShell: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F7FF' },
-  vehicleImage: { width: 44, height: 32 },
+  vehicleImageShell: { width: '100%', height: 174, marginBottom: 12, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F7FF' },
+  vehicleImage: { width: '94%', height: 156 },
   compactPolicyAction: { minHeight: 30, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#FFFFFF', marginLeft: 'auto' },
   compactPolicyActionText: { color: palette.navy, fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   activeBadge: { minHeight: 28, borderRadius: 999, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9F8EE', marginLeft: 'auto' },
