@@ -17,7 +17,7 @@ export function aiWorkerFailureKind(error) {
   // Match known structural errors and HTTP codes without retaining the
   // potentially sensitive original error string.
   const message = error instanceof Error ? error.message : "";
-  if (/\b(?:http[_ -]?530|status[_ -]?530|origin error 530)\b/i.test(message))
+  if (/(?:^|[^a-z0-9])(?:http[_ -]?(?:failure[_ -]?)?|status[_ -]?|origin error )530(?:$|[^0-9])/i.test(message))
     return "http_530";
   if (/\b(?:http[_ -]?502|status[_ -]?502|bad gateway)\b/i.test(message))
     return "http_502";
