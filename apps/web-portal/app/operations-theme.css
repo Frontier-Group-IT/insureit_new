@@ -213,3 +213,39 @@ html[data-operations-theme="dark"] .it-super-user-delete-dialog-card button[clas
   border-color: var(--operations-border);
   color: var(--operations-text-strong);
 }
+
+/* Explicit semantic status colors: avoid washed-out automatic light-palette mapping. */
+html[data-operations-theme="dark"] [data-register-status="green"] {
+  background-color: #12392f;
+  border-color: #28654e;
+  color: #86efac;
+}
+html[data-operations-theme="dark"] [data-register-status="amber"] {
+  background-color: #392d19;
+  border-color: #795a2c;
+  color: #fde68a;
+}
+html[data-operations-theme="dark"] [data-register-status="red"] {
+  background-color: #402433;
+  border-color: #794052;
+  color: #fda4af;
+}
+html[data-operations-theme="dark"] [data-register-status="blue"] {
+  background-color: #1b3457;
+  border-color: #385d87;
+  color: #93c5fd;
+}
+html[data-operations-theme="dark"] [data-register-status="navy"] {
+  background-color: #203653;
+  border-color: #486283;
+  color: #bfdbfe;
+}
+html[data-operations-theme="dark"] [data-register-status="slate"] {
+  background-color: #293448;
+  border-color: #526179;
+  color: #cbd5e1;
+}
+html[data-operations-theme="dark"] [data-register-status] > [class~="bg-current"] {
+  background-color: currentColor;
+  opacity: 1;
+}
