@@ -75,8 +75,10 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/insureit-vapt-replay"
           if ! supabase start > "$RUNNER_TEMP/vapt-local-start.log" 2>&1; then
-            echo "::error::Local replay failed; last migration/error:"
-            tail -n 95 "$RUNNER_TEMP/vapt-local-start.log"
+            echo "::error::Local replay failed; summary of last migrations and SQL errors:"
+            grep -E 'Applying migration|ERROR:|SQLSTATE|At statement|cannot|violates' "$RUNNER_TEMP/vapt-local-start.log" | tail -n 28 || true
+            echo "Last 55 lines of local replay output:"
+            tail -n 55 "$RUNNER_TEMP/vapt-local-start.log"
             exit 1
           fi
           if ! supabase db reset --no-seed > "$RUNNER_TEMP/vapt-local-reset.log" 2>&1; then
