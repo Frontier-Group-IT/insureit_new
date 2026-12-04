@@ -35,8 +35,15 @@ with qualified as materialized (
    and q.lease_id is null and q.leased_until is null
    and q.extraction_fingerprint ~ '^[0-9a-f]{64}$'
    and cardinality(q.field_keys)>=20
-   and ((q.parser_id='united_india_motorcycle_tp_native_pdf' and q.checks_passed=17)
-     or (q.parser_id='united_india_private_car_bundled_native_pdf' and q.checks_passed=18))
+   and (
+     (q.parser_id='united_india_motorcycle_tp_native_pdf' and q.checks_passed=17
+       and q.exception_codes=array['unsupported_layout','unverified_parser',
+         'missing_field','manufacturer_unmatched','financial_reconciliation']::text[])
+     or
+     (q.parser_id='united_india_private_car_bundled_native_pdf' and q.checks_passed=18
+       and q.exception_codes=array['unsupported_layout','unverified_parser',
+         'missing_field','financial_reconciliation','bundled_validity']::text[])
+   )
    and not exists(select 1 from public.policy_intake_onboarding_drafts dr where dr.intake_id=i.id)
    and not exists(select 1 from public.policy_intake_ai_auto_booking_attempts b where b.intake_id=i.id)
    and exists(select 1 from public.policy_intake_ai_rulepack_replays r
