@@ -357,3 +357,8 @@ html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-
 html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-green:not(:disabled):hover { background-color: #194939; }
 html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-amber:not(:disabled):hover { background-color: #49391f; }
 html[data-operations-theme="dark"] .operations-intermediary-table .intermediary-action-blue:not(:disabled):hover { background-color: #254b80; }
+
+/* Associate account section headings retain strong contrast on blue panels. */
+html[data-operations-theme="dark"] .operations-associate-section-heading {
+  color: var(--operations-text-strong);
+}
