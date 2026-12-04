@@ -23,3 +23,23 @@ The overlay contains selected current production-derived function and RLS rules,
 
 The workflow run linked below must complete before declaring these new assertions passed:
 https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47391014158
+
+## Verified extended test — actual `public.claims` RLS
+
+[Disposable 606-file replay run #47394959994](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47394959994): the **two-approved-identity SQL step passed**, including actual `public.claims` SELECT row visibility for two separate, synthetic customer claims and the parent helper tests.
+
+- Synthetic customer A sees synthetic claim A but **not** synthetic claim B.
+- Synthetic customer B sees synthetic claim B but **not** synthetic claim A.
+- Both approved Firebase identities resolve to their respective synthetic profiles/accounts; wrong verified phone remains denied.
+- All Auth users, profiles, customers, vehicles, claims, and Firebase identity-link rows are created within `BEGIN`/`ROLLBACK`. No production rows or real tokens are used.
+
+### Why initial real-table runs failed
+
+The first real-`claims` fixture omitted the mandatory vehicle FK. That was corrected with two synthetic vehicles. The existing claims RLS policies also depend on table/function privileges missing from the baseline migration replay, even though **production read-only grant metadata confirms** them:
+
+- SELECT on the relevant `profiles`, `customers`, `customer_memberships`, `claims`, `claim_documents`, `policy_documents`, `vehicles`, and `policies` tables.
+- EXECUTE on both `public.can_access_customer` overloads and `public.is_claim_portal_user()`.
+
+The tests reproduce only those confirmed rights **within the rollback-only fixture transaction** and run a fail-fast grant preflight before executing RLS checks. This deliberately does not change any existing migration file, persistent staging ACL or production privilege. It also means the pass **does not prove that the unmodified 606-file replay matches production grants**.
+
+The original unmodified baseline remains `0/6` critical Firebase/IT Super User policies, and additional function, trigger, Storage bucket and policy differences remain. The overlay plus transaction grant scaffolding is a targeted security regression, **not full production parity or certified VAPT**.
