@@ -59,7 +59,7 @@ export async function ClaimManagerShell({ title, backHref = internalLaunchHome, 
                   <Bell className="h-[18px] w-[18px]" />
                 </Link> : null}
 
-                <div className="border-l border-[#526C91]/35 pl-1.5 sm:pl-2"><UserMenu profile={profile} user={user ? { id: user.id, email: user.email } : null} /></div>
+                <div className="border-l border-[#526C91]/35 pl-1.5 sm:pl-2"><UserMenu showOperationsTheme profile={profile} user={user ? { id: user.id, email: user.email } : null} /></div>
               </div>
             </div>
           </header>
