@@ -261,3 +261,26 @@ html[data-operations-theme="dark"] .policy-completion-ring #policyCompletionGrad
 html[data-operations-theme="dark"] .policy-completion-ring #policyCompletionGradient stop:last-child { stop-color: #5eead4; }
 html[data-operations-theme="dark"] .policy-completion-ring > span { color: var(--operations-text-strong); }
 html[data-operations-theme="dark"] [data-policy-summary-accent="true"] { color: #a5b4fc; }
+
+/* MUI owns the outlined field surface; don't paint the nested native input twice. */
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-root .MuiInputBase-input {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--operations-text-strong) !important;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputBase-input.Mui-disabled {
+  color: #8298b6 !important;
+  -webkit-text-fill-color: #8298b6;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputLabel-root.Mui-disabled {
+  color: #8298b6;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-root.Mui-disabled {
+  background-color: #19263b;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-root.Mui-disabled .MuiOutlinedInput-notchedOutline {
+  border-color: #304565;
+}
+html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputBase-input:focus-visible {
+  outline: none;
+}
