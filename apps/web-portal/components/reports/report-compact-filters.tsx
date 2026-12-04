@@ -2,9 +2,9 @@
 
 import { ReportDateRangePicker } from "@/components/reports/report-date-range-picker";
 import { useReportsNavigationPending } from "@/components/reports/reports-navigation-pending";
-import { Building2, ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type ReportCompactFilterOption = { value: string; label: string };
 export type ReportCompactFilterField = {
@@ -17,7 +17,8 @@ export type ReportCompactFilterField = {
 };
 
 type BusinessLine = "Motor" | "Non Motor" | "Life" | "Health";
-const businessLineOptions = [{value:"",label:"All Business"},{value:"Motor",label:"Motor"},{value:"Non Motor",label:"Non Motor"},{value:"Life",label:"Life"},{value:"Health",label:"Health"}] as const;
+import { ReportBusinessMultiSelect } from "./report-business-multiselect";
+import { workspaceBusinessKey } from "@/lib/reports/business-selection";
 
 export function ReportCompactFilters({
   path,
@@ -46,8 +47,7 @@ export function ReportCompactFilters({
   const searchParams = useSearchParams();
   const { beginReportNavigation } = useReportsNavigationPending();
   const [open, setOpen] = useState(false);
-  const [businessOpen, setBusinessOpen] = useState(false);
-  const businessRef = useRef<HTMLDivElement>(null);
+  const nonMotorOnly = workspaceBusinessKey(searchParams.get("businessSelection") ?? searchParams.get("business") ?? businessLine ?? undefined) === "non_motor";
   const [draftCategory, setDraftCategory] = useState(category ?? "");
   const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((field) => [field.name, field.value])));
 
@@ -57,34 +57,20 @@ export function ReportCompactFilters({
   }, [category, fields]);
 
   useEffect(() => {
-    if (!open && !businessOpen) return;
-
-    const onPointerDown = (event: MouseEvent) => {
-      if (businessOpen && businessRef.current && !businessRef.current.contains(event.target as Node)) setBusinessOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        setBusinessOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", onPointerDown);
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, businessOpen]);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   const activeCount = useMemo(() => {
-    let count = businessLine === "Non Motor" && category ? 1 : 0;
+    let count = nonMotorOnly && category ? 1 : 0;
     for (const field of fields) {
       if (field.type !== "date" && field.value) count += 1;
     }
     if (period === "custom" && (fromDate || toDate)) count += 1;
     return count;
-  }, [businessLine, category, fields, fromDate, period, toDate]);
+  }, [nonMotorOnly, category, fields, fromDate, period, toDate]);
 
   const dateFields = fields.filter((field) => field.type === "date");
 
@@ -93,19 +79,9 @@ export function ReportCompactFilters({
     router.push(href);
   }
 
-  function applyBusiness(value: string) {
-    setBusinessOpen(false);
-    const next = new URLSearchParams(searchParams.toString());
-    if (value === "Motor" || value === "Non Motor" || value === "Life" || value === "Health") next.set("business", value);
-    else next.delete("business");
-    if (value !== "Non Motor") next.delete("category");
-    clearPages(next);
-    pushReport(next.size ? `${path}?${next.toString()}` : path);
-  }
-
   function applyAdvanced() {
     const next = new URLSearchParams(searchParams.toString());
-    if (businessLine === "Non Motor" && draftCategory) next.set("category", draftCategory);
+    if (nonMotorOnly && draftCategory) next.set("category", draftCategory);
     else next.delete("category");
 
     for (const field of fields.filter((field) => field.type !== "date")) {
@@ -160,40 +136,7 @@ export function ReportCompactFilters({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <div ref={businessRef} className="relative">
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={businessOpen}
-            onClick={() => setBusinessOpen((current) => !current)}
-            className="inline-flex h-9 min-w-[148px] items-center justify-between gap-2 rounded-lg border border-[#d9e0e8] bg-white px-3 text-[10.5px] font-bold text-[#344054] outline-none transition hover:border-[#b9c5d2] hover:bg-[#f8fafc] focus-visible:border-[#b9c5d2] focus-visible:ring-1 focus-visible:ring-[#d7dee7]"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Building2 className="h-3.5 w-3.5 text-[#61738a]" />
-              <span>{businessLine ?? "All Business"}</span>
-            </span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#61738a]" />
-          </button>
-          {businessOpen ? (
-            <div role="menu" aria-label="Business line" className="absolute right-0 top-[calc(100%+6px)] z-50 min-w-[165px] overflow-hidden rounded-lg border border-[#d8e0eb] bg-white p-1.5 shadow-[0_14px_35px_rgba(25,45,78,0.16)]">
-              {businessLineOptions.map((option) => {
-                const selected = (businessLine ?? "") === option.value;
-                return (
-                  <button
-                    key={option.value || "all"}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={selected}
-                    onClick={() => applyBusiness(option.value)}
-                    className={`flex w-full items-center rounded-md px-3 py-2 text-left text-[11px] font-semibold text-[#344862] transition hover:bg-[#f1f3f5] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#d7dee7] ${selected ? "bg-[#f7f8fa]" : "bg-white"}`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
+        <ReportBusinessMultiSelect />
         <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#d9e0e8] bg-white px-3 text-[10.5px] font-bold text-[#526174] transition hover:border-[#b9c5d2] hover:bg-[#f8fafc]">
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Filters
@@ -216,7 +159,7 @@ export function ReportCompactFilters({
             </div>
 
             <div className={`${compactDrawer ? "min-h-0 flex-1 sm:flex-initial" : "flex-1"} overflow-y-auto px-5 py-5`}>
-              {businessLine === "Non Motor" ? (
+              {nonMotorOnly ? (
                 <FilterGroup title="Business">
                   <Field label="Non-Motor category">
                     <select value={draftCategory} onChange={(event) => setDraftCategory(event.target.value)} className={inputClass}>
