@@ -52,7 +52,9 @@ export function certifyMagmaHondaWaiverSource(payload,originalPdfText){
         .every(money)
    ||premium.od<=0||premium.tp<=0
    ||Math.abs(cents(premium.od)+cents(premium.tp)-cents(premium.net))>6
-   ||Math.abs(cents(premium.net)+cents(premium.gst)-cents(premium.gross))>6
+   // The issued Magma invoice rounds final rupees; retain the existing
+   // strict held-insurer 55-paisa bound, never invent an extra PA charge.
+   ||Math.abs(cents(premium.net)+cents(premium.gst)-cents(premium.gross))>55
    ||Math.abs(cents(premium.basicTp)+cents(premium.paidDriver)-cents(premium.tp))>6
    ||Math.abs(cents(premium.basicOd)+cents(premium.odAddons)-cents(premium.ncb)-cents(premium.od))>55)
    return payload;
