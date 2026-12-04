@@ -27,6 +27,8 @@ jobs:
         run: node --test apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs
       - name: Syntax check JavaScript helper
         run: node --check apps/web-portal/lib/ai-policy-onboarding-queue-error.mjs
+      - name: Verify Magma Honda source fuel, PA waiver and paid-driver accounting
+        run: node --test infra/policy-learning/motor-recovery/magma-honda-amaze-source.test.mjs
       - name: Verify SBI General exact Swift Zxi plus model scope
         run: node --test infra/policy-learning/motor-recovery/sbi-general-swift-zxi-plus.test.mjs
       - name: Verify Tata AIG two-wheeler IMT17 liability source and negative cases
