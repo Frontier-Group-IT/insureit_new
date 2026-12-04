@@ -64,23 +64,25 @@ jobs:
             test ! -e "$dir/supabase/migrations/$new_name"
             mv "$dir/supabase/migrations/$old_name" "$dir/supabase/migrations/$new_name"
           done
-          # Test the exact pending October claim-detail correction, but only
-          # in the disposable file copy. Never update main or a cloud database.
+          # Diagnostic only: the Oct 31 migration begins with an eight-record,
+          # production-specific data backfill. A sterile local database must
+          # skip only that data block while retaining all subsequent RLS/RPC DDL.
           python3 - <<'PY'
           from pathlib import Path
-          import os
-          root=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations"
-          source=root/"20261019173000_partner_claim_detail_internal_policy_precedence.sql"
-          destination=root/"20261019125612_partner_claim_detail_internal_policy_precedence.sql"
-          content=source.read_text()
-          needle="\n$function$\n\ncommit;"
-          if content.count(needle)!=1 or destination.exists():
-              raise SystemExit("October claim-detail migration differs from expected input")
-          destination.write_text(content.replace(needle,"\n$function$;\n\ncommit;"))
-          source.unlink()
-          print("Diagnostic-only October SQL terminator and production timestamp applied to local copy")
+          import os, re
+          p=Path(os.environ["RUNNER_TEMP"])/"insureit-vapt-replay"/"supabase/migrations/20261031123000_partner_branch_completed_policy_reconciliation.sql"
+          text=p.read_text()
+          start=text.index("BEGIN;\nDO $guard$")
+          end=text.index("-- Branch-only register and summary",start)
+          data_only=text[start:end]
+          if "INSERT INTO public.partner_branch_policy_links" not in data_only:
+              raise SystemExit("Expected guarded data-repair INSERT missing")
+          if re.search(r"\b(CREATE|ALTER|DROP|GRANT|REVOKE)\s",data_only,re.I):
+              raise SystemExit("DDL found inside guarded data block; refusing synthetic skip")
+          p.write_text(text[:start]+"-- TEST-ONLY: omitted production-specific eight-link repair in empty synthetic database.\n"+text[end:])
+          print("Test-only: skipped data-specific Oct 31 backfill; preserved following claim-scope schema functions")
           PY
-          echo "Three diagnostic-only collision overrides and one October syntax candidate in local Docker."
+          echo "Three diagnostic-only collision overrides and one isolated data-repair skip; source and production unchanged."
           echo "First migration: ${files[0]}"
           echo "Last selected migration: ${files[602]}"
           echo "Copied ${#files[@]} files into an ephemeral unlinked project."
