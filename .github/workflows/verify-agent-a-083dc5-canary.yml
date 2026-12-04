@@ -1,0 +1,20 @@
+name: Agent A ICICI OD synthetic HTTP response-path canary tests
+on:
+  pull_request:
+    paths:
+      - 'apps/web-portal/scripts/agent-a-083dc5-response-path-canary*'
+      - 'docs/agent-a/ICICI_OD_083DC5_HTTP_CANARY_CONTRACT.md'
+      - '.github/workflows/verify-agent-a-083dc5-canary.yml'
+  workflow_dispatch:
+jobs:
+  dry-run-canary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic mocked HTTP response-path security regressions
+        run: node --test apps/web-portal/scripts/agent-a-083dc5-response-path-canary.test.mjs
+      - name: Dry run must have zero network calls
+        run: node apps/web-portal/scripts/agent-a-083dc5-response-path-canary.mjs
