@@ -96,6 +96,7 @@ function CustomerFixedScreen({
   showTitleHeader = true,
   showBackNavigation = true,
   topSpacing = 'default',
+  connectCustomerHeader = false,
 }: ScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -110,7 +111,10 @@ function CustomerFixedScreen({
     () => splitCustomerChildren(pathname, children, Boolean(showTitleHeader), loadingOnly),
     [children, loadingOnly, pathname, showTitleHeader],
   );
-  const fixedTopPadding = insets.top + topPaddingFor(topSpacing);
+  // Vehicle Details places its full-width hero directly beneath the 58pt customer header.
+  // Other customer pages keep their existing top-spacing behavior.
+  const connectedVehicleHero = pathname === '/customer/vehicle-detail' && connectCustomerHeader && !showTitleHeader;
+  const fixedTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
 
   useEffect(() => {
     let active = true;
