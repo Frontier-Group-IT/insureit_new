@@ -41,6 +41,14 @@ VALUES
  ('a3000000-0000-4000-8000-000000000001','VAPT-SYN-CLAIM-A','a2000000-0000-4000-8000-000000000001','a4000000-0000-4000-8000-000000000001'),
  ('b3000000-0000-4000-8000-000000000002','VAPT-SYN-CLAIM-B','b2000000-0000-4000-8000-000000000002','b4000000-0000-4000-8000-000000000002');
 
+-- Two valid document rows plus an intentionally inconsistent B-document/A-claim row.
+-- The third record isolates legacy permissive-policy OR behavior.
+INSERT INTO public.claim_documents(id,claim_id,customer_id,document_type,file_name,storage_path)
+VALUES
+ ('a6000000-0000-4000-8000-000000000001','a3000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','synthetic','vapt-a.pdf','vapt/synthetic-a.pdf'),
+ ('b6000000-0000-4000-8000-000000000002','b3000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000002','synthetic','vapt-b.pdf','vapt/synthetic-b.pdf'),
+ ('b6000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000002','synthetic','vapt-mismatch.pdf','vapt/synthetic-mismatch.pdf');
+
 DO $fixture$
 BEGIN
  IF (SELECT count(*) FROM public.customer_firebase_identity_links)<>2 THEN
@@ -61,6 +69,7 @@ GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,
 GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_claim_portal_user() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_manage_claim(uuid) TO authenticated;
 
 -- Explicit fail-fast check of known production claims RLS dependencies. A
 -- reconstructed policy alone is insufficient if SQL grants differ from prod.
@@ -80,7 +89,9 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"a5000000-0000-4000-8000-000000000001","phone_number":"+919876543201"}',true);
 DO $verify_a$
 BEGIN
- IF (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>1
+ IF (SELECT count(*) FROM public.claim_documents WHERE id='a6000000-0000-4000-8000-000000000001')<>1
+ OR (SELECT count(*) FROM public.claim_documents WHERE id IN ('b6000000-0000-4000-8000-000000000002','b6000000-0000-4000-8000-000000000003'))<>0
+ OR (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>1
  OR (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>0
  OR public.customer_firebase_profile_id() IS DISTINCT FROM 'a1000000-0000-4000-8000-000000000001'::uuid
  OR public.customer_firebase_can_read_customer('a2000000-0000-4000-8000-000000000001') IS DISTINCT FROM true
@@ -93,7 +104,9 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"b5000000-0000-4000-8000-000000000002","phone_number":"+919876543202"}',true);
 DO $verify_b$
 BEGIN
- IF (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>1
+ IF (SELECT count(*) FROM public.claim_documents WHERE id='b6000000-0000-4000-8000-000000000002')<>1
+ OR (SELECT count(*) FROM public.claim_documents WHERE id IN ('a6000000-0000-4000-8000-000000000001','b6000000-0000-4000-8000-000000000003'))<>0
+ OR (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>1
  OR (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>0
  OR public.customer_firebase_profile_id() IS DISTINCT FROM 'b1000000-0000-4000-8000-000000000002'::uuid
  OR public.customer_firebase_can_read_customer('b2000000-0000-4000-8000-000000000002') IS DISTINCT FROM true
