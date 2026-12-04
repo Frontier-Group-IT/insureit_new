@@ -175,6 +175,10 @@ export async function prepareVerifiedN8nIntakeHandoff(
       parserId:parsed.preview.parserId,checksPassed:parsed.preview.checksPassed,
       warnings:parsed.preview.warnings,fields:parsed.preview.fields,
       commercialPremium:commercial,
+    }).eligible||assessNiaAdditionalGcvSource({
+      parserId:parsed.preview.parserId,checksPassed:parsed.preview.checksPassed,
+      warnings:parsed.preview.warnings,fields:parsed.preview.fields,
+      commercialPremium:commercial,
     }).eligible||assessUiicGcvDirectConversion({
       parserId:parsed.preview.parserId,checksPassed:parsed.preview.checksPassed,
       warnings:parsed.preview.warnings,fields:parsed.preview.fields,
@@ -431,6 +435,11 @@ async function preparePolicyIntakeHandoffInternal(
       warnings:verified.warnings,fields:verified.fields,
       commercialPremium:verified.commercialPremium,
     });
+    const niaAdditionalReview=assessNiaAdditionalGcvSource({
+      parserId:verified.parserId,checksPassed:verified.checksPassed,
+      warnings:verified.warnings,fields:verified.fields,
+      commercialPremium:verified.commercialPremium,
+    });
     // A fresh, fully verified Tata AIG TP parse remains a verified intake
     // after rebuilding its derived draft. Rebuilding cannot itself book it;
     // canonical identity, policy, vehicle, duplicate and date preflights remain.
@@ -505,7 +514,7 @@ async function preparePolicyIntakeHandoffInternal(
       &&Boolean(verified.candidateCanonicalPremium)
       &&policyDateDecision(verified.fields.find(field=>field.key==="policy_issuance_date")?.value??"")==="allowed";
     const eligibleForVerifiedConversion=verifiedIcici3005||tata18Ready||verifiedTataTp||autoEligibleGoDigit||certifiedDigitNew||nationalGcvRecordReady||iffcoReview.eligible
-      ||standardReview.eligible||niaReview.eligible||uiicReview.eligible||uiicPrivateCarReview.eligible||productVariantReview.eligible
+      ||standardReview.eligible||niaReview.eligible||niaAdditionalReview.eligible||uiicReview.eligible||uiicPrivateCarReview.eligible||productVariantReview.eligible
       ||heldReady;
     const specificMissingYear=goDigit&&missingGoDigit.includes("vehicle_manufacturing_year");
     const{error}=await admin.from("policy_intake_ai_processing_queue").update({
@@ -521,7 +530,10 @@ async function preparePolicyIntakeHandoffInternal(
         ?"go_digit_missing_verified_manufacturing_year":goDigit&&missingGoDigit.length
           ?"go_digit_missing_verified_onboarding_fields"
           :verified.parserId==="iffco_tokio_cv_native_pdf"?iffcoReview.reason
-          :verified.parserId==="new_india_cv_native_pdf"?niaReview.reason
+          :verified.parserId==="new_india_cv_native_pdf"
+             ?(["SIGNA 4832.TK","SIGNA 5532.S","TATA T.1921 UTLRA"].includes(
+                  verified.fields.find(f=>f.key==="vehicle_model")?.value??"")
+                 ?niaAdditionalReview.reason:niaReview.reason)
           :["united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf"].includes(verified.parserId)?uiicReview.reason
           :verified.parserId==="united_india_private_car_package_native_pdf"?uiicPrivateCarReview.reason
           :PRODUCT_VARIANT_PARSERS.has(verified.parserId)?productVariantReview.reason
@@ -630,12 +642,15 @@ async function preparePolicyIntakeHandoffInternal(
        ||verified.warnings.length>0||iffcoCpaFields.length!==1
        ||!Number.isFinite(iffcoCpa)||iffcoCpa<0))
     return{ok:false,error:"IFFCO printed CPA evidence is incomplete; do not calculate an unverified premium."};
-  const niaCertified=verified?.parserId==="new_india_cv_native_pdf"
-    &&assessNiaNamedAuthorityUnregisteredConversion({
-      parserId:verified.parserId,checksPassed:verified.checksPassed,
-      warnings:verified.warnings,fields:verified.fields,
-      commercialPremium:verified.commercialPremium,
-    }).eligible;
+  const niaSource=verified?.parserId==="new_india_cv_native_pdf"?{
+    parserId:verified.parserId,checksPassed:verified.checksPassed,
+    warnings:verified.warnings,fields:verified.fields,
+    commercialPremium:verified.commercialPremium,
+  }:null;
+  // Both NIA certified families must preserve original-PDF CPA/TP
+  // split; an unknown family must never fall through as source-certified.
+  const niaCertified=Boolean(niaSource&&(assessNiaNamedAuthorityUnregisteredConversion(niaSource).eligible
+    ||assessNiaAdditionalGcvSource(niaSource).eligible));
   const niaCpa=niaCertified?Number(verified.fields.find(f=>f.key==="cpa_premium")?.value):NaN;
   const uiicCertified=verified!==undefined
     &&["united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf"].includes(verified.parserId)
