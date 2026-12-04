@@ -15,7 +15,7 @@ export function customerVehicleFallback(vehicle: VehicleIdentity): ImageSourcePr
   return require('../assets/vehicles/pcp-car.webp');
 }
 
-export function CustomerVehicleArtwork({ vehicle, fallback, style }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle> }) {
+export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean }) {
   const key = JSON.stringify([vehicle.customer_id, vehicle.id, vehicle.make, vehicle.model, vehicle.year]);
   const [remote, setRemote] = useState<{ key: string; token: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function CustomerVehicleArtwork({ vehicle, fallback, style }: { vehicle: 
   }, [key, vehicle.model]);
   const useRemote = remote?.key === key && failed !== key;
   const source = useRemote ? {
-    uri: PORTAL_ORIGIN + '/api/customer/vehicle-image?account=' + encodeURIComponent(vehicle.customer_id) + '&vehicle=' + encodeURIComponent(vehicle.id),
+    uri: PORTAL_ORIGIN + '/api/customer/vehicle-image?account=' + encodeURIComponent(vehicle.customer_id) + '&vehicle=' + encodeURIComponent(vehicle.id) + (fitHero ? '&fit=hero' : ''),
     headers: { Authorization: 'Bearer ' + remote.token },
     cache: 'reload' as const,
   } : fallback ?? customerVehicleFallback(vehicle);
