@@ -241,6 +241,25 @@ const authPreflight=spawnSync('docker',['exec',container,'psql','-X','-U','postg
 if(authPreflight.status!==0)throw Error('LOCAL_AUTH_PROFILE_PRECHECK_UNAVAILABLE');
 console.log('LOCAL_AUTH_PROFILE_GRANTS_USAGE_SELECT_INSERT_UPDATE_BYPASS_USERS:',authPreflight.stdout.trim());
 
+// Production catalog explicitly grants service_role SELECT/INSERT/UPDATE on
+// public.profiles and schema USAGE. A clean Supabase CLI replay can lack these
+// historical out-of-band grants. Repair ONLY exact disposable-local parity;
+// do not disable RLS, edit authorization triggers, or grant client roles.
+const expectedProfileGrantBits='t|t|t|t';
+const profileGrantQuery="select has_schema_privilege('service_role','public','USAGE')::text||'|'||has_table_privilege('service_role','public.profiles','SELECT')::text||'|'||has_table_privilege('service_role','public.profiles','INSERT')::text||'|'||has_table_privilege('service_role','public.profiles','UPDATE')::text";
+const checkLocalProfileGrants=()=>spawnSync('docker',['exec',container,'psql','-X','-U','postgres','-d','postgres','-At','-v','ON_ERROR_STOP=1','-c',profileGrantQuery],{encoding:'utf8',timeout:10000,maxBuffer:512});
+let profileGrants=checkLocalProfileGrants();
+if(profileGrants.status!==0)throw Error('LOCAL_PROFILE_GRANT_CHECK_UNAVAILABLE');
+if(profileGrants.stdout.trim()!==expectedProfileGrantBits){
+ const paritySql="GRANT USAGE ON SCHEMA public TO service_role; GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO service_role;";
+ const parity=spawnSync('docker',['exec',container,'psql','-X','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-c',paritySql],{encoding:'utf8',timeout:10000,maxBuffer:1024});
+ if(parity.status!==0)throw Error('LOCAL_PROFILE_MINIMAL_GRANT_PARITY_FAILED');
+ profileGrants=checkLocalProfileGrants();
+ if(profileGrants.status!==0||profileGrants.stdout.trim()!==expectedProfileGrantBits)
+  throw Error('LOCAL_PROFILE_MINIMAL_GRANT_PARITY_NOT_ATTESTED');
+ console.log('Restored exact production-equivalent service_role profiles grant in isolated Docker only');
+}
+
 // Seed LOCAL authenticated operator; no customer or policy data; no booking.
 const seed=spawnSync('node',[join(root,'infra','policy-learning','agent-d','seed-local-operator.mjs')],{
  cwd:root,encoding:'utf8',timeout:40000,env:{...process.env,
