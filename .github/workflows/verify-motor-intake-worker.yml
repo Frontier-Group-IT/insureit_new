@@ -9,6 +9,8 @@ on:
       - "apps/web-portal/lib/policy-trained-make-alias.mjs"
       - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
       - "apps/web-portal/lib/policy-nontata-commercial-n8n.ts"
+      - "apps/web-portal/lib/policy-iffco-machine-family.ts"
+      - "apps/web-portal/lib/policy-iffco-auto-eligibility.ts"
       - "apps/web-portal/lib/policy-nia-rajasthan-rto-source.mjs"
       - "apps/web-portal/lib/policy-magma-honda-cpa-waiver-source.mjs"
       - "apps/web-portal/lib/policy-held-insurer-candidate-admission.ts"
@@ -21,6 +23,7 @@ on:
       - "supabase/migrations/20261204183000_uiic_motor_source_candidate_rulepack_replay.sql"
       - "supabase/migrations/20261204191000_uiic_source_candidate_review_reconciliation.sql"
       - "supabase/migrations/20261204194500_magma_honda_zero_cpa_source_rule_replay.sql"
+      - "supabase/migrations/20261204213000_iffco_3dx_fuel_source_replay.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -52,6 +55,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/nia-handoff-parity.test.mjs
       - name: Verify NIA exact GCV source admission with registration and CPA negative cases
         run: node --test infra/policy-learning/motor-recovery/nia-additional-gcv-source.test.mjs
+      - name: Verify exact IFFCO JCB 3DX 4765cc diesel model proof and audited one-use replay
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-jcb-3dx-4765-source.test.mjs
       - name: Verify IFFCO CV endorsement source hold and normal-policy exclusion
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/iffco-cv-endorsement-hold.test.mjs
       - name: Verify original-PDF Magma Honda zero-charged CPA waiver source and canonical hold
