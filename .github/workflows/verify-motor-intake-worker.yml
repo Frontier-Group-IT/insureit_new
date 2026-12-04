@@ -29,6 +29,8 @@ jobs:
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-native-route.test.mjs
       - name: Verify UIIC source-premium contracts with negative fixtures
         run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-financial.test.mjs
+      - name: Verify one-time Motor diagnostic replay isolation
+        run: node --test infra/policy-learning/motor-recovery/motor-diagnostic-replay-regression.mjs
       - name: Verify public read-only n8n health routing (no credentials)
         run: |
           node --input-type=module <<'NODE'
