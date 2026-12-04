@@ -3,11 +3,20 @@ import { readFileSync } from 'node:fs';
 
 const vehicle = readFileSync('apps/mobile-app/app/customer/vehicle-detail.tsx', 'utf8');
 const screen = readFileSync('apps/mobile-app/components/ui.tsx', 'utf8');
+const activeScreen = readFileSync('apps/mobile-app/components/customer-aware-ui.tsx', 'utf8');
+const babel = readFileSync('apps/mobile-app/babel.config.js', 'utf8');
 const artwork = readFileSync('apps/mobile-app/components/customer-vehicle-artwork.tsx', 'utf8');
 
 assert.match(vehicle, /showTitleHeader=\{false\} connectCustomerHeader/, 'Hero must start directly below existing fixed customer header');
 assert.match(screen, /connectedVehicleHero = connectCustomerHeader && customerHeader && !showTitleHeader/, 'Shared screen must enable connected hero spacing');
 assert.match(screen, /profileTopPadding = insets.top \+ \(connectedVehicleHero \? 58/, 'Connected hero starts immediately after 58px header, without extra top spacing');
+assert.match(babel, /customer-aware-ui/, 'Mobile bundler must route Screen through actual customer-aware implementation');
+assert.match(activeScreen, /connectCustomerHeader = false/, 'Shared customer screen must accept explicit opt-in');
+assert.match(activeScreen, /pathname === '\/customer\/vehicle-detail' && connectCustomerHeader && !showTitleHeader/, 'Only Vehicle Details may connect its hero directly to the header');
+assert.match(activeScreen, /fixedTopPadding = insets.top \+ \(connectedVehicleHero \? 58 : topPaddingFor\(topSpacing\)\)/, 'Actual iOS customer wrapper must eliminate the extra 32-point gap');
+assert.match(activeScreen, /customerFixedBrandRow/, 'Branded header remains unchanged');
+assert.match(activeScreen, /<BaseUniversalBottomTabs/, 'Bottom navigation remains unchanged');
+
 assert.match(vehicle, /heroCard: \{ marginTop: 0, marginHorizontal: -14, overflow: 'hidden', borderRadius: 0, marginBottom: 10, backgroundColor: '#FFFFFF' \}/, 'Full-width hero must be white with no separate card container');
 assert.match(vehicle, /vehicleNo: \{ flexShrink: 1, color: palette.navy/, 'Registration remains readable on white');
 assert.match(vehicle, /vehiclePolicyHelper: \{ color: '#617086'/, 'Make and model use legible dark text');
