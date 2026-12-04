@@ -16,7 +16,7 @@ assert.match(page, /backgroundColor: palette.navy/, 'Header uses the same navy t
 assert.match(page, /name="arrow-left" size=\{24\} color="#FFFFFF"/, 'Back button remains visible in navy header');
 assert.match(page, /name="cog-outline" size=\{24\} color="#FFFFFF"/, 'Settings icon is white');
 assert.match(page, /title: \{ marginTop: 2, color: '#FFFFFF'/, 'Title is white');
-assert.match(page, /onPress=\{\(\) => router.back\(\)\}/, 'Back button action preserved');
+assert.ok(page.includes("onPress={() => section === 'main' ? router.back() : setSection('main')}"), 'Back returns to main Settings from subsections and exits main Settings');
 assert.match(page, /onValueChange=\{\(value\) => void changeBiometricLock\(value\)\}/, 'Biometric toggle preserved');
 assert.match(page, /onPress=\{\(\) => void checkForUpdate\(\)\}/, 'Manual OTA check preserved');
 assert.match(tabs, /if \(keyboardVisible\) return null/, 'Shared tabs retain keyboard handling');
