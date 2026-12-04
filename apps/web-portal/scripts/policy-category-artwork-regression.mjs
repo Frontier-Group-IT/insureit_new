@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+const root=new URL("../",import.meta.url);
+const read=(path)=>readFileSync(fileURLToPath(new URL(path,root)),"utf8");
+const resolver=read("lib/policy-category-artwork.ts");
+const register=read("app/policies/policy-workspace.tsx");
+const external=read("app/policies/external/external-policy-workspace.tsx");
+for (const file of ["Life.png","Health.png","Personal_Accident.png","Fire_and_Property.png","Employee_Compensation.png","Burglary.png","Travel.png","Marine.png","Engineering.png","Liability.png","Package_Policy.png","Other.png"]) assert(resolver.includes(file),file+" mapping missing");
+assert(resolver.includes('line==="life"')&&resolver.includes('line==="health"'),"Life/Health must use business line");
+assert(resolver.includes('line!=="non motor"'),"Only explicitly Non-Motor policies receive non-motor art");
+assert(resolver.includes('return null;'),"Unknown policies must not be misclassified");
+assert(register.includes('policyCategoryArtwork(line,policyCategory(policy))'),"Policy Register uses canonical category");
+assert(register.includes('OperationsVehicleArtwork scope="policy"'),"Motor artwork retained");
+assert(external.includes('externalPolicyCategoryArtwork(policy.policy_type)'),"External classification uses explicit type only");
+assert(external.includes('OperationsVehicleArtwork scope="external-policy"'),"External Motor artwork retained");
+assert(external.includes('if (!policy.vehicles) return <span>{missing}</span>'),"Unknown external records preserve missing-vehicle state");
+const artwork=read("components/policy-category-image.tsx");
+assert(register.includes('PolicyCategoryImage src={artwork}'),"Main register must render bundled category imagery");
+assert(external.includes('PolicyCategoryImage src={categoryArtwork}'),"External register must render bundled category imagery");
+const encoded=artwork.match(/base64,([A-Za-z0-9+/=]+)"/)?.[1];
+assert(encoded,"Image pack must contain the actual embedded transparent artwork, not broken links");
+const bytes=Buffer.from(encoded,"base64");
+assert(bytes.subarray(0,8).equals(Buffer.from("89504e470d0a1a0a","hex")),"Atlas must decode as PNG");
+assert.equal(bytes.readUInt32BE(16),176,"Atlas must contain 4 columns of 44px");
+assert.equal(bytes.readUInt32BE(20),132,"Atlas must contain 3 rows of 44px");
+assert(bytes.includes(Buffer.from("tRNS")),"Atlas must have transparent background");
+for(const file of ["Life.png","Health.png","Personal_Accident.png","Fire_and_Property.png","Employee_Compensation.png","Burglary.png","Travel.png","Marine.png","Engineering.png","Liability.png","Package_Policy.png","Other.png"]){
+ assert(artwork.includes(file),"Approved asset is missing from atlas manifest: "+file);
+}
+assert(!register.includes('<Image src={artwork}'),"Category visuals must use the bundled asset");
+assert(!external.includes('<Image src={categoryArtwork}'),"External visuals must use the bundled asset");
+console.log("Policy category artwork mapping and embedded transparent icon pack regression passed.");
