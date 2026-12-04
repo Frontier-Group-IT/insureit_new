@@ -54,3 +54,7 @@ No production rows, Storage objects, URLs, customer sessions or permissions were
 - This prevents one inconsistent-data authorization path; **it does not validate production records** nor confirm Storage signed-URL endpoint scope in parity staging.
 
 This correction is code-only on the draft PR. It has **not** been merged or deployed to production.
+
+## Production impact preflight (read-only aggregate)
+
+Before deployment, a read-only aggregate query compared the parent claim `customer_id` with the denormalized `claim_documents.customer_id` across production rows. Result: **72 claim documents, 0 missing parent claims, 0 mismatched customer IDs** at the time of inspection. No customer IDs, claim IDs, document paths, document bytes or personal information were returned. The proposed additional check therefore has **no known existing record blocked** in this snapshot; future or concurrent data changes still require monitoring.
