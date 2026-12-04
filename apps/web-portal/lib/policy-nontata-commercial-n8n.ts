@@ -13,6 +13,7 @@ import { niaIntraModelVariantConflict } from "@/lib/policy-nia-intra-source-conf
 import { assessNationalGcvRecordSource } from "@/lib/policy-national-gcv-record-source";
 import { normalizeNationalGcvLeadingDot } from "@/lib/policy-national-gcv-insured-name";
 import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-nia-zero-charge-source";
+import { certifyNiaRajasthanRtoOnlyPrefix } from "@/lib/policy-nia-rajasthan-rto-source.mjs";
 
 type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
@@ -655,6 +656,7 @@ export function validateNationalGcvExtractionOnly(
 function validate(payload: unknown, insurer: Insurer,
   ids: Record<"intake_id" | "document_id" | "request_id", string>,
   orientalSignature?:OrientalSignedIssuanceEvidence|null,
+  niaRajasthanSourceCertified=false,
 ): NonTataCommercialRead {
   if(insurer==="national_gcv_package_native_pdf")
     return validateNationalGcvExtractionOnly(payload,ids);
@@ -787,7 +789,9 @@ function validate(payload: unknown, insurer: Insurer,
   }
   const printedPlate = byKey.get("vehicle_registration_number") || "";
   const isNewIndiaUnregistered = insurer === "new_india_cv_native_pdf"
-    && rtoPrefix(printedPlate) && byKey.get("vehicle_registration_status") === "unregistered";
+    && (rtoPrefix(printedPlate)
+      || (niaRajasthanSourceCertified && /^RJ-(?:0[1-9]|[1-9][0-9])$/.test(printedPlate)))
+    && byKey.get("vehicle_registration_status") === "unregistered";
   // IFFCO and United India explicitly issue new-vehicle reference numbers.
   // These are NOT RTO registration plates and must never be booked as such.
   const isIffcoNewVehicle = insurer === "iffco_tokio_cv_native_pdf"
@@ -906,7 +910,19 @@ export async function tryReadNonTataCommercialPolicy(
       ||insurer==="oriental_gccv_package_native_pdf")
       ?await verifyOrientalCmsSigningDate(new Uint8Array(await file.arrayBuffer()))
       :null;
-    const read=validate(payload, insurer, requestIds, signature);
+    // Source-only NIA RJ RTO prefix compatibility: all 15 OTHER checks must
+    // already pass and the current original PDF must independently print the
+    // prefix, chassis and engine. Existing n8n parsers stay unchanged.
+    let reviewedPayload:unknown=payload;
+    if(insurer==="new_india_cv_native_pdf"){
+      const checks=object(payload)&&object(payload.checks)?payload.checks:null;
+      if(checks?.registration_complete===false){
+        const pages=await extractNativePdfTextPages(new Uint8Array(await file.arrayBuffer()));
+        const sourceText=pages.slice(0,2).map(p=>p.text).join("\\n");
+        reviewedPayload=certifyNiaRajasthanRtoOnlyPrefix(payload,sourceText);
+      }
+    }
+    const read=validate(reviewedPayload,insurer,requestIds,signature,reviewedPayload!==payload);
     if(insurer==="national_gcv_package_native_pdf"){
       // 18/18 insurer-certified extraction can retain a single leading
       // punctuation artifact in /Customer Name, e.g. ".LOGISTICS ...".
