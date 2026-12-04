@@ -10,6 +10,7 @@ on:
       - "apps/web-portal/lib/policy-known-layout-classification.ts"
       - "infra/policy-learning/motor-recovery/**"
       - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
+      - "supabase/migrations/20261204150000_ai_ocr_duplicate_trigger_linear_scan.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -51,6 +52,8 @@ jobs:
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-native-route.test.mjs
       - name: Verify UIIC source-premium contracts with negative fixtures
         run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-financial.test.mjs
+      - name: Verify OCR duplicate trigger linear scan maintains exact historical duplicate semantics
+        run: node --test infra/policy-learning/motor-recovery/tata-ocr-duplicate-trigger-linear.test.mjs
       - name: Verify one-time Motor diagnostic replay isolation
         run: node --test infra/policy-learning/motor-recovery/motor-diagnostic-replay-regression.mjs
       - name: Verify source-only UIIC Motor candidate field extraction
