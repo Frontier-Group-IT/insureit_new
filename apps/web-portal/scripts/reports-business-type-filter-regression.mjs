@@ -26,7 +26,7 @@ assert.match(
   /function businessLine\([^)]*\)[^{]*\{return v==="Motor"\|\|v==="Non Motor"\|\|v==="Life"\|\|v==="Health"\?v:null\}/,
   "Finance filter parsing must preserve Motor, Non Motor, Life and Health instead of collapsing Life/Health to All Business.",
 );
-assert.match(finance, /p_business_line:filters\.businessLine/, "The validated business line must be forwarded to get_finance_report_v4.");
+assert.match(finance, /p_business_line:filters\.businessSelection \?\? filters\.businessLine/, "The validated business line must be forwarded to get_finance_report_v4.");
 
 assert.match(
   policyBusiness,
@@ -44,12 +44,8 @@ assert.match(businessPage, /buildInsurerRows\(finance\)/, "Insurer rows must com
 assert.match(businessPage, /buildRmRows\(finance\)/, "RM rows must come from the filtered finance report.");
 assert.match(businessPage, /buildIntermediaryRows\(finance, report\)/, "Intermediary rows must come from the filtered finance report.");
 
-assert.match(overviewPage, /businessLine: "Motor" \| "Non Motor" \| "Life" \| "Health" \| null/, "Overview must use the canonical four-line business contract.");
-assert.match(overviewPage, /value === "life"[^\n]+businessLine: "Life", category: null/, "Overview Life must map directly to the Life business line.");
-assert.match(overviewPage, /value === "health"[^\n]+businessLine: "Health", category: null/, "Overview Health must map directly to the Health business line.");
-assert.ok(!overviewPage.includes('businessLine: "Non Motor", category: "Life"'), "Overview must not translate Life into legacy Non Motor + category filtering.");
-assert.ok(!overviewPage.includes('businessLine: "Non Motor", category: "Health"'), "Overview must not translate Health into legacy Non Motor + category filtering.");
-assert.match(overviewPage, /business: business\.businessLine \?\? undefined/, "Overview must pass the selected canonical business line into its loaders.");
+assert.match(overviewPage, /serializeReportBusinessSelection\(parseReportBusinessSelection\(value\)\)/);
+assert.match(overviewPage, /businessSelection: business\.key/);
 assert.match(overviewPage, /managementPackExportHref\(period, business\)/, "Overview export must use the same resolved business scope.");
 
 assert.match(managementPack, /loadClaimsReport\(profile, monthQuery\)/, "Overview management pack must pass business/date scope into Claims.");
@@ -58,14 +54,14 @@ assert.match(managementPack, /loadOperationsReport\(profile, \{ horizon: "90", p
 
 assert.match(claims, /businessLine:"Motor"\|"Non Motor"\|"Life"\|"Health"\|null/, "Claims reporting must accept all four business lines.");
 assert.match(claims, /admin\.rpc\("get_claims_report_v2"/, "Claims reporting must use the business-aware v2 RPC.");
-assert.match(claims, /p_business_line:filters\.businessLine,p_category:filters\.category/, "Claims RPC must receive the validated business/category filters.");
+assert.match(claims, /p_business_line:filters\.businessSelection \?\? filters\.businessLine,p_category:filters\.category/, "Claims RPC must receive the validated business/category filters.");
 
 assert.match(renewals, /businessLine: "Motor" \| "Non Motor" \| "Life" \| "Health" \| null/, "Renewals reporting must accept all four business lines.");
 assert.match(renewals, /v==="Motor"\|\|v==="Non Motor"\|\|v==="Life"\|\|v==="Health"\?v:null/, "Renewals parser must preserve Life and Health.");
 
 assert.match(operations, /businessLine:"Motor"\|"Non Motor"\|"Life"\|"Health"\|null/, "Operations reporting must accept all four business lines.");
 assert.match(operations, /admin\.rpc\("get_operations_compliance_report_v2"/, "Operations reporting must use the business-aware v2 RPC.");
-assert.match(operations, /p_business_line:filters\.businessLine,p_category:filters\.category/, "Operations RPC must receive the validated business/category filters.");
+assert.match(operations, /p_business_line:filters\.businessSelection \?\? filters\.businessLine,p_category:filters\.category/, "Operations RPC must receive the validated business/category filters.");
 
 assert.match(migration, /create or replace function public\.get_claims_report_v2\(/i, "Migration must create the business-aware Claims RPC.");
 assert.match(migration, /create or replace function public\.get_operations_compliance_report_v2\(/i, "Migration must create the business-aware Operations RPC.");
