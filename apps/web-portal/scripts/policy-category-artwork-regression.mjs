@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+const root=new URL("../",import.meta.url);
+const read=(path)=>readFileSync(fileURLToPath(new URL(path,root)),"utf8");
+const resolver=read("lib/policy-category-artwork.ts");
+const register=read("app/policies/policy-workspace.tsx");
+const external=read("app/policies/external/external-policy-workspace.tsx");
+for (const file of ["Life.png","Health.png","Personal_Accident.png","Fire_and_Property.png","Employee_Compensation.png","Burglary.png","Travel.png","Marine.png","Engineering.png","Liability.png","Package_Policy.png","Other.png"]) assert(resolver.includes(file),file+" mapping missing");
+assert(resolver.includes('line==="life"')&&resolver.includes('line==="health"'),"Life/Health must use business line");
+assert(resolver.includes('line!=="non motor"'),"Only explicitly Non-Motor policies receive non-motor art");
+assert(resolver.includes('return null;'),"Unknown policies must not be misclassified");
+assert(register.includes('policyCategoryArtwork(line,policyCategory(policy))'),"Policy Register uses canonical category");
+assert(register.includes('OperationsVehicleArtwork scope="policy"'),"Motor artwork retained");
+assert(external.includes('externalPolicyCategoryArtwork(policy.policy_type)'),"External classification uses explicit type only");
+assert(external.includes('OperationsVehicleArtwork scope="external-policy"'),"External Motor artwork retained");
+assert(external.includes('if (!policy.vehicles) return <span>{missing}</span>'),"Unknown external records preserve missing-vehicle state");
+console.log("Policy category image mapping contracts passed.");
