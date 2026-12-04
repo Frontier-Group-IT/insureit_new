@@ -257,7 +257,7 @@ assert(partnerClaimsPortfolio.includes("Insurance company"), "Partner Claims ins
 assert(partnerClaimsPage.includes('row.policy_service_source === "external" ? "external" : "internal"'), "Partner claims must classify only explicit external sources as external");
 assert(!partnerClaimsPage.includes('row.policy_service_source === "internal" ? "internal" : "external"'), "Partner claims must not default missing claim source to external");
 
-const partnerClaimSourceMigrationPath = path.resolve(root, "../../supabase/migrations/20260919103000_partner_claim_source_classification.sql");
+const partnerClaimSourceMigrationPath = path.resolve(root, "../../supabase/migrations/20260919051359_partner_claim_source_classification.sql");
 assert(fs.existsSync(partnerClaimSourceMigrationPath), "Partner claim source classification migration is missing");
 if (fs.existsSync(partnerClaimSourceMigrationPath)) {
   const migration = fs.readFileSync(partnerClaimSourceMigrationPath, "utf8");
