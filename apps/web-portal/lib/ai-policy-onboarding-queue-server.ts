@@ -8,6 +8,7 @@ import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate"
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
 import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-commercial-direct-eligibility";
+import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
 import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
@@ -429,20 +430,25 @@ async function processClaim(item: Claimed, parserRevision: string) {
     && model.length>=2 && model.length<=100
     && ["TWO WHEELER","TWP"].includes(normalizedName(values.get("vehicle_class")??""))
     && normalizedName(values.get("vehicle_fuel_type")??"")==="ELECTRIC";
-  // NIA writes "TATA MOTOR" on its GCV schedule. For the separately
-  // trained 1918 AZURA family this is the canonical Tata manufacturer,
-  // not a missing brand. Never infer a brand for unknown NIA models.
+  // NIA prints TATA MOTOR on its certificate. Accept the canonical
+  // TATA brand only under one of TWO independent source-certified contracts:
+  // the existing AZURA/Intra family, or exact registered Signa / partial
+  // unregistered T.1921 with independently certified zero-CPA tax evidence.
+  // Unknown variants remain review-only; never alias the entire NIA insurer.
+  const niaSourceInput={
+    parserId:extraction.preview.parserId,
+    checksPassed:extraction.preview.checksPassed,
+    warnings:extraction.preview.warnings,
+    fields:extraction.preview.fields,
+    commercialPremium:extraction.preview.commercialPremium,
+  };
   const niaModelCertified=extraction.preview.parserId==="new_india_cv_native_pdf"
-    &&assessNiaNamedAuthorityUnregisteredConversion({
-      parserId:extraction.preview.parserId,
-      checksPassed:extraction.preview.checksPassed,
-      warnings:extraction.preview.warnings,
-      fields:extraction.preview.fields,
-      commercialPremium:extraction.preview.commercialPremium,
-    }).eligible;
-  const recognizedNiaTata=niaModelCertified
+    &&assessNiaNamedAuthorityUnregisteredConversion(niaSourceInput).eligible;
+  const niaAdditionalCertified=extraction.preview.parserId==="new_india_cv_native_pdf"
+    &&assessNiaAdditionalGcvSource(niaSourceInput).eligible;
+  const recognizedNiaTata=(niaModelCertified||niaAdditionalCertified)
     &&rawMake==="TATA MOTOR"
-    &&["1918 AZURA","TATA INTRA V30 TRUCK"].includes(model);
+    &&["1918 AZURA","TATA INTRA V30 TRUCK","SIGNA 4832.TK","SIGNA 5532.S","TATA T.1921 UTLRA"].includes(model);
   // The motor master lists marque/brands, not every insurer's legal OEM name.
   // Only exact already-certified insurer/source combinations may use an
   // equivalent brand; a generic unknown make still triggers review.
@@ -537,7 +543,7 @@ async function processClaim(item: Claimed, parserRevision: string) {
   // printed CPA/GST or named-authority evidence for direct booking.
   // Do not turn such an intake green just because its generic fields exist.
   if(extraction.preview.parserId==="new_india_cv_native_pdf"
-    &&!niaReview.eligible&&!isDuplicate
+    &&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate
     &&!codes.includes("booking_review_required"))
     codes.push("booking_review_required");
   // National GCV record import needs page-6 invoice source evidence.
