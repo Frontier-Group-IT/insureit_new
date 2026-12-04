@@ -284,3 +284,54 @@ html[data-operations-theme="dark"] .external-policy-mui-form .MuiOutlinedInput-r
 html[data-operations-theme="dark"] .external-policy-mui-form .MuiInputBase-input:focus-visible {
   outline: none;
 }
+
+/* Claim journey artwork is authored for light icon tiles. Preserve those
+   small surfaces, not the light stage cards, in Operations dark mode. */
+html[data-operations-theme="dark"] section[aria-label="Claim Journey summary"] span[class~="bg-white"]:has(> img),
+html[data-operations-theme="dark"] section[aria-label="Claim Journey summary"] span[class~="bg-white"]:has(> svg) {
+  background-color: #eef5ff;
+  color: #1769b4;
+  border-color: #c5d8f3;
+}
+html[data-operations-theme="dark"] section[aria-label="Claim Journey summary"] span[class~="bg-white"] > svg {
+  color: #1769b4;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-nav {
+  background: #142038;
+  border-color: #365174;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step {
+  background: #162238;
+  border-color: #365174;
+  box-shadow: none;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button {
+  background: #162238;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button:not(:disabled):hover {
+  background: #203653;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-completed {
+  background: #12392f;
+  border-color: #28654e;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-completed .operations-claim-motion-step-button {
+  background: #12392f;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-completed .operations-claim-motion-step-button:not(:disabled):hover {
+  background: #194939;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-active {
+  background: #203c62;
+  border-color: #609cff;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-active .operations-claim-motion-step-button {
+  background: #203c62;
+}
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button span[class~="text-[#166534]"] { color: #86efac; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button span[class~="text-[#155EEF]"] { color: #bfdbfe; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button span[class~="text-[#667A96]"] { color: #b9cce7; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#16A34A]"] { background-color: #15803d; color: #fff; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#155EEF]"] { background-color: #2563eb; color: #fff; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-indicator[class~="bg-[#EEF2F7]"] { background-color: #263d5d; color: #b9cce7; }
+html[data-operations-theme="dark"] .operations-claim-motion .operations-claim-motion-step-button[class~="border-b-[#071D49]"] { border-bottom-color: #93c5fd; }
