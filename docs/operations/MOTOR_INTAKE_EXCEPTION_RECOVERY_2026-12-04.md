@@ -527,3 +527,11 @@ Read-only query to production `Insureit_Web` Supabase after branch commit `6804e
 6. Non-Motor manual exclusions, source-uncertain CPA/fuel, duplicate policy records and replacement endorsements must never be forcibly booked.
 
 **Production remains untouched in this checkpoint; branch PR #5482 is the only code change.**
+
+
+### Follow-up: certified NIA queue diagnostic consistency
+
+- Source-level audit found a separate diagnostic bug after the NIA extension: `finishClaim` would set queue state `verified` for newly certified Signa/T.1921, **but still write the OLD `nia_nia_registration_must_remain_unregistered` / `nia_nia_untrained_vehicle_or_product_variant` error code** because the `last_error_code` expression used only the legacy `niaReview` result.
+- Commit `6f80654e122a58bd1481bba23ef293e5ea960ea8` now sets that NIA diagnostic only if **neither** the original nor the new source-certified preflight accepts the PDF. Commit `f83f17809eb8afda643fb610daf7c66cd84143e7` adds a source-guard assertion to the existing transient-NIA regression test. No original acceptance contract was weakened.
+- The previous full web CI failure on `012f15c5` was caused by the old source-text assertion; commit `f0a2ab561d9303457aac67c87996b41ab0f9d4f5` corrected it to verify that both old NIA and new NIA families are explicitly guarded.
+- The current code branch is still **draft and unmerged**, n8n published workflow is untouched, and the new NIA replay RPC is **prepared but not deployed or called**. Check *full and focused* CI on the final current HEAD after these docs changes, never rely on canceled prior builds.
