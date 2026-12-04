@@ -35,7 +35,7 @@ export default async function GroupDetailsPage({params,searchParams}:{params:Pro
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
      <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-white text-blue-700"><Building2 className="h-5 w-5"/></span>
       <h1 className="text-[18px] font-bold tracking-tight">{group.group_name}</h1>
-      <span className={group.status === "active" ? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800" : "inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900"}>{group.status === "active" ? <Check className="h-3.5 w-3.5" aria-label="Active" /> : group.status}</span>
+      <span data-register-status={group.status === "active" ? "green" : "amber"} className={group.status === "active" ? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800" : "inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900"}>{group.status === "active" ? <Check className="h-3.5 w-3.5" aria-label="Active" /> : group.status}</span>
      </div>
      <Link href={`/intermediaries/groups/${id}/edit`} aria-label="Edit Group details" className="grid h-10 w-10 place-items-center rounded-xl border border-white/40 bg-white/10 hover:bg-white/20"><Pencil className="h-4 w-4"/></Link>
     </div>
