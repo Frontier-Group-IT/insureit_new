@@ -535,3 +535,43 @@ Read-only query to production `Insureit_Web` Supabase after branch commit `6804e
 - Commit `6f80654e122a58bd1481bba23ef293e5ea960ea8` now sets that NIA diagnostic only if **neither** the original nor the new source-certified preflight accepts the PDF. Commit `f83f17809eb8afda643fb610daf7c66cd84143e7` adds a source-guard assertion to the existing transient-NIA regression test. No original acceptance contract was weakened.
 - The previous full web CI failure on `012f15c5` was caused by the old source-text assertion; commit `f0a2ab561d9303457aac67c87996b41ab0f9d4f5` corrected it to verify that both old NIA and new NIA families are explicitly guarded.
 - The current code branch is still **draft and unmerged**, n8n published workflow is untouched, and the new NIA replay RPC is **prepared but not deployed or called**. Check *full and focused* CI on the final current HEAD after these docs changes, never rely on canceled prior builds.
+
+
+## 2026-12-04 — Critical second-pass: canonical booking/handoff gap and newly arriving Motor records
+
+**Why this appendix exists:** The initial four extra NIA layouts were correctly admitted in the queue, but this alone was insufficient for automatic booking. Source-verified records must also pass the final `Verify & Convert` admission AND canonical onboarding draft manufacturer mapping. Both independent downstream blockers have now been fixed in PR #5482. These changes are still **unreleased**.
+
+### Final NIA conversion and canonical draft gate fixes
+
+- `apps/web-portal/app/development/ai-policy-onboarding/actions.ts` previously called **only** `assessNiaNamedAuthorityUnregisteredConversion` (AZURA and Intra V30) in its `else if(nia)` final booking preflight, so newly source-certified Signa/T.1921 would be marked Verified by the queue then inevitably rejected by `Verify & Convert`. Commit `55531a91f556766841c1634947f7157cc199953f` now checks **both** the old exact source rule and `assessNiaAdditionalGcvSource`; accepts only when one independently passes. It leaves the existing `mapVerifiedNiaCommercialPremium`, signed current-PDF, identity, saved-draft, chassis/overlap, canonical `onboardPolicy` and finance safety gates unchanged. It never itself books a policy.
+- `apps/web-portal/app/policy-intakes/handoff-actions.ts`: building the canonical draft ran `buildPolicyOcrOnboardingUpdate` with source make `TATA MOTOR`, while the active manufacturer master stores `Tata`. The generic source alias helper doesn't admit NIA (16/16 vs other insurers' 18/18), so the draft could remain with an unknown manufacturer. Commit `3303f7589fb50650bcb8b25969f31d32cfce3778` now maps **only the freshly prepared draft make** to the existing active `Tata` master **if** either fully source-certified NIA rule passes and the original source make is explicitly `TATA MOTOR`. It does NOT rewrite extracted PDF fields, change vehicle masters, infer another model or override customer ownership.
+- Regression `infra/policy-learning/motor-recovery/nia-additional-gcv-source.test.mjs` expanded in commits `cf9980062315dc02d0329352770cfea96b7a9627` and `295a671200d13b380ff8d645db272ff04e4ea212` to check queue/final booking rule parity, preserved duplicate/customer/premium/ownership checks, and the source-certified handoff mapping to the real active master.
+- A booking attempt remains **unauthorized** without the current signed PDF, canonical customer identity, current vehicle and coverage history, exact finance mapping, verified saved draft and atomic idempotency. Do not interpret this new eligibility as a guaranteed new policy.
+
+### New production arrivals while working: 25 → 31 Processing Motor
+
+Fresh read-only aggregate after the first checkpoint:
+| Production Intake status | AI queue state | Count |
+| --- | --- | ---: |
+| Motor / automation / processing | exception | **20** |
+| Motor / automation / processing | duplicate | **6** |
+| Motor / automation / processing | failed | **3** |
+| Motor / automation / processing | unsupported | **2** |
+| **Motor processing total** | | **31** |
+
+Other Motor rows: 4 `in_review / verified`, 4 `in_review / duplicate`, 2 `in_review / manual verified`, 1 `in_review / manual exception`, 122 `ready_for_review / duplicate`. These totals are as-of-query, **not** a permanent count. Duplicates MUST NOT create a second policy. Queue state `duplicate` in Processing should be surfaced as a duplicate/reconciliation item, not solved by pretending it is new business.
+
+Six new Processing suffixes observed on December 4:
+- `6C850A`: United India GCV **vehicle replacement endorsement**; production parser still picks the preceding zero accounting block. New draft handling tested on matching original source, but **must remain endorsement/manual canonical hold**, not fresh standalone booking. Historical n8n execution `4225` confirmed same source/product family.
+- `11F1A8`, `1C6FAB`: New India queue classifies as **duplicate** with 16/16 source; n8n historical runs `4224`, `4223` show printed **partial MP-65** and unregistered Bharat Benz 2828C. Never force another canonical booking; duplicate linkage should be reviewed.
+- `17BD3E`: New India `n8n_failed_checks__registration_complete`. n8n execution `4222` shows printed partial **RJ-02**, BharatBenz 5532T, and **0cc** in vehicle table with 55,000 GVW. RJ-02 is NOT a full registration, and **GVW is not cubic capacity**; no inferred registration or cc permitted. Requires separate source-certified product/vehicle family, correct capacity evidence and safe canonical mapping. The new Tata-only extra admission **does not** cover this unrelated BharatBenz family.
+- `FD4D02`, `C5458C`: New India `n8n_failed_checks__registration_complete`; remain source-incomplete and need source-specific evidence investigation. Do not batch requeue or treat these as fully registered without printed plates.
+
+### Environment / release integrity
+
+- Read-only Vercel project `insureit_new` (project `prj_OLXA2UB1LwMd0UidP8MNa1O9MLuq`) latest production deployment was **READY** on main commit `4500f66ffbda2d45eb9208e509625adf64817828`; **NOT** the draft PR. Branch-specific Vercel deployment lookup returned none at inspection. Neither production web nor published local n8n `a5c25ba9-4634-46a2-bf1a-1d0187df62b4` is serving the new Motor changes.
+- Verified production Vercel flags `INSUREIT_AI_QUEUE_ENABLED=true` and `INSUREIT_AI_AUTO_BOOKING_ENABLED=true` (never disclose operator credential values). Automation is already enabled; stale source/eligibility rules and identity holds, not an OFF switch, cause the accumulating cases.
+- Local n8n DRAFT remains `538ed128-3ca9-426e-b007-58369c4b4870`, with fourteen saved graph-level *pin-data tests* `4207`, `4209-4221` reporting success for positive and negative source families. These tests simulate the external binary download and use historic original native PDF text; no genuine HTTP/webhook/binary end-to-end or booking claim has been made.
+- **CI**: focused Motor `worker-diagnostics` passed after the new NIA queue/final action/handoff assertions; full web `regressions, typecheck, lint and build` was still in progress on code commit `295a671200d13b380ff8d645db272ff04e4ea212` when checked. Check latest HEAD status after this documentation commit; prior runs are often auto-canceled when newer commits are pushed.
+
+**Next agent priority:** 1. Verify full/focused CI final exact PR head. 2. Real signed-URL/binary HTTP end-to-end and portal current PDF preflight, especially NIA registered vs MP-22 unregistered. 3. Controlled code deploy with n8n candidate activation only after gating. 4. Apply exact-four NIA audit migration and replay one intake at a time after worker release; keep 21 older Motor holds separate. 5. Source-verify new BHARATBENZ RJ-02/other partial-prefix cases, diagnose four canonical holds and three exhausted workers. 6. Reconcile duplicates against existing registered policy rather than create extra policies. No automatic policy was finalized by the assistant in this checkpoint.
