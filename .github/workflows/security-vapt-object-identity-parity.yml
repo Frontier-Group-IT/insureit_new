@@ -8,8 +8,13 @@ on:
       - '.github/workflows/security-vapt-object-identity-parity.yml'
       - 'scripts/security/vapt-critical-policy-contract.mjs'
       - 'scripts/security/vapt-critical-policy-contract.test.mjs'
+      - 'scripts/security/vapt-claim-route-authorization.test.mjs'
+      - 'apps/web-portal/app/claim-documents/**'
+      - 'apps/web-portal/app/customer/claim-documents/**'
+      - 'apps/web-portal/app/customer/(protected)/claims/**/delete-document-action.ts'
+      - 'apps/web-portal/lib/claim-workflow-access.ts'
       - 'scripts/security/audit-recovered-security-migrations.mjs'
-      - 'scripts/security/audit-recovered-security-migrations.test.mjs'
+      - 'scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs'
       - 'scripts/security/recovered-production-security-migrations.sha256.json'
   workflow_dispatch:
 
