@@ -35,7 +35,25 @@ jobs:
         run: |
           set -euo pipefail
           node -e "const w=require('./apps/web-portal/package.json');const r=require('./package.json'); if(w.dependencies.next !== '15.5.29' || r.overrides.next !== '15.5.29') process.exit(1)"
-          npm install next@15.5.29 --workspace @insureit/web-portal --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm config get package-lock
+          npm view next@15.5.29 version
+          # Reconcile stale lockfile metadata before npm resolves the exact patch.
+          # npm install --package-lock-only may otherwise preserve the old
+          # npm-shrinkwrap-style entry even when both manifests were updated.
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = 'package-lock.json';
+          const lock = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const current = lock.packages?.['node_modules/next']?.version;
+          if (current && current !== '15.5.29') {
+            delete lock.packages['node_modules/next'];
+          }
+          if (lock.packages?.['apps/web-portal']?.dependencies) {
+            lock.packages['apps/web-portal'].dependencies.next = '15.5.29';
+          }
+          fs.writeFileSync(path, JSON.stringify(lock, null, 2) + '\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --force
           node -e "const p=require('./package-lock.json');console.log('Lockfile Next version:',p.packages['node_modules/next']?.version)"
           node - <<'NODE'
           const pkg=require('./package-lock.json');
