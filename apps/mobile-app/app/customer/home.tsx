@@ -1,3 +1,4 @@
+import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Href } from 'expo-router';
@@ -200,6 +201,22 @@ export default function CustomerMockupHomeScreen() {
         protectionScore={protectionScore}
         onOpen={() => router.push('/customer/vehicles')}
       />
+      {vehicles.length > 0 ? <View style={{ marginTop: 4, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <Text style={styles.sectionEyebrow}>My Vehicles</Text>
+          <Pressable onPress={() => router.push('/customer/vehicles')}><Text style={{ color: palette.navy, fontWeight: '700', fontSize: 12 }}>View all</Text></Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          {vehicles.slice(0, 6).map(vehicle => <Pressable key={vehicle.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/customer/vehicle-detail', params: { id: vehicle.id } })} style={{ width: 228, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E0E7F0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ color: palette.ink, fontWeight: '800', fontSize: 13 }}>{vehicle.model || vehicle.make || 'Vehicle'}</Text>
+              <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11, marginTop: 3 }}>{vehicle.vehicle_no}</Text>
+              <Text style={{ color: activePolicyVehicleIds.has(vehicle.id) ? '#12805C' : '#B42318', fontSize: 10, marginTop: 5 }}>{activePolicyVehicleIds.has(vehicle.id) ? 'Insured' : 'No active policy'}</Text>
+            </View>
+            <CustomerVehicleArtwork vehicle={vehicle} style={{ width: 94, height: 66 }} />
+          </Pressable>)}
+        </ScrollView>
+      </View> : null}
       <QuickActionDock
         renewalDue={renewalAttentionCount}
         claimTasks={claimAttentionCount}
@@ -280,7 +297,7 @@ function FleetSnapshot({ vehicles, protectedVehicles, protectionScore, onOpen }:
           <Text style={styles.fleetCount}>{vehicles.length}</Text>
           <Text style={styles.fleetCountLabel}>Vehicles</Text>
         </View>
-        <Image source={fleetSketch} style={styles.fleetImageHero} resizeMode="contain" />
+        {vehicles.length === 1 ? <CustomerVehicleArtwork vehicle={vehicles[0]} style={styles.fleetImageHero} /> : <Image source={fleetSketch} style={styles.fleetImageHero} resizeMode="contain" />}
         <FleetCoverageRing score={protectionScore} hasVehicles={vehicles.length > 0} />
       </View>
       <FleetStatusTicker totalVehicles={vehicles.length} unprotectedVehicles={unprotected} />
