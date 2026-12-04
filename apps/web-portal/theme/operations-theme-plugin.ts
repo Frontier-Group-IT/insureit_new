@@ -48,7 +48,8 @@ function resolveColor(token: string): { rgb: RGB; neutral: boolean } | null {
   const named = /^([a-z]+)-(\d+)$/.exec(token);
   if (!named) return null;
   const family = named[1], shade = named[2];
-  const value = family === "navy" ? navy[shade] : typeof palette[family] === "object" ? palette[family][shade] : undefined;
+  const familyColors = palette[family];
+  const value = family === "navy" ? navy[shade] : typeof familyColors === "object" ? familyColors[shade] : undefined;
   const rgb = value ? parseHex(value) : null;
   return rgb ? { rgb, neutral: neutral.has(family) } : null;
 }
