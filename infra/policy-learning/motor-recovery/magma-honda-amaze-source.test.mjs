@@ -31,7 +31,7 @@ test("missing or duplicate paid-driver PA rows do not borrow another premium",()
  assert.equal(extract(policy.replace("Sub Total 3,466.00","PA Paid Drivers, Cleaners and Conductors 50.00\nSub Total 3,466.00"),...args)?.paidDriverPa,null);
 });
 test("ambiguous vehicle headings or missing text are held",()=>{
- assert.equal(extract(policy+vehicle,...args)?.petrolVerified,true); // header bound: distant text does not overwrite the policy's source header
+ assert.equal(extract(policy+vehicle,...args),null); // duplicate vehicle source in bounded policy header must fail closed
  assert.equal(extract(insurer+vehicle+vehicle+waiver+filler+liability,...args),null);
  assert.equal(extract(null,...args),null);
 });
