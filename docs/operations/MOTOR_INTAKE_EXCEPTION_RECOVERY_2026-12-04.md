@@ -396,3 +396,29 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 3. The UIIC replacement must remain a canonical *endorsement* review hold; do not treat its 18 source checks as standalone policy approval.
 4. Continue Magma, IFFCO, unsupported Oriental and ICICI variants, UIIC motorcycle/bundled activation gate, four customer/vehicle canonical holds, and three exhausted worker claims.
 5. No production workflow publish, portal merge/deploy, feature-flag activation, migration application, bulk retry, or ledger write. Non-Motor manual `9A7F7D` and `41FF80` remain explicitly excluded.
+
+
+## 2026-12-04 — P1 Magma Honda Amaze source-backed fuel/PA correction (draft only)
+
+**Scope:** One original Motor case `870A0B`, n8n native source run **4180**. This correction reads *explicit source* rather than unselected proposal-checkbox options or generic model-based guesses. No published n8n workflow, database, production booking or existing successful parser was changed.
+
+### Evidence from the actual policy PDF
+
+- Source labels `Vehicle Make/Model HONDA / AMAZE 1.2 S MT PETROL SPECIAL EDITION`; the vehicle-schedule capacity is 1199cc. **PETROL is expressly printed in the insured-vehicle model row**, unlike generic proposal checkboxes listing all fuels.
+- Source explicitly states `Reason for not opting PA Cover of Owner Driver: Own multiple vehicles and have opted for PA to Owner Driver cover in the another vehicle insurance policy`. The actual liability schedule prints **Basic TP ₹3,416**, **PA Paid Drivers, Cleaners and Conductors ₹50**, and **Total Liability Premium ₹3,466**, with **no separate CPA charge**. The earlier parser recognized only `PA Owner Driver - SI Rs.1500000` and `LL to Paid Driver IMT 28`, so both CPA and driver were null and `tp_cpa_paid_driver_reconciled` failed.
+- New narrow source helper only applies when insurer, exact **Honda Amaze 1.2 S MT PETROL SPECIAL EDITION**, 1199cc and exactly one label-matching `Vehicle Make/Model` heading agree. It records printed petrol, conditionally records an exact waiver as CPA=0, and takes paid-driver PA only from the single printed liability schedule line. Missing/duplicate/conflicting source evidence remains a review hold.
+
+### Implementation and verified isolation
+
+- Commit `e9116e93458113746eaa5d01a3c34ce741aa8fbc`: new `infra/policy-learning/motor-recovery/magma-honda-amaze-source.mjs`; commit `8075d4f253ca5f437600777e17b1a58e496e69b7`: source-only positive and negative fixtures; commit `aab8cbd53b014c58484efc02ebd468df9af6c9d8`: focused CI test registration.
+- Original focused CI run **#47280156744** failed one **test expectation only**: the fixture incorrectly expected a repeated vehicle heading to pass, but the helper correctly returned `null` because the source was ambiguous. Follow-up commit `cf540adb8a75537905e80dc02b58be10c20af631` corrected the expectation to require fail-closed rejection. Verify the subsequent CI result on the final HEAD; don't claim this suite passed until observed.
+- In-memory test executed the exact previous n8n Magma Code node with only this source helper added against original PDF run **4180**: both previous failed keys cleared, **18/18 source checks**. Premium **OD ₹6,742 + TP ₹3,466 = net ₹10,208; CGST ₹918.72 + SGST ₹918.72 = GST ₹1,837.44; printed rounded gross ₹12,045**, CPA 0 based on waiver, driver PA ₹50. `review_required=true`, `auto_finalize_allowed=false`.
+- **Regression control case 4175** (different Magma layout): original and revised parser JSON were byte-for-byte identical, remaining **16/18**, with `vehicle_registration_verified` and `vehicle_fuel_source_verified` still false. Its unselected `Fuel Used: Petrol Diesel Bi Fuel...` form is **not sufficient source evidence**; do not infer fuel, invent a plate or mark it auto-bookable.
+- Saved the exact GitHub helper into the connected unpublished n8n `Magma Private Car Package Parser`. Post-read-back draft version **`538ed128-3ca9-426e-b007-58369c4b4870`**, published active version still **`a5c25ba9-4634-46a2-bf1a-1d0187df62b4`**, unchanged 56 nodes. Read-back replay of exact SAVED draft code gave **4180 18/18** and **4175 16/18** with the above source-gate outcomes.
+
+### Next handoff gates
+
+1. Verify fresh focused Motor and full portal GitHub Actions CI after commit `cf540adb` and this documentation change.
+2. Execute real n8n **draft** PDF/webhook path and verify current document/reference and portal response. In-memory code execution alone is not end-to-end certification.
+3. Continue unsupported Oriental and ICICI, IFFCO fuel/classification, Magma 4175 independent registration/fuel evidence, verified canonical customer/ownership review, and exhausted-worker replay diagnostics.
+4. Leave PR #5482 **draft**. Do not publish n8n, merge/deploy, enable source flags, apply one-time replay SQL, requeue or book production policies until release gates pass. Non-Motor manual exclusions `9A7F7D` and `41FF80` remain in place.
