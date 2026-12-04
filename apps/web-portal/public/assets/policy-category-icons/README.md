@@ -1,20 +1,22 @@
-# INSUREIT category artwork
+# Policy Register category artwork
 
-The Policy Register and External Policy Register expect these **12 transparent PNGs** from the user-approved `INSUREIT_NonMotor_Life_Health_12_Transparent_Icons.zip`:
+The **12 user-approved, background-free category PNGs** have been combined into a transparent 4-column by 3-row **44px-per-icon display atlas**, embedded at `components/policy-category-image.tsx`.
 
-- `Life.png`
-- `Health.png`
-- `Personal_Accident.png`
-- `Fire_and_Property.png`
-- `Employee_Compensation.png`
-- `Burglary.png`
-- `Travel.png`
-- `Marine.png`
-- `Engineering.png`
-- `Liability.png`
-- `Package_Policy.png`
-- `Other.png`
+Atlas cell order (left-to-right, top-to-bottom):
 
-Do **not merge or deploy** the category-artwork PR until the original assets are placed in this directory and verified in the build. Do not replace with unrelated placeholders.
+1. Life
+2. Health
+3. Personal Accident
+4. Fire & Property
+5. Employee Compensation
+6. Burglary
+7. Travel
+8. Marine
+9. Engineering
+10. Liability
+11. Package Policy
+12. Other
 
-Images are display-only and must not alter policy classifications or motor artwork.
+This is a *table-sized palette-optimized derivative* of the approved original PNG ZIP, not a replacement for the original high-resolution assets. It avoids 12 separate image requests and keeps transparent pixels in light and dark modes. The full-resolution PNG ZIP remains the source for any future larger use.
+
+The category mapping is in `lib/policy-category-artwork.ts`. Only explicit Life/Health/Non-Motor classifications receive category art. Motor keeps `OperationsVehicleArtwork`, and ambiguous external-policy records retain their existing vehicle/missing-vehicle display.
