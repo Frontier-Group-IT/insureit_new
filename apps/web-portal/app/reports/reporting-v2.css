@@ -2635,3 +2635,32 @@ html[data-operations-theme="dark"] .report-page-shell :is(.report-record-eyebrow
 html[data-operations-theme="dark"] .report-page-shell :is(.report-register-mobile,table.report-mobile-card-table) { background:var(--report-surface-muted); }
 html[data-operations-theme="dark"] .report-page-shell table.report-mobile-card-table tbody tr { background:var(--report-surface) !important; }
 }
+
+/* Daily activity summary and registers: preserve the purple header, theme the content. */
+html[data-operations-theme="dark"] .daily-report-panel table thead,
+html[data-operations-theme="dark"] .daily-report-panel table thead th {
+  background: #1d304d !important;
+  color: #b9cce7 !important;
+}
+html[data-operations-theme="dark"] .daily-report-panel table tbody tr {
+  background: #162238;
+  color: #f1f5f9;
+  border-color: #365174 !important;
+}
+html[data-operations-theme="dark"] .daily-report-panel table tbody tr:is(:hover,:focus-visible) {
+  background: #203653 !important;
+}
+html[data-operations-theme="dark"] .daily-report-panel table tbody tr + tr { border-top-color: #365174 !important; }
+html[data-operations-theme="dark"] .daily-report-panel .daily-report-activity-card {
+  background: #162238 !important;
+  border-color: #365174 !important;
+}
+html[data-operations-theme="dark"] .daily-report-panel .daily-report-activity-card:hover { background: #203653 !important; }
+html[data-operations-theme="dark"] .daily-report-panel .daily-report-activity-card > span:not(.daily-report-count-badge) { color: #f1f5f9 !important; }
+html[data-operations-theme="dark"] .daily-report-panel .daily-report-count-badge { color: #c4b5fd !important; }
+html[data-operations-theme="dark"] .daily-report-panel [data-activity-group="vehicle"] .daily-report-count-badge { color: #86efac !important; }
+html[data-operations-theme="dark"] .daily-report-panel [data-activity-group="policies"] .daily-report-count-badge { color: #fdba74 !important; }
+html[data-operations-theme="dark"] .daily-report-panel .daily-report-panel-title :is(button,select)[class~="bg-white"] {
+  background: #241c52 !important; color: #f1f5f9 !important; border-color: #7764c9;
+}
+html[data-operations-theme="dark"] .daily-report-panel nav[aria-label="Daily Report activity pages"] { background: #162238; border-color: #365174; color: #b9cce7; }
