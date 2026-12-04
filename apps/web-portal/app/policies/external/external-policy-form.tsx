@@ -204,7 +204,7 @@ function ExternalPolicyFormContent({
   }
 
   return (
-    <Box sx={{ mx: "auto", maxWidth: 1180, pb: 1 }}>
+    <Box className="external-policy-mui-form" sx={{ mx: "auto", maxWidth: 1180, pb: 1 }}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }} justifyContent="space-between" sx={{ mb: 1.25 }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Button onClick={requestExit} variant="text" color="inherit" startIcon={<ArrowLeft size={16} />} sx={{ px: .75, minWidth: 0 }}>
@@ -231,7 +231,7 @@ function ExternalPolicyFormContent({
 
       {message ? <Alert severity="error" sx={{ mb: 1, py: .15 }}>{message}</Alert> : null}
 
-      <Paper variant="outlined" sx={{ borderColor: "#DCE5EF", overflow: "hidden", boxShadow: "0 4px 16px rgba(15,23,42,.035)" }}>
+      <Paper variant="outlined" sx={{ borderColor: (theme) => theme.palette.mode === "dark" ? theme.palette.divider : "#DCE5EF", overflow: "hidden", boxShadow: "0 4px 16px rgba(15,23,42,.035)" }}>
         <CompactSection title="Policy Linkage">
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3,minmax(0,1fr))" }, gap: 1.25 }}>
             <Autocomplete
@@ -363,7 +363,7 @@ function ExternalPolicyFormContent({
 function CompactSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Box sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 1.75 } }}>
-      <Typography variant="caption" sx={{ display: "block", mb: 1, color: "#44546A", fontWeight: 900, textTransform: "uppercase", letterSpacing: ".055em" }}>
+      <Typography variant="caption" sx={{ display: "block", mb: 1, color: (theme) => theme.palette.mode === "dark" ? theme.palette.text.secondary : "#44546A", fontWeight: 900, textTransform: "uppercase", letterSpacing: ".055em" }}>
         {title}
       </Typography>
       {children}
