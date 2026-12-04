@@ -113,7 +113,14 @@ assert.match(vehiclesPage, /loadCustomerHomeArtwork\(vehicles\)/, "Artwork sourc
 assert.match(vehiclesPage, /imageUrl: artworkById\[vehicle\.id\]/, "Artwork joined by authorized vehicle ID");
 assert.match(vehiclesPage, /year: vehicle\.year/, "Model year comes from vehicle record");
 
+assert(page.includes('href={{ pathname: "/customer/vehicles", query: { account: account.id } }}'), "Close must return to the selected account Vehicle Register");
+assert(page.includes('aria-label="Close vehicle details and return to Vehicle Register"'), "Close must be accessible");
+assert(page.includes('<X aria-hidden="true"'), "Close must use an X icon");
+assert(page.includes('customer-vehicle-artwork') && page.includes('rounded-xl bg-white'), "Vehicle image area must have a white canvas");
+assert(page.includes('FittedVehicleArtwork'), "Existing vehicle artwork mapping must remain unchanged");
 const themeCss = read("app/customer/(protected)/customer-theme.css");
+assert(themeCss.includes('.customer-vehicle-detail .customer-vehicle-artwork') && themeCss.includes('background-color: #ffffff !important'), "White artwork must remain white in dark theme");
+assert(themeCss.includes('.customer-vehicle-detail .customer-vehicle-close'), "Close contrast must work in dark theme");
 assert(page.includes("customer-vehicle-detail space-y-2"), "Vehicle detail page must opt into scoped dark-contrast rules");
 for(const part of [
   'section[aria-label="Specification"] dt',
