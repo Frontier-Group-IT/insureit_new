@@ -185,7 +185,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
             <tr>
               <th className="w-[180px] px-3 py-2">Policy / Product</th>
               <th className="w-[180px] px-2.5 py-2">Customer</th>
-              <th className="w-[200px] px-2.5 py-2">Risk / Asset</th>
+              <th className="w-[200px] px-2.5 py-2 text-center">Risk / Asset</th>
               <th className="w-[180px] px-2.5 py-2">Insurer</th>
               <th className="w-[160px] px-2.5 py-2">Validity</th>
               <th className="w-[112px] px-2.5 py-2">Status</th>
