@@ -15,7 +15,7 @@ import { normalizeNationalGcvLeadingDot } from "@/lib/policy-national-gcv-insure
 import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-nia-zero-charge-source";
 
 type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
-type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf";
+type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
 type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf";
@@ -23,7 +23,7 @@ const HELD_INSURERS = new Set<string>([
   "magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",
   "oriental_private_car_standalone_od_native_pdf","oriental_gccv_package_native_pdf",
 ]);
-const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf","go_digit_two_wheeler_od_native_pdf","united_india_tractor_tp_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf"]);
+const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf","go_digit_two_wheeler_od_native_pdf","united_india_tractor_tp_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","united_india_motorcycle_tp_native_pdf","united_india_private_car_bundled_native_pdf"]);
 type OcrField = { key: string; label: string; value: string; confidence: null; page: number | null; evidence: string };
 export type NonTataCommercialRead = {
   parserId: Insurer;
@@ -122,6 +122,14 @@ function insurerForText(head: string): Insurer | null {
   if (/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)
       && /PRIVATE CAR\s*-\s*PACKAGE POLICY/i.test(product))
     matches.push("united_india_private_car_package_native_pdf");
+  // Explicitly disabled by default. The published n8n version is untouched.
+  if(process.env.INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED==="true"
+    &&/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)){
+    if(/MOTORCYCLE\s*\/\s*SCOOTER\s*-\s*LIABILITY ONLY/i.test(product))
+      matches.push("united_india_motorcycle_tp_native_pdf");
+    if(/PRIVATE CAR\s*-\s*1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER/i.test(product))
+      matches.push("united_india_private_car_bundled_native_pdf");
+  }
   // When the exact new GCCV product is enabled, it must not compete
   // with the legacy Oriental GCCV classifier and fall through to ICICI.
   // Preserve the legacy route for every other Oriental policy layout.
@@ -273,8 +281,9 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   if(knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
      || knownUntrained==="n8n_layout_untrained_oriental_misc_class_d_package"
      || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
-     || knownUntrained==="n8n_layout_untrained_uiic_motorcycle_liability"
-     || knownUntrained==="n8n_layout_untrained_uiic_private_car_bundled"
+     || (process.env.INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED!=="true" && (
+       knownUntrained==="n8n_layout_untrained_uiic_motorcycle_liability"
+       || knownUntrained==="n8n_layout_untrained_uiic_private_car_bundled"))
      || knownUntrained==="held_uiic_replacement_endorsement_requires_review")
     throw new Error(knownUntrained);
   const initial=insurerForText(text);
@@ -302,6 +311,19 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
 
 
 const NEW_VARIANT_CHECKS: Record<NewProductVariant, string[]> = {
+  united_india_motorcycle_tp_native_pdf:[
+    "issue_receipt_evidenced","printed_engine_chassis","zero_od","tp_reconciled",
+    "taxes_reconciled","gross_reconciled","stamp_separately_printed","cpa_disposition_printed",
+    "policy_printed","insured_printed","source_vehicle_engine_chassis","make_and_model_printed",
+    "fuel_year_capacity_printed","product_registration_consistent",
+    "source_coverage_periods_verified","issuer_product_verified","original_pdf_identity_present"],
+  united_india_private_car_bundled_native_pdf:[
+    "issue_receipt_evidenced","printed_engine_chassis","separate_od_tp_intervals",
+    "od_reconciled","tp_cpa_driver_reconciled","net_reconciled","gst_reconciled",
+    "gross_reconciled","stamp_separately_printed","policy_printed","insured_printed",
+    "source_vehicle_engine_chassis","make_and_model_printed","fuel_year_capacity_printed",
+    "product_registration_consistent","source_coverage_periods_verified",
+    "issuer_product_verified","original_pdf_identity_present"],
   zurich_kotak_private_car_tp_native_pdf:[
     "insurer_verified","product_verified","policy_identity_verified","policy_period_verified",
     "issuance_date_evidenced","registration_authority_verified","vehicle_identification_verified",
