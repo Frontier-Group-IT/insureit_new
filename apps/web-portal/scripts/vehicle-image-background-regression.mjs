@@ -14,3 +14,14 @@ assert.ok(upload.includes('limitInputPixels:1080000')&&upload.includes('upsert:f
 assert.ok(upload.includes('requireCapability("manage_master_data","edit")'));
 assert.ok(ui.includes("uploadVehicleImage")&&ui.includes("requestDelete(row)")&&ui.includes("row.reviewReason"));
 console.log("Vehicle image cleanup and resolution retirement contracts passed.");
+
+const {classifyVehicleAlpha}=await import("../lib/vehicle-image-alpha-audit.ts");
+const pixels=(alpha)=>Uint8Array.from({length:400},(_,i)=>i%4===3?alpha(Math.floor(i/4)):255);
+assert.equal(classifyVehicleAlpha(pixels(()=>255),10,10),"background");
+assert.equal(classifyVehicleAlpha(pixels(i=>i%10>=3&&i%10<=6&&i>=30&&i<70?255:0),10,10),"transparent");
+assert.equal(classifyVehicleAlpha(pixels(i=>i===0?0:255),10,10),"review");
+assert.equal(classifyVehicleAlpha(pixels(()=>0),10,10),"review");
+const audit=read("app/master-data/vehicle-images/background-audit.tsx");
+assert.ok(ui.includes("<VehicleBackgroundAudit rows={rows}/>"));
+assert.ok(audit.includes("row.mappings.map")&&audit.includes("getImageData")&&audit.includes("vehicles-with-background.txt"));
+assert.ok(!/method:\s*["'](?:POST|PATCH|DELETE|PUT)/.test(audit));
