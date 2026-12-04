@@ -7,7 +7,8 @@ import {
   Info,
   TriangleAlert,
 } from "lucide-react";
-import { ReportsOverviewToolbar, type OverviewBusiness, type OverviewMix, type OverviewPeriod, type OverviewTrendPeriod } from "@/components/reports/reports-overview-toolbar";
+import { ReportsOverviewToolbar, type OverviewMix, type OverviewPeriod, type OverviewTrendPeriod } from "@/components/reports/reports-overview-toolbar";
+import { parseReportBusinessSelection, serializeReportBusinessSelection } from "@/lib/reports/business-selection";
 import { ReportToolbarPortal } from "@/components/reports/report-toolbar-portal";
 import { OverviewSectionSelect } from "@/components/reports/overview-section-select";
 import { BusinessTrendCard, type BusinessTrendPoint } from "@/components/reports/business-trend-card";
@@ -41,14 +42,14 @@ export default async function ReportsOverviewPage({ searchParams }: Props) {
     const managementPackPromise = loadManagementPack(profile, {
       from: period.fromDate,
       to: period.toDate,
-      business: business.businessLine ?? undefined,
+      businessSelection: business.key,
       category: business.category ?? undefined,
     });
     const periodBusinessQuery = {
       period: "custom",
       from: period.fromDate,
       to: period.toDate,
-      business: business.businessLine ?? undefined,
+      businessSelection: business.key,
       category: business.category ?? undefined,
       page: "1",
     };
@@ -56,7 +57,7 @@ export default async function ReportsOverviewPage({ searchParams }: Props) {
       period: "custom",
       from: trendPeriod.fromDate,
       to: trendPeriod.toDate,
-      business: business.businessLine ?? undefined,
+      businessSelection: business.key,
       category: business.category ?? undefined,
       page: "1",
     };
@@ -64,7 +65,7 @@ export default async function ReportsOverviewPage({ searchParams }: Props) {
       ? loadPolicyBusinessSourceMix(profile, periodBusinessQuery)
       : Promise.resolve([]);
     const renewalOpportunityPromise = loadRenewalOpportunityBuckets(profile, {
-      business: business.businessLine ?? undefined,
+      businessSelection: business.key,
       category: business.category ?? undefined,
     });
 
@@ -460,19 +461,10 @@ function indiaDateValue(date: Date) {
 }
 
 
-type OverviewBusinessState = {
-  key: OverviewBusiness;
-  label: string;
-  businessLine: "Motor" | "Non Motor" | "Life" | "Health" | null;
-  category: string | null;
-};
+type OverviewBusinessState = { key: string; category: null };
 
 function resolveOverviewBusiness(value: string | undefined): OverviewBusinessState {
-  if (value === "motor") return { key: "motor", label: "Motor", businessLine: "Motor", category: null };
-  if (value === "non_motor") return { key: "non_motor", label: "Non Motor", businessLine: "Non Motor", category: null };
-  if (value === "life") return { key: "life", label: "Life", businessLine: "Life", category: null };
-  if (value === "health") return { key: "health", label: "Health", businessLine: "Health", category: null };
-  return { key: "all", label: "All Business", businessLine: null, category: null };
+  return { key: serializeReportBusinessSelection(parseReportBusinessSelection(value)), category: null };
 }
 
 type OverviewTrendState = {
@@ -551,7 +543,7 @@ function managementPackExportHref(period: OverviewPeriodState, business: Overvie
   const params = new URLSearchParams();
   params.set("from", period.fromDate);
   params.set("to", period.toDate);
-  if (business.businessLine) params.set("business", business.businessLine);
+  if (business.key !== "all") params.set("businessSelection", business.key);
   if (business.category) params.set("category", business.category);
   return `/reports/export/management-pack?${params.toString()}`;
 }
