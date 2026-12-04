@@ -50,6 +50,8 @@ for(const x of [
 assert.ok(worker.includes('assessNiaNamedAuthorityUnregisteredConversion(niaSourceInput).eligible'));
 assert.ok(worker.includes('assessNiaAdditionalGcvSource(niaSourceInput).eligible'));
 assert.ok(worker.includes('const recognizedNiaTata=(niaModelCertified||niaAdditionalCertified)'));
+assert.ok(worker.includes('&&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate?"nia_"+niaReview.reason:null'),
+ 'Accepted NIA source family must not retain obsolete previous error code');
 assert.ok(worker.includes('["1918 AZURA","TATA INTRA V30 TRUCK","SIGNA 4832.TK","SIGNA 5532.S","TATA T.1921 UTLRA"].includes(model)'));
 assert.ok(nia.includes('["1918 AZURA","TATA INTRA V30 TRUCK"].includes(get("vehicle_model"))'));
 assert.ok(nia.includes('get("vehicle_model")==="1918 AZURA"'));
