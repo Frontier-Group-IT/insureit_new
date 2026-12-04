@@ -1,0 +1,20 @@
+name: Agent D canonical routing negative tests
+on:
+  pull_request:
+    paths:
+      - 'apps/web-portal/lib/agent-d-canonical-routing.mjs'
+      - 'apps/web-portal/scripts/agent-d-canonical-routing.test.mjs'
+      - '.github/workflows/agent-d-canonical-routing.yml'
+  workflow_dispatch:
+jobs:
+  routing-negative-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inert canonical route and adversarial tests
+        run: node --test apps/web-portal/scripts/agent-d-canonical-routing.test.mjs
