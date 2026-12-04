@@ -55,6 +55,9 @@ export function selectVerifiedN8nInsuredDraftIdentity(
     // exact insurer label. Without it, the handoff treats the insured as
     // unverified and can retain a conflicting lead/master name.
     liberty_two_wheeler_tp_native_pdf: "Liberty Insured row",
+    // Source-verified UIIC motorcycle liability-only extraction uses this exact
+    // original-PDF insured label. Keep the customer-master match independent.
+    united_india_motorcycle_tp_native_pdf: "UIIC original insured name",
   };
   // Held insurers only become eligible after their current-PDF source and
   // product-specific 18-check contract has been independently verified.
