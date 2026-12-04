@@ -1,5 +1,13 @@
 begin;
 
+-- Replay compatibility: migration 202607290007 created this function
+-- with RETURNS void. PostgreSQL cannot change a function return type
+-- with CREATE OR REPLACE (SQLSTATE 42P13), so replace that historical
+-- definition explicitly before creating the UUID-returning version.
+-- Intentionally omit CASCADE: a new dependency must stop replay safely.
+-- This is atomic with the surrounding migration transaction.
+drop function if exists public.sync_partner_intermediary(uuid);
+
 create or replace function public.sync_partner_intermediary(p_application_id uuid)
 returns uuid
 language plpgsql
