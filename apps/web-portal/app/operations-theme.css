@@ -249,3 +249,8 @@ html[data-operations-theme="dark"] [data-register-status] > [class~="bg-current"
   background-color: currentColor;
   opacity: 1;
 }
+
+/* Vehicle next actions use the same semantic foregrounds as registration badges. */
+html[data-operations-theme="dark"] [data-vehicle-next-action="amber"] { color: #fde68a; }
+html[data-operations-theme="dark"] [data-vehicle-next-action="green"] { color: #86efac; }
+html[data-operations-theme="dark"] [data-vehicle-next-action="blue"] { color: #93c5fd; }
