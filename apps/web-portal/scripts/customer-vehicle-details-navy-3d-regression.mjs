@@ -43,8 +43,20 @@ assert(page.includes('grid flex-1 auto-rows-fr divide-y'), "Specification fields
 assert(page.includes('grid flex-1 grid-cols-2 auto-rows-fr gap-1 pt-1 sm:grid-cols-3'), "Compliance uses three columns on wider screens, two on mobile");
 for (const field of ["vehicle_type","chassis_no","engine_no","fitness_expiry_date","puc_expiry_date","road_tax_expiry_date","national_permit_expiry_date","local_permit_expiry_date"]) assert(page.includes("vehicle."+field),"Retain "+field);
 assert(page.includes('object-contain'),"Vehicle artwork proportions preserved");
-assert(page.includes('pathname: "/customer/policies"'), "View Policy button must go to policy register");
-assert(page.includes('q: vehicleNo'), "View Policy button must filter by vehicle registration");
+assert(!page.includes('pathname: "/customer/policies"') && !page.includes('q: vehicleNo'), "View Policy must not open a filtered register");
+assert(page.includes("const currentPolicy = policies[0]"), "Use the existing current linked policy");
+assert.match(page, /\{currentPolicy \? <Link\s+href=\{policyHref\(currentPolicy\)\}[\s\S]*?<\/Link> : null\}/, "Hide View Policy when no linked policy exists");
+assert(page.includes("href={policyHref(policy)}"), "History rows use the same direct detail route");
+const hrefExpression = page.match(/const policyHref = [^\n]+\n\s+(`[^\n]+`);/)?.[1];
+assert(hrefExpression, "Direct policy href must exist");
+const makeHref = new Function("policy", "account", "return " + hrefExpression);
+for (const source of ["sibl", "external"]) {
+  assert.equal(makeHref({ id: "policy-id", source }, { id: "account-id" }), "/customer/policies/policy-id?account=account-id&source=" + source);
+}
+assert.equal(makeHref({ id: "a/b", source: "external" }, { id: "a&b" }), "/customer/policies/a%2Fb?account=a%26b&source=external");
+const customerData = read("lib/customer-web-data.ts");
+assert(customerData.includes("currentCustomerPolicies([...internal, ...external])"), "Keep existing current-policy selection");
+assert(customerData.includes("policy.vehicle_id === vehicleId"), "Keep vehicle-specific filtering");
 assert(page.includes('View Policy'), "History header must show View Policy");
 assert(page.includes('vehicle.chassis_no') && page.includes('vehicle.engine_no'), "Existing specification data retained");
 assert(page.includes('policies.map(policy =>'), "Keep history rows and policy records");
