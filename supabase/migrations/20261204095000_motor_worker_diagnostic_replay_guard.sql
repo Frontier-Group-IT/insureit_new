@@ -32,7 +32,6 @@ set search_path to public,pg_catalog
 as $$
 declare
   v_attempts integer;
-  v_intake_number text;
   v_marked uuid;
 begin
   if current_user <> 'service_role' then
@@ -43,7 +42,7 @@ begin
     raise exception 'invalid_motor_worker_replay_request';
   end if;
 
-  select q.attempts,i.intake_number into v_attempts,v_intake_number
+  select q.attempts into v_attempts
   from public.policy_intake_ai_processing_queue q
   join public.policy_intake_requests i on i.id=q.intake_id
   join public.policy_intake_documents d on d.id=q.document_id
@@ -52,6 +51,8 @@ begin
     and d.storage_bucket=i.storage_bucket and d.storage_path=i.storage_path
   where q.intake_id=p_intake_id and q.document_id=p_document_id
     -- Only the three already diagnosed exhausted December 4 Motor cases.
+    and i.created_at >= '2026-12-04 00:00:00+00'::timestamptz
+    and i.created_at < '2026-12-05 00:00:00+00'::timestamptz
     and right(i.intake_number,6) in ('2A31F2','8D97D4','53C0E4')
     and i.policy_type='motor' and i.processing_lane='automation'
     and i.final_policy_id is null and i.assigned_to_profile_id is null
