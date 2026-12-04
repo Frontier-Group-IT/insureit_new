@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {assessNiaAdditionalGcvSource as assess, NIA_ZERO_CHARGE_EVIDENCE} from "../../../apps/web-portal/lib/policy-nia-additional-gcv-source.mjs";
 const put=(key,value,evidence="Native PDF policy schedule")=>({key,value,evidence});
 const basics=[
@@ -66,4 +67,23 @@ test("non-NIA, unrelated marque and missing source fields remain excluded",()=>{
  assert.equal(assess({...input(registered()),parserId:"iffco_tokio_cv_native_pdf"}).eligible,false);
  assert.equal(assess(input(registered().map(f=>f.key==="vehicle_make"?{...f,value:"MAHINDRA"}:f))).eligible,false);
  assert.equal(assess(input(registered().filter(f=>f.key!=="vehicle_chassis_number"))).eligible,false);
+});
+
+
+test("same strict NIA source classifier is enforced in queue and final booking action",()=>{
+ const queue=readFileSync(new URL("../../../apps/web-portal/lib/ai-policy-onboarding-queue-server.ts",import.meta.url),"utf8");
+ const booking=readFileSync(new URL("../../../apps/web-portal/app/development/ai-policy-onboarding/actions.ts",import.meta.url),"utf8");
+ assert.ok(queue.includes("assessNiaAdditionalGcvSource(niaSourceInput).eligible"));
+ assert.ok(queue.includes("&&!niaReview.eligible&&!niaAdditionalCertified&&!isDuplicate"));
+ assert.ok(booking.includes("const additionalSource=assessNiaAdditionalGcvSource(niaEvidence)"));
+ assert.ok(booking.includes("if(!originalSource.eligible&&!additionalSource.eligible)"));
+ for(const critical of [
+   'mapVerifiedNiaCommercialPremium(commercial,Number(cpaFields[0].value))',
+   'if(nia){',
+   'const chassis=pdfField("vehicle_chassis_number")',
+   'Vehicle history',
+   'Existing active policy',
+   'Customer identity',
+   'PDF reconciliation'
+ ])assert.ok(booking.includes(critical),"canonical gate was lost: "+critical);
 });
