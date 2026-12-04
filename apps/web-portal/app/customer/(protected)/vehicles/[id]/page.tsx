@@ -37,6 +37,10 @@ export default async function CustomerVehicleDetailPage({
   const artworkById = await loadCustomerHomeArtwork([vehicle]);
   const vehicleImage = artworkById[vehicle.id] ?? null;
   const vehicleNo = customerDisplayVehicleNo(vehicle);
+  // The existing customer loader returns the current policy per vehicle.
+  const currentPolicy = policies[0];
+  const policyHref = (policy: (typeof policies)[number]) =>
+    `/customer/policies/${encodeURIComponent(policy.id)}?${new URLSearchParams({ account: account.id, source: policy.source }).toString()}`;
   const sections = [
     {
       title: "Specification",
@@ -136,13 +140,13 @@ export default async function CustomerVehicleDetailPage({
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#EAF1FA] px-2 py-1">
           <Image src="/assets/customer-3d-icons/policy_related.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" />
           <h2 className="flex-1 text-[13px] font-bold text-[#17365F]">Insurance History</h2>
-          <Link
-            href={{ pathname: "/customer/policies", query: { account: account.id, q: vehicleNo } }}
+          {currentPolicy ? <Link
+            href={policyHref(currentPolicy)}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1769DC] px-3 py-2 text-[11px] font-bold text-white transition-colors hover:bg-[#1256B9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769DC]"
-            aria-label={`View policies for ${vehicleNo}`}
+            aria-label={`View policy ${currentPolicy.policy_no || vehicleNo}`}
           >
             <Eye aria-hidden="true" className="h-4 w-4"/>View Policy
-          </Link>
+          </Link> : null}
         </div>
         <div className="px-1 pb-1 pt-1.5">
           {policies.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-[11px] text-[#244264]">
@@ -153,7 +157,7 @@ export default async function CustomerVehicleDetailPage({
               const status = customerPolicyTone(policy.end_date);
               return <VehicleInsuranceHistoryRow
                 key={policy.source + ":" + policy.id}
-                href={`/customer/policies/${encodeURIComponent(policy.id)}?${new URLSearchParams({account: account.id, source: policy.source}).toString()}`}
+                href={policyHref(policy)}
                 policyNo={policy.policy_no || "—"}
                 insurerName={policy.insurer_name || policy.policy_type || "Unknown insurer"}
                 insurerLogo={getStaticInsurerLogo(policy.insurer_name)}
