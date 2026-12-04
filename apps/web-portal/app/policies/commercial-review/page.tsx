@@ -110,7 +110,7 @@ export default async function PolicyCommercialReviewPage() {
         <section className="flex items-center justify-between rounded-2xl border border-[#D9E2F0] bg-white px-4 py-2.5 shadow-sm">
           <div className="flex items-center gap-2">
             <Scale className="h-[18px] w-[18px] text-[#0f766e]" />
-            <h1 className="text-[17px] font-semibold text-[#17365D]">Pay-In / Payout</h1>
+            <h1 className="operations-finance-heading text-[17px] font-semibold text-[#17365D]">Pay-In / Payout</h1>
           </div>
           <div className="rounded-lg border border-[#DDE6EE] bg-[#F8FAFC] px-2.5 py-1.5 text-[8.5px] font-semibold text-[#526277]">{rows.length.toLocaleString("en-IN")} policies</div>
         </section>
