@@ -10,11 +10,13 @@ export const revalidate = 0;
 export async function GET(request: NextRequest) {
   const profile = await requireCapability("view_reports");
   const fullCommercialAccess = canViewReportCommercials(profile);
-  // ANJU's approved organization-level reports access is not commercial access.
-  // Restrict the exception to this active Operations profile and live exports.
-  const operationalOnly = !fullCommercialAccess &&
-    profile?.id === "82e34a1c-7e0b-4ba8-a058-bb3142734325" &&
-    profile.role === "super_admin";
+  // Report-authorized RMs may export their existing operational scope only.
+  // Preserve the existing Operations exception; neither grants commercial access.
+  const operationalOnly = !fullCommercialAccess && (
+    profile?.role === "relationship_manager" ||
+    (profile?.id === "82e34a1c-7e0b-4ba8-a058-bb3142734325" &&
+      profile.role === "super_admin")
+  );
   if (!profile || (!fullCommercialAccess && !operationalOnly) ||
       (operationalOnly && request.nextUrl.searchParams.has("snapshot"))) {
     return new Response("Commercial details restricted", {
