@@ -13,13 +13,17 @@ const FILENAME = /^(\d{8,14})_[a-zA-Z0-9_]+\.sql$/;
 const SHA = /^[a-f0-9]{64}$/;
 const BLOCK_RULES = new Map([
   ['20261031123000_partner_branch_completed_policy_reconciliation.sql',
-    {start:'BEGIN;\nDO $guard
+    {start:'BEGIN;\nDO $guard$', end:'-- Branch-only register and summary', marker:'INSERT INTO public.partner_branch_policy_links'}],
+  ['20261203091000_ai_parsed_policy_number_duplicate_routing.sql',
+    {start:'do $incident$', end:'$incident$;', marker:'duplicate_pair_incident_preflight_failed'}]
+]);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = msg => { throw new Error(msg); };
 
 export function validateReplayManifest(filenames, manifest, contents) {
   if (!Array.isArray(filenames) || !manifest || manifest.environment !== 'disposable-ci-only' ||
-      !Array.isArray(manifest.overrides) || !Array.isArray(manifest.omissions) ||\n      !Array.isArray(manifest.blockOmissions)) fail('Invalid disposable-only manifest');
+      !Array.isArray(manifest.overrides) || !Array.isArray(manifest.omissions) ||
+      !Array.isArray(manifest.blockOmissions)) fail('Invalid disposable-only manifest');
   const names = new Set(filenames);
   if (names.size !== filenames.length || filenames.some(n => !FILENAME.test(n))) fail('Invalid or repeated source filename');
   const adjustments = [...manifest.overrides.map(x => ({...x, kind:'override'})),
@@ -66,9 +70,9 @@ export function validateReplayManifest(filenames, manifest, contents) {
     const blockEnd = rule.end === '$incident$;' ? stop + rule.end.length : stop;
     const segment=sql.slice(start,blockEnd);
     if (sha(Buffer.from(segment,'utf8')) !== blockSha256 || !segment.includes(rule.marker) ||
-        /\\b(?:CREATE|ALTER|DROP|GRANT|REVOKE)\\s/i.test(segment))
+        /\b(?:CREATE|ALTER|DROP|GRANT|REVOKE)\s/i.test(segment))
       fail('Unsafe or changed data-repair segment: ' + file);
-    const retained=sql.slice(0,start)+'-- DISPOSABLE CI ONLY: production incident repair block omitted.\\n'+sql.slice(blockEnd);
+    const retained=sql.slice(0,start)+'-- DISPOSABLE CI ONLY: production incident repair block omitted.\n'+sql.slice(blockEnd);
     if (retained === sql || !retained.trim()) fail('Empty data-block patch: ' + file);
     blocks.set(file,retained);
   }
