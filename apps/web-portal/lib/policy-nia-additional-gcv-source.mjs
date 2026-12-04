@@ -48,8 +48,8 @@ export function assessNiaAdditionalGcvSource(input) {
    ||!/^(?:19|20)\d{2}$/.test(get("vehicle_manufacturing_year"))
    ||year>new Date().getUTCFullYear()
    ||!Number.isFinite(Number(get("idv")) )||Number(get("idv"))<=0
-   ||!/[A-Z0-9]{12,35}/i.test(get("vehicle_chassis_number"))
-   ||!/[A-Z0-9]{8,35}/i.test(get("vehicle_engine_number")))
+   ||!/^[A-Z0-9]{12,35}$/i.test(get("vehicle_chassis_number"))
+   ||!/^[A-Z0-9]{8,35}$/i.test(get("vehicle_engine_number")))
    return deny("nia_extended_untrained_vehicle_or_specs");
  const plate=get("vehicle_registration_number").replace(/[\s-]/g,"").toUpperCase();
  if(spec.mode==="registered"){
