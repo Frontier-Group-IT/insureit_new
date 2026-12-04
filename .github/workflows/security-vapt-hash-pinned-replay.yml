@@ -145,7 +145,7 @@ jobs:
           PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 \
             -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-firebase-two-approved-identities.sql"
-      - name: Compare six priority RLS definitions to production metadata digests
+      - name: Compare seven priority RLS definitions to production metadata digests
         shell: bash
         run: |
           set -euo pipefail
