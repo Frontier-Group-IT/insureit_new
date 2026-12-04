@@ -32,3 +32,31 @@ test("a full but ambiguous United India product cannot be forced to trained layo
  assert.equal(classifyKnownUntrainedPolicyLayout(
   issuer+"CERTIFICATE OF INSURANCE\nMOTORCYCLE - LIABILITY ONLY\n"+filler),null);
 });
+
+
+/**
+ * Snapshot contract for the two exact case-insensitive n8n draft IF predicates
+ * (workflow 0uGscm0WUegvxa6V; draft a3258cf3-34d8-4db4-93ea-de67e7b1a190).
+ * This is a synthetic regression fixture, NOT a webhook or booking test.
+ * Keep synced with the draft route before publishing.
+ */
+function uiicDraftSourceRoutes(nativeText) {
+ const header=String(nativeText).slice(0,15000).toUpperCase();
+ const insurer=header.includes("UNITED INDIA INSURANCE COMPANY LIMITED");
+ return {
+  motorcycle:insurer&&header.includes("MOTORCYCLE / SCOOTER")&&header.includes("LIABILITY ONLY"),
+  bundled:insurer&&header.includes("PRIVATE CAR-1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER"),
+ };
+}
+test("exact n8n draft route snapshot directs three TP cases and one bundle without GCV diversion",()=>{
+ const motorcycle=issuer+"CERTIFICATE OF INSURANCE\nMOTORCYCLE / SCOOTER -\nLIABILITY ONLY\n"+filler;
+ const bundled=issuer+"CERTIFICATE OF INSURANCE\nPRIVATE CAR-1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER\n"+filler;
+ const replacement=issuer+"ENDORSEMENT SCHEDULE\nReplacement of Vehicle\n"+issuer+
+  "CERTIFICATE OF INSURANCE\nGCV Public Carrier Other Than 3 Wheeler-Package Policy\n"+filler;
+ const ordinaryGcv=issuer+"CERTIFICATE OF INSURANCE\nGCV Public Carrier Other Than 3 Wheeler-Package Policy\n"+filler;
+ const otherInsurer="OTHER GENERAL INSURANCE\nMOTORCYCLE / SCOOTER - LIABILITY ONLY\n"+filler;
+ for(let i=0;i<3;i++)assert.deepEqual(uiicDraftSourceRoutes(motorcycle),{motorcycle:true,bundled:false});
+ assert.deepEqual(uiicDraftSourceRoutes(bundled),{motorcycle:false,bundled:true});
+ for(const source of [replacement,ordinaryGcv,otherInsurer])
+  assert.deepEqual(uiicDraftSourceRoutes(source),{motorcycle:false,bundled:false});
+});
