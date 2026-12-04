@@ -33,6 +33,7 @@ type VehiclePolicyDisplay = {
 export default function VehicleDetailScreen() {
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
+  const [artworkSize, setArtworkSize] = useState<{ width: number; height: number } | null>(null);
   const { id } = useLocalSearchParams<{ id: string }>();
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [policies, setPolicies] = useState<VehiclePolicyDisplay[]>([]);
@@ -86,12 +87,14 @@ export default function VehicleDetailScreen() {
   const complianceItems = useMemo(() => vehicleComplianceItems(vehicle, latestPolicy), [latestPolicy, vehicle]);
   const alertItems = complianceItems.filter((item) => item.status !== 'ok');
   const vehicleImage = vehicle ? vehicleSketchFor(vehicle) : truckSketch;
+  const heroImageHeight = artworkSize ? Math.max(1, screenWidth * artworkSize.height / artworkSize.width) : Math.round(screenWidth * (vehicle && vehicleClassCode(vehicle) === 'PCP' ? 0.56 : 0.72));
+  useEffect(() => { setArtworkSize(null); }, [id]);
 
   if (loading) return <Screen title="Vehicle Detail"><LoadingState /></Screen>;
   if (!vehicle) return <Screen title="Vehicle Detail"><EmptyState title="Vehicle not found" body="Please choose another vehicle from your list." /></Screen>;
 
   return (
-    <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false}>
+    <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false} connectedHeader>
       <View style={styles.heroCard}>
         <View style={styles.heroTop}>
           <View style={styles.heroCopy}>
@@ -118,8 +121,8 @@ export default function VehicleDetailScreen() {
             </Pressable>
           )}
         </View>
-        <View style={[styles.vehicleImageShell, { height: Math.min(320, Math.round(screenWidth * (vehicleClassCode(vehicle) === 'PCP' ? 0.56 : 0.72))) }]}>
-          <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} fitHero style={styles.vehicleImage} />
+        <View style={[styles.vehicleImageShell, { height: heroImageHeight }]}>
+          <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} fitHero onArtworkSize={setArtworkSize} style={styles.vehicleImage} />
         </View>
       </View>
 
@@ -363,7 +366,7 @@ function formatDate(value?: string | null) {
 }
 
 const styles = StyleSheet.create({
-  heroCard: { marginTop: 0, marginHorizontal: -14, overflow: 'hidden', borderRadius: 0, marginBottom: 10, backgroundColor: palette.navy },
+  heroCard: { marginTop: 0, marginHorizontal: 0, overflow: 'hidden', borderRadius: 0, marginBottom: 5, backgroundColor: palette.navy },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
   heroCopy: { flex: 1, minWidth: 0 },
   heroVehicleLine: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0 },
@@ -377,7 +380,7 @@ const styles = StyleSheet.create({
   activeBadge: { minHeight: 28, borderRadius: 999, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9F8EE', marginLeft: 'auto' },
   activeBadgeText: { color: '#18794E', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   actionPressed: { opacity: 0.86, transform: [{ scale: 0.97 }] },
-  activePolicyCard: { minHeight: 82, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D9E3F0' },
+  activePolicyCard: { minHeight: 82, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 5, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D9E3F0' },
   activePolicyCardPressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
   activePolicyLogoWrap: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFD', overflow: 'hidden' },
   activePolicyLogo: { width: 48, height: 48 },
@@ -387,8 +390,8 @@ const styles = StyleSheet.create({
   policyStatusHelper: { color: '#18794E', fontSize: 8, lineHeight: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
   policyStatusHelperExpired: { color: '#B42318' },
   policyStatusHelperDue: { color: '#946200' },
-  alertSection: { padding: 10, backgroundColor: '#FFFBF3', borderColor: '#E8D7B5', borderWidth: 1 },
-  detailSection: { backgroundColor: '#F8FBFF', borderColor: '#D7E6FA' },
+  alertSection: { borderRadius: 0, marginBottom: 5, elevation: 0, shadowOpacity: 0, padding: 10, backgroundColor: '#FFFBF3', borderColor: '#E8D7B5', borderWidth: 1 },
+  detailSection: { borderRadius: 0, marginBottom: 5, elevation: 0, shadowOpacity: 0, backgroundColor: '#F8FBFF', borderColor: '#D7E6FA' },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 6 },
   compactSectionRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 9 },
   alertIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FFF1D8', alignItems: 'center', justifyContent: 'center' },
