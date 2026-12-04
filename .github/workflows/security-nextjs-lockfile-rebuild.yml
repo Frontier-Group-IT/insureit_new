@@ -1,0 +1,57 @@
+name: Temporary security lockfile regeneration (branch only)
+
+# Temporary workflow used to regenerate the monorepo lockfile with npm.
+# Remove this file from the branch once the lockfile is committed.
+on:
+  push:
+    branches:
+      - security/nextjs-15-5-29-20261204
+    paths:
+      - .github/workflows/security-nextjs-lockfile-rebuild.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/nextjs-15-5-29-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout approved security branch
+        uses: actions/checkout@v4
+        with:
+          ref: security/nextjs-15-5-29-20261204
+          persist-credentials: true
+      - name: Set up Node 22 and npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Regenerate lockfile from source manifests (no install scripts)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "const w=require('./apps/web-portal/package.json');const r=require('./package.json'); if(w.dependencies.next !== '15.5.29' || r.overrides.next !== '15.5.29') process.exit(1)"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node - <<'NODE'
+          const pkg=require('./package-lock.json');
+          if (pkg.packages['node_modules/next']?.version !== '15.5.29') throw new Error('Next lockfile not patched');
+          if (pkg.packages['node_modules/react']?.version !== '19.1.0') throw new Error('Shared React changed; inspect before proceeding');
+          if (pkg.packages['apps/web-portal']?.dependencies?.next !== '15.5.29') throw new Error('Workspace dependency mismatch');
+          NODE
+          if ! git diff --quiet -- package.json apps/web-portal/package.json; then
+            echo "::error::Manifest mutated by lockfile generation"; exit 1
+          fi
+      - name: Commit generated lockfile only to security branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- package-lock.json
+          if git diff --cached --quiet; then
+            echo "::error::No lockfile change was produced"; exit 1
+          fi
+          git -c user.name='insureit-security-ci' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore(security): regenerate npm lockfile for Next.js 15.5.29'
+          git push origin HEAD:refs/heads/security/nextjs-15-5-29-20261204
