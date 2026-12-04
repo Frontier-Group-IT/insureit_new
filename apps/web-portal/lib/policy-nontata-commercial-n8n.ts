@@ -280,7 +280,8 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   const pages = await extractNativePdfTextPages(bytes);
   const text = pages.slice(0, 3).map((page) => page.text).join("\n");
   const knownUntrained=classifyKnownUntrainedPolicyLayout(text);
-  if(knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
+  if(knownUntrained==="n8n_layout_untrained_sompo_private_car_package"
+     || knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
      || knownUntrained==="n8n_layout_untrained_oriental_misc_class_d_package"
      || knownUntrained==="n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
      || (process.env.INSUREIT_UIIC_MOTOR_CANDIDATES_ENABLED!=="true" && (
