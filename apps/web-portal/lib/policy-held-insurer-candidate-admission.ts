@@ -12,8 +12,6 @@ type SourceResponse={
 };
 type Case="magma_private_car_package_native_pdf"|"national_private_car_liability_only_native_pdf"
  |"oriental_private_car_standalone_od_native_pdf"|"oriental_gccv_package_native_pdf";
-import { MAGMA_HONDA_CPA_WAIVER_SOURCE, MAGMA_HONDA_FUEL_SOURCE } from "./policy-magma-honda-cpa-waiver-source.mjs";
-
 /** Product-specific text classifier. Caller label is never trusted. */
 export function recognizeHeldInsurerLayout(text:string):Case|null{
  const head=String(text||"").slice(0,10000).replace(/\s+/g," ");
@@ -166,8 +164,8 @@ export function assessHeldInsurerCandidate(raw:unknown,
      &&get("vehicle_make")==="HONDA"
      &&get("vehicle_model")==="AMAZE 1.2 S MT PETROL SPECIAL EDITION"
      &&get("vehicle_fuel_type")==="Petrol"
-     &&fields.get("vehicle_fuel_type")?.evidence===MAGMA_HONDA_FUEL_SOURCE
-     &&fields.get("cpa_premium")?.evidence===MAGMA_HONDA_CPA_WAIVER_SOURCE;
+     &&fields.get("vehicle_fuel_type")?.evidence==="Manufacturer model-family: Magma original Honda Amaze 1.2 S MT PETROL SPECIAL EDITION schedule"
+     &&fields.get("cpa_premium")?.evidence==="Magma original PDF: declared existing owner-driver PA cover in another policy; zero CPA charged";
    if(get("insurer_name")!=="Magma General Insurance Limited"
      ||get("policy_product")!=="Private Car Package"||get("vehicle_class")!=="Private Car"
      ||od<=0||tp<=0||(cpa<=0&&!certifiedHondaWaiver)||Number(get("idv"))<=0
