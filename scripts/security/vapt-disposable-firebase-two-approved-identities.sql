@@ -49,6 +49,18 @@ VALUES
  ('b6000000-0000-4000-8000-000000000002','b3000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000002','synthetic','vapt-b.pdf','vapt/synthetic-b.pdf'),
  ('b6000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000002','synthetic','vapt-mismatch.pdf','vapt/synthetic-mismatch.pdf');
 
+-- Two synthetic insurer policies and document copies, all transaction-rolled-back.
+INSERT INTO public.insurance_companies(id,name)
+VALUES ('c1000000-0000-4000-8000-000000000001','VAPT Synthetic Insurer');
+INSERT INTO public.policies(id,customer_id,vehicle_id,insurance_company_id,policy_no,policy_type,start_date)
+VALUES
+ ('a7000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','a4000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001','VAPT-SYN-POL-A','motor','2026-12-01'),
+ ('b7000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000002','b4000000-0000-4000-8000-000000000002','c1000000-0000-4000-8000-000000000001','VAPT-SYN-POL-B','motor','2026-12-01');
+INSERT INTO public.policy_documents(id,policy_id,file_name,storage_path)
+VALUES
+ ('a8000000-0000-4000-8000-000000000001','a7000000-0000-4000-8000-000000000001','vapt-a.pdf','vapt/synthetic-pol-a.pdf'),
+ ('b8000000-0000-4000-8000-000000000002','b7000000-0000-4000-8000-000000000002','vapt-b.pdf','vapt/synthetic-pol-b.pdf');
+
 DO $fixture$
 BEGIN
  IF (SELECT count(*) FROM public.customer_firebase_identity_links)<>2 THEN
@@ -70,6 +82,8 @@ GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_claim_portal_user() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_manage_claim(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_operations_role() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_view_customer_via_intermediary(uuid,uuid) TO authenticated;
 
 -- Explicit fail-fast check of known production claims RLS dependencies. A
 -- reconstructed policy alone is insufficient if SQL grants differ from prod.
@@ -89,7 +103,9 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"a5000000-0000-4000-8000-000000000001","phone_number":"+919876543201"}',true);
 DO $verify_a$
 BEGIN
- IF (SELECT count(*) FROM public.claim_documents WHERE id='a6000000-0000-4000-8000-000000000001')<>1
+ IF (SELECT count(*) FROM public.policy_documents WHERE id='a8000000-0000-4000-8000-000000000001')<>1
+ OR (SELECT count(*) FROM public.policy_documents WHERE id='b8000000-0000-4000-8000-000000000002')<>0
+ OR (SELECT count(*) FROM public.claim_documents WHERE id='a6000000-0000-4000-8000-000000000001')<>1
  OR (SELECT count(*) FROM public.claim_documents WHERE id IN ('b6000000-0000-4000-8000-000000000002','b6000000-0000-4000-8000-000000000003'))<>0
  OR (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>1
  OR (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>0
@@ -104,7 +120,9 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"b5000000-0000-4000-8000-000000000002","phone_number":"+919876543202"}',true);
 DO $verify_b$
 BEGIN
- IF (SELECT count(*) FROM public.claim_documents WHERE id='b6000000-0000-4000-8000-000000000002')<>1
+ IF (SELECT count(*) FROM public.policy_documents WHERE id='b8000000-0000-4000-8000-000000000002')<>1
+ OR (SELECT count(*) FROM public.policy_documents WHERE id='a8000000-0000-4000-8000-000000000001')<>0
+ OR (SELECT count(*) FROM public.claim_documents WHERE id='b6000000-0000-4000-8000-000000000002')<>1
  OR (SELECT count(*) FROM public.claim_documents WHERE id IN ('a6000000-0000-4000-8000-000000000001','b6000000-0000-4000-8000-000000000003'))<>0
  OR (SELECT count(*) FROM public.claims WHERE id='b3000000-0000-4000-8000-000000000002')<>1
  OR (SELECT count(*) FROM public.claims WHERE id='a3000000-0000-4000-8000-000000000001')<>0
