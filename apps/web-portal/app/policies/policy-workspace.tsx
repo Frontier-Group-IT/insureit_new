@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Image from "next/image";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import Link from "next/link";
@@ -68,7 +70,7 @@ type PolicyRegisterReturnState = {
   toDate: string;
   page: number;
 };
-const PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 const POLICY_REGISTER_RETURN_STATE_KEY = "insureit:policy-register:return-state:v1";
 const POLICY_REGISTER_PERIOD_KEY = "insureit:policy-register:period:v1";
 
@@ -270,6 +272,7 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
   const [rm, setRm] = useState("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
   const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
   const { from: mtdStart, to: mtdEnd } = monthToDateBounds();
@@ -368,9 +371,9 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
     (view === "claims" && claimCount(row) > 0)
   ), [baseFiltered, view]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function changeView(next: string) {
     setView(next as ViewKey);
@@ -584,7 +587,7 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
         {!pageRows.length ? <RegisterEmpty title="No matching policies" description="Adjust the search, source, RM, date range or status view." /> : null}
       </div>
 
-      <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={PAGE_SIZE} onPrevious={() => setPage((p) => Math.max(1, p - 1))} onNext={() => setPage((p) => Math.min(totalPages, p + 1))} />
+      <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={pageSize} onPrevious={() => setPage((p) => Math.max(1, p - 1))} onNext={() => setPage((p) => Math.min(totalPages, p + 1))} />
     </section>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Building2, GitBranch, Plus, Search, Store } from "lucide-react";
@@ -39,7 +41,7 @@ export type BranchRegisterRow = {
 
 type ViewKey = "all" | "assigned" | "unassigned";
 
-const PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 
 export function BranchRegisterWorkspace({
   rows,
@@ -103,9 +105,10 @@ export function BranchRegisterWorkspace({
     });
   }, [activationFilter, applicationBranchView, group, hideParentPartner, query, rows, view]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <BrokerRegisterShell
@@ -249,7 +252,7 @@ export function BranchRegisterWorkspace({
         filteredRows={filteredRows.length}
         safePage={safePage}
         totalPages={totalPages}
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
         onPrevious={() => setPage((current) => Math.max(1, current - 1))}
         onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
       />

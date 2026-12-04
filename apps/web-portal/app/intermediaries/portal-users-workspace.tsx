@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FormSubmitButton } from "@/components/form-submit-button";
@@ -11,7 +13,7 @@ import type { AdditionalPortalAccount, PortalUserRow } from "./portal-users/page
 
 type StatusFilter = "all" | "active" | "inactive";
 
-const PORTAL_USERS_PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 
 export function IntermediaryPortalUsersWorkspace({ rows, extraRows, initialQuery, initialType, initialStatus, success, error, loadError }: { rows: PortalUserRow[]; extraRows: AdditionalPortalAccount[]; initialQuery: string; initialType: string; initialStatus: StatusFilter; success?: string; error?: string; loadError: boolean }) {
   const [query, setQuery] = useState(initialQuery);
@@ -30,12 +32,13 @@ export function IntermediaryPortalUsersWorkspace({ rows, extraRows, initialQuery
   const inactiveCount=searchedRows.length-activeCount;
   const visibleRows=searchedRows.filter(item=>statusFilter==="all"||(statusFilter==="active"?item.status==="active":item.status!=="active"));
   const totalRecords=visibleRows.length;
-  const totalPages=Math.max(1,Math.ceil(totalRecords/PORTAL_USERS_PAGE_SIZE));
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
+  const totalPages=Math.max(1,Math.ceil(totalRecords/pageSize));
   const safePage=Math.min(currentPage,totalPages);
-  const pageStartIndex=(safePage-1)*PORTAL_USERS_PAGE_SIZE;
-  const pageRows=visibleRows.slice(pageStartIndex,pageStartIndex+PORTAL_USERS_PAGE_SIZE);
+  const pageStartIndex=(safePage-1)*pageSize;
+  const pageRows=visibleRows.slice(pageStartIndex,pageStartIndex+pageSize);
   const showingStart=totalRecords===0?0:pageStartIndex+1;
-  const showingEnd=totalRecords===0?0:Math.min(pageStartIndex+PORTAL_USERS_PAGE_SIZE,totalRecords);
+  const showingEnd=totalRecords===0?0:Math.min(pageStartIndex+pageSize,totalRecords);
 
   useEffect(() => {
     const params = new URLSearchParams();

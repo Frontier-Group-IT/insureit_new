@@ -85,10 +85,13 @@ assert.equal(overlapping.filter(r=>r.preview).length,0,"Ambiguous cross-brand im
 assert(overlapping.some(r=>r.status==="review"),"Ambiguous image must be held for review");
 
 const registerSource=source("../app/master-data/vehicle-images/register.tsx");
-for(const token of ["modelSearch","aria-autocomplete","uploadVehicleImage","method:\"PATCH\"","PAGE_SIZE=25","pageNumbers","aria-current","Vehicle Image Register","Action"])assert.ok(registerSource.includes(token),token);
+for(const token of ["modelSearch","aria-autocomplete","uploadVehicleImage","method:\"PATCH\"","NORMAL_PAGE_SIZE=25","pageNumbers","aria-current","Vehicle Image Register","Action"])assert.ok(registerSource.includes(token),token);
 console.log("Full vehicle image register regressions passed.");
 
-assert.ok(registerSource.includes("filtered.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE)"));
+assert.ok(registerSource.includes("const pageSize=useFullscreenPageSize(NORMAL_PAGE_SIZE)"));
+assert.ok(registerSource.includes("Math.ceil(filtered.length/pageSize)"));
+assert.ok(registerSource.includes("filtered.slice((current-1)*pageSize,current*pageSize)"));
+assert.ok(registerSource.includes("Math.min(current*pageSize,filtered.length)"));
 assert.ok(!registerSource.includes("setSize"));
 assert.ok(registerSource.includes("localeCompare"));
 

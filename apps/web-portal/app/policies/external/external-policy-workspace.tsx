@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Image from "next/image";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import Link from "next/link";
@@ -48,7 +50,7 @@ type ColumnFilters = {
   claimsMin: string;
 };
 
-const PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 const EMPTY_COLUMN_FILTERS: ColumnFilters = {
   policyNo: "",
   customer: "",
@@ -66,6 +68,7 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewKey>("all");
   const [insurer, setInsurer] = useState("all");
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
   const [showColumnFilters, setShowColumnFilters] = useState(false);
   const [columnFilters, setColumnFilters] = useState<ColumnFilters>(EMPTY_COLUMN_FILTERS);
@@ -136,9 +139,9 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
     });
   }, [columnFilters, enriched, insurer, query, view]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function changeView(next: string) {
     setView(next as ViewKey);
@@ -317,7 +320,7 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
         filteredRows={filteredRows.length}
         safePage={safePage}
         totalPages={totalPages}
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
         onPrevious={() => setPage((current) => Math.max(1, current - 1))}
         onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
       />

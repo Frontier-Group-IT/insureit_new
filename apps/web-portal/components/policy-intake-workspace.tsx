@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, FileText, Plus, RotateCcw, Search } from "lucide-react";
@@ -38,7 +40,7 @@ export type PolicyIntakeWorkspaceRow = {
 
 export type PolicyIntakeViewKey = "open" | "action" | "in_review" | "mine" | "processing" | "completed" | "duplicate" | "rejected" | "all";
 type ViewKey = PolicyIntakeViewKey;
-const PAGE_SIZE = 15;
+const NORMAL_PAGE_SIZE = 15;
 const STALE_OCR_MS = 5 * 60 * 1000;
 
 const rowTones: Record<string, string> = {
@@ -170,6 +172,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
   const [ocr, setOcr] = useState("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
@@ -230,9 +233,9 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
       || b.id.localeCompare(a.id)) : statusRows;
   }, [baseFiltered, view, currentProfileId]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
   function reset() { setQuery(""); setSource("all"); setOcr("all"); setFromDate(""); setToDate(""); setView(resetView ?? (reviewer ? "action" : "open")); setPage(1); }
   function changeView(value: string) { setView(value as ViewKey); setPage(1); }
 
@@ -285,6 +288,6 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
       </table>
       {!pageRows.length ? <RegisterEmpty title="No matching policy intakes" description="Adjust the search, lead source, detail state, date range or status view." /> : null}
     </div>
-    <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={PAGE_SIZE} onPrevious={() => setPage(Math.max(1, safePage - 1))} onNext={() => setPage(Math.min(totalPages, safePage + 1))} />
+    <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={pageSize} onPrevious={() => setPage(Math.max(1, safePage - 1))} onNext={() => setPage(Math.min(totalPages, safePage + 1))} />
   </section>;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,7 +32,7 @@ type CustomerRow = {
 
 type ViewKey = "all" | "active" | "inactive";
 
-const PAGE_SIZE = 15;
+const NORMAL_PAGE_SIZE = 15;
 const fleetLabels: Record<string, string> = { less_than_5: "< 5", "5_to_20": "5-20", "20_to_50": "20-50", more_than_50: "> 50" };
 const partnerOptions = [
   { value: "individual_proprietor", label: "Individual / Proprietor", description: "Owner, proprietor or individual fleet operator", available: true },
@@ -44,6 +46,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
   const searchParams = useSearchParams();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewKey>("all");
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
@@ -68,9 +71,9 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
     });
   }, [query, rows, view]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
   const selectedRows = rows.filter((row) => selectedIds.has(row.id));
   const allPageSelected = pageRows.length > 0 && pageRows.every((row) => selectedIds.has(row.id));
   const somePageSelected = pageRows.some((row) => selectedIds.has(row.id));
@@ -195,7 +198,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
           {!pageRows.length ? <RegisterEmpty title="No matching customers" description="Adjust the search or saved view." /> : null}
         </div>
 
-        <RegisterPagination pageRows={pageRows.length} filteredRows={filteredRows.length} safePage={safePage} totalPages={totalPages} pageSize={PAGE_SIZE} onPrevious={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => Math.min(totalPages, current + 1))} />
+        <RegisterPagination pageRows={pageRows.length} filteredRows={filteredRows.length} safePage={safePage} totalPages={totalPages} pageSize={pageSize} onPrevious={() => setPage((current) => Math.max(1, current - 1))} onNext={() => setPage((current) => Math.min(totalPages, current + 1))} />
       </BrokerRegisterShell>
     </>
   );

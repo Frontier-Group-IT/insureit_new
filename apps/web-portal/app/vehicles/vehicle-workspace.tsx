@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Image from "next/image";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import Link from "next/link";
@@ -34,12 +36,13 @@ type VehicleRow = {
 };
 
 type ViewKey = "all" | "registered" | "pending" | "uninsured" | "claims";
-const PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 
 export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewKey>("all");
   const [type, setType] = useState("all");
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
 
   const stats = useMemo(() => {
@@ -62,9 +65,9 @@ export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
     return matchesType && matchesView && (!query.trim() || haystack.includes(query.trim().toLowerCase()));
   }), [query, rows, type, view]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function changeView(next: string) {
     setView(next as ViewKey);
@@ -159,7 +162,7 @@ export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
         {!pageRows.length ? <RegisterEmpty title="No matching vehicles" description="Adjust the search, vehicle type or saved view." /> : null}
       </div>
 
-      <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={PAGE_SIZE} onPrevious={() => setPage((p) => Math.max(1, p - 1))} onNext={() => setPage((p) => Math.min(totalPages, p + 1))} />
+      <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={pageSize} onPrevious={() => setPage((p) => Math.max(1, p - 1))} onNext={() => setPage((p) => Math.min(totalPages, p + 1))} />
     </BrokerRegisterShell>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
+
 import Image from "next/image";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import { OperationsSearchAutocomplete } from "./operations-search-autocomplete";
@@ -25,11 +27,12 @@ type Row = {
 
 type ViewKey = "all" | "active" | "expiring" | "expired";
 
-const PAGE_SIZE = 10;
+const NORMAL_PAGE_SIZE = 10;
 
 export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewKey>("all");
+  const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const [page, setPage] = useState(1);
 
   const enriched = useMemo(
@@ -74,9 +77,9 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
     [searched, view],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function resetFilters() {
     setQuery("");
@@ -234,7 +237,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
         filteredRows={filtered.length}
         safePage={safePage}
         totalPages={totalPages}
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
         onPrevious={() => setPage((current) => Math.max(1, current - 1))}
         onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
       />
