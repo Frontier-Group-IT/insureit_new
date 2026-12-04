@@ -18,10 +18,13 @@ export function mapVerifiedN8nMotorPremium(p: N8nVerifiedPremiumBreakdown): {
     const t = p.tataAig;
     const saod = t.product === "Stand-Alone Own Damage";
     const addOn = t.addonSubtotal + (saod ? t.roadsideAssistance : 0);
+    const propertyDamage=t.additionalTpPropertyDamage??0;
+    // TA20 is independently printed non-owner third-party property damage,
+    // not paid-driver PA, owner CPA, or an OD add-on. Include it once.
     const tp = p.basicTp + t.cngKitTp + t.paidDriverLiability + t.passengerPa
-      + (saod ? 0 : t.roadsideAssistance);
+      + propertyDamage + (saod ? 0 : t.roadsideAssistance);
     const net = t.postNcbOd + addOn + tp + p.cpa;
-    if (![addOn, tp, net, p.cpa, t.postNcbOd, t.printedNet].every(v => Number.isFinite(v) && v >= 0)
+    if (![addOn, tp, net, p.cpa, t.postNcbOd, t.printedNet, propertyDamage].every(v => Number.isFinite(v) && v >= 0)
       || Math.abs(net - p.net) > 0.04
       || Math.abs(net - t.printedNet) > 1.01
       || Math.abs(p.basicOd + t.cngKitOd - t.ncbDiscount - t.postNcbOd) > 0.03
