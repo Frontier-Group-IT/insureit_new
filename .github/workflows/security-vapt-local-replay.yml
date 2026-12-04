@@ -46,7 +46,7 @@ jobs:
           supabase init
           mkdir -p "$dir/supabase/migrations"
           mapfile -t files < <(find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | head -n 215)
-          test "${#files[@]}" -eq 132
+          test "${#files[@]}" -eq 215
           for file in "${files[@]}"; do
             cp "$GITHUB_WORKSPACE/supabase/migrations/$file" "$dir/supabase/migrations/$file"
           done
