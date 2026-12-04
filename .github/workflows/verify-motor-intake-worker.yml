@@ -31,6 +31,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-financial.test.mjs
       - name: Verify one-time Motor diagnostic replay isolation
         run: node --test infra/policy-learning/motor-recovery/motor-diagnostic-replay-regression.mjs
+      - name: Verify source-only UIIC Motor candidate field extraction
+        run: node --test infra/policy-learning/motor-recovery/uiic-motor-source-candidate.test.mjs
       - name: Verify public read-only n8n health routing (no credentials)
         run: |
           node --input-type=module <<'NODE'
