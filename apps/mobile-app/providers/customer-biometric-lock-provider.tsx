@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
-import { AppState, type AppStateStatus, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, type AppStateStatus, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -56,6 +56,7 @@ export function CustomerBiometricLockProvider({ children }: PropsWithChildren) {
       setEnabledState(stored);
       setPatternEnabled(Boolean(pattern));
       setAvailable(capability.available);
+      if (stored || pattern) setLocked(true);
       setReady(true);
     }).catch(() => { if(active){setStorageError(true);setLocked(true);setReady(true);} });
 
@@ -63,6 +64,7 @@ export function CustomerBiometricLockProvider({ children }: PropsWithChildren) {
   }, []);
 
   const unlock = useCallback(async () => {
+    if (!ready) return false;
     if ((!enabled && !patternEnabled && !storageError) || Platform.OS === 'web') {
       setLocked(false);
       return true;
@@ -80,7 +82,7 @@ export function CustomerBiometricLockProvider({ children }: PropsWithChildren) {
     } finally {
       setUnlocking(false);
     }
-  }, [enabled, patternEnabled, storageError, unlocking]);
+  }, [enabled, patternEnabled, storageError, unlocking, ready]);
 
   const setEnabled = useCallback(async (next: boolean) => {
     if (Platform.OS === 'web') return { ok: false, reason: 'Biometric re-entry is available in the installed mobile app.' };
@@ -169,11 +171,13 @@ export function CustomerBiometricLockProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(() => ({ enabled, patternEnabled, configurePattern, available, locked, ready, setEnabled, unlock }), [enabled, patternEnabled, configurePattern, available, locked, ready, setEnabled, unlock]);
 
+  const showLock = customerRoute && Platform.OS !== 'web' && (!ready || locked || ((enabled || patternEnabled || storageError) && !promptedForCustomerSession.current));
   return (
     <CustomerBiometricLockContext.Provider value={value}>
-      <View style={{flex:1}} importantForAccessibility={customerRoute && (!ready || locked) ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={customerRoute && (!ready || locked)}>{children}</View>
-      {(!ready || locked) && customerRoute ? (
-        <View accessibilityViewIsModal style={styles.overlay}>
+      <View style={{flex:1}} importantForAccessibility={showLock ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={customerRoute && (!ready || locked)}>{children}</View>
+      {showLock ? (
+        <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={()=>{}}>
+        <View accessibilityViewIsModal style={[styles.overlay,{flex:1}]}>
           <View style={styles.lockCard}>
             <View style={styles.iconWrap}>
               <MaterialCommunityIcons name="fingerprint" size={30} color={roleTheme.customer.accent} />
@@ -185,14 +189,15 @@ export function CustomerBiometricLockProvider({ children }: PropsWithChildren) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Unlock INSUREIT"
-              disabled={unlocking}
+              disabled={!ready || unlocking}
               onPress={() => void unlock()}
               style={[styles.primary, unlocking && styles.disabled]}
             >
-              <Text style={styles.primaryText}>{unlocking ? 'Confirming…' : patternEnabled ? 'Use device authentication' : 'Unlock'}</Text>
+              <Text style={styles.primaryText}>{unlocking ? 'Confirming…' : patternEnabled ? 'Forgot pattern? Use device authentication' : 'Unlock'}</Text>
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
     </CustomerBiometricLockContext.Provider>
   );
@@ -211,14 +216,14 @@ const styles = StyleSheet.create({
     elevation: 30000,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
     backgroundColor: '#F4F8FC',
   },
   lockCard: {
     width: '100%',
     maxWidth: 420,
     alignItems: 'center',
-    padding: 22,
+    padding: 12,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: '#DCE8F4',
