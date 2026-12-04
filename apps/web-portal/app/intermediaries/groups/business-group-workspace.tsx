@@ -147,13 +147,13 @@ export function BusinessGroupWorkspace({
 
 
   return (
-    <div className="mx-auto max-w-[1540px] space-y-4 pb-24">
+    <div className="mx-auto flex min-h-[calc(100dvh-190px)] max-w-[1540px] flex-col gap-4 sm:min-h-[calc(100dvh-126px)] lg:min-h-[calc(100dvh-134px)]">
       {!hierarchyReady ? <Notice tone="warning" text="Hierarchy migration is not applied yet. The page remains read-only and compatible with the current live schema until the migration is applied through the protected database workflow." /> : null}
       {showSuccess && success ? <SuccessToast text={successMessages[success] ?? "Action completed."} /> : null}
       {error ? <Notice tone="error" text={decodeURIComponent(error)} /> : null}
       {loadError ? <Notice tone="error" text="Some hierarchy data could not be loaded. No changes were made; refresh before editing." /> : null}
 
-      <section className="overflow-hidden rounded-2xl border border-[#DCE5F1] bg-white shadow-sm">
+      <section className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#DCE5F1] bg-white shadow-sm">
         <IntermediaryTabs active="group" embedded />
         <div className="flex flex-wrap items-center gap-3 border-b border-[#E7ECF3] bg-[#FAFCFF] px-4 py-3">
           <h2 className="shrink-0 text-[13px] font-bold text-[#17365D]">Group Register</h2>
