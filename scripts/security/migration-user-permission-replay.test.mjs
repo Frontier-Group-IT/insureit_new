@@ -22,3 +22,11 @@ test("clean empty database bypasses only the data-dependent assertion",async()=>
   assert.match(sql,/and epo\.scope_type\s*=\s*'organization'/i);
   assert.match(sql,/and \(epo\.expires_at is null or epo\.expires_at > now\(\)\)/i);
 });
+
+
+test("PL/pgSQL anonymous block delimiters remain valid",async()=>{
+  const sql=await readFile(filename,"utf8");
+  assert.match(sql,/\bdo \$\$\s*begin/i,"Expected DO $$ opening delimiter");
+  assert.match(sql,/\bend\s*\$\$;/i,"Expected matching END $$ terminator");
+  assert.doesNotMatch(sql,/\bdo \$(?!\$)/i,"Single dollar is not valid PL/pgSQL quoting");
+});
