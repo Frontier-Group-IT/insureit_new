@@ -23,7 +23,7 @@ type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy';
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
 type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
 
-export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', keyboardLayout = 'automatic', scrollTargetY = null }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null }>) {
+export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', keyboardLayout = 'automatic', scrollTargetY = null, connectedHeader = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; connectedHeader?: boolean }>) {
   const router = useRouter();
   const pathname = usePathname();
   const routeParams = useLocalSearchParams();
@@ -39,7 +39,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
   const showBackButton = showBackNavigation && showProfile && !isRootDashboard(pathname);
   const loadingOnly = isValidElement(children) && children.type === LoadingState;
   const tabRole = profileRole ?? (pathname.startsWith('/customer') ? 'customer' : null);
-  const connectedVehicleHero = pathname === '/customer/vehicle-detail' && !showTitleHeader;
+  const connectedVehicleHero = connectedHeader && customerHeader && !showTitleHeader;
   const profileTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
   const dashboardLogoEnabled = pathname !== '/customer/start-claim';
   const stableKeyboardLayout = keyboardLayout === 'stable';
@@ -186,10 +186,12 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
         <ScrollView
           ref={scrollRef}
           style={styles.screen}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, connectedVehicleHero && { paddingTop: insets.top + 58, paddingHorizontal: 0 }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior={connectedVehicleHero ? 'never' : undefined}
+          automaticallyAdjustContentInsets={!connectedVehicleHero}
           automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}
         >
           {!showProfile ? (
