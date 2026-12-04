@@ -311,3 +311,15 @@ assert.ok(patch.includes('.from("vehicle_image_master").update({is_active:false'
 assert.ok(!patch.includes('.from("vehicles")')&&!patch.includes('.from("policies")')&&!patch.includes('.delete('),"Delete only deactivates artwork");
 assert.ok(registerSource.includes('{row.mappings.length>0&&<button type="button" title="Delete image"'));
 console.log("Historical model recovery, image-only deletion and reupload regressions passed.");
+
+// Native detail hero: opt-in fitting retains account checks and original asset fallback.
+const nativeDetail=source("../../mobile-app/app/customer/vehicle-detail.tsx");
+const nativeArtwork=source("../../mobile-app/components/customer-vehicle-artwork.tsx");
+const nativeShell=source("../../mobile-app/components/ui.tsx");
+assert.ok(nativeDetail.indexOf("<View style={styles.heroTop}>")<nativeDetail.indexOf("<View style={[styles.vehicleImageShell"));
+assert.ok(nativeDetail.includes("fitHero style={styles.vehicleImage}"));
+assert.ok(nativeDetail.includes("marginHorizontal: -14")&&nativeDetail.includes("borderRadius: 0"));
+assert.ok(nativeDetail.includes("width: '100%', height: '100%'"));
+assert.ok(nativeShell.includes("connectedVehicleHero ? 58"));
+assert.ok(nativeArtwork.includes("&fit=hero")&&nativeArtwork.includes('resizeMode="contain"'));
+assert.ok(customer.includes('params.get("fit")==="hero"')&&customer.includes("vehicleArtworkBounds")&&customer.includes("output: ArrayBuffer=original"));
