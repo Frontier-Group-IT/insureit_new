@@ -12,6 +12,7 @@ on:
       - 'scripts/security/vapt-firebase-prerequisite-readonly.sql'
       - 'scripts/security/vapt-disposable-priority-firebase-reconstruction.sql'
       - 'scripts/security/vapt-disposable-firebase-negative-claims.sql'
+      - 'scripts/security/vapt-disposable-firebase-two-approved-identities.sql'
   workflow_dispatch:
 
 permissions:
@@ -134,6 +135,15 @@ jobs:
           PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 \
             -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-firebase-negative-claims.sql"
+      - name: Verify two approved synthetic Firebase customers and deny cross-customer access
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${DATABASE_URL:-}"
+          test -z "${SUPABASE_PROJECT_REF:-}"
+          PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-firebase-two-approved-identities.sql"
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
