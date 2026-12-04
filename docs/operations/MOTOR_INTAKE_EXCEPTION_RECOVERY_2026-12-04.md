@@ -283,3 +283,13 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 6. Preserve **Non-Motor manual** exclusions `9A7F7D`, `41FF80` under all circumstances in this Motor milestone.
 
 **Next agent:** Compare this checkpoint with current PR HEAD, current draft vs published version, and live queue before any execution. Continue from draft end-to-end UIIC test and remaining per-insurer source fixes; do not equate a successful CI or source fixture with an on-boarded policy.
+
+
+### Follow-up: actual native-PDF routing predicates checked without executing webhook
+
+- Used local n8n `get_workflow_execution` on historical runs **4188, 4187, 4184, 4183 and 4185**, reading *only* the prior `Read Policy PDF Text` node output in memory. Compared the actual current draft's two IF-node case-insensitive `contains` conditions against the first 15,000 native-text characters, without printing/storing policy/customer details in the handoff.
+- Runs **4188**, **4187**, **4184** (Motorcycle/Scooter TP) each satisfy the draft `Is United India Motorcycle Liability?` predicate and **do not** satisfy the bundled-private-car predicate.
+- Run **4183** (Bundled Private Car) satisfies `Is United India Private Car Bundled?` and **does not** satisfy Motorcycle TP.
+- Existing UIIC GCV vehicle-replacement endorsement **4185** satisfies **neither** newly added product predicate: source routing does not redirect this endorsement to the new product-specific candidate. This **does not** certify endorsement booking or legacy GCV extraction.
+- The n8n safe test tool requires pinning credential-bearing HTTP download and webhook input, while the actual PDF parsing node executes from a binary PDF. A reconstructed JSON-only pin cannot establish a real file-download/PDF-parser/webhook end-to-end pass. **End-to-end draft execution is STILL OPEN**; do not substitute this routing-only check for it.
+- Post-documentation commit CI: previous head `81b60c0` had both jobs green. New documentation commit `50cf1df6a6b96d3217d80ee20d348a83281392f5` showed focused Motor job **success** and full portal job **in progress** when checked. Any new head must have its own CI rechecked.
