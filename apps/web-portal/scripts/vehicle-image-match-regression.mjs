@@ -320,9 +320,16 @@ const nativeDetail=source("../../mobile-app/app/customer/vehicle-detail.tsx");
 const nativeArtwork=source("../../mobile-app/components/customer-vehicle-artwork.tsx");
 const nativeShell=source("../../mobile-app/components/ui.tsx");
 assert.ok(nativeDetail.indexOf("<View style={styles.heroTop}>")<nativeDetail.indexOf("<View style={[styles.vehicleImageShell"));
-assert.ok(nativeDetail.includes("fitHero style={styles.vehicleImage}"));
-assert.ok(nativeDetail.includes("marginHorizontal: -14")&&nativeDetail.includes("borderRadius: 0"));
+assert.ok(nativeDetail.includes("fitHero onArtworkSize={setArtworkSize} style={styles.vehicleImage}"));
+assert.ok(nativeDetail.includes("screenWidth * artworkSize.height / artworkSize.width"));
+assert.ok(nativeDetail.includes("marginHorizontal: 0")&&nativeDetail.includes("borderRadius: 0"));
+assert.ok(nativeDetail.includes("showTitleHeader={false} connectedHeader"));
+for(const section of ["alertSection","detailSection","activePolicyCard"]){const style=nativeDetail.split("\n").find(line=>line.trim().startsWith(section+":"));assert.ok(style?.includes("borderRadius: 0")&&style.includes("marginBottom: 5"),section+" uses edge-to-edge spacing");}
 assert.ok(nativeDetail.includes("width: '100%', height: '100%'"));
 assert.ok(nativeShell.includes("connectedVehicleHero ? 58"));
+assert.ok(nativeShell.includes("connectedHeader && customerHeader && !showTitleHeader"));
+assert.ok(nativeShell.includes("paddingTop: insets.top + 58, paddingHorizontal: 0"));
+assert.ok(nativeShell.includes("contentInsetAdjustmentBehavior={connectedVehicleHero ? 'never' : undefined}"));
+assert.ok(nativeArtwork.includes("onArtworkSize?.({ width, height })"));
 assert.ok(nativeArtwork.includes("&fit=hero")&&nativeArtwork.includes('resizeMode="contain"'));
 assert.ok(customer.includes('params.get("fit")==="hero"')&&customer.includes("vehicleArtworkBounds")&&customer.includes("output: ArrayBuffer=original"));
