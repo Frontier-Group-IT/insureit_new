@@ -9,6 +9,7 @@ import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
 import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-commercial-direct-eligibility";
 import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
+import {MAGMA_HONDA_CPA_WAIVER_SOURCE} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
@@ -553,6 +554,17 @@ async function processClaim(item: Claimed, parserRevision: string) {
     .filter(e=>e.code!=="preflight_pending"
       &&!(certifiedIffcoNewVehicle&&e.code==="registration_pending_review"))
     .map(e=>e.code);
+  // The insurer-issued Magma Honda source records no separately charged
+  // owner-driver PA after an explicit existing-cover declaration. This
+  // describes a printed charge, NOT a legal coverage determination.
+  // Never auto-book this new source waiver path before canonical review.
+  const magmaSourceWaiver=extraction.preview.parserId==="magma_private_car_package_native_pdf"
+    &&extraction.preview.checksPassed===18
+    &&extraction.preview.warnings.length===0
+    &&extraction.preview.fields.some(f=>f.key==="cpa_premium"&&f.value==="0"
+      &&f.evidence===MAGMA_HONDA_CPA_WAIVER_SOURCE);
+  if(magmaSourceWaiver&&!isDuplicate&&!codes.includes("booking_review_required"))
+    codes.push("booking_review_required");
   // Source-certified UIIC motorcycle TP and bundled car profiles are NOT yet
   // canonical booking authorizations. Retain the exact PDF's verified fields
   // and extraction hash, but always keep these candidates in a review state.
@@ -588,7 +600,9 @@ async function processClaim(item: Claimed, parserRevision: string) {
     parser_id:extraction.preview.parserId,
     checks_passed:extraction.preview.checksPassed,
     extraction_fingerprint:extraction.preview.fingerprint,
-    last_error_code:uiicSourceOnlyCandidate&&!isDuplicate
+    last_error_code:magmaSourceWaiver&&!isDuplicate
+      ?"magma_owner_driver_pa_waiver_review_required"
+      :uiicSourceOnlyCandidate&&!isDuplicate
       ?"uiic_canonical_product_admission_pending"
       :nationalCpaReview&&!isDuplicate
       ?"national_gcv_owner_driver_cpa_unverified"
