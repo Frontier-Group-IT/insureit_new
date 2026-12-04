@@ -1,0 +1,25 @@
+name: INSUREIT November claim RPC replay regression
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261105*.sql'
+      - 'scripts/security/migration-nov05-rpc-arity-replay.test.mjs'
+      - '.github/workflows/security-vapt-nov05-rpc-arity.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate claim operations RPC signatures and guards
+        run: node --test scripts/security/migration-nov05-rpc-arity-replay.test.mjs
