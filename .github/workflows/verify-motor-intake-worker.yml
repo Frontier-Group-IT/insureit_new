@@ -7,11 +7,13 @@ on:
       - "apps/web-portal/lib/ai-policy-onboarding-queue-server.ts"
       - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
       - "apps/web-portal/lib/policy-nontata-commercial-n8n.ts"
+      - "apps/web-portal/lib/policy-nia-rajasthan-rto-source.mjs"
       - "apps/web-portal/lib/policy-known-layout-classification.ts"
       - "infra/policy-learning/motor-recovery/**"
       - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
       - "supabase/migrations/20261204150000_ai_ocr_duplicate_trigger_linear_scan.sql"
       - "supabase/migrations/20261204160000_ai_nia_5e6746_finalizer_auth_recovery.sql"
+      - "supabase/migrations/20261204171000_ai_motor_rulepack_source_replays.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -35,6 +37,10 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/nia-handoff-once.test.mjs
       - name: Verify NIA finalizer authorization is one-use, exact-case and fail-closed
         run: node --test infra/policy-learning/motor-recovery/nia-finalizer-auth-repair.test.mjs
+      - name: Verify repeatable NIA Rajasthan RTO-only original-PDF certification
+        run: node --test infra/policy-learning/motor-recovery/nia-rajasthan-prefix-rule.test.mjs
+      - name: Verify versioned source-rule replay isolation for old exceptions
+        run: node --test infra/policy-learning/motor-recovery/motor-rulepack-source-replay.test.mjs
       - name: Verify NIA queue-to-handoff parity and CPA source contract
         run: node --test infra/policy-learning/motor-recovery/nia-handoff-parity.test.mjs
       - name: Verify NIA exact GCV source admission with registration and CPA negative cases

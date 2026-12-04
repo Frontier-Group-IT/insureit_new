@@ -147,6 +147,20 @@ export async function processAiQueueBatch(options?: {preferredIntakeId?:string;m
     throw new Error("Invalid immediate policy Intake reference");
   }
   const boundedMax=preferredIntakeId?1:Math.max(1,Math.min(MAX_BATCH,options?.maxBatch??MAX_BATCH));
+  // Additive, bounded, revision-keyed replay of source exceptions AFTER an
+  // approved parser compatibility rule ships. Never touches successful
+  // parsers, verified queues, human drafts, prior booking attempts or PDFs.
+  // The migration may be deployed separately; keep the original worker alive.
+  if(!preferredIntakeId){
+    const replay=await admin.rpc("requeue_ai_policy_rulepack_v1",{p_max:6});
+    if(replay.error&&!["42883","PGRST202"].includes(replay.error.code??"")){
+      // Fail isolated: a rulepack maintenance fault must not stop proven
+      // ICICI/Tata/IFFCO/NIA processing or expend their retry budgets.
+      console.warn("[ai-policy] optional source rulepack replay unavailable",{
+        code:"source_rulepack_replay_unavailable",
+      });
+    }
+  }
   // Once per current PDF, reassess only old NIA unsupported-model holds
   // after the source-certified V30 release. No global parser revision bump,
   // no booking attempt reset, and no Tata AIG recovery is touched.
