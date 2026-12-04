@@ -8,6 +8,9 @@ on:
       - '.github/workflows/security-vapt-object-identity-parity.yml'
       - 'scripts/security/vapt-critical-policy-contract.mjs'
       - 'scripts/security/vapt-critical-policy-contract.test.mjs'
+      - 'scripts/security/audit-recovered-security-migrations.mjs'
+      - 'scripts/security/audit-recovered-security-migrations.test.mjs'
+      - 'scripts/security/recovered-production-security-migrations.sha256.json'
   workflow_dispatch:
 
 permissions:
@@ -25,4 +28,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify strict hashed catalog identity comparison
-        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs
+        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs
