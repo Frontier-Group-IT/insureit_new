@@ -102,3 +102,24 @@ Evidence sources: read-only `policy_intake_requests`, `policy_intake_ai_processi
 - Latest worker diagnostic branch CI confirmed P0 taxonomy tests pass, with health route validated; full web typecheck/build remains a release gate. The exact worker code remains on draft PR #5482 and **has not been merged or deployed**.
 - Safety: when the env guard is eventually active it prevents queue lease/retry consumption during an unhealthy n8n tunnel. It does not auto-book or clear review/duplicate/source validation exceptions.
 - **Next**: verify full CI on exact code head, inspect safe P1 UIIC section-selection versus the source PDF, test isolated parser changes, and stage a reviewed deployment that activates health guard and diagnostics without disturbing production onboarding. Record before/after live queue counts only after verification.
+
+
+## 2026-12-04 — P1 United India product-family split and original source
+
+**Important correction to baseline grouping:** The five UIIC cases are NOT five identical GCV PDFs. Read-only original n8n source text inspection establishes:
+
+| Intake | Latest original-source run | Printed product family | Appropriate action |
+| --- | --- | --- | --- |
+| `0801B5` | 4188 | **Motorcycle / Scooter — Liability Only** | Train dedicated UIIC two-wheeler TP/CPA contract; current GCV checks are wrong |
+| `BC71C0` | 4187 | **Motorcycle / Scooter — Liability Only** | Same exact product-family parser |
+| `EF9191` | 4184 | **Motorcycle / Scooter — Liability Only** | Same exact product-family parser |
+| `A76C08` | 4183 | **Private Car — 1-year Own Damage + 3-year Liability bundle** | Train separate UIIC bundled private-car rules |
+| `265C52` | 4185 | **GCV replacement-of-vehicle endorsement** followed by certificate and policy | Segment endorsement from current schedule, then canonical endorsement/vehicle-ownership review |
+
+**Numerical confirmation for `265C52`:** Existing n8n GCV parser returns `od=3219`, `tp=16474`, `net=19693`, `igstOthers=656`, `igstBasicTp=802`, `gst=1458` but **wrong `gross=0`, `stampDuty=0`**. Original PDF section 1 is "ENDORSEMENT SCHEDULE", prints separate zero endorsement premium/IGST/stamp. Actual later certificate/policy schedule explicitly prints **Premium 19,693; IGST Others 656; IGST Basic TP 802; Stamp Duty 1; Total (Rounded Off) 21,151**, and the make/model is split across lines with `ACE GOLD+ DIESEL XL CLB BSVI`. This establishes a first-match/section-selection bug. **Critically, it is a replacement vehicle endorsement**: do not treat financial extraction correction as proof a new standalone policy should be auto-booked; reconcile ownership/policy endorsement against canonical master first.
+
+- [x] Created a **read-only, fail-closed United India product classifier** `infra/policy-learning/motor-recovery/uiic-source-family.mjs` with regression tests `uiic-source-family.test.mjs`. It distinguishes MC liability, bundled private car, GCV and GCV vehicle-replacement endorsement using insurer/product text printed near the source header, and rejects missing/conflicting signatures. Tests added to dedicated focused GitHub Actions workflow. This is a scoped **nonproduction prototype**; it is **not yet wired into the active n8n parser**, and it cannot book a policy.
+- [ ] Before active n8n edits: extract current node version and source fixture; run exact positive/negative regression for the product selector and premium section choices. Add dedicated reviews/parsers without altering already-working GCV logic. Record node version and comparison output.
+- [ ] For endorsement `265C52`: match current PDF certificate and endorsement numbers, immutable original policy, vehicle owner, prior and replacement chassis; choose one canonical endorsed vehicle version. Do not auto-create duplicate full policy for endorsement.
+- [ ] For MC liability cases: verify basic TP, optional/removed CPA, date, registration, engine/chassis, customer, and new-vs-renewal decision under the product-specific check contract. These are **not** GCV IDV/OD requirements.
+- [ ] For bundled private car `A76C08`: verify OD and TP coverage intervals independently, premiums and GST and CPA with canonical booking gate; do not pass to GCV checker.
