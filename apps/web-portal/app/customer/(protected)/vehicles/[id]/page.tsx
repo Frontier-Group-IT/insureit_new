@@ -73,7 +73,7 @@ export default async function CustomerVehicleDetailPage({
   ];
 
   return (
-    <div className="space-y-2">
+    <div className="customer-vehicle-detail space-y-2">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/vehicles" />
 
       <header className="relative isolate w-full overflow-hidden rounded-2xl border border-[#D4E4FC] bg-[linear-gradient(125deg,#EFF5FF_0%,#DCEBFF_58%,#C9E0FC_100%)] text-[#142D51] shadow-[0_8px_22px_rgba(36,89,151,.07)]">
