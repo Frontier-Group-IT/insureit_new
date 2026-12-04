@@ -6,6 +6,10 @@ on:
       - "apps/web-portal/lib/ai-policy-onboarding-queue-error.test.mjs"
       - "apps/web-portal/lib/ai-policy-onboarding-queue-server.ts"
       - "apps/web-portal/lib/policy-intake-semi-auto-n8n.ts"
+      - "apps/web-portal/lib/policy-nontata-commercial-n8n.ts"
+      - "apps/web-portal/lib/policy-known-layout-classification.ts"
+      - "infra/policy-learning/motor-recovery/**"
+      - "supabase/migrations/20261204095000_motor_worker_diagnostic_replay_guard.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
