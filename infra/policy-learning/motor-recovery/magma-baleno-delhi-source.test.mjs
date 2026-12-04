@@ -17,6 +17,7 @@ function sample(){
   "INSURED MOTOR VEHICLE DETAILS AND PREMIUM COMPUTATION",
   "2018 SAMPLEENGINE123456",
   "1197 5 0",
+  "Selected insured vehicle schedule with model and identity evidence; the insurer policy is still subject to full premium reconciliation.".repeat(2),
   "IDV (INSURED'S DECLARED VALUE)",
   "OWN DAMAGE(A)",
  ].join("\n");
