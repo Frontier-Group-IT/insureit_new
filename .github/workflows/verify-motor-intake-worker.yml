@@ -24,6 +24,7 @@ on:
       - "supabase/migrations/20261204191000_uiic_source_candidate_review_reconciliation.sql"
       - "supabase/migrations/20261204194500_magma_honda_zero_cpa_source_rule_replay.sql"
       - "supabase/migrations/20261204213000_iffco_3dx_fuel_source_replay.sql"
+      - "supabase/migrations/20261204221000_tata_aig_two_wheeler_ta20_source_replay.sql"
       - ".github/workflows/verify-motor-intake-worker.yml"
   workflow_dispatch:
 permissions:
@@ -65,6 +66,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/magma-honda-amaze-source.test.mjs
       - name: Verify SBI General exact Swift Zxi plus model scope
         run: node --test infra/policy-learning/motor-recovery/sbi-general-swift-zxi-plus.test.mjs
+      - name: Verify exact Tata AIG two-wheeler TA20 extra property damage and replay isolation
+        run: node --test infra/policy-learning/motor-recovery/tata-aig-two-wheeler-ta20-source.test.mjs
       - name: Verify Tata AIG two-wheeler IMT17 liability source and negative cases
         run: node --test infra/policy-learning/motor-recovery/tata-aig-two-wheeler-imt17.test.mjs
       - name: Verify UIIC replacement endorsement source section isolation
