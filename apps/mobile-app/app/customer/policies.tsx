@@ -1,3 +1,4 @@
+import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -354,6 +355,7 @@ export default function PoliciesScreen() {
                 />
                 <View style={styles.contentDivider} />
                 <PolicySummaryColumn
+                  vehicle={getPolicyCategory(policy) === 'Motor' ? vehicle : undefined}
                   icon={manufacturerLogo}
                   remoteLogoUrl={manufacturerLogoUrl}
                   remoteSvgUrl={manufacturerSvgUrl}
@@ -483,6 +485,7 @@ function LifeHealthMetric({
 }
 
 function PolicySummaryColumn({
+  vehicle,
   icon,
   remoteLogoUrl,
   remoteSvgUrl,
@@ -494,6 +497,7 @@ function PolicySummaryColumn({
   tertiaryMuted = false,
   tertiaryDotColor,
 }: {
+  vehicle?: Vehicle;
   icon: ImageSourcePropType | null;
   remoteLogoUrl?: string | null;
   remoteSvgUrl?: string | null;
@@ -517,8 +521,8 @@ function PolicySummaryColumn({
 
   return (
     <View style={styles.summaryColumn}>
-      <View style={styles.catalogIconWrap}>
-        {remoteSvgUrl && !imageFailed ? (
+      <View style={[styles.catalogIconWrap, vehicle && { width: 68, height: 48 }]}>
+        {vehicle ? <CustomerVehicleArtwork vehicle={vehicle} style={{ width: 64, height: 44 }} /> : remoteSvgUrl && !imageFailed ? (
           <SvgUri
             uri={remoteSvgUrl}
             width="100%"
