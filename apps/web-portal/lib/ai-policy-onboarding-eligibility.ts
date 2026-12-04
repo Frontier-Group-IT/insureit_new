@@ -121,6 +121,13 @@ export function trainedN8nParserProfile(parserId: string | null): {
     return { checks:16, family:"tata_private_car" };
   if (TATA_AIG_PRIVATE_CAR_N8N_IDS.has(parserId)) return { checks:18, family:"tata_private_car" };
   if (parserId===TATA_AIG_TWO_WHEELER_N8N_ID) return { checks:18, family:"tata_two_wheeler" };
+  // Approved United India Motor source CANDIDATES. The original n8n checks
+  // are complete, but canonical booking remains independently review-gated.
+  // Deliberately do NOT add these IDs to NON_TATA_COMMERCIAL_N8N_IDS:
+  // that set fingerprints the extraction registry and would reset historical
+  // queues and terminal booking attempts when its hash changes.
+  if (parserId==="united_india_motorcycle_tp_native_pdf") return {checks:17,family:"commercial"};
+  if (parserId==="united_india_private_car_bundled_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="sbi_general_private_car_package_native_pdf") return {checks:20,family:"commercial"};
   if (parserId==="hdfc_ergo_two_wheeler_tp_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="zurich_kotak_private_car_tp_native_pdf") return {checks:16,family:"commercial"};
