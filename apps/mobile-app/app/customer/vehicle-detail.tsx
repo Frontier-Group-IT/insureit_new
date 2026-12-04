@@ -3,7 +3,7 @@ import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Card, EmptyState, LoadingState, Screen } from '@/components/ui';
 import { getCurrentSession } from '@/lib/auth';
@@ -32,6 +32,7 @@ type VehiclePolicyDisplay = {
 
 export default function VehicleDetailScreen() {
   const router = useRouter();
+  const { width: screenWidth } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [policies, setPolicies] = useState<VehiclePolicyDisplay[]>([]);
@@ -92,9 +93,6 @@ export default function VehicleDetailScreen() {
   return (
     <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false}>
       <View style={styles.heroCard}>
-        <View style={styles.vehicleImageShell}>
-          <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} style={styles.vehicleImage} />
-        </View>
         <View style={styles.heroTop}>
           <View style={styles.heroCopy}>
             <View style={styles.heroVehicleLine}>
@@ -119,6 +117,9 @@ export default function VehicleDetailScreen() {
               <Text style={styles.compactPolicyActionText}>Add policy</Text>
             </Pressable>
           )}
+        </View>
+        <View style={[styles.vehicleImageShell, { height: Math.min(320, Math.round(screenWidth * (vehicleClassCode(vehicle) === 'PCP' ? 0.56 : 0.72))) }]}>
+          <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} fitHero style={styles.vehicleImage} />
         </View>
       </View>
 
@@ -362,15 +363,15 @@ function formatDate(value?: string | null) {
 }
 
 const styles = StyleSheet.create({
-  heroCard: { marginTop: 0, padding: 15, overflow: 'hidden', borderWidth: 1, borderColor: '#173B7A', borderRadius: 21, marginBottom: 10, backgroundColor: '#082F7E' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  heroCard: { marginTop: 0, marginHorizontal: -14, overflow: 'hidden', borderRadius: 0, marginBottom: 10, backgroundColor: palette.navy },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
   heroCopy: { flex: 1, minWidth: 0 },
   heroVehicleLine: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0 },
   vehicleNo: { flexShrink: 1, color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   vehiclePolicyHelper: { color: 'rgba(255,255,255,0.78)', fontSize: 10.5, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 3 },
   vehiclePolicyHelperExpired: { color: '#FFD8D5' },
-  vehicleImageShell: { width: '100%', height: 174, marginBottom: 12, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F7FF' },
-  vehicleImage: { width: '94%', height: 156 },
+  vehicleImageShell: { width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
+  vehicleImage: { width: '100%', height: '100%' },
   compactPolicyAction: { minHeight: 30, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#FFFFFF', marginLeft: 'auto' },
   compactPolicyActionText: { color: palette.navy, fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   activeBadge: { minHeight: 28, borderRadius: 999, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9F8EE', marginLeft: 'auto' },
