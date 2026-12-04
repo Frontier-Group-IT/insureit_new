@@ -77,8 +77,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client >/dev/null
           out="$GITHUB_WORKSPACE/vapt-local-fingerprint.csv"
-          PGPASSWORD=postgres psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -A -F ',' -f "$GITHUB_WORKSPACE/scripts/security/supabase-schema-fingerprint.sql" > "$out"
-          python3 -c "import csv,sys; rows=list(csv.DictReader(open(sys.argv[1]))); assert len(rows)==15 and len({r['component'] for r in rows})==15; [print('LOCAL_COUNT '+r['component']+'='+r['object_count']) for r in rows]" "$out"
+          PGPASSWORD=postgres psql -X -q -t -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -A -F ',' -f "$GITHUB_WORKSPACE/scripts/security/supabase-schema-fingerprint.sql" > "$out"
+          python3 -c "import csv,sys; rows=[r for r in csv.reader(open(sys.argv[1])) if len(r)==3]; assert len(rows)==15 and len({r[0] for r in rows})==15; [print('LOCAL_COUNT '+r[0]+'='+r[1]) for r in rows]" "$out"
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
