@@ -367,3 +367,19 @@ html[data-operations-theme="dark"] .operations-associate-section-heading {
 html[data-operations-theme="dark"] .operations-finance-heading {
   color: var(--operations-text-strong);
 }
+
+/* Employee hierarchy and insurer portal indicators. */
+html[data-operations-theme="dark"] .employee-orgchart-avatar {
+  background: #263d5d;
+  color: #bfdbfe;
+}
+html[data-operations-theme="dark"] .employee-orgchart-details-link {
+  color: #93c5fd;
+}
+html[data-operations-theme="dark"] .employee-orgchart-details-link:hover {
+  background: #203653;
+  color: #e4f0ff;
+}
+html[data-operations-theme="dark"] [data-insurer-portal-pending="true"] {
+  color: #fde68a;
+}
