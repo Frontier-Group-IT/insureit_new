@@ -15,6 +15,7 @@ function sample(){
   "Engine No. SAMPLEENGINE123456",
   "Chassis No. SAMPLECHASSIS00000001",
   "INSURED MOTOR VEHICLE DETAILS AND PREMIUM COMPUTATION",
+  "Schedule headers: Year of Manufacture, engine, model and vehicle dimensions",
   "2018 SAMPLEENGINE123456",
   "1197 5 0",
   "Selected insured vehicle schedule with model and identity evidence; the insurer policy is still subject to full premium reconciliation.".repeat(2),
