@@ -697,3 +697,50 @@
 .customer-compact[data-customer-theme="dark"] [class~="text-[#5144D8]"] { color:var(--customer-dark-accent) !important; }
 .customer-compact[data-customer-theme="dark"] [class~="text-[#B42318]"] { color:var(--customer-dark-danger) !important; }
 .customer-compact[data-customer-theme="dark"] :is([class~="bg-[#F3F6FC]"],[class~="bg-[#EDF4FF]"]) { background-color:var(--customer-dark-inset) !important; }
+
+
+/* Vehicle Details: dark-only legibility. Keep the light vehicle hero untouched. */
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"],
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"],
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section:has(> div > h2) {
+  border-color: #445772 !important;
+  background-color: #1c293d !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"] > div:first-child,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] > div:first-child,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section > div:first-child:has(> h2) {
+  background-color: #303c58 !important;
+  color: #eef4ff !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"] dt,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] dt {
+  color: #c7d5e9 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"] dd,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] dd {
+  color: #f4f8ff !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"] dl svg,
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] dl svg {
+  color: #b0c8eb !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"] dl {
+  border-color: #445772 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] dl > div {
+  background-color: #142035 !important;
+  border: 1px solid #34445e;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section table {
+  color: #eef4ff !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section table thead {
+  background-color: #142035 !important;
+  color: #c7d5e9 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section table tbody {
+  border-color: #445772 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section table tbody td:first-child {
+  color: #eef4ff !important;
+}
