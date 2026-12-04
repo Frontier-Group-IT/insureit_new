@@ -53,7 +53,7 @@ export function ItGroupDeletePanel({groups}:{groups:{id:string;name:string;code:
       }
     });
   };
-  return <section className="rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-amber-50 p-3">
+  return <section className="it-super-user-delete-panel rounded-2xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-amber-50 p-3">
     <button type="button" className="flex w-full items-center justify-between gap-3 text-left" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
       <span className="flex items-center gap-3"><span className="rounded-xl bg-red-100 p-2 text-red-600"><AlertTriangle className="h-4 w-4"/></span>
         <span><span className="block text-[11px] font-bold uppercase text-red-700">IT SUPER USER ONLY</span>
