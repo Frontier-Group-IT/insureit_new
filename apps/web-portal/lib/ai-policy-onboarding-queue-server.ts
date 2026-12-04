@@ -11,6 +11,7 @@ import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-comm
 import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { displayProtectedIntakeHoldCode } from "@/lib/agent-b-source-hold-display.mjs";
 import { isPolicyN8nHealthy } from "@/lib/policy-n8n-health-guard.mjs";
 
 export type AiQueueState =
@@ -101,7 +102,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
         source_verified:typeof r.parser_id==="string"
           &&Boolean(r.extraction_fingerprint)
           &&hasVerifiedN8nParserEvidence(r.parser_id,Number(r.checks_passed),[]),
-        diagnostic_code:typeof r.last_error_code==="string" && (/^n8n_[a-z0-9_]{1,240}$/.test(r.last_error_code) || r.last_error_code==="existing_active_policy_overlap") ? r.last_error_code : null,
+        diagnostic_code:displayProtectedIntakeHoldCode(r.last_error_code),
       });
     }
   }

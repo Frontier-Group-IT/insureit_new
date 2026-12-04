@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { verifyUiicCanonicalCoverParity as verify } from '../../apps/web-portal/lib/policy-uiic-canonical-coverage-guard.mjs';
+const source = { sourceParserId:'united_india_private_car_bundled_native_pdf',coverage:{odStart:'2026-11-24',odEnd:'2027-11-23',tpStart:'2026-11-24',tpEnd:'2029-11-23',cpaStart:'2026-11-24',cpaEnd:'2027-11-23'}};
+const row = {start_date:'2026-11-24',end_date:'2027-11-23',od_valid_from:'2026-11-24',od_valid_upto:'2027-11-23',tp_valid_from:'2026-11-24',tp_valid_upto:'2029-11-23',cpa_valid_from:'2026-11-24',cpa_valid_upto:'2029-11-23'};
+assert.equal(verify(source,row).reason,'canonical_cpa_valid_upto_source_mismatch','Current bundled trigger must be blocked');
+assert.equal(verify(source,{...row,cpa_valid_upto:'2027-11-23'}).matchesSource,true);
+assert.equal(verify(source,{...row,tp_valid_upto:'2027-11-23'}).matchesSource,false);
+assert.equal(verify(source,{...row,cpa_valid_upto:null}).matchesSource,false);
+assert.equal(verify(source,{...row,cpa_valid_upto:'2027-11-23',od_valid_upto:'2029-11-23'}).matchesSource,false);
+assert.equal(verify(source,{...row,cpa_valid_upto:'2027-11-23'}).automaticBookingEligible,false,'Parity is not authorization');
+assert.equal(verify({...source,coverage:{...source.coverage,cpaEnd:'2029-11-23'}},{...row}).matchesSource,false);
+assert.equal(verify({...source,sourceParserId:'unknown'},row).matchesSource,false);
+console.log('PASS: UIIC bundled one-year CPA vs three-year TP is a strict canonical parity gate, not a booking authorization');

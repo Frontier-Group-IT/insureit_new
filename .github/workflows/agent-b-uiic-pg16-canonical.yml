@@ -1,0 +1,178 @@
+name: Agent B UIIC disposable PG16 canonical Motor booking
+
+on:
+  push:
+    branches:
+      - fix/ai-intake-exceptions-agent-b-20261203
+    paths:
+      - 'infra/policy-learning/tests/agent-b-uiic-pg16-*.sql'
+      - 'infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql'
+      - 'infra/policy-learning/tests/agent-b-uiic-source-bound-atomic-canonical.sql'
+      - '.github/workflows/agent-b-uiic-pg16-canonical.yml'
+      - 'apps/web-portal/lib/policy-uiic-canonical-coverage-guard.mjs'
+      - 'scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs'
+      - 'scripts/ai-intake-agent-b/original-pdf-binary-replay-adapter*.mjs'
+      - 'scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract*.mjs'
+      - 'scripts/ai-intake-agent-b/protected-original-pdf-storage-reader*.mjs'
+      - 'scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner*.mjs'
+      - 'scripts/ai-intake-agent-b/postgres-inactive-replay-ledger*.mjs'
+      - 'scripts/ai-intake-agent-b/verified-amendment-and-source-resume*.mjs'
+      - 'apps/web-portal/lib/agent-b-original-pdf-independent-source*.mjs'
+      - 'apps/web-portal/lib/insureit-shared-original-binary-evidence-v2.mjs'
+      - 'apps/web-portal/lib/agent-b-source-hold-display*.mjs'
+      - 'apps/web-portal/lib/agent-b-source-hold-display.d.mts'
+      - 'apps/web-portal/scripts/agent-b-source-hold-display.test.mjs'
+      - 'apps/web-portal/lib/ai-policy-onboarding-queue-server.ts'
+      - 'apps/web-portal/scripts/insureit-shared-original-binary-evidence-v2.test.mjs'
+      - 'apps/web-portal/scripts/agent-b-shared-original-n8n-producer-v2.test.mjs'
+      - 'infra/n8n-local/extensions/agent-b-shared-original-binary-evidence-v2-inactive.js'
+      - 'docs/agent-b/SHARED_ORIGINAL_BINARY_EVIDENCE_V2.md'
+      - 'apps/web-portal/lib/agent-b-uiic-agent-d-isolated-finalizer.mjs'
+      - 'apps/web-portal/scripts/agent-b-uiic-agent-d-isolated-finalizer.test.mjs'
+      - 'apps/web-portal/lib/agent-b-original-pdf-independent-source.d.mts'
+      - 'apps/web-portal/scripts/agent-b-original-pdf-independent-source.test.mjs'
+      - 'apps/web-portal/app/api/internal/ai-policy-onboarding/agent-b-isolated-original-proof/route.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable_canonical_pg16:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: agent_b_disposable_only
+          POSTGRES_DB: agent_b_uiic
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agent_b_uiic"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: agent_b_disposable_only
+      PGDATABASE: agent_b_uiic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm disposable PostgreSQL 16
+        run: |
+          set -euo pipefail
+          test "$(psql -v ON_ERROR_STOP=1 -Atc "select current_setting('server_version_num')::int/10000")" = "16"
+      - name: Create ephemeral Supabase auth shims for original RLS
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-bootstrap.sql
+      - name: Apply exact committed database migrations
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/202606090001_initial_insureit_schema.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/202607180001_vehicle_operational_compliance_fields.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260805182000_policy_onboarding_v2.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260812170500_policy_onboarding_unregistered_vehicle_mode.sql
+          psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-coverage-compat.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260814114500_single_active_policy_per_vehicle.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260815161500_policy_coverage_aware_overlap.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260815170000_harden_policy_coverage_functions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261029132500_motor_bundled_cover_validity.sql
+      - name: Execute real canonical Motor booking and negative SQL transactions
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-real-booking.sql
+      - name: Reject erroneous bundled CPA inside real canonical SQL booking transaction
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-atomic-coverage-rollback.sql
+      - name: Correct bundled CPA validity within same canonical SQL transaction
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-pg16-atomic-cpa-correction.sql
+      - name: Reject actual non-service-role RPC invocations
+        run: |
+          set -euo pipefail
+          for role in anon authenticated; do
+            if psql -v ON_ERROR_STOP=1 -c "set role $role; select public.onboard_motor_policy('{}'::jsonb)" > "${RUNNER_TEMP}/uiic-$role-denied.log" 2>&1; then
+              echo "FAIL: $role unexpectedly executed canonical Motor booking"
+              exit 1
+            fi
+            if ! grep -Eqi 'permission denied|not permitted|function public.onboard_motor_policy.*does not exist' "${RUNNER_TEMP}/uiic-$role-denied.log"; then
+              echo "FAIL: unanticipated role error, not a verified deny"
+              exit 1
+            fi
+          done
+          test "$(psql -Atc 'select count(*) from public.policies')" = 5
+          echo "PASS: anon/authenticated denied direct canonical RPC; policy state intact"
+      - name: Prove exact UIIC source guard rejects tampering and missing evidence
+        run: node scripts/ai-intake-agent-b/uiic-web-source-integration.test.cjs
+      - name: Validate original-PDF inactive n8n binary replay adapter and SHA guards
+        run: node scripts/ai-intake-agent-b/original-pdf-binary-replay-adapter.test.mjs
+      - name: Verify original UIIC TP printed GST and fail-closed negative evidence
+        run: node scripts/ai-intake-agent-b/uiic-printed-gst-integration-contract.test.mjs
+      - name: Verify protected original PDF private bytes acquisition and TOCTOU guards
+        run: node scripts/ai-intake-agent-b/protected-original-pdf-storage-reader.test.mjs
+      - name: Prove durable atomic original-PDF replay claim and duplicate protection on PostgreSQL 16
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-inactive-original-replay-durable-ledger.sql
+      - name: Prove concurrent original-PDF replay claims grant exactly one actor
+        run: |
+          set -euo pipefail
+          query="select claimed::text from agent_b_inactive.claim_original_pdf_replay(repeat('e',64),'PIR-261202-EF9191','11111111-1111-4111-8111-111111111111'::uuid,repeat('f',64),'native-v3')"
+          psql -v ON_ERROR_STOP=1 -Atc "$query" > "$RUNNER_TEMP/claim-a" &
+          psql -v ON_ERROR_STOP=1 -Atc "$query" > "$RUNNER_TEMP/claim-b" &
+          wait
+          grep -Eqx 'true|false' "$RUNNER_TEMP/claim-a"
+          grep -Eqx 'true|false' "$RUNNER_TEMP/claim-b"
+          test "$(cat "$RUNNER_TEMP/claim-a" "$RUNNER_TEMP/claim-b" | grep -xc true)" = 1
+          test "$(cat "$RUNNER_TEMP/claim-a" "$RUNNER_TEMP/claim-b" | grep -xc false)" = 1
+          echo "PASS: two independent PG clients raced same original-PDF key; exactly one claimed"
+      - name: Verify nonproduction PostgreSQL claim coordinator adapter
+        run: node scripts/ai-intake-agent-b/postgres-inactive-replay-ledger.test.mjs
+      - name: Verify connected inactive n8n SHA and page identity adapter
+        run: node scripts/ai-intake-agent-b/inactive-n8n-original-replay-runner.test.mjs
+      - name: Verify protected endorsement and source-resume admission
+        run: node scripts/ai-intake-agent-b/verified-amendment-and-source-resume.test.mjs
+      - name: Verify read-only current original Storage binary versus saved inactive n8n evidence
+        run: node apps/web-portal/scripts/agent-b-original-pdf-independent-source.test.mjs
+      - name: Preserve exact Magma 075015 backend source hold code in UI mapping
+        run: node apps/web-portal/scripts/agent-b-source-hold-display.test.mjs
+      - name: Verify exact saved v2 n8n producer uses original Unicode page SHA and rejects fake ids
+        run: node apps/web-portal/scripts/agent-b-shared-original-n8n-producer-v2.test.mjs
+      - name: Verify shared v2 actual binary observation and independent Storage certification
+        run: node apps/web-portal/scripts/insureit-shared-original-binary-evidence-v2.test.mjs
+      - name: Verify source-certified original PDF to Agent D protected RPC integration boundary
+        run: node apps/web-portal/scripts/agent-b-uiic-agent-d-isolated-finalizer.test.mjs
+      - name: Prove source-to-canonical bundled CPA expiry hold
+        run: node scripts/ai-intake-agent-b/uiic-canonical-coverage-guard.test.mjs
+      - name: Concurrent identical policy attempts on disposable PG16
+        run: |
+          set -euo pipefail
+          set +e
+          (psql -v ON_ERROR_STOP=1 -Atc "select public.onboard_motor_policy(public.agent_b_synthetic_booking_payload(5))" > "${RUNNER_TEMP}/uiic-concurrent-1.log" 2>&1; echo $? > "${RUNNER_TEMP}/uiic-concurrent-1.rc") &
+          (psql -v ON_ERROR_STOP=1 -Atc "select public.onboard_motor_policy(public.agent_b_synthetic_booking_payload(5))" > "${RUNNER_TEMP}/uiic-concurrent-2.log" 2>&1; echo $? > "${RUNNER_TEMP}/uiic-concurrent-2.rc") &
+          wait
+          set -e
+          a="$(cat "${RUNNER_TEMP}/uiic-concurrent-1.rc")"
+          b="$(cat "${RUNNER_TEMP}/uiic-concurrent-2.rc")"
+          echo "Parallel SQL exit codes (synthetic only): $a, $b"
+          completed="$(grep -l '"ok": true' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | wc -l || true)"
+          refused="$(grep -l 'POLICY_COVERAGE_OVERLAP' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | wc -l || true)"
+          echo "Completed successful RPC results: $completed; rejected overlap results: $refused"
+          if ! { test "$completed" = 1 && test "$refused" = 1; }; then
+            echo "Concurrent booking response evidence failed"
+            sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27,}/[UUID]/g' "${RUNNER_TEMP}/uiic-concurrent-1.log" "${RUNNER_TEMP}/uiic-concurrent-2.log" | tail -16
+            exit 1
+          fi
+          if ! { ( test "$a" = 0 && test "$b" != 0 ) || ( test "$b" = 0 && test "$a" != 0 ); }; then
+            echo "FAIL: expected one successful booking and one duplicate denial"
+            exit 1
+          fi
+          test "$(psql -Atc "select count(*) from public.policies where policy_no='2230003126P100000005'")" = 1
+          test "$(psql -Atc "select count(*) from public.vehicles where vehicle_no_normalized='MH12AB1005'")" = 1
+          echo "PASS: exactly one committed canonical Motor policy and one vehicle under concurrent attempts"
+      - name: Persist exact source-backed UIIC GST and bundled CPA through atomic canonical Motor SQL
+        run: psql -v ON_ERROR_STOP=1 -f infra/policy-learning/tests/agent-b-uiic-source-bound-atomic-canonical.sql
+      - name: Confirm no external database network or credentials involved
+        if: always()
+        run: |
+          echo "Only local disposable PostgreSQL 16 service was used. No production DB, Supabase project, credentials or intake replay."

@@ -1,4 +1,5 @@
 import "server-only";
+import { assessUiicVerifiedSourceForCanonicalReview } from "@/lib/policy-uiic-tp-bundled-source-contract.mjs";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { certifyUiicHaryanaVariant } from "@/lib/policy-uiic-haryana-variant.mjs";
@@ -18,7 +19,11 @@ type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" |
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
-type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf";
+type UiicCandidateVariant = "united_india_two_wheeler_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
+type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | UiicCandidateVariant | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf";
+const UIIC_AGENT_B_VARIANTS = new Set<string>([
+  "united_india_two_wheeler_tp_native_pdf", "united_india_private_car_bundled_native_pdf",
+]);
 const HELD_INSURERS = new Set<string>([
   "magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",
   "oriental_private_car_standalone_od_native_pdf","oriental_gccv_package_native_pdf",
@@ -27,7 +32,7 @@ const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf",
 type OcrField = { key: string; label: string; value: string; confidence: null; page: number | null; evidence: string };
 export type NonTataCommercialRead = {
   parserId: Insurer;
-  parserVersion: "non-tata-cv-v2" | "insureit-product-extension-v1" | "source-candidate-1";
+  parserVersion: "non-tata-cv-v2" | "insureit-product-extension-v1" | "source-candidate-1" | "agent-b-isolated-source-v1";
   fields: OcrField[];
   warnings: string[];
   checksPassed: number;
@@ -122,6 +127,18 @@ function insurerForText(head: string): Insurer | null {
   if (/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)
       && /PRIVATE CAR\s*-\s*PACKAGE POLICY/i.test(product))
     matches.push("united_india_private_car_package_native_pdf");
+  // Agent B exact United India product routes, disabled by default. A first-page
+  // commercial endorsement must not be interpreted as fresh policy issuance.
+  // Existing UIIC GCV / package / tractor routes remain untouched.
+  if (process.env.INSUREIT_ENABLE_AGENT_B_UIIC_VARIANTS === "1"
+      && /UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)
+      && !/ENDORSEMENT SCHEDULE/i.test(product.slice(0, 2200))) {
+    if (/MOTORCYCLE\s*\/\s*SCOOTER\s*-\s*LIABILITY ONLY/i.test(product))
+      matches.push("united_india_two_wheeler_tp_native_pdf");
+    if (/PRIVATE CAR\s*-\s*1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER/i.test(product))
+      matches.push("united_india_private_car_bundled_native_pdf");
+  }
+
   // When the exact new GCCV product is enabled, it must not compete
   // with the legacy Oriental GCCV classifier and fall through to ICICI.
   // Preserve the legacy route for every other Oriental policy layout.
@@ -597,6 +614,16 @@ function validate(payload: unknown, insurer: Insurer,
   ids: Record<"intake_id" | "document_id" | "request_id", string>,
   orientalSignature?:OrientalSignedIssuanceEvidence|null,
 ): NonTataCommercialRead {
+  if(UIIC_AGENT_B_VARIANTS.has(insurer)){
+    // Source-only admission, never a booking authorization. The canonical
+    // product/vehicle/duplicate gate is separate and remains unchanged.
+    const source=assessUiicVerifiedSourceForCanonicalReview(payload,ids);
+    if(!source.verified || !source.candidateCanonicalPremium || !source.premium || !source.fields)
+      throw new Error("n8n_uiic_variant_source_not_verified");
+    return {parserId:insurer,parserVersion:"agent-b-isolated-source-v1",
+      fields:source.fields,warnings:[],checksPassed:source.checksPassed,
+      premium:source.premium,candidateCanonicalPremium:source.candidateCanonicalPremium};
+  }
   if(insurer==="national_gcv_package_native_pdf")
     return validateNationalGcvExtractionOnly(payload,ids);
   if(insurer==="go_digit_jcb_new_unregistered_native_pdf"){
