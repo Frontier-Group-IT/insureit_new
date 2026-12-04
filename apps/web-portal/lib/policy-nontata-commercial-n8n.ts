@@ -14,6 +14,7 @@ import { assessNationalGcvRecordSource } from "@/lib/policy-national-gcv-record-
 import { normalizeNationalGcvLeadingDot } from "@/lib/policy-national-gcv-insured-name";
 import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-nia-zero-charge-source";
 import { certifyNiaRajasthanRtoOnlyPrefix, NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE } from "@/lib/policy-nia-rajasthan-rto-source.mjs";
+import {certifyMagmaHondaWaiverSource} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 
 type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
@@ -920,6 +921,16 @@ export async function tryReadNonTataCommercialPolicy(
         const sourceText=pages.slice(0,2).map(p=>p.text).join("\\n");
         payload=certifyNiaRajasthanRtoOnlyPrefix(payload,sourceText);
       }
+    }
+    // An independent original-PDF proof may annotate ONLY the Magma Honda
+    // zero-charged CPA source. Existing Magma positive-CPA, ICICI, Tata, NIA,
+    // and every other n8n parser response remain untouched.
+    if(insurer==="magma_private_car_package_native_pdf" && object(payload)
+      &&payload.ok===true &&Array.isArray(payload.fields)
+      &&payload.fields.some((f:unknown)=>object(f)&&f.key==="cpa_premium"&&f.value==="0")){
+      const pages=await extractNativePdfTextPages(new Uint8Array(await file.arrayBuffer()));
+      const original=pages.slice(0,2).map(p=>p.text).join("\\n");
+      payload=certifyMagmaHondaWaiverSource(payload,original);
     }
     const read=validate(payload, insurer, requestIds, signature);
     if(insurer==="national_gcv_package_native_pdf"){
