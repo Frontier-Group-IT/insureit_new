@@ -1248,6 +1248,20 @@ function canOfferManualQueueTransfer(row:SemiAutoIntakeRow):boolean {
               <ShieldAlert className="h-4 w-4 text-amber-700"/> Exception details<span className="sr-only">Resolve policy exceptions</span>
             </h3>
             <p className="mt-2 text-[11px] text-[#62748e]">Intake {exceptionRow.intake_number}</p>
+            {exceptionRow.is_duplicate ? (
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-700">
+                <p className="font-bold text-slate-900">Duplicate policy · booking blocked</p>
+                <p className="mt-1">{exceptionRow.duplicate_match_kind==="registered_policy"
+                  ?"Matched an already-booked Policy Register record."
+                  :exceptionRow.duplicate_match_kind==="earlier_intake"
+                    ?"Matched an earlier submitted policy intake."
+                    :"The original match reference was not recorded for this historical duplicate."}</p>
+                {exceptionRow.duplicate_policy_number?<p className="mt-1 break-all"><strong>Policy number:</strong> {exceptionRow.duplicate_policy_number}</p>:null}
+                {exceptionRow.duplicate_match_ref?<p className="mt-1 break-all"><strong>{exceptionRow.duplicate_match_kind==="registered_policy"?"Policy ID":"Earlier intake ID"}:</strong> <span className="font-mono">{exceptionRow.duplicate_match_ref}</span></p>:null}
+                <p className="mt-2 text-slate-500">This is display-only evidence. Canonical booking independently blocks duplicate policies.</p>
+              </div>
+            ):null}
+
             {exceptionRow.ai_diagnostic_code ? (
               <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[11px] leading-5 text-amber-950">
                 <p className="font-bold">{parserDiagnostic(exceptionRow.ai_diagnostic_code)?.title}</p>
