@@ -39,7 +39,8 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
   const showBackButton = showBackNavigation && showProfile && !isRootDashboard(pathname);
   const loadingOnly = isValidElement(children) && children.type === LoadingState;
   const tabRole = profileRole ?? (pathname.startsWith('/customer') ? 'customer' : null);
-  const profileTopPadding = insets.top + topPaddingFor(topSpacing);
+  const connectedVehicleHero = pathname === '/customer/vehicle-detail' && !showTitleHeader;
+  const profileTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
   const dashboardLogoEnabled = pathname !== '/customer/start-claim';
   const stableKeyboardLayout = keyboardLayout === 'stable';
   const awareKeyboardLayout = keyboardLayout === 'aware';
@@ -148,7 +149,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
         />
       ) : null}
       {showProfile ? (
-        <View style={[styles.fixedBrandRow, customerHeader && styles.customerFixedBrandRow, { top: insets.top }]}>
+        <View style={[styles.fixedBrandRow, customerHeader && styles.customerFixedBrandRow, connectedVehicleHero && { borderBottomWidth: 0 }, { top: insets.top }]}>
           {showBackButton ? (
             <Pressable accessibilityRole="button" onPress={openBack} style={[styles.backButton, customerHeader && styles.customerBackButton]}>
               <MaterialCommunityIcons name="chevron-left" size={25} color={customerHeader ? '#FFFFFF' : palette.ink} />
