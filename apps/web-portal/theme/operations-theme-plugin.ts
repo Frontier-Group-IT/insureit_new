@@ -32,8 +32,8 @@ function mix(rgb: RGB, target: RGB, amount: number): RGB {
   return rgb.map((channel, index) => Math.round(channel + (target[index] - channel) * amount)) as RGB;
 }
 function css(rgb: RGB) { return "rgb(" + rgb.join(", ") + ")"; }
-const panel: RGB = [30, 41, 59];
-const raised: RGB = [51, 65, 85];
+const panel: RGB = [22, 34, 56];
+const raised: RGB = [38, 61, 93];
 
 function resolveColor(token: string): { rgb: RGB; neutral: boolean } | null {
   const arbitrary = /^\[(#[0-9a-f]{3,6})\]$/i.exec(token);
@@ -73,10 +73,10 @@ function mappedColor(kind: string, token: string, opacity?: string): string | nu
     // Keep saturated action colors, dark navigation, and low-opacity decoration.
     if (lightness < .55 || alpha < .28) return null;
     if (color.neutral) return lightness > .86 ? "var(--operations-surface)" : "var(--operations-surface-raised)";
-    return css(mix(panel, rgb, .14));
+    return css(mix(panel, rgb, .19));
   }
   if (lightness < .38 || alpha < .28) return null;
-  return color.neutral ? "var(--operations-border)" : css(mix(raised, rgb, .30));
+  return color.neutral ? "var(--operations-border)" : css(mix(raised, rgb, .38));
 }
 
 function filesAt(directory: string): string[] {
