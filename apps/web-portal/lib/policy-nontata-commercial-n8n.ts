@@ -33,7 +33,7 @@ export type NonTataCommercialRead = {
   fields: OcrField[];
   warnings: string[];
   checksPassed: number;
-  premium: { od: number; tp: number; net: number; gst: number; gross: number; cpa?: number; addOn?: number; odBasic?: number; ncbPercent?: number; ncbDiscount?: number; odBasicAfterNcb?: number };
+  premium: { od: number; tp: number; net: number; gst: number; gross: number; cpa?: number; addOn?: number; odBasic?: number; ncbPercent?: number; ncbDiscount?: number; odBasicAfterNcb?: number; cgst?:number; sgst?:number; taxRegime?:string };
   candidateCanonicalPremium?: {od:string;tp:string;addOnPremium:string;cpa:string;cpaOpted:"Yes"|"No"};
 };
 // Use the SAME approved self-hosted webhook as the production ICICI/Tata bridge.
@@ -532,7 +532,7 @@ function validateNewVariant(
    ||Math.abs(cents((odBasic as number)+(addOn as number))-cents(od))>51
    ||(cpa as number)<=0))
    throw new Error("n8n_extension_uiic_bundled_financial_split_invalid");
- if(uiicTp&&(!isMoney(p.cgst)||!isMoney(p.sgst)
+ if(uiicTp&&(!isMoney(p.cpa)||p.cpa!==0||!isMoney(p.cgst)||!isMoney(p.sgst)
    ||p.taxRegime!=="CGST_SGST"
    ||Math.abs(cents((p.cgst as number)+(p.sgst as number))-cents(gst))>1
    ||cents(od)!==0||cents(Number(byKey.get("cpa_premium")))!==0))
@@ -557,7 +557,7 @@ function validateNewVariant(
  // supplied phone is handled by canonical booking identity/duplicate checks.
  return {parserId:insurer,parserVersion:"insureit-product-extension-v1",
    fields,warnings:[],checksPassed:expected.length,
-   premium:{od,tp,net,gst,gross,...(liberty||uiicBundled?{cpa:cpa as number}:{}),...(uiicBundled?{addOn:addOn as number,odBasic:odBasic as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
+   premium:{od,tp,net,gst,gross,...(liberty||uiicBundled?{cpa:cpa as number}:{}),...(uiicTp?{cpa:0,cgst:p.cgst as number,sgst:p.sgst as number,taxRegime:p.taxRegime as string}:{}),...(uiicBundled?{addOn:addOn as number,odBasic:odBasic as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
       ncbDiscount:ncbDiscount as number,odBasicAfterNcb:effectiveOd as number}:{})}};
 }
 
