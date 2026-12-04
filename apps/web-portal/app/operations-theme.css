@@ -158,3 +158,58 @@ html[data-operations-theme="dark"] main tbody tr:hover {
 html[data-operations-theme="dark"] [role="group"][aria-label="Theme"] button[aria-pressed="true"] {
   background: #254b80;
 }
+
+
+/* Keep destructive administration controls readable in the Operations dark theme.
+   The legacy gradient utilities are not covered by the automatic color mapper. */
+html[data-operations-theme="dark"] .it-super-user-delete-panel {
+  background: linear-gradient(110deg, #302333, #18253b 65%, #202b3a);
+  border-color: #704454;
+  box-shadow: 0 12px 30px rgba(3,10,26,.25);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-toggle:hover {
+  background: #352d40;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-toggle [class~="text-red-700"] {
+  color: #fda4af;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-toggle [class~="text-[#1E293B]"] {
+  color: var(--operations-text-strong);
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) [class~="bg-red-100"] {
+  background: #512f40;
+  color: #fda4af;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-panel [class~="border-red-100"] {
+  border-color: #704454;
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) [class~="text-[#64748B]"] {
+  color: var(--operations-text-muted);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card {
+  background: var(--operations-surface);
+  border-color: var(--operations-border);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card [class~="text-[#0F172A]"],
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card [class~="text-[#334155]"] {
+  color: var(--operations-text-strong);
+}
+html[data-operations-theme="dark"] .it-super-user-delete-selected {
+  background: #392838;
+  border-color: #704454;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-selected :is([class~="text-red-600"],[class~="text-[#7F1D1D]"],[class~="text-[#9F1239]"]) {
+  color: #fecdd3;
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) button:is([class~="bg-red-600"],[class~="bg-red-700"]) {
+  background-color: #b91c1c;
+  color: #fff;
+}
+html[data-operations-theme="dark"] :is(.it-super-user-delete-panel,.it-super-user-delete-dialog) button:is([class~="bg-red-600"],[class~="bg-red-700"]):not(:disabled):hover {
+  background-color: #991b1b;
+}
+html[data-operations-theme="dark"] .it-super-user-delete-dialog-card button[class~="bg-white"] {
+  background: var(--operations-surface-raised);
+  border-color: var(--operations-border);
+  color: var(--operations-text-strong);
+}
