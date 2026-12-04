@@ -266,3 +266,15 @@ This checkpoint documents **nonproduction integration work only**. It supersedes
 - Agent E commit `664937ce5590a7abdda15983267ba56c995f5a33` adds read-only local Docker diagnostics: service_role table grants, bypassrls state and fixture presence counts, without printing any private Auth records or credentials. Its CI result had not yet appeared at checkpoint time.
 - Rechecked the exact **17 target intake numbers** with a production SELECT: **0 finalized, 17 unfinalized**. Marine remains excluded.
 - **No genuine isolated booking, production merge, deployment, automatic retry or live database change occurred.**
+
+
+### Continuation — 4 December 2026 IST: local 42501 verification
+
+- Reconfirmed PR #5473 is draft/unmerged, and PR #5474 is draft/unmerged. Neither combined integration PR #5480 nor production has been merged/deployed.
+- The latest completed targeted CI evidence remains **588 historical SQL migrations replayed**, followed by failure at local primary fixture `profiles` upsert: SQLSTATE `42501`. This is not a booking result.
+- Production read-only privilege check showed `service_role` has schema/table privileges for `public.profiles`, while local CLI parity was not yet proven. Agent E commit `2ffce8a6bbd8097567254666ddb07a679a8f2858` now checks and, only on the verified disposable Docker instance, restores the narrow service-role `USAGE` schema and `SELECT/INSERT/UPDATE` table grants, with read-back attestation. RLS and the primary IT trigger remain enforced. Agent D Windows bootstrap received equivalent local-only correction at `d2acb8f8563e15bd5bfa83ce1d170f2c67fb7893`.
+- Agent D local Auth seed now includes sanitized error-class diagnostics at `427f39989e7ec88b581b70be930c0a0b11bb0fba`. Both local primary IT fixture and actual isolated operator are synthetic and must never use live credentials.
+- GitHub connector returned **no workflow runs for latest Agent E head** at time of this checkpoint. Consequently, the corrective grant-parity code has **not been CI-validated**, and live Auth/Storage/nonce acceptance remains blocked. Trigger/retrieve the exact-head focused CI rather than relying on prior green Motor/Non-Motor SQL suites.
+- Current conversation container has no source PDF binary for the exact `41FF80`, `9A7F7D`, or `797E39` tests. No independently verified live source bytes, n8n execution hash, or approved isolated customer/partner snapshot was provided for an authenticated policy booking. Do not generate fixtures that masquerade as original source evidence.
+- Most recent verified production target status: **0/17 finalized, 17/17 open**. No production record was modified.
+- **Immediate next gate:** verify newly committed exact-head isolated Auth grant and profile seeding CI; ensure no regressions in independent combined build; then obtain source-certified PDF and authorized identity context for one isolated booking, and reconcile all canonical persisted records. No production deployment without explicit release approval.
