@@ -68,6 +68,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/uiic-lpk909-exact-source-replay.test.mjs
       - name: Verify source-certified United India UK14 exact GCV admission and negatives
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-uk14-lpk-exact-admission.test.mjs
+      - name: Verify source-pinned UK14 LPK one-use source replay and canonical recovery
+        run: node --test infra/policy-learning/motor-recovery/uiic-uk14-lpk-one-use-claim.test.mjs
       - name: Verify issuing SOMPO Private Car Package is not confused with historical SBI insurer
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/sompo-private-car-source-layout.test.mjs
       - name: Verify exact-four NIA source re-evaluation remains guarded
