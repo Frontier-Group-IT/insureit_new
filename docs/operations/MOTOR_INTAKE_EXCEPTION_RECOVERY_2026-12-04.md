@@ -301,3 +301,37 @@ Query joined `policy_intake_requests`, `policy_intake_ai_processing_queue` and t
 - Separate from the synthetic test, the **actual historical native PDF texts** for n8n runs 4188, 4187, 4184 and 4183 matched the intended draft branch conditions, while historical GCV endorsement 4185 matched neither. This was read-only evaluation; the source text and policyholder identifiers were not committed.
 - At initial check, focused Motor workflow for `0ca0431` was queued ([Actions run #47277898397](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47277898397)). **Requery the final check status and full web portal CI before relying on this HEAD.**
 - No production queue/booking/metadata record changes or workflow publication. Continue toward *genuine n8n draft PDF + webhook* execution with authenticated test-only inputs and existing PDF bytes; a synthetic snapshot alone does not close the end-to-end gate.
+
+
+## 2026-12-04 — P1 United India replacement-endorsement source fix (draft only)
+
+**Important:** This is a narrow ORIGINAL-PDF source-section correction for `265C52` (historical n8n run **4185**). It does **not** authorize automatic booking, create an endorsement, link a vehicle, or change production parser/queue records.
+
+### Code and negative fixtures
+
+- Branch commit `7a28918d6ffe20dfb6bd1c8e9df57da6d423d894`: new `infra/policy-learning/motor-recovery/uiic-replacement-certificate-scope.mjs`. The helper identifies only UIIC **Replacement of Vehicle** endorsement documents with a **single** present-day GCV motor certificate, printed matching policy numbers in original endorsement and later certificate, issuer adjacent to the selected certificate, and a printed current OD/TP/total/stamp schedule. Absent/ambiguous evidence returns null (no guessed policy identity).
+- Branch commit `3b3c5ba54942da49e48ce8e2d1839a8a681282ec`: synthetic positive and fail-closed source fixtures for zero-value endorsement vs current certificate, mismatched policy, missing source financial table, multiple certificate headings, wrong insurer and ordinary GCV.
+- Branch commit `1994fa57a0ffee28efc89ee6c9b544119ec6b917`: focused CI workflow includes `node --test infra/policy-learning/motor-recovery/uiic-replacement-certificate-scope.test.mjs`. Full and focused GitHub CI were **running** when this entry was first written; verify final status on subsequent HEAD.
+
+### Actual prior n8n PDF — draft parser in-memory validation
+
+- Read-only original native PDF text from **run 4185** showed an earlier `Endorsement Premium: 0.00`, `Stamp Duty: 0.00`, `Total (Rounded Off): 0.00` in the endorsement schedule, then a distinct current GCV certificate and premium schedule. Policy numbers in both sections matched in memory (numbers not persisted in this log).
+- Prior n8n source parser selected **gross=0, stamp=0**, although OD=3,219, TP=16,474, net=19,693, taxes=656+802=1,458. That created false `gross_net_tax_reconciled` and `stamp_charge_reconciled` failures.
+- Executed **the exact 43KB n8n Code node JavaScript in an isolated in-memory JS harness** on original native text, with the scoped helper inserted. Result: **OD ₹3,219 + TP ₹16,474 = net ₹19,693; IGST ₹656+₹802=₹1,458; gross ₹21,151; stamp duty ₹1; 18/18 source checks true.** Also requires **review_required=true, auto_finalize_allowed=false, ok=false**, warning `replacement of vehicle endorsement; canonical ownership and original policy must be verified`. A source financial correction is **never** standalone issuance/booking approval.
+- Original versus patched parser JSON was **byte-for-byte identical** for an ordinary source slice with no endorsement and for a deliberately mismatched endorsement policy number. Other GCV and insurer code paths were not modified.
+- New helper tested in memory against actual run 4185 native text and negative mutations: matching current certificate selected; mismatched policy number, missing replacement evidence, missing financial schedule and ambiguous current certificate fail closed.
+
+### n8n draft synchronized, published unaffected
+
+- On connected local n8n workflow `0uGscm0WUegvxa6V`, updated the existing **United India GCV Parser** Code node in **draft only** with the exact GitHub source helper and narrow endorsement branch; no nodes or connections were added/removed.
+- Post-write **draft version `7d4b75a5-bbe3-408c-9437-2d2926358920`**, **published/active version remains `a5c25ba9-4634-46a2-bf1a-1d0187df62b4`**, node count remains 56.
+- Read-back compiled the **saved** n8n draft Code node against original source 4185 again and reconfirmed exact reconciled finance, 18 existing check keys, `ok=false`, `review_required=true`, `auto_finalize_allowed=false`, explicit review warning. This is NOT a real PDF webhook execution or booking.
+- Existing n8n canvas warns pre-existing 56 ungrouped top-level boxes; warning is unrelated to parser syntax.
+
+### Remaining gates
+
+1. Verify focused and full CI after helper/tests and after this docs commit; do not assume green from prior heads.
+2. Execute actual draft n8n PDF/webhook path (read-only, no canonical writes) and verify current document ID + exact response. The in-memory source check does **not** satisfy this.
+3. Independently reconcile the endorsement's original policy, replacement chassis, current registered vehicle and owner before any canonical write; never create a second standalone policy for the endorsement.
+4. Continue other Motor insurer-specific source failures (Magma/Tata/SBI/IFFCO/Oriental/ICICI), existing working parser regression and four canonical ownership/customer holds.
+5. Production code merge/deploy, n8n publish, replay SQL migration/application and recovery attempts remain **not done**. The two Non-Motor manual cases remain excluded.
