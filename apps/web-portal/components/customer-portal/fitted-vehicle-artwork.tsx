@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type CSSProperties, type ReactEventHandler } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactEventHandler, type ReactNode } from "react";
 import { vehicleArtworkBounds } from "@/lib/vehicle-artwork-bounds";
 
 type Bounds = ReturnType<typeof vehicleArtworkBounds>;
@@ -8,11 +8,29 @@ function rememberBounds(key:string,bounds:Bounds){
  if(boundsCache.size>=256)boundsCache.delete(boundsCache.keys().next().value!);
  boundsCache.set(key,bounds);
 }
-type Props={src:string;alt:string;className?:string;onError?:ReactEventHandler<HTMLImageElement>};
+type Props={src:string;alt:string;className?:string;onError?:ReactEventHandler<HTMLImageElement>; recoverySrc?:string; fallback?:ReactNode; eager?:boolean};
 
 // Keep the original image available if a source cannot be safely analyzed (including CORS).
-export function FittedVehicleArtwork(props:Props){return <Artwork key={props.src} {...props}/>;}
-function Artwork({src,alt,className,onError}:Props){
+export function FittedVehicleArtwork(props:Props){
+ return <RecoverableArtwork key={JSON.stringify([props.src,props.recoverySrc])} {...props}/>;
+}
+function RecoverableArtwork(props:Props){
+ const [attempt,setAttempt]=useState(0);
+ const [waiting,setWaiting]=useState(false);
+ const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ useEffect(()=>()=>{if(timer.current!==null)clearTimeout(timer.current);},[]);
+ const retryable=Boolean(props.recoverySrc);
+ const limit=retryable?2:0;
+ const src=attempt===0?props.src:props.recoverySrc!+(props.recoverySrc!.includes("?")?"&":"?")+"retry="+attempt;
+ if(waiting||attempt>limit||!src)return <>{props.fallback??(retryable?<span role="img" aria-label="Vehicle image unavailable" className="text-xs text-slate-500">Image unavailable</span>:null)}</>;
+ return <Artwork key={attempt} {...props} src={src} onError={event=>{
+  if(timer.current!==null)return;
+  if(attempt>=limit){if(retryable||props.fallback)setAttempt(limit+1);props.onError?.(event);return;}
+  setWaiting(true);
+  timer.current=setTimeout(()=>{timer.current=null;setAttempt(value=>value+1);setWaiting(false);},attempt===0?350:1000);
+ }}/>;
+}
+function Artwork({src,alt,className,onError,eager}:Props){
  const output=useRef<HTMLCanvasElement>(null);
  const [ready,setReady]=useState(false);
  const [viewBox,setViewBox]=useState<string>();
@@ -60,7 +78,7 @@ function Artwork({src,alt,className,onError}:Props){
    if(output.current===canvas)setReady(true);
   }catch{ /* Preserve original image on decoding or canvas security failure. */ }
  }
- return <><img src={src} alt={ready?"":alt} aria-hidden={ready||undefined} className={className} style={{maxWidth:"100%",maxHeight:"100%",minWidth:0,minHeight:0,objectFit:"contain",imageRendering:"auto",...(viewBox?{objectViewBox:viewBox}:{}),...(ready?{display:"none"}:{})} as CSSProperties} loading="lazy" decoding="async" onError={onError} onLoad={event=>{
+ return <><img src={src} alt={ready?"":alt} aria-hidden={ready||undefined} className={className} style={{maxWidth:"100%",maxHeight:"100%",minWidth:0,minHeight:0,objectFit:"contain",imageRendering:"auto",...(viewBox?{objectViewBox:viewBox}:{}),...(ready?{display:"none"}:{})} as CSSProperties} loading={eager?"eager":"lazy"} decoding="async" onError={onError} onLoad={event=>{
   const image=event.currentTarget;
   if(new URL(image.currentSrc,window.location.href).origin===window.location.origin){fit(image);return;}
   const analysis=new Image();analysis.crossOrigin="anonymous";analysis.onload=()=>fit(analysis);analysis.src=image.currentSrc;

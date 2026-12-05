@@ -80,9 +80,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
                       className="customer-home-vehicle-card customer-motion-vehicle-card group flex min-w-0 flex-col rounded-xl border border-[#E0EDF3] bg-white p-2.5 shadow-sm transition-colors hover:border-[#B3CFEB] hover:bg-[#F8FBFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]"
                     >
                       <span className="customer-home-vehicle-art customer-motion-vehicle-art relative flex h-[130px] w-full min-w-0 items-center justify-center overflow-hidden rounded-lg bg-[#FBFCFE] sm:h-[140px]">
-                        {artwork[vehicle.id]
-                          ? <FittedVehicleArtwork src={artwork[vehicle.id]} alt={vehicle.model||"Vehicle"} className="h-full w-full min-h-0 min-w-0 object-contain" />
-                          : <ManufacturerMark make={vehicle.make??""}/>}
+                        <FittedVehicleArtwork src={artwork[vehicle.id] ?? `/api/customer/vehicle-image?account=${encodeURIComponent(account.id)}&vehicle=${encodeURIComponent(vehicle.id)}`} recoverySrc={`/api/customer/vehicle-image?account=${encodeURIComponent(account.id)}&vehicle=${encodeURIComponent(vehicle.id)}`} eager fallback={<ManufacturerMark make={vehicle.make??""}/>} alt={vehicle.model||"Vehicle"} className="h-full w-full min-h-0 min-w-0 object-contain" />
                         <span className={`absolute right-2 top-2 z-10 inline-flex items-center rounded-full px-2 py-1 text-[10px] font-bold shadow-sm ${coveredIds.has(vehicle.id)?"bg-[#DDF9EA] text-[#087541]":"bg-[#FFF0E9] text-[#A43C22]"}`}>
                           {coveredIds.has(vehicle.id)?"✓ Insured":"Not insured"}
                         </span>
