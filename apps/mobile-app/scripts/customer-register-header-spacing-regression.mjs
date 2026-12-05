@@ -28,3 +28,18 @@ for (const route of ['policies', 'vehicles', 'claims']) {
   assert.equal((screen.match(/topSpacing="customer-register"/g) || []).length, 1, route + ' must opt in exactly once');
 }
 console.log('Effective Customer register header gap is 8 dp on all three opted-in routes.');
+
+const profile = read('app/customer/profile.tsx');
+assert.match(profile, /<Screen title="Profile" showTitleHeader=\{false\} topSpacing="customer-register">/);
+assert.match(profile, /hero: \{ minHeight: 138,[^}]*backgroundColor: 'transparent'/);
+assert.match(profile, /customerName: \{ color: palette.navy/);
+assert.match(profile, /customerId: \{ color: palette.slate/);
+assert.match(profile, /avatarStage: \{ width: 118, height: 118/);
+assert.match(profile, /verifiedText: \{ color: '#08734E'/);
+assert.match(profile, /pendingVerificationText: \{ color: '#875B0E'/);
+for (const variant of ['motor-policy', 'life-health-policy', 'policy']) {
+  const screen = read('components/customer-' + variant + '-detail-screen.tsx');
+  assert.ok(screen.includes("from '@/components/ui'"), variant + ' must use effective wrapper');
+  assert.equal((screen.match(/topSpacing="customer-register"/g) || []).length, 1, variant + ' must opt in once');
+}
+console.log('Profile and all three policy detail variants use compact customer header spacing.');

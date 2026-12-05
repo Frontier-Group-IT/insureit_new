@@ -303,7 +303,7 @@ export default function CustomerPolicyDetailScreen() {
       title="Policy details"
       subtitle={vehicle?.vehicle_no ?? policy.policy_no}
       showLogout
-      showTitleHeader={false}
+      showTitleHeader={false} topSpacing="customer-register"
     >
       <View style={styles.pageHeaderRow}>
         <Text style={styles.pageTitle}>Policy details</Text>
