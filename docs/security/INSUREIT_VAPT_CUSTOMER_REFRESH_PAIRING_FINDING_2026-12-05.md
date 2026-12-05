@@ -2,7 +2,7 @@
 
 ## Finding: customer session bootstrap does not bind the supplied refresh token to the verified access-token subject
 
-**Status:** Mitigation implemented in draft PR #5551. Mocked runtime tests, full portal CI, and disposable real GoTrue HTTP adapter integration passed. Real browser/Next.js request lifecycle and browser SDK refresh-race verification remain outstanding. **Security release decision:** NO-GO until independent end-to-end retesting.
+**Status:** Mitigation implemented in draft PR #5551. Mocked runtime, disposable real GoTrue adapter, **real Next.js route HTTP and middleware refresh**, and earlier full portal CI passed. Actual browser SDK state synchronization and concurrent refresh behavior remain outstanding. **Security release decision:** NO-GO until independent end-to-end retesting.
 
 ### Exact affected application sources
 
@@ -42,7 +42,7 @@ These pass results validate the **route-handler body through the local HTTP Auth
 
 Disposable replay [#47504131112](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47504131112) passed with `npm ci` installed in the isolated runner and a real Next.js development HTTP server bound to `127.0.0.1:3093`. The test in `scripts/security/vapt-customer-session-next-http.mjs` calls the actual compiled `/api/customer/auth/session` and `/customer/auth/session` routes with two real local GoTrue users and `supabase-js`, proving valid A/A and B/B cookies, malformed/missing/invalid-refresh rejection, cross-user mismatch rejection with no cookies, `Cache-Control: no-store`, and logout cookie clearing. No production or remote credentials are configured. The server's entire process group is terminated after the test.
 
-**Remaining boundary:** This is real Next.js route HTTP in a disposable CI environment, **not** a Playwright browser session. The follow-on middleware cookie refresh/Customer-only routing test was added on `ad91f1b` and requires its own replay result; do not assume it passed from the earlier Next.js route run.
+**Remaining boundary:** This is real Next.js route HTTP in a disposable CI environment, **not** a Playwright browser session. The follow-on real middleware test (commits `ad91f1b` and `066a13d`) **passed** in [disposable replay #47504846408](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47504846408): a valid cookie redirects `/customer/login` to `/customer/home`, while an invalid access cookie paired with a valid refresh cookie is rotated by actual Next.js middleware, reverified against local GoTrue, and issued only in the customer-specific cookie trio without changing identity. A mixed B-access/A-refresh request after middleware rotation is rejected with no cookies. The test server deliberately **omits** `SUPABASE_SERVICE_ROLE_KEY` so the middleware correctly falls back to the local anonymous API key and the verified user's JWT; setting it to an empty string had incorrectly caused a 200 login response in the initial test harness. Production middleware code was not modified.
 
 ### Remaining verification requirements
 
