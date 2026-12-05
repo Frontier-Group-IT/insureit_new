@@ -297,15 +297,14 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
     // Do not log raw native PDF, names, phone, chassis, policy number or
     // printed values. Whitelisted 19-check source labels identify precisely
     // why the original Fire PDF failed without weakening verification.
-    if(/\\bFIRE\\s+FIGHTER\\s+LP\\b/i.test(original)
-       &&/UNITED\\s+INDIA\\s+INSURANCE\\s+COMPANY\\s+LIMITED/i.test(original.slice(0,1500))){
-      const proof=assessUiicMiscSpecialSource(original);
-      console.warn("[uiic-fire-source] original PDF failed strict source admission",{
-        failed_checks:proof.failed_checks,
-        evidence_check_count:Object.keys(proof.checks).length,
-        source_valid:proof.source_valid,
-      });
-    }
+    // The existing classifier already identified a UIIC Misc source.
+    // Log only stable, boolean proof key names, no PDF text or PII.
+    const proof=assessUiicMiscSpecialSource(original);
+    console.warn("[uiic-misc-source] rejected source verification",{
+      failed_checks:proof.failed_checks,
+      evidence_check_count:Object.keys(proof.checks).length,
+      source_valid:proof.source_valid,
+    });
   }
   if(knownUntrained==="n8n_layout_untrained_uiic_misc_special_package"
      || knownUntrained==="n8n_layout_untrained_sompo_private_car_package"
