@@ -33,3 +33,16 @@ assert.match(read("../components/reports/daily-report-header-controls.tsx"), /pa
 assert.doesNotMatch(source, /\.insert\(|\.update\(|\.delete\(|\.upsert\(|\.rpc\(/, "Phase 1 is strictly read-only");
 assert.doesNotMatch(page, /"use client"/, "Page remains server rendered");
 console.log("Daily Report Phase 1 navigation, read scope, filters, bounded reads and no-write contracts passed.");
+
+const selfSource = read("../lib/reports/daily-self-activity.ts");
+const historyRows = read("../components/reports/daily-activity-history-rows.tsx");
+assert.match(selfSource, /visible\.filter\(row=>row\.table==="policy_intake_requests"/, "Enrichment starts from visible scoped activity records");
+assert.match(selfSource, /loadPolicyIntakeDuplicateMatches\(admin, currentIntakes\)/);
+assert.match(selfSource, /effectivePolicyIntakeBucket\(item, duplicateCheck\.matches\.has\(item\.id\)/);
+assert.match(selfSource, /field\("insured_name"\)/);
+assert.match(selfSource, /field\("vehicle_registration_number"\)/);
+assert.match(selfSource, /field\("insurer_name"\)/);
+assert.match(selfSource, /row\.status === "Deleted"/);
+assert.match(historyRows, /Current: /);
+assert.match(historyRows, /\{row\.status\}/, "Historical event status remains visible");
+assert.doesNotMatch(selfSource, /\.(insert|update|delete|upsert|rpc)\(/);
