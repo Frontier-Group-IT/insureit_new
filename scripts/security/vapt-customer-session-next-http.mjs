@@ -74,11 +74,44 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
    assert.match(cookie,/SameSite=Lax/i);
    assert.match(cookie,/Path=\//i);
   }
+  // Exercise the REAL Next.js middleware on /customer/login. A valid
+  // Customer cookie should route to Customer home, never Operations.
+  const pairs=ownA.cookies.map(cookie=>cookie.split(';')[0]);
+  assert.equal(pairs.length,3);
+  const names=pairs.map(pair=>pair.slice(0,pair.indexOf('=')));
+  const validEntry=await fetch(local+'/customer/login',{
+   headers:{cookie:pairs.join('; ')},redirect:'manual',signal:AbortSignal.timeout(20000)
+  });
+  assert.ok([307,308].includes(validEntry.status),
+   'Valid customer cookie did not redirect from login: HTTP '+validEntry.status);
+  assert.equal(new URL(validEntry.headers.get('location'),local).pathname,'/customer/home',
+   'Verified customer was redirected outside Customer Web');
+  // Corrupt only the access cookie. Middleware must use the valid refresh
+  // token, reverify the profile and return a fresh Customer-only cookie pair.
+  const invalidCookie=names[0]+'=vapt-invalid-access';
+  const refreshedEntry=await fetch(local+'/customer/login',{
+   headers:{cookie:[invalidCookie,pairs[1],pairs[2]].join('; ')},
+   redirect:'manual',signal:AbortSignal.timeout(20000)
+  });
+  assert.ok([307,308].includes(refreshedEntry.status),
+   'Middleware did not refresh invalid access cookie: HTTP '+refreshedEntry.status);
+  assert.equal(new URL(refreshedEntry.headers.get('location'),local).pathname,'/customer/home');
+  const refreshedCookies=refreshedEntry.headers.getSetCookie();
+  assert.equal(refreshedCookies.length,3,'Middleware refresh must write exactly customer cookie trio');
+  const rotatedPair=refreshedCookies.map(cookie=>cookie.split(';')[0]);
+  assert.deepEqual(rotatedPair.map(pair=>pair.slice(0,pair.indexOf('='))),names,
+   'Middleware wrote cookie names outside Customer scope');
+  const newAccess=decodeURIComponent(rotatedPair[0].slice(names[0].length+1));
+  const newRefresh=decodeURIComponent(rotatedPair[1].slice(names[1].length+1));
+  assert.equal(await verifiedUser(newAccess),a.id,
+   'Middleware refresh switched to wrong customer identity');
+  assert.ok(newRefresh&&newRefresh!==ownA.data.session.refresh_token,
+   'Middleware must persist a newly rotated refresh credential');
   // A refresh has now been rotated; B access with the newly issued A refresh
   // must NOT write cookies or switch to a different account.
   const cross=await post(url,{
    access_token:sessions.b.access_token,
-   refresh_token:ownA.data.session.refresh_token
+   refresh_token:newRefresh
   });
   assert.equal(cross.status,401,'Real Next route accepted B access/A refresh');
   assert.equal(cross.cookies.length,0,'Real Next route wrote cookies for mixed users');
@@ -91,6 +124,7 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   assert.equal(del.status,200,'Real Next route alias logout failed');
   assert.equal(del.headers.getSetCookie().length,3,'Alias logout did not clear three cookies');
   for(const cookie of del.headers.getSetCookie())assert.match(cookie,/Max-Age=0/i);
+  console.log('PASS: real Next.js middleware redirects verified customer and refreshes invalid access cookie without identity switch');
   console.log('PASS: actual disposable Next.js HTTP route accepts A/A, alias accepts B/B, rejects mixed B/A + invalid refresh without cookies, logout clears cookies');
   console.log('BOUNDARY: real Next.js dev HTTP + supabase-js + local GoTrue, not Playwright browser or production Firebase');
  }finally{
