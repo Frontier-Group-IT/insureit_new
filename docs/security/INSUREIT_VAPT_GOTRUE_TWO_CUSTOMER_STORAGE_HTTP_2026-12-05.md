@@ -29,3 +29,20 @@ The test is triggered by the branch-restricted `.github/workflows/security-vapt-
 4. Reconcile remaining policies, grants, function bodies, triggers and Storage bucket gaps before making staging production-parity claims.
 
 **Overall VAPT parity remains NO-GO. No production deployment or merge is implied.**
+
+## Verified results (2026-12-05)
+
+[Full 606-file isolated migration replay #47481506958](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47481506958) **completed SUCCESS**, including local container cleanup. The step `Verify own vs cross-customer Storage signing with two real local Auth sessions` passed.
+
+| Local GoTrue JWT session | Requested private document | Result |
+| --- | --- | --- |
+| Synthetic customer A | Customer A's PDF | Signed URL issued; exact synthetic bytes downloaded |
+| Synthetic customer A | Customer B's PDF | Signing refused |
+| Synthetic customer B | Customer B's PDF | Signed URL issued; exact synthetic bytes downloaded |
+| Synthetic customer B | Customer A's PDF | Signing refused |
+
+The first fixture attempt was invalid because the existing `public.can_access_customer(uuid)` helper authorizes **active customer memberships**, not merely rows with matching `customers.profile_id`. The corrected fixture now creates approved synthetic memberships and corresponding `claim_documents` rows whose `storage_bucket` and `storage_path` match each uploaded synthetic file. It also cleans up temporary Auth users, file objects and database rows in local-only teardown; all containers are discarded after CI.
+
+The successful run also passed the earlier anonymous private-file denial, signed URL tampering, synthetic Firebase SQL rules, and the seven selected public RLS production metadata-digest comparisons.
+
+**Boundary: local GoTrue-issued JWTs, NOT Firebase-signed JWTs; this does not prove the Firebase issuer/JWK trust chain, production application routes, or all staff/partner scopes.** Full production-to-disposable authorization parity remains NO-GO because other historical functions, grants, triggers and policy definitions are still missing. No production changes or PR merge were made.
