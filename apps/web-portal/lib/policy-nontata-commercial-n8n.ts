@@ -117,7 +117,8 @@ function insurerForText(head: string): Insurer | null {
   if (/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer) && /GCV PUBLIC CARRIER/i.test(product)){
     // Exact source-certified Punjab/BharatBenz four-component split tax.
     // Keep existing IGST-based UIIC classifications untouched.
-    const split=/DAIMLER\s+INDIA\s+COMMERCIAL\s+VEHICLES\s+PVT\.\s*LTD\s*\/\s*BHARATBENZ/i.test(product)
+    const split=(/DAIMLER\s+INDIA\s+COMMERCIAL\s+VEHICLES\s+PVT\.\s*LTD\s*\/\s*BHARATBENZ/i.test(product)
+      ||/TATA\s+MOTORS\s+LTD\s*\/\s*SIGNA\s+2832\.TK\s+BSVI\s+HD\s+16BOX/i.test(product))
       &&/CGST-Others\(9%\)/i.test(product)&&/SGST-Basic TP\(2\.50%\)/i.test(product);
     matches.push(split?"united_india_gcv_punjab_split_gst_native_pdf":"united_india_gcv_native_pdf");
   }
@@ -187,8 +188,9 @@ export function refineUiicPunjabSplitFromSource(
   const sourceProduct=/GCV\s+PUBLIC\s+CARRIER/i.test(normalized.slice(0,15000));
   const makerIndex=normalized.search(/DAIMLER\s+INDIA\s+COMMERCIAL\s+VEHICLES/i);
   const makerRow=makerIndex>=0?normalized.slice(makerIndex,makerIndex+200):"";
-  const sourceMaker=makerIndex>=0 && /PVT\.?\s*LTD/i.test(makerRow)
-    && /BHARATBENZ/i.test(makerRow);
+  const sourceMaker=(makerIndex>=0 && /PVT\.?\s*LTD/i.test(makerRow)
+    && /BHARATBENZ/i.test(makerRow))
+    ||/TATA\s+MOTORS\s+LTD\s*\/\s*SIGNA\s+2832\.TK\s+BSVI\s+HD\s+16BOX/i.test(normalized.slice(0,13000));
   const cgst=/CGST\s*[-–—:]?\s*Others\s*\(\s*9\s*%\s*\)/i.test(normalized);
   const sgst=/SGST\s*[-–—:]?\s*Basic\s*TP\s*\(\s*2\.50\s*%\s*\)/i.test(normalized);
   // Source-labelled Haryana Mahindra GCV is a separate split-tax profile.
@@ -257,8 +259,9 @@ export function resolveUiicPunjabCertifiedN8nVariant(
   const model=read("vehicle_model");
   if(!/^United India Insurance Company Limited$/i.test(insurer)
     || !/^Goods Carrying Vehicle Package$/i.test(product)
-    || !/^Daimler India Commercial Vehicles Pvt\.?\s*Ltd\.?$/i.test(maker)
-    || !/^BHARATBENZ\b/i.test(model))return initial;
+    || !((/^Daimler India Commercial Vehicles Pvt\.?\s*Ltd\.?$/i.test(maker)
+      &&/^BHARATBENZ\b/i.test(model))
+      ||(maker==="Tata Motors" &&model==="SIGNA 2832.TK BSVI HD 16BOX")))return initial;
   const taxes=payload.premium_components;
   const validAmount=(name:string)=>{
     const v=taxes[name];
