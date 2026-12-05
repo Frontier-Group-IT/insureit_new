@@ -100,7 +100,7 @@ export default function ClaimsScreen() {
   if (loading) return <Screen title="My Claims"><LoadingState /></Screen>;
 
   return (
-    <Screen title="My Claims" showLogout showTitleHeader={false}>
+    <Screen title="My Claims" showLogout showTitleHeader={false} topSpacing="customer-register">
       <View style={styles.pageHeader}>
         <Text style={styles.pageTitle}>My Claims</Text>
         <Text style={styles.pageSubtitle} numberOfLines={Platform.OS === 'ios' ? 1 : undefined} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.8}>Track active claims, actions and completed settlements.</Text>

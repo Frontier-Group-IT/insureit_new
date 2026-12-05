@@ -18,7 +18,7 @@ import type { AppRole } from '@/lib/types';
 export { colors };
 
 
-type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy';
+type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy' | 'customer-register';
 
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
 type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
@@ -514,6 +514,8 @@ function tabTone(label: string, fallback: { accent: string; soft: string }) {
 
 function topPaddingFor(spacing: ScreenTopSpacing) {
   switch (spacing) {
+    case 'customer-register':
+      return 66;
     case 'tight':
       return 76;
     case 'compact':

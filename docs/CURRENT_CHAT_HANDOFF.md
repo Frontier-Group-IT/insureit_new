@@ -1,3 +1,7 @@
+## 2026-12-05 — Customer register header spacing
+
+- **2026-12-05 — Customer Policies/Vehicles/Claims compact header spacing (branch only):** Add an explicit `customer-register` Screen top-spacing option (66 dp including 58 dp fixed customer header, yielding 8 dp content gap plus safe-area offset). Opt in only on the three register screens, leaving loading states, all existing spacing presets, header, cards, actions, search, filters, bottom tabs, data and permissions unchanged. No backend/native/runtime change. CI and device verification pending; no merge or OTA without separate authorization.
+
 ## 2026-12-04 — Add Vehicle keyboard CI repair
 
 - **2026-12-04 — PR #5483 CI repair:** correct React Native NativeMethods-to-findNodeHandle TypeScript type boundary using explicit parameter type cast (runtime unchanged); run new keyboard regression under existing mobile CI Add Vehicle popup regression step. Original verification failed typecheck, fresh CI required before merge and production OTA.

@@ -198,7 +198,7 @@ export default function PoliciesScreen() {
   });
 
   return (
-    <Screen title="My Policies" showLogout showTitleHeader={false}>
+    <Screen title="My Policies" showLogout showTitleHeader={false} topSpacing="customer-register">
       {categoryMenuOpen ? (
         <Pressable
           accessibilityRole="button"
