@@ -30,9 +30,14 @@ test('staff signed URL requires authenticated profile, scoped permission or scop
   ['partner claim scope',/canOpenClaimWorkflowResource\(document\.claim_id\)/],
   ['deny unless either scope',/if \(!employeeAllowed && !partnerAllowed\) \{/],
   ['deny response',/status: 404/],
+  ['allowed signing buckets',/new Set\(\["claim-documents", "policy-documents", "customer-documents"\]\)/],
+  ['deny unknown bucket or absent path',/if \(!allowedClaimBuckets\.has\(document\.storage_bucket\) \|\| !document\.storage_path\) \{/],
   ['admin signed URL',/\.createSignedUrl\(document\.storage_path, FRESH_SIGNED_URL_SECONDS\)/]
  ]);
  assert.match(operations,/NextResponse\.redirect\(signed\.signedUrl\)/);
+ assert.doesNotMatch(operations,/createSignedUrl\(query\./);
+ assert.match(operations,/\.from\(document\.storage_bucket\)/);
+
 });
 
 test('partner scope RPC is checked before admin mutation',()=>{
