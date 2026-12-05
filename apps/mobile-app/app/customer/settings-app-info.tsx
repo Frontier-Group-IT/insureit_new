@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -42,8 +42,6 @@ export default function CustomerSettingsAppInfoScreen() {
   const [patternMessage,setPatternMessage]=useState('');
   const [patternSaving,setPatternSaving]=useState(false);
   const [feedback, setFeedback] = useState(false);
-  const [rating, setRating] = useState<'positive' | 'negative' | null>(null);
-  const [comment, setComment] = useState('');
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
@@ -66,8 +64,8 @@ export default function CustomerSettingsAppInfoScreen() {
     if(firstPattern!==pattern){setFirstPattern(null);setPatternMessage('Patterns did not match. Create your pattern again.');return;}
     void changePattern(pattern);
   }
-  async function submitFeedback() {
-    if (!rating || sendingRef.current) return;
+  async function submitFeedback(rating: 'positive' | 'negative') {
+    if (sendingRef.current) return;
     sendingRef.current = true; setSending(true); setFeedbackMessage('');
     try {
       const session = await getCurrentSession();
@@ -81,29 +79,32 @@ export default function CustomerSettingsAppInfoScreen() {
         guest_name:null,guest_phone:null,guest_email:null,vehicle_id:null,vehicle_no:null,claim_id:null,assigned_to:null,
         consent_accepted_at:null,consent_version:null,terms_version:null,privacy_policy_version:null,
         subject: 'Customer app feedback: ' + sentiment,
-        description: sentiment + (comment.trim() ? '\n' + comment.trim() : ''),
+        description: sentiment,
         details: { supportCategory: 'other', priority: 'low', feedback: true, sentiment: rating, appVersion, runtimeVersion },
         consent_accepted: false, whatsapp_opt_in: false, status: 'open',
       });
       if (error) throw error;
       await AsyncStorage.removeItem('insureit.feedback.reminder.' + session.user.id).catch(()=>undefined);
-      setFeedback(false); setRating(null); setComment('');
+      setFeedback(false);
       Alert.alert('Thank you', 'Your feedback has been submitted.');
     } catch { setFeedbackMessage('Feedback could not be submitted. Please try again.'); }
     finally { sendingRef.current = false; setSending(false); }
   }
 
   async function remindLater() {
+    if (sendingRef.current) return;
+    sendingRef.current = true; setSending(true); setFeedbackMessage('');
     try {
       const session = await getCurrentSession();
       if (!session?.user) throw new Error('Sign in required');
       await AsyncStorage.setItem('insureit.feedback.reminder.' + session.user.id, String(Date.now() + 7 * 86400000));
-      setFeedback(false); setRating(null); setComment('');
+      setFeedback(false);
     } catch { setFeedbackMessage('Could not save your reminder.'); }
+    finally { sendingRef.current = false; setSending(false); }
   }
 
   async function openFeedback() {
-    setFeedbackMessage(''); setRating(null); setComment(''); setFeedback(true);
+    setFeedbackMessage(''); setFeedback(true);
   }
 
   useEffect(() => {
@@ -171,8 +172,6 @@ export default function CustomerSettingsAppInfoScreen() {
           <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
           <View style={styles.card}>
             <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
-            <SettingsRow icon="file-document-outline" title="Terms & Conditions" onPress={() => router.push('/customer/legal/terms-of-use' as never)} />
-            <SettingsRow icon="shield-account-outline" title="Privacy Policy" onPress={() => router.push('/customer/legal/privacy-policy' as never)} />
             <SettingsRow icon="information-outline" title="About INSUREIT" subtitle={'Version ' + appVersion} onPress={() => setSection('about')} last />
           </View>
           <SectionLabel>ACCOUNT</SectionLabel>
@@ -247,17 +246,26 @@ export default function CustomerSettingsAppInfoScreen() {
       </Modal>
       <Modal visible={feedback && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>How are you liking INSUREIT?</Text>
-            <Text style={styles.message}>Your feedback helps us improve.</Text>
-            {(['negative','positive'] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{selected:rating===value}} disabled={sending} onPress={()=>setRating(value)} style={[styles.feedbackOption,rating===value && styles.selected]}>
-              <Text style={styles.rowTitle}>{value==='positive'?'😍  Love it!':'😕  Needs improvement'}</Text>
-            </Pressable>)}
-            <TextInput value={comment} onChangeText={setComment} editable={!sending} maxLength={1000} multiline placeholder="Optional comments (do not include sensitive details)" style={styles.comment} />
-            {feedbackMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{feedbackMessage}</Text> : null}
-            <Pressable accessibilityRole="button" disabled={!rating||sending} onPress={()=>void submitFeedback()} style={[styles.submit,(!rating||sending)&&styles.disabled]}><Text style={styles.submitText}>{sending?'Submitting…':'Submit feedback'}</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={sending} onPress={()=>void remindLater()} style={styles.feedbackOption}><Text style={styles.rowTitle}>Remind me after 7 days</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={sending} onPress={()=>setFeedback(false)} style={styles.feedbackOption}><Text style={styles.message}>Cancel</Text></Pressable>
+          <View style={styles.feedbackCard}>
+            <View style={styles.feedbackHeader}>
+              <Text style={styles.feedbackHeading}>How are you liking INSUREIT?</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close feedback" disabled={sending} onPress={()=>setFeedback(false)} hitSlop={8} style={styles.feedbackClose}>
+                <MaterialCommunityIcons name="close" size={24} color="#FFFFFF" />
+              </Pressable>
+            </View>
+            <View style={styles.feedbackBody}>
+              {(['negative','positive'] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value==='positive'?'Love it!':'Needs improvement'} disabled={sending} onPress={()=>void submitFeedback(value)} style={({pressed})=>[styles.feedbackPill,pressed&&styles.pressed,sending&&styles.disabled]}>
+                <Text style={styles.feedbackEmoji}>{value==='positive'?'😍':'☹️'}</Text>
+                <View style={styles.feedbackSeparator}/>
+                <Text style={styles.feedbackPillText}>{value==='positive'?'Love it!':'Needs improvement'}</Text>
+              </Pressable>)}
+              {sending ? <Text accessibilityLiveRegion="polite" style={styles.feedbackStatus}>Please wait…</Text> : null}
+              {feedbackMessage ? <Text accessibilityLiveRegion="polite" style={styles.feedbackStatus}>{feedbackMessage}</Text> : null}
+            </View>
+            <Pressable accessibilityRole="button" disabled={sending} onPress={()=>void remindLater()} style={({pressed})=>[styles.feedbackFooter,pressed&&styles.pressed,sending&&styles.disabled]}>
+              <MaterialCommunityIcons name="bell" size={24} color="#0755B5" />
+              <Text style={styles.feedbackFooterText}>Remind me after 7 days</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
@@ -291,10 +299,18 @@ const styles = StyleSheet.create({
   modalCard:{backgroundColor:'#FFFFFF',borderRadius:20,padding:18,gap:8},
   modalTitle:{fontSize:18,fontWeight:'700',color:palette.navy,textAlign:'center'},
   feedbackOption:{padding:12,borderRadius:12,backgroundColor:'#EEF5FF',alignItems:'center'},
-  selected:{borderWidth:2,borderColor:roleTheme.customer.accent},
-  comment:{minHeight:70,borderWidth:1,borderColor:'#DCE8F4',borderRadius:12,padding:10,color:palette.ink},
-  submit:{padding:14,borderRadius:12,backgroundColor:palette.navy,alignItems:'center'},
-  submitText:{color:'#FFFFFF',fontWeight:'700'},
+  feedbackCard:{width:'100%',maxWidth:440,alignSelf:'center',backgroundColor:'#FFFFFF',borderRadius:22,overflow:'hidden',elevation:10,shadowColor:'#000000',shadowOpacity:0.18,shadowRadius:16,shadowOffset:{width:0,height:8}},
+  feedbackHeader:{backgroundColor:'#0661DF',minHeight:58,paddingLeft:16,paddingRight:10,paddingVertical:12,flexDirection:'row',alignItems:'center',gap:8},
+  feedbackHeading:{flex:1,color:'#FFFFFF',fontSize:17,fontWeight:'700',textAlign:'center'},
+  feedbackClose:{width:30,height:32,alignItems:'center',justifyContent:'center'},
+  feedbackBody:{paddingVertical:20,paddingHorizontal:12,alignItems:'center',gap:12},
+  feedbackPill:{width:'86%',minHeight:57,borderRadius:40,borderWidth:1,borderColor:'#C7DCF5',backgroundColor:'#E5F0FC',flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:12},
+  feedbackEmoji:{fontSize:36,lineHeight:44,textAlign:'center'},
+  feedbackSeparator:{height:27,width:1.5,backgroundColor:'#9BB4D5'},
+  feedbackPillText:{flex:1,fontSize:16,fontWeight:'700',color:'#071D49'},
+  feedbackFooter:{backgroundColor:'#ECF6FF',borderTopWidth:1,borderTopColor:'#DFEBF8',minHeight:54,paddingHorizontal:10,paddingVertical:12,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},
+  feedbackFooterText:{fontSize:15,fontWeight:'600',color:'#12457E'},
+  feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
   safeArea: { flex: 1, backgroundColor: '#F5F7FB' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
