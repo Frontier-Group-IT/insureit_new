@@ -734,6 +734,22 @@ export async function loadSelfActivityHistory(
           // Do not repeat old/new business values when the user requested column names.
           row.detail=undefined;
         }
+        if(row.table==="vehicles" && row.status==="Deleted") {
+          const snapshot=change.old_data;
+          const old=snapshot && typeof snapshot==="object" && !Array.isArray(snapshot)
+            ? snapshot as Record<string,unknown> : {};
+          const label=(value:unknown)=>typeof value==="string" && value.trim()
+            ? value.trim().slice(0,180) : undefined;
+          row.vehicleNumber=label(old.vehicle_no);
+          row.vehicleCustomer=label(old.customer_name);
+          row.vehicleMakeModel=[label(old.make),label(old.model)].filter(Boolean).join(" ")||undefined;
+          const number=row.vehicleNumber?.toUpperCase();
+          const registration=label(old.registration_status);
+          if(registration==="registration_pending" || number?.startsWith("NEW-") || number?.startsWith("PENDING-"))
+            row.vehicleRegistration="RC pending";
+          else if(registration==="registered") row.vehicleRegistration="Registered";
+          else row.vehicleRegistration=registration?.replaceAll("_"," ");
+        }
         if(row.table==="policies" && row.status==="Deleted") {
           // The original policy may no longer exist. Read ONLY this already
           // scoped visible audit's captured labels; never guess them from UUIDs.
@@ -770,6 +786,15 @@ export async function loadSelfActivityHistory(
         }
       }
     }
+  }
+  // Legacy vehicle deletion audits may contain no identifying labels.
+  // Make missing history explicit without inventing registration or customer data.
+  for(const row of visible) {
+    if(row.table!=="vehicles" || row.status!=="Deleted") continue;
+    row.vehicleNumber ||= "Details not retained";
+    row.vehicleCustomer ||= "Not retained";
+    row.vehicleMakeModel ||= "Not retained";
+    row.vehicleRegistration ||= "Not retained";
   }
   // Validate the currently visible records before creating any detail-page links.
   // Displayed references and audit table names must never become URL paths.

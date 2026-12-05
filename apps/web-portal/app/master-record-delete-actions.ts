@@ -205,6 +205,28 @@ export async function deleteMasterRecord(entity: DeletableMasterEntity, id: stri
     };
   }
 
+  // Capture only report labels before the vehicle is permanently removed.
+  let deletedVehicleIdentity: {
+    vehicle_no: string | null; customer_name: string | null;
+    make: string | null; model: string | null; registration_status: string | null;
+  } | null = null;
+  if (entity === "vehicle") {
+    const {data:vehicle,error:vehicleError}=await admin.from("vehicles")
+      .select("vehicle_no,customer_id,make,model,registration_status").eq("id",id)
+      .maybeSingle<{vehicle_no:string|null;customer_id:string|null;make:string|null;model:string|null;registration_status:string|null}>();
+    if(vehicleError || !vehicle) return {ok:false,error:"Unable to preserve vehicle details before deletion. Nothing was deleted."};
+    const customer=vehicle.customer_id
+      ? await admin.from("customers").select("company_name,contact_name,legal_trade_name").eq("id",vehicle.customer_id)
+        .maybeSingle<{company_name:string|null;contact_name:string|null;legal_trade_name:string|null}>()
+      : {data:null,error:null};
+    if(customer.error) return {ok:false,error:"Unable to preserve vehicle customer details. Nothing was deleted."};
+    deletedVehicleIdentity={
+      vehicle_no:vehicle.vehicle_no,
+      customer_name:customer.data?.company_name?.trim() || customer.data?.contact_name?.trim() || customer.data?.legal_trade_name?.trim() || null,
+      make:vehicle.make,model:vehicle.model,registration_status:vehicle.registration_status,
+    };
+  }
+
   let linkedCustomerId: string | null = null;
   let linkedFinalPolicyId: string | null = null;
   let policyIntakeSourceFile: StorageFile | null = null;
@@ -428,6 +450,7 @@ export async function deleteMasterRecord(entity: DeletableMasterEntity, id: stri
         id,
         deletion_source: "it_super_user_master_data_control",
         ...(entity === "claim" ? { cascaded_claim_records: true, storage_files_cleanup_attempted: storageFiles.length, claim_no: deletedClaimIdentity?.claim_no ?? null, claim_created_by_name: deletedClaimIdentity?.claim_created_by_name ?? null } : {}),
+        ...(entity === "vehicle" ? { ...deletedVehicleIdentity } : {}),
         ...(entity === "policy" ? { ...deletedPolicyIdentity, rejected_policy_intake_links_cleared: unlinkedRejectedPolicyIntakeIds.length } : {}),
         ...(entity === "policy_intake" ? {
           cascaded_policy_intake_records: true,
