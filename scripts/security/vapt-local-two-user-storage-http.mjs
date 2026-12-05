@@ -33,7 +33,7 @@ async function main(){
  const profiles=[],objects=[];
  const accounts=['a','b'].map(letter=>({
   letter,email:'vapt-'+suffix+'-'+letter+'@example.invalid',
-  customer:randomUUID(),vehicle:randomUUID(),claim:randomUUID(),
+  customer:randomUUID(),vehicle:randomUUID(),claim:randomUUID(),document:randomUUID(),
   phone:letter==='a'?'+919876543201':'+919876543202'
  }));
  const bucket='claim-documents',storage=base+'/storage/v1';
@@ -74,7 +74,7 @@ async function main(){
    "INSERT INTO public.customer_memberships(customer_id,profile_id,membership_role,is_primary,status) VALUES ('"+
     a.customer+"','"+a.id+"','owner',true,'active');\n"+
    "INSERT INTO public.claim_documents(id,claim_id,customer_id,document_type,file_name,storage_bucket,storage_path) VALUES ('"+
-    randomUUID()+"','"+a.claim+"','"+a.customer+"','synthetic','vapt-syn.pdf','claim-documents','"+a.path+"');"
+    a.document+"','"+a.claim+"','"+a.customer+"','synthetic','vapt-syn.pdf','claim-documents','"+a.path+"');"
   ).join('\n');
   sql('BEGIN;\n'+profileSQL+'\n'+rows+'\n'+
    "GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,public.claims,public.claim_documents,public.policy_documents,public.vehicles,public.policies,public.customer_onboarding_applications,public.customer_onboarding_documents,public.posp_misp_import_row_documents,public.support_tickets,storage.objects TO authenticated;\n"+
@@ -103,6 +103,25 @@ async function main(){
      fail('OWN synthetic claim not visible to its customer under real HTTP RLS');
    }else if(result.data.length!==0){
     fail('SECURITY FAILURE: cross-customer claim visible under real HTTP RLS');
+   }
+  }
+  // Document metadata is independently RLS-protected. Claims access alone
+  // does not establish claim_documents row isolation in PostgREST.
+  for(const a of accounts)for(const target of accounts){
+   const docsUrl=new URL(base+'/rest/v1/claim_documents');
+   docsUrl.searchParams.set('select','id,claim_id,customer_id');
+   docsUrl.searchParams.set('id','eq.'+target.document);
+   const result=await req(docsUrl,{
+    headers:{apikey:anon,Authorization:'Bearer '+a.jwt,Accept:'application/json'}
+   });
+   if(!result.ok||!Array.isArray(result.data))
+    fail('Local claim_documents RLS request failed HTTP '+result.status);
+   if(a===target){
+    if(result.data.length!==1||result.data[0]?.id!==target.document||
+       result.data[0]?.claim_id!==target.claim||result.data[0]?.customer_id!==a.customer)
+     fail('OWN synthetic claim document metadata inaccessible under real HTTP RLS');
+   }else if(result.data.length!==0){
+    fail('SECURITY FAILURE: cross-customer claim document metadata exposed by PostgREST');
    }
   }
   for(const a of accounts)for(const target of accounts){
@@ -155,6 +174,23 @@ async function main(){
      fail('OWN claim inaccessible after customer refresh-token rotation');
    }else if(result.data.length!==0){
     fail('SECURITY FAILURE: refreshed customer JWT accessed another customer claim');
+   }
+  }
+  for(const a of accounts)for(const target of accounts){
+   const docsUrl=new URL(base+'/rest/v1/claim_documents');
+   docsUrl.searchParams.set('select','id,claim_id,customer_id');
+   docsUrl.searchParams.set('id','eq.'+target.document);
+   const result=await req(docsUrl,{
+    headers:{apikey:anon,Authorization:'Bearer '+a.rotatedJwt,Accept:'application/json'}
+   });
+   if(!result.ok||!Array.isArray(result.data))
+    fail('Rotated customer claim document RLS request failed HTTP '+result.status);
+   if(a===target){
+    if(result.data.length!==1||result.data[0]?.id!==target.document||
+       result.data[0]?.customer_id!==a.customer||result.data[0]?.claim_id!==target.claim)
+     fail('OWN claim document metadata inaccessible after refresh-token rotation');
+   }else if(result.data.length!==0){
+    fail('SECURITY FAILURE: rotated customer JWT accessed another customer document metadata');
    }
   }
   // A rotated session must not expand signed-URL authority either.
@@ -223,6 +259,7 @@ async function main(){
   console.log('PASS: customer refresh rotation preserves user identity and claim isolation; invalid refresh denied');
   console.log('PASS: rotated customer sessions retain own-file signing and cross-customer Storage denial');
   console.log('PASS: unsigned, malformed, and signature-corrupted JWTs rejected by local Auth and Storage');
+  console.log('PASS: claim_documents own-row HTTP RLS and cross-customer denial before and after token refresh');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
