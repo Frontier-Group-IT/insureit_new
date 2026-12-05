@@ -1,3 +1,7 @@
+## 2026-12-05 — Effective Customer register spacing correction
+
+- **2026-12-05 — Effective Customer register header gap correction:** PR #5605 merged and production OTA succeeded, but screenshots still showed the original gap. Babel/TypeScript resolve `@/components/ui` to `customer-aware-ui.tsx`; its independent `topPaddingFor` lacked the `customer-register` case and fell through to 90 dp. Add 66 dp in the effective wrapper, leaving the 58 dp header plus 8 dp gap and preserving all existing spacing presets, sticky/body layout, safe area and screen behavior. Add CI regression for alias, effective spacing and three opt-in routes. Branch only; CI, merge, production OTA and installed-device visual verification pending.
+
 ## 2026-12-05 — Customer register header spacing
 
 - **2026-12-05 — Customer Policies/Vehicles/Claims compact header spacing (branch only):** Add an explicit `customer-register` Screen top-spacing option (66 dp including 58 dp fixed customer header, yielding 8 dp content gap plus safe-area offset). Opt in only on the three register screens, leaving loading states, all existing spacing presets, header, cards, actions, search, filters, bottom tabs, data and permissions unchanged. No backend/native/runtime change. CI and device verification pending; no merge or OTA without separate authorization.
