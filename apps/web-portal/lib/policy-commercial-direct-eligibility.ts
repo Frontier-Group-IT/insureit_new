@@ -245,6 +245,23 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
     &&(!get("vehicle_rto_name")
       ||fields.get("vehicle_rto_name")?.evidence===
         "UIIC PDF vehicle Registration Authority: RTO "+get("vehicle_rto_name")+" INDIA");
+  // Punjab Tata Signa has a separate original signed split-tax schedule.
+  // No PB35-only / BharatBenz-only admission: exact current printed vehicle
+  // identity + branded model + positive source-labelled CPA are mandatory.
+  const registeredPunjabTata=punjabSplit
+    &&/^PB\d{2}[A-Z]{1,3}\d{3,4}$/.test(reg)&&status==="registered"
+    &&get("vehicle_make")==="Tata Motors"
+    &&get("vehicle_model")==="SIGNA 2832.TK BSVI HD 16BOX"
+    &&get("vehicle_fuel_type")==="Diesel"
+    &&/^MAT[A-Z0-9]{14}$/.test(get("vehicle_chassis_number"))
+    &&/^[A-Z0-9]{10,22}$/.test(get("vehicle_engine_number"))
+    &&(!get("vehicle_rto_name")
+      ||fields.get("vehicle_rto_name")?.evidence===
+         "UIIC PDF vehicle Registration Authority: RTO "+get("vehicle_rto_name")+" INDIA")
+    &&Number(get("cpa_premium"))>0
+    &&fields.get("cpa_premium")?.evidence===
+       "UIIC PDF Compulsory PA for Owner Driver: "+
+        Number(get("cpa_premium")).toFixed(2)+" included in Gross TP(B)";
   // Original/current HR vehicle row and tax-contract-only Mahindra source.
   // The RTO city must match the labelled Registration Authority source, not
   // a geocoded guess or insured address.
@@ -288,7 +305,7 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
     &&/^MAT[A-Z0-9]{14}$/.test(get("vehicle_chassis_number"))
     &&/^[A-Z0-9.]{15,20}$/.test(get("vehicle_engine_number"))
     &&get("cpa_premium")==="325";
-  if(!newPrinted&&!registered&&!registeredChandigarh&&!registeredPunjab&&!registeredHaryana&&!registeredUk14Lpk)
+  if(!newPrinted&&!registered&&!registeredChandigarh&&!registeredPunjab&&!registeredPunjabTata&&!registeredHaryana&&!registeredUk14Lpk)
     return fail("uiic_registration_status_not_source_verified");
   const dates=["policy_start_date","policy_end_date","policy_issuance_date","third_party_start_date","third_party_end_date"];
   if(dates.some(key=>! /^\d{4}-\d\d-\d\d$/.test(get(key)))
