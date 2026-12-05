@@ -306,6 +306,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — iOS Customer Home auto-scroll recovery:** iOS-only Reanimated UI-thread frame callback and synchronous native scrollTo at 65 logical pixels/s using existing dependencies, native gesture offset tracking and 3-second scroll-event-extended cooldown (no permanent momentum-end latch); preserve triple-cycle looping, reduced-motion and foreground/focus gating, manual scrolling, original cards and six-item limit. Legacy Android/non-iOS implementation unchanged at 28. Source regression added; CI, merge, OTA and physical iOS QA pending. Runtime trigger not independently confirmed; no native build or backend changes.
+
 - **2026-12-05 — Customer Policies/Vehicles/Claims compact header spacing (branch only):** Add an explicit `customer-register` Screen top-spacing option (66 dp including 58 dp fixed customer header, yielding 8 dp content gap plus safe-area offset). Opt in only on the three register screens, leaving loading states, all existing spacing presets, header, cards, actions, search, filters, bottom tabs, data and permissions unchanged. No backend/native/runtime change. CI and device verification pending; no merge or OTA without separate authorization.
 
 - **2026-12-05 — Customer Home carousel speed (iOS only):** PR #5599 increases idle auto-scroll speed to 65 logical pixels/s on iOS, keeps Android and other platforms at 28, preserves manual swipe, three-second resume, loop, accessibility and lifecycle. Reconciled against latest main; source regression updated; CI, merge, OTA and device QA pending. No backend/native changes.
