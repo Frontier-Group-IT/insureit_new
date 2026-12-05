@@ -56,8 +56,7 @@ export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiag
       &&(uiicIssuerAt<endorsementAt||(endorsementAt<120&&uiicIssuerAt-endorsementAt<110))
       &&(certificateAt<0||endorsementAt<certificateAt)
       &&/\bENDORSEMENT NO\.\s*[1-9]\d{0,5}\b/.test(currentUiic)
-      &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(currentUiic)
-      &&/\bENDORSEMENT TYPE\b/.test(currentUiic))
+      &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(currentUiic))
      return "held_uiic_endorsement_requires_review";
    // Original UIIC Miscellaneous/Special Vehicles Package is NOT a GCV
    // policy even though both are Motor Package. Keep its product family
