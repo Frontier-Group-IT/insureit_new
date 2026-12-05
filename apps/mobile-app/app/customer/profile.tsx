@@ -525,8 +525,7 @@ export default function ProfileScreen() {
               <Text style={styles.emptyDocsTitle}>No documents uploaded</Text>
             </View>
           )}
-        </ScrollView>
-      </View> : null}
+              </ScrollView>
               {message?.type === 'error' ? <Text accessibilityLiveRegion="polite" style={styles.documentModalError}>{message.text}</Text> : null}
               <Pressable accessibilityRole="button" onPress={() => { setDocumentListOpen(false); setDocumentError(null); }} style={[styles.documentModalPrimary, styles.documentListCloseButton]}>
                 <Text style={styles.documentModalPrimaryText}>Close</Text>
