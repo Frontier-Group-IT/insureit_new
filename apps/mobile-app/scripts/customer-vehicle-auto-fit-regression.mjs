@@ -53,7 +53,7 @@ assert.match(ios, /useFrameCallback\(frame =>/);
 assert.match(ios, /useAnimatedScrollHandler/);
 assert.match(ios, /<Reanimated.ScrollView/);
 assert.match(ios, /scrollTo\(ref, next, 0, false\)/);
-assert.match(ios, /elapsed \* 65 \/ 1000/);
+assert.match(ios, /elapsed \* 28 \/ 1000/, 'iOS automatic scrolling matches Android at 28 logical pixels per second');
 assert.match(ios, /Date.now\(\) < pauseUntil.value/);
 assert.match(ios, /pauseUntil.value = Date.now\(\) \+ 3000/);
 assert.match(ios, /onTouchCancel=\{endTouch\}/);
