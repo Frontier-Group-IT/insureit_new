@@ -146,7 +146,7 @@ export async function POST(request: Request) {
     access_token: refresh.session.access_token,
     refresh_token: refresh.session.refresh_token,
     expires_in: expiresIn,
-  } });
+  } }, { headers: { "Cache-Control": "no-store" } });
   response.cookies.set(customerAccessTokenCookie, refresh.session.access_token, { ...cookieOptions, maxAge: expiresIn });
   response.cookies.set(customerRefreshTokenCookie, refresh.session.refresh_token, { ...cookieOptions, maxAge: 60 * 60 * 24 * 30 });
   response.cookies.set(customerSessionRoleCookie, "customer", { ...cookieOptions, maxAge: expiresIn });
