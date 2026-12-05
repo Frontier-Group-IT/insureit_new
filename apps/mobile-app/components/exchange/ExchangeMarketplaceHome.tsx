@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
 
   pageHeadingRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pageTitle: { flexShrink: 0, color: '#0A2146', fontSize: 19, fontWeight: '900' },
-  sellHeadingAction: { flex: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
+  sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
   sellHeadingText: { flexShrink: 1, textAlign: 'right', fontSize: 9, lineHeight: 12, color: '#164BB8', fontWeight: '800' },
   selectedLocationRow: { marginTop: 12, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 5 },
   selectedLocationText: { maxWidth: '85%', color: '#123F8F', fontSize: 12, fontWeight: '800' },
