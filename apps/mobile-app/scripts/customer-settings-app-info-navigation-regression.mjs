@@ -15,7 +15,7 @@ assert.match(page, /<ScrollView style=\{styles.scroll\}/, 'Content scrolls indep
 assert.match(page, /backgroundColor: palette.navy/, 'Header uses the same navy token as Home');
 assert.match(page, /name="arrow-left" size=\{24\} color="#FFFFFF"/, 'Back button remains visible in navy header');
 assert.match(page, /name="cog-outline" size=\{24\} color="#FFFFFF"/, 'Settings icon is white');
-assert.match(page, /title: \{ marginTop: 2, color: '#FFFFFF'/, 'Title is white');
+assert.match(page, /title: \{ marginTop: 0, color: '#FFFFFF'/, 'Title is white');
 assert.ok(page.includes("onPress={() => router.back()}"), 'Single-page Settings back exits to previous screen');
 const account = page.indexOf('<SectionLabel>ACCOUNT</SectionLabel>');
 const security = page.indexOf('<SectionLabel>DEVICE SECURITY</SectionLabel>');
@@ -29,3 +29,5 @@ assert.match(page, /onValueChange=\{\(value\) => void changeBiometricLock\(value
 assert.match(page, /onPress=\{\(\) => void checkForUpdate\(\)\}/, 'Manual OTA check preserved');
 assert.match(tabs, /if \(keyboardVisible\) return null/, 'Shared tabs retain keyboard handling');
 console.log('Customer Settings navy header and account-aware bottom navigation regression passed.');
+
+assert.ok(!page.includes('styles.eyebrow') && page.includes('>Settings & app info</Text>'), 'Settings header contains only the title, without Account eyebrow');
