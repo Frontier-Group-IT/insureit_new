@@ -28,3 +28,15 @@ An admin-issued signed URL is a short-lived **bearer capability**; after issuanc
 The latest CI URL can be found in the draft PR's branch Actions. A committed test file **is not evidence of success**; confirm the `Exercise local Storage HTTP signed URL with synthetic file bytes` step concluded `success` before marking its assertions complete.
 
 No production Storage buckets, file objects, signing keys, customer accounts or permissions have been changed. The PR remains draft and VAPT production parity remains **NO-GO**.
+
+## Successful end-to-end local HTTP evidence
+
+[GitHub Actions run #47480563593](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47480563593) successfully completed the **Exercise local Storage HTTP signed URL with synthetic file bytes** step, after a full isolated Supabase migration replay and the existing two-customer SQL tests.
+
+The test confirmed the bucket is private; anonymous authenticated/private and public GET requests are denied; anon credentials cannot sign a private object; local service-role signed URL generation succeeds; an ordinary request using that signed URL retrieves the exact synthetic PDF bytes; and substituting an invalid signing token is denied. The file is deleted through the local Storage API during the test's cleanup. The script never prints the locally generated credentials, URL tokens or synthetic file bytes.
+
+An initial test revision rejected the signed URL's documented Storage-relative `/object/sign/...` path as though it were an absolute root URL; the correction normalizes it to the local `/storage/v1/` prefix and continues to reject any URL outside the local host.
+
+**Limitations remain:** successful admin signing intentionally bypasses RLS and is not evidence of correct authorization before a real application issues the signed URL. The next gate requires two synthetic authenticated *HTTP users*, positive own-file signing, negative cross-customer signing, and application claim/customer scope testing. Existing full production schema, ACL and Auth equivalence remains NO-GO.
+
+No live Supabase API, production Storage object, Auth user or production signing key was used.
