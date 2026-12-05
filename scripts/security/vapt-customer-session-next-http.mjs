@@ -10,7 +10,7 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
  const root=resolve(new URL('../../',import.meta.url).pathname);
  const local='http://127.0.0.1:'+port;
  const server=spawn('npm',['run','dev','--workspace','apps/web-portal','--','--hostname','127.0.0.1','--port',String(port)],{
-  cwd:root,env:{...process.env,
+  cwd:root,detached:true,env:{...process.env,
    NEXT_PUBLIC_SUPABASE_URL:base,
    NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,
    NEXT_PUBLIC_PORTAL_URL:local,
@@ -94,8 +94,18 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   console.log('PASS: actual disposable Next.js HTTP route accepts A/A, alias accepts B/B, rejects mixed B/A + invalid refresh without cookies, logout clears cookies');
   console.log('BOUNDARY: real Next.js dev HTTP + supabase-js + local GoTrue, not Playwright browser or production Firebase');
  }finally{
-  server.kill('SIGTERM');
+  // npm starts Next.js as a child. Terminate the whole isolated process group
+  // so failed tests never leave a Next.js server running in the CI container.
+  if(server.pid){
+   try{process.kill(-server.pid,'SIGTERM')}catch(error){
+    if(error?.code!=='ESRCH')throw error;
+   }
+  }
   for(let i=0;i<30&&!exited;i++)await delay(100);
-  if(!exited)server.kill('SIGKILL');
+  if(server.pid){
+   try{process.kill(-server.pid,'SIGKILL')}catch(error){
+    if(error?.code!=='ESRCH')throw error;
+   }
+  }
  }
 }
