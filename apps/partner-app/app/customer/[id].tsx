@@ -12,7 +12,7 @@ import { PartnerStateView } from '@/components/ui/partner-state-view';
 import { PartnerStatusBadge } from '@/components/ui/partner-status-badge';
 import { getPartnerCustomerDetail, type PartnerCustomerDetail } from '@/lib/customers';
 import { formatIndianCurrency } from '@/lib/format';
-import { getPartnerInsurerLogoSource } from '@/lib/catalog-logos';
+import { getPartnerInsurerLogoSource, getPartnerManufacturerLogoSource } from '@/lib/catalog-logos';
 import { PartnerAssets } from '@/lib/partner-assets';
 import { partnerTheme } from '@/lib/theme';
 
@@ -131,7 +131,10 @@ export default function CustomerDetailScreen() {
                         accessibilityState={{ expanded }}
                         onPress={() => toggleVehicle(vehicle.vehicle_id)}
                         style={redesign.vehicleIdentity}>
-                        <PartnerVehicleArtwork kind="customer" recordId={data.customer.id} vehicleId={vehicle.vehicle_id} vehicleType={vehicle.vehicle_type} style={{ width: 90, height: 58 }} />
+                        <View style={{ alignItems: 'center', gap: 3 }}>
+                          <PartnerVehicleArtwork kind="customer" recordId={data.customer.id} vehicleId={vehicle.vehicle_id} vehicleType={vehicle.vehicle_type} style={{ width: 78, height: 48 }} />
+                          <Image source={getPartnerManufacturerLogoSource(vehicle.make) || PartnerAssets.products.motorInsurance} style={{ width: 24, height: 24 }} resizeMode="contain" />
+                        </View>
                         <View style={redesign.vehicleIdentityText}>
                           <Text style={redesign.recordTitle}>{vehicle.vehicle_no || 'Vehicle number not recorded'}</Text>
                           <Text style={redesign.label}>{displayParts(vehicle.make, vehicle.model, vehicle.year) || 'Not recorded'}</Text>
