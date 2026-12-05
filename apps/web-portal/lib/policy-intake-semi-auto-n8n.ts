@@ -190,6 +190,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_sompo_private_car_package",
       "n8n_layout_untrained_uiic_motorcycle_liability",
       "n8n_layout_untrained_uiic_private_car_bundled",
+      "n8n_layout_untrained_uiic_misc_special_package",
       "held_uiic_replacement_endorsement_requires_review",
       "held_uiic_endorsement_requires_review",
       "held_iffco_commercial_vehicle_endorsement_requires_review",
@@ -268,6 +269,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "United India Motorcycle/Scooter Liability Only is not a GCV policy. Train the source-certified two-wheeler third-party/CPA parser before auto onboarding."
           : code==="n8n_layout_untrained_uiic_private_car_bundled"
           ? "United India Private Car 1-year Own Damage plus 3-year Liability bundle needs its dedicated OD/TP coverage parser; the GCV rules are not applicable."
+          : code==="n8n_layout_untrained_uiic_misc_special_package"
+          ? "United India Miscellaneous and Special Type of Vehicles Package is a different motor product from GCV. A dedicated verified vehicle, own-damage, third-party, owner-driver PA and tax parser is required before automatic onboarding."
           : code==="held_uiic_replacement_endorsement_requires_review"
           ? "United India vehicle-replacement endorsement detected. Validate the existing policy, old/new vehicle ownership, and current certificate before any canonical booking; do not create a second fresh policy."
           : code==="held_uiic_endorsement_requires_review"

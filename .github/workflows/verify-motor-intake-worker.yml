@@ -110,6 +110,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/tata-aig-two-wheeler-ta20-source.test.mjs
       - name: Verify Tata AIG two-wheeler IMT17 liability source and negative cases
         run: node --test infra/policy-learning/motor-recovery/tata-aig-two-wheeler-imt17.test.mjs
+      - name: Verify United India Miscellaneous Special Vehicles are not GCV policies
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-misc-special-source-family.test.mjs
       - name: Verify all first-page United India endorsements are amendment-only
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-endorsement-source-routing.test.mjs
       - name: Verify UIIC replacement endorsement source section isolation

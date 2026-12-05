@@ -10,6 +10,7 @@ export type PolicyLayoutDiagnostic =
   | "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha"
   | "n8n_layout_untrained_uiic_motorcycle_liability"
   | "n8n_layout_untrained_uiic_private_car_bundled"
+  | "n8n_layout_untrained_uiic_misc_special_package"
   | "held_uiic_replacement_endorsement_requires_review"
   | "held_uiic_endorsement_requires_review"
   | "held_iffco_commercial_vehicle_endorsement_requires_review";
@@ -46,6 +47,14 @@ export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiag
       &&/\bENDORSEMENT NO\.\s*[1-9]\d{0,5}\b/.test(head.slice(0,2400))
       &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(head.slice(0,2400)))
      return "held_uiic_endorsement_requires_review";
+   // Original UIIC Miscellaneous/Special Vehicles Package is NOT a GCV
+   // policy even though both are Motor Package. Keep its product family
+   // untrained until a dedicated source-certified OD/TP/CPA and vehicle
+   // mapping contract exists; never reuse the GCV booking path.
+   if(/^UNITED INDIA INSURANCE COMPANY LIMITED\s+CERTIFICATE OF INSURANCE\b/.test(head.slice(0,450))
+      &&/\bMISCELLANEOUS AND SPECIAL TYPE OF VEHICLES\s*-\s*PACKAGE POLICY\b/.test(head.slice(0,1700))
+      &&/\bFORM 51 OF CENTRAL MOTOR VEHICLE RULES 1989\b/.test(head.slice(0,1700)))
+     return "n8n_layout_untrained_uiic_misc_special_package";
    if(/\bMOTORCYCLE\s*\/\s*SCOOTER\s*-\s*LIABILITY ONLY\b/.test(head.slice(0,4500)))
      return "n8n_layout_untrained_uiic_motorcycle_liability";
    if(/\bPRIVATE CAR\s*-\s*1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER\b/.test(head.slice(0,4500)))
