@@ -11,7 +11,7 @@ import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 
-type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean;niaHandoffRecovery?:boolean;niaFinalizerAuthRecovery?:boolean;sbiSwiftVariantRecovery?:boolean;uiicMotorcycleClassRecovery?:boolean;uiicEf9191SecondStage?:boolean;uiicUk14LpkRecovery?:boolean};
+type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean;niaHandoffRecovery?:boolean;niaFinalizerAuthRecovery?:boolean;sbiSwiftVariantRecovery?:boolean;uiicMotorcycleClassRecovery?:boolean;uiicEf9191SecondStage?:boolean;uiicUk14LpkRecovery?:boolean;uiicPbTataRecovery?:boolean};
 type FinalState="booked"|"review_required"|"uncertain";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/i;
@@ -93,7 +93,7 @@ function safeReason(fields:readonly {field:string;message?:string}[]):{state:Fin
 }
 async function finish(claim:Claim,state:FinalState,code:string|null,policyId:string|null){
   const admin=createSupabaseAdminClient();
-  const {data,error}=await admin.rpc(claim.uiicUk14LpkRecovery?"finish_ai_auto_booking_uiic_uk14_lpk_v1":claim.uiicEf9191SecondStage?"finish_ai_auto_booking_uiic_ef9191_second_stage_v1":claim.uiicMotorcycleClassRecovery?"finish_ai_auto_booking_uiic_motorcycle_tp_class_recovery_v1":claim.sbiSwiftVariantRecovery?"finish_ai_auto_booking_sbi_swift_variant_recovery_v1":claim.niaFinalizerAuthRecovery?"finish_ai_auto_booking_nia_finalizer_auth_recovery_v1":claim.niaHandoffRecovery?"finish_ai_auto_booking_nia_handoff_recovery_v1":claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciOdHttp502Retry?"finish_ai_auto_booking_icici_od_http502_retry_v1":claim.iciciOdSecondStage?"finish_ai_auto_booking_icici_od_second_stage_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
+  const {data,error}=await admin.rpc(claim.uiicPbTataRecovery?"finish_ai_auto_booking_uiic_pb_tata_v1":claim.uiicUk14LpkRecovery?"finish_ai_auto_booking_uiic_uk14_lpk_v1":claim.uiicEf9191SecondStage?"finish_ai_auto_booking_uiic_ef9191_second_stage_v1":claim.uiicMotorcycleClassRecovery?"finish_ai_auto_booking_uiic_motorcycle_tp_class_recovery_v1":claim.sbiSwiftVariantRecovery?"finish_ai_auto_booking_sbi_swift_variant_recovery_v1":claim.niaFinalizerAuthRecovery?"finish_ai_auto_booking_nia_finalizer_auth_recovery_v1":claim.niaHandoffRecovery?"finish_ai_auto_booking_nia_handoff_recovery_v1":claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciOdHttp502Retry?"finish_ai_auto_booking_icici_od_http502_retry_v1":claim.iciciOdSecondStage?"finish_ai_auto_booking_icici_od_second_stage_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
     ?"finish_ai_auto_booking_canonical_recovery_v1":claim.stranded
     ?"finish_ai_auto_booking_stranded_v1":claim.recovery
     ?"finish_ai_auto_booking_liberty_recovery_v1":"finish_ai_auto_booking_v1",{
@@ -669,6 +669,28 @@ export async function runAutoBookingBatch():Promise<{
   }else{
     for(const item of (uk14Lpk.data??[]) as Claim[]){
       const claim={...item,uiicUk14LpkRecovery:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
+  // One-use source-pinned recovery for the Punjab Tata Signa split-GST policy.
+  // The original source_pdf_review ledger is immutable. The special service
+  // claim reuses the canonical Convert action and exact-current-PDF preflight,
+  // and never permits a second policy or unrelated insurer to be admitted.
+  const pbTata=await admin.rpc("claim_ai_auto_booking_uiic_pb_tata_v1",{
+    p_operator_profile_id:operatorId,p_limit:1,
+  });
+  if(pbTata.error){
+    if(!["PGRST202","42883"].includes(pbTata.error.code??"")){
+      const pgCode=typeof pbTata.error.code==="string"
+        &&/^[0-9A-Z]{5}$/.test(pbTata.error.code)
+        ?pbTata.error.code:"unknown";
+      console.error("[ai-auto-booking] Punjab Tata source recovery unavailable",{pgCode});
+      throw Error("auto_booking_uiic_pb_tata_unavailable");
+    }
+  }else{
+    for(const item of (pbTata.data??[]) as Claim[]){
+      const claim={...item,uiicPbTataRecovery:true};
       claims.push(claim);
       await processClaim(claim);
     }
