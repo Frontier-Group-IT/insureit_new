@@ -306,6 +306,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer Home carousel speed:** branch `fix/customer-home-carousel-speed-65-20261205` increases idle auto-scroll speed from 28 to 65 logical pixels/s, retaining manual swipe, 3-second resume, looping, accessibility and lifecycle behavior. Source regression updated; CI, merge, OTA and device QA pending. No backend or native changes.
+
 - **2026-12-05 — Customer Home manual vehicle carousel:** branch `fix/customer-home-manual-vehicle-carousel-20261205` replaces animation-only marquee with native horizontal ScrollView, preserving six-card limit, original card UI and routing; auto moves at 28pt/s when idle, pauses for touch/drag/momentum and resumes after 3s, uses repeated cycles and idle recenter, disables motion when reduced-motion or unfocused/backgrounded. Source regression added; CI, merge, OTA and iOS/Android gesture QA pending. No backend/native changes.
 
 - **2026-12-05 — Customer Settings popup button containment:** branch `fix/customer-settings-popup-button-contained-20261205` separates horizontal sign-out button flex sizing from single-action Language/Feedback success buttons; intrinsic vertical sizing, 20dp bottom padding and 24dp card radius. Preserves text, colors, actions, and data. IMPLEMENTED on branch; initial Mobile and Web CI passed; main reconciliation requires fresh CI; merge and OTA authorized, installed Android/iOS visual QA pending; no native build authorized.
