@@ -28,6 +28,9 @@ import { savePolicyCommercialRow } from "@/app/policies/commercial-review/row-ac
 export type LedgerStatus = CommercialStatus | "not_entered";
 export type CommercialReviewRow = {
   id: string;
+  nonMotor: boolean;
+  payinFixed: boolean;
+  payoutFixed: boolean;
   policyNo: string;
   insurerName: string;
   issuanceDate: string;
@@ -239,7 +242,7 @@ export function CommercialReviewClient({ rows }: { rows: CommercialReviewRow[] }
   function saveRow(row: CommercialReviewRow, moveNext = false) {
     startTransition(async () => {
       setMessage(null);
-      const result = await savePolicyCommercialRow({ policyId: row.id, side, odPercent: edit.od, tpPercent: edit.tp, schemeAmount: edit.scheme, note: edit.note });
+      const result = await savePolicyCommercialRow({ policyId: row.id, side, odPercent: edit.od, tpPercent: row.nonMotor ? "" : edit.tp, schemeAmount: edit.scheme, note: edit.note });
       if (!result.ok) return setMessage(result.error);
       reflectSavedStatus([row.id], side, "entered");
       const currentIndex = filteredRows.findIndex((item) => item.id === row.id);
@@ -364,7 +367,7 @@ export function CommercialReviewClient({ rows }: { rows: CommercialReviewRow[] }
         <IconButton label="Clear selection" onClick={() => { setSelected(new Set()); setBulkOpen(false); }}><X className="h-4 w-4" /></IconButton>
       </div>
       {bulkOpen ? <div className="mt-2 grid gap-2 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(120px,.65fr))_minmax(160px,.8fr)_minmax(180px,1fr)_auto]">
-        <CompactInput label={side === "insurer" ? "OD Pay-In %" : "OD Payout %"} value={bulk.od} onChange={(value) => setBulk((state) => ({ ...state, od: value }))} />
+        <CompactInput label={side === "insurer" ? "OD / Net Pay-In %" : "OD / Net Payout %"} value={bulk.od} onChange={(value) => setBulk((state) => ({ ...state, od: value }))} />
         <CompactInput label={side === "insurer" ? "TP/CPA Pay-In %" : "TP/CPA Payout %"} value={bulk.tp} onChange={(value) => setBulk((state) => ({ ...state, tp: value }))} />
         {side === "insurer" ? <CompactInput label="Scheme" value={bulk.scheme} onChange={(value) => setBulk((state) => ({ ...state, scheme: value }))} amount /> : <div />}
         <label className="text-[7.5px] font-bold uppercase text-[#667085]">Status<select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value as CommercialStatus | "")} className="mt-1 h-8 w-full rounded-lg border border-[#D8DEE9] bg-white px-2 text-[8.5px]"><option value="">Unchanged</option><option value="entered">Entered</option><option value="reviewed">Reviewed</option><option value="needs_review">Needs review</option><option value="not_applicable">Not applicable</option></select></label>
@@ -392,7 +395,7 @@ export function CommercialReviewClient({ rows }: { rows: CommercialReviewRow[] }
             <th className="min-w-[170px] px-2 py-2 text-left">Intermediary</th>
             <th className="min-w-[125px] px-2 py-2 text-left">Vehicle Class</th>
             <th className="px-2 py-2 text-left">Issued</th>
-            <th className="px-2 py-2 text-right">OD Premium</th>
+            <th className="px-2 py-2 text-right">OD / Net Premium</th>
             <th className="px-2 py-2 text-right">Add-on Premium</th>
             <th className="px-2 py-2 text-right">TP/CPA</th>
             <th className="px-2 py-2 text-right">{side === "insurer" ? "OD Pay-In %" : "OD Payout %"}</th>
@@ -404,6 +407,7 @@ export function CommercialReviewClient({ rows }: { rows: CommercialReviewRow[] }
           </tr></thead>
           <tbody key={tableFilterKey} className="divide-y divide-[#EDF0F4]">{filteredRows.map((row) => {
             const isEditing = editingId === row.id;
+            const fixed = row.nonMotor && (side === "insurer" ? row.payinFixed : row.payoutFixed);
             const rowStatus = row[statusKey];
             const od = side === "insurer" ? row.projectedOdPercent : row.payoutOdPercent;
             const tp = side === "insurer" ? row.projectedTpPercent : row.payoutTpPercent;
@@ -416,13 +420,13 @@ export function CommercialReviewClient({ rows }: { rows: CommercialReviewRow[] }
               <td className="min-w-[125px] px-2 py-2"><div className="font-semibold text-[#344054]">{row.vehicleClass === "NON_MOTOR" ? "Non-Motor" : row.vehicleClass ?? "—"}</div>{row.vehicleClass && row.vehicleClass !== "NON_MOTOR" ? <div className="mt-0.5 truncate text-[7px] text-[#98A2B3]">{vehicleClassLabels[row.vehicleClass] ?? row.vehicleClass}</div> : null}</td>
               <td className="whitespace-nowrap px-2 py-2">{date(row.issuanceDate)}</td>
               <MoneyCell value={row.vehicleClass === "NON_MOTOR" ? row.netPremium : row.odPremium} /><MoneyCell value={row.addonPremium} /><MoneyCell value={row.tpCpaPremium} />
-              <EditableNumber editing={isEditing} value={isEditing ? edit.od : od.toFixed(2)} onChange={(value) => setEdit((state) => ({ ...state, od: value }))} onEnter={() => saveRow(row, true)} suffix="%" />
-              <EditableNumber editing={isEditing} value={isEditing ? edit.tp : tp.toFixed(2)} onChange={(value) => setEdit((state) => ({ ...state, tp: value }))} onEnter={() => saveRow(row, true)} suffix="%" />
+              {fixed ? <td className="px-2 py-2 text-right">Fixed amount</td> : <EditableNumber editing={isEditing} value={isEditing ? edit.od : od.toFixed(2)} onChange={(value) => setEdit((state) => ({ ...state, od: value }))} onEnter={() => saveRow(row, true)} suffix="%" />}
+              {row.nonMotor ? <td className="px-2 py-2 text-right">—</td> : <EditableNumber editing={isEditing} value={isEditing ? edit.tp : tp.toFixed(2)} onChange={(value) => setEdit((state) => ({ ...state, tp: value }))} onEnter={() => saveRow(row, true)} suffix="%" />}
               {side === "insurer" ? <EditableNumber editing={isEditing} value={isEditing ? edit.scheme : String(row.schemeAmount)} onChange={(value) => setEdit((state) => ({ ...state, scheme: value }))} onEnter={() => saveRow(row, true)} moneyValue /> : null}
               <td className="bg-[#FAFCFF] px-2 py-2 text-right font-bold text-[#315B9A] tabular-nums">{money.format(preview)}</td>
               <td className="px-2 py-2"><StatusBadge status={rowStatus} />{incompleteStatuses.has(rowStatus) && (od !== 0 || tp !== 0 || (side === "insurer" && row.schemeAmount !== 0)) ? <div className="mt-1 text-[7px] font-semibold text-[#956800]" title="Rates have been recorded, but the saved commercial status still requires review.">Rates entered · review status</div> : null}</td>
               <td className="sticky right-0 z-20 w-[126px] min-w-[126px] bg-white px-2 py-2 shadow-[-8px_0_12px_-12px_rgba(15,23,42,.35)]"><div className="flex justify-center gap-1">
-                {isEditing ? <><IconButton label="Save" onClick={() => saveRow(row)} disabled={isPending}><Save className="h-3.5 w-3.5" /></IconButton><IconButton label="Undo" onClick={() => setEditingId(null)}><Undo2 className="h-3.5 w-3.5" /></IconButton></> : <IconButton label="Edit row" onClick={() => beginEdit(row)}><Pencil className="h-3.5 w-3.5" /></IconButton>}
+                {isEditing ? <><IconButton label="Save" onClick={() => saveRow(row)} disabled={isPending}><Save className="h-3.5 w-3.5" /></IconButton><IconButton label="Undo" onClick={() => setEditingId(null)}><Undo2 className="h-3.5 w-3.5" /></IconButton></> : <IconButton label={fixed ? "Edit fixed amount in Policy Edit" : "Edit row"} onClick={() => fixed ? router.push(`/policies/${row.id}/edit`) : beginEdit(row)}><Pencil className="h-3.5 w-3.5" /></IconButton>}
                 <IconButton label="Mark not applicable" onClick={() => applyRowStatus(row, "not_applicable")} disabled={isPending}><CircleOff className="h-3.5 w-3.5" /></IconButton>
                 <button type="button" title={`${side === "insurer" ? row.insurerNote : row.partnerNote}\n${(side === "insurer" ? row.insurerLastAction : row.partnerLastAction) ?? "No history"}`} className="grid h-9 w-9 place-items-center rounded-xl border border-[#D8E2EF] text-[#667085]"><History className="h-3.5 w-3.5" /></button>
               </div></td>
@@ -439,7 +443,7 @@ function calculatePreview(row: CommercialReviewRow, side: CommercialSide, edit: 
   const od = Number(edit.od || 0);
   const tp = Number(edit.tp || 0);
   const scheme = side === "insurer" ? Number(edit.scheme || 0) : 0;
-  return (row.odPremium + row.addonPremium) * od / 100 + row.tpCpaPremium * tp / 100 + scheme;
+  return row.nonMotor ? row.netPremium * od / 100 + scheme : (row.odPremium + row.addonPremium) * od / 100 + row.tpCpaPremium * tp / 100 + scheme;
 }
 
 function EditableNumber({ editing, value, onChange, onEnter, suffix, moneyValue }: { editing: boolean; value: string | number; onChange: (value: string) => void; onEnter: () => void; suffix?: string; moneyValue?: boolean }) {
