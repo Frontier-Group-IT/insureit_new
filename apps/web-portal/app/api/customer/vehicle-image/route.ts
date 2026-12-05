@@ -44,7 +44,7 @@ export async function GET(request:Request){
  const object=await admin.storage.from("vehicle-images").download(path);if(object.error||!object.data)return missing();
  const original=await object.data.arrayBuffer();
  let output: ArrayBuffer=original;
- if(params.get("fit")==="hero"){
+ if(params.get("fit")==="hero"||params.get("fit")==="thumb"){
   try{
    const input=Buffer.from(original);
    const decoder=sharp(input,{limitInputPixels:1080000,failOn:"error"});
