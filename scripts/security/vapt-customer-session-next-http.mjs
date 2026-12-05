@@ -120,6 +120,23 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   assert.equal(ownB.status,200,'Customer session alias rejected valid B/B: '+String(ownB.data?.code||'none'));
   assert.equal(ownB.cookies.length,3,'Alias did not set customer cookie trio');
   assert.equal(await verifiedUser(ownB.data.session?.access_token),b.id);
+  // Reproduce the exact Customer home policy select as a direct disposable
+  // PostgREST request. Log only PostgREST's error code/message, never JWTs.
+  const policyProbeUrl=new URL(base+'/rest/v1/policies');
+  policyProbeUrl.searchParams.set('select',
+   'id,customer_id,vehicle_id,insurance_company_id,policy_no,policy_type,business_line,policy_product,start_date,end_date,premium_amount,insured_declared_value,status,superseded_by_policy_id,vehicles(vehicle_no,make,model),insurance_companies(name)');
+  policyProbeUrl.searchParams.set('customer_id','eq.'+b.customer);
+  policyProbeUrl.searchParams.set('order','end_date.asc');
+  const policyProbe=await fetch(policyProbeUrl,{
+   headers:{apikey:anon,Authorization:'Bearer '+ownB.data.session.access_token},
+   signal:AbortSignal.timeout(16000)
+  });
+  if(!policyProbe.ok){
+   let problem={};try{problem=await policyProbe.json()}catch{}
+   throw Error('DISPOSABLE CUSTOMER POLICY QUERY NO-GO: HTTP '+policyProbe.status+
+    ' code='+String(problem.code??'unknown')+
+    ' message='+String(problem.message??'unknown').slice(0,250));
+  }
   // Real Chromium browser exercising Next.js navigation and cookie persistence.
   // Bootstrap with synthetic disposable credentials; no OTP or real customers.
   let browserRotated;
