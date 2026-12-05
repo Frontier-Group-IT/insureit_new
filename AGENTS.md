@@ -308,6 +308,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer web Policy Register full-row navigation:** replace unreliable table-row pseudo-element overlay with scoped client row click handler, retaining native first-cell Link for keyboard and standard link behavior. Preserve account/source URL, text selection, interactive descendants, hover styling, responsive mobile cards and data scope. Add source regression to existing register segmentation script. Branch only; CI/browser QA and merge/deployment pending.
+
 - **2026-12-05 — Customer Home iOS carousel speed parity:** reduce iOS UI-thread auto-scroll velocity from 65 to 28 logical pixels/s to match existing Android reference; Android implementation, native iOS engine, manual gestures, three-second idle resume, looping, accessibility and card layout unchanged. Regression updated; CI, merge, OTA and physical iPhone visual parity verification pending. No backend/native changes.
 
 - **2026-12-05 — Effective Customer register header gap correction:** PR #5605 merged and production OTA succeeded, but screenshots still showed the original gap. Babel/TypeScript resolve `@/components/ui` to `customer-aware-ui.tsx`; its independent `topPaddingFor` lacked the `customer-register` case and fell through to 90 dp. Add 66 dp in the effective wrapper, leaving the 58 dp header plus 8 dp gap and preserving all existing spacing presets, sticky/body layout, safe area and screen behavior. Add CI regression for alias, effective spacing and three opt-in routes. Branch only; CI, merge, production OTA and installed-device visual verification pending.

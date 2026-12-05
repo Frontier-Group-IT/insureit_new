@@ -4,6 +4,7 @@ import { ManufacturerMark } from "../vehicles/customer-vehicles-register";
 import { CustomerPolicyAnimatedSearch } from "./customer-policy-animated-search";
 import { PolicyStatusDropdown } from "./policy-status-sliding-filter";
 import Link from "next/link";
+import { CustomerPolicyClickableRow } from "./customer-policy-clickable-row";
 import { FileText, ShieldCheck, Clock3, Plus } from "lucide-react";
 import { getStaticInsurerLogo } from "@/lib/insurer-logo";
 import {
@@ -132,10 +133,11 @@ export default async function CustomerPoliciesPage({
                 {sourceFilteredRows.map((policy) => {
                   const status = customerPolicyTone(policy.end_date);
                   const logo = getStaticInsurerLogo(policy.insurer_name);
+                  const href = `/customer/policies/${policy.id}?${new URLSearchParams({ account: account.id, source: policy.source })}`;
                   return (
-                    <tr key={`${policy.source}:${policy.id}`} className="customer-register-row group relative hover:bg-[#F7FAFE] focus-within:bg-[#F0F7FF]">
+                    <CustomerPolicyClickableRow key={`${policy.source}:${policy.id}`} href={href}>
                       <td className="max-w-[220px] px-3 py-3">
-                        <Link href={{ pathname: `/customer/policies/${policy.id}`, query: { account: account.id, source: policy.source } }} className="block after:absolute after:inset-0 after:cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#267AFF] focus-visible:outline-offset-2" aria-label={`View policy ${policy.policy_no}`}>
+                        <Link href={href} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#267AFF] focus-visible:outline-offset-2" aria-label={`View policy ${policy.policy_no}`}>
                         <p className="whitespace-nowrap text-[14px] font-semibold text-[#182D4B]">{policy.business_line || "Motor"} <span className="font-normal">· {policy.policy_product || policy.policy_type || "Policy"}</span></p>
                         <p className="mt-1 truncate text-[12px] text-[#7588A3]" title={policy.policy_no}>{policy.policy_no}</p>
                         </Link>
@@ -154,7 +156,7 @@ export default async function CustomerPoliciesPage({
                       <td className="px-3 py-3"><StatusPill tone={status.tone}>{status.tone === "due" ? "Due" : status.tone}</StatusPill></td>
                                             <td className="whitespace-nowrap px-3 py-3 text-center font-semibold text-[#263B59]" title="Verified net premium is not provided by the customer policy API">—</td>
                       <td className="px-3 py-3 text-[11px] font-semibold uppercase text-[#64748B]">{policy.source === "external" ? "External" : "Internal"}</td>
-                    </tr>
+                    </CustomerPolicyClickableRow>
                   );
                 })}
               </tbody>

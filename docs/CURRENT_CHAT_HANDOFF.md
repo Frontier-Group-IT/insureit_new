@@ -1,3 +1,7 @@
+## 2026-12-05 — Customer web Policy Register row navigation
+
+- **2026-12-05 — Customer web Policy Register full-row navigation:** replace unreliable table-row pseudo-element overlay with scoped client row click handler, retaining native first-cell Link for keyboard and standard link behavior. Preserve account/source URL, text selection, interactive descendants, hover styling, responsive mobile cards and data scope. Add source regression to existing register segmentation script. Branch only; CI/browser QA and merge/deployment pending.
+
 ## 2026-12-05 — Effective Customer register spacing correction
 
 - **2026-12-05 — Effective Customer register header gap correction:** PR #5605 merged and production OTA succeeded, but screenshots still showed the original gap. Babel/TypeScript resolve `@/components/ui` to `customer-aware-ui.tsx`; its independent `topPaddingFor` lacked the `customer-register` case and fell through to 90 dp. Add 66 dp in the effective wrapper, leaving the 58 dp header plus 8 dp gap and preserving all existing spacing presets, sticky/body layout, safe area and screen behavior. Add CI regression for alias, effective spacing and three opt-in routes. Branch only; CI, merge, production OTA and installed-device visual verification pending.
