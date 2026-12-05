@@ -33,3 +33,21 @@ The operations and customer web routes include authorization checks before gener
 - Overall full production authorization parity remains **NO-GO**, despite prior seven exact public-policy metadata matches and synthetic table isolation passes.
 
 Latest test results should be checked against the branch CI run before marking these new Storage assertions as passed.
+
+## Executed CI evidence — 2026-12-05
+
+[Run #47479698889](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47479698889) **completed successfully**, including cleanup of its disposable Supabase containers. Verified steps:
+
+- The **606-file isolated replay and reset** completed, and the unchanged baseline fingerprint was captured.
+- Four selected `storage.objects` SELECT policy metadata digests matched the read-only production snapshot **4/4** (claim portal user, hierarchy read, accessible customer, partner scoped preview).
+- The six original critical policy identities remain absent from the **untouched** baseline; staging full production parity remains NO-GO.
+- The test-only Firebase reconstruction and unmapped-claims checks passed.
+- Two approved synthetic customer identities successfully passed both public-table claim/policy-document access assertions and the new **cross-customer `storage.objects` metadata visibility denial** assertions.
+- All seven selected reconstructed public-table RLS metadata digests matched production **7/7**. The workflow now **fails closed** if any of the seven digest checks do not match or the expected seven rows are absent.
+- Test identities, claims, policies, document metadata and ephemeral permission adjustments were rollback-only.
+
+### Test-environment grant reconciliation
+
+The first attempt at a direct Storage RLS query stopped with missing disposable `authenticated` SELECT/EXECUTE permissions (first on `customer_onboarding_applications`). A read-only audit of production grant metadata found these functions/tables permitted in production. Only matching grants were added **inside the rollback-only synthetic transaction** so that global Storage RLS policies can evaluate. No grants were made persistent and no production permissions were changed.
+
+**Do not interpret this as successful signed URL enforcement.** The test did not upload file bytes, invoke Storage HTTP API authorization or test locally signed tokens cryptographically. It is an isolated SQL RLS test using fabricated PostgreSQL JWT claims. A complete end-to-end signed-URL check and full historical schema/ACL reconciliation remain outstanding.
