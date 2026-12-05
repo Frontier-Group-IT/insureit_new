@@ -122,6 +122,8 @@ jobs:
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-native-route.test.mjs
       - name: Verify exact-one Punjab Tata Signa source replay safeguards
         run: node --test infra/policy-learning/motor-recovery/uiic-punjab-tata-once-replay.test.mjs
+      - name: Verify Punjab Tata Signa canonical product gate and cross-make negatives
+        run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-punjab-tata-canonical-gate.test.mjs
       - name: Verify Punjab Tata Signa printed CGST SGST source and canonical negatives
         run: node --test infra/policy-learning/motor-recovery/uiic-punjab-tata-signa-parser.test.mjs
       - name: Verify UIIC source-premium contracts with negative fixtures
