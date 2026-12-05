@@ -93,6 +93,31 @@ export function validateN8nPolicyIntakeResponse(
   if (!plainObject(value) || value.contract_version !== "1") throw new Error("n8n_contract_version_invalid");
   if (value.intake_id !== ids.intakeId || value.document_id !== ids.documentId
       || value.request_id !== ids.requestId) throw new Error("n8n_request_identity_mismatch");
+  // The original United India native PDF reader can recognize an address
+  // correction endorsement when the website's fast first-two-page extractor
+  // cannot. Accept ONLY the seven-proof, identity-bound review-only contract.
+  // This is a terminal source hold, not permission to create another policy.
+  if(value.parser_id==="united_india_misc_endorsement_review_native_pdf"
+    &&value.parser_version==="uiic-misc-endorsement-review-v1"
+    &&value.extraction_method==="native_pdf_text"
+    &&value.ok===false&&value.validation_passed===false
+    &&value.review_required===true&&value.auto_finalize_allowed===false
+    &&value.error_code==="held_uiic_endorsement_requires_review"
+    &&plainObject(value.checks)
+    &&Object.keys(value.checks).length===7
+    &&[
+      "issuer_verified","endorsement_first_page_verified",
+      "misc_product_and_uin_verified","original_policy_reference_verified",
+      "endorsement_number_verified","effective_date_verified",
+      "amendment_type_verified",
+    ].every(key=>value.checks[key]===true)
+    &&Array.isArray(value.fields)&&value.fields.length===0
+    &&plainObject(value.premium_components)
+    &&Object.keys(value.premium_components).length===0
+    &&Array.isArray(value.warnings)&&value.warnings.length===1
+    &&value.warnings[0]==="Original United India address correction endorsement; fresh policy booking prohibited"){
+    throw new Error("held_uiic_endorsement_requires_review");
+  }
   // A Shriram package PDF can have valid printed vehicle and premium data
   // while its literal "Prop Issue Date" cell is N.A. Never promote it to a
   // verified intake or invent issuance from coverage, receipt or unsigned CMS.
