@@ -7,6 +7,7 @@ import { classifyKnownUntrainedPolicyLayout } from "@/lib/policy-known-layout-cl
 import { classifyUiicPrintedZeroCcHold } from "@/lib/policy-uiic-printed-zero-cc-hold.mjs";
 import { enrichIffcoCertifiedMachineFamily } from "@/lib/policy-iffco-machine-family";
 import { assessHeldInsurerCandidate, recognizeHeldInsurerLayout } from "@/lib/policy-held-insurer-candidate-admission";
+import { classifyUiicMiscFireCanonicalHold } from "@/lib/policy-uiic-misc-special-source-candidate.mjs";
 import { verifyOrientalCmsSigningDate, type OrientalSignedIssuanceEvidence } from "@/lib/policy-oriental-cms-issuance";
 import { acceptGoDigitNewJcbExtraction } from "@/lib/policy-digit-new-jcb-extraction";
 import { niaIntraModelVariantConflict } from "@/lib/policy-nia-intra-source-conflict";
@@ -283,6 +284,17 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   const pages = await extractNativePdfTextPages(bytes);
   const text = pages.slice(0, 3).map((page) => page.text).join("\n");
   const knownUntrained=classifyKnownUntrainedPolicyLayout(text);
+  // The exact United India Fire Brigade is source-certifiable but must still
+  // pass customer identity, vehicle ownership, duplicate and canonical booking.
+  // A mortuary/tractor contradiction or any missing proof remains untrained.
+  if(knownUntrained==="n8n_layout_untrained_uiic_misc_special_package"){
+    const fullPages=await extractNativePdfTextPages(bytes,{
+      maxTextPages:16,extendedTimeout:true,
+    });
+    const verifiedHold=classifyUiicMiscFireCanonicalHold(
+      fullPages.map(page=>page.text).join("\n"));
+    if(verifiedHold)throw new Error(verifiedHold);
+  }
   if(knownUntrained==="n8n_layout_untrained_uiic_misc_special_package"
      || knownUntrained==="n8n_layout_untrained_sompo_private_car_package"
      || knownUntrained==="n8n_layout_untrained_oriental_two_wheeler_package"
