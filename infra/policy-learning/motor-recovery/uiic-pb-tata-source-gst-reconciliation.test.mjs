@@ -12,7 +12,7 @@ test("Original Punjab Tata source CGST/SGST components reconcile with printed in
  assert.equal(tp-cpa,44050);
  const generic=(od+cpa)*.18 + (tp-cpa)*.05;
  assert.equal(generic,5626.1);
- assert.equal(printedTax-generic,13.9);
+ assert.equal(Math.round((printedTax-generic)*100),1390);
 });
 
 test("Source correction acts only on independently verified current UIIC Punjab Tata PDF",()=>{
