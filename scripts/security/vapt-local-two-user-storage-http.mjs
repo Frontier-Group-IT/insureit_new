@@ -50,6 +50,8 @@ async function main(){
    },body:JSON.stringify({email:a.email,password})});
    if(!login.ok||!login.data?.access_token)fail('Local GoTrue password login HTTP '+login.status);
    a.jwt=login.data.access_token;
+   if(!login.data.refresh_token)fail('Local GoTrue login refresh token missing');
+   a.refresh=login.data.refresh_token;
    // Customer Web's getCustomerWebSession relies on Supabase Auth's getUser verification.
    // Exercise that actual local HTTP endpoint with the same signed-in session JWT.
    const verified=await req(base+'/auth/v1/user', {headers:{apikey:anon,Authorization:'Bearer '+a.jwt}});
@@ -121,6 +123,45 @@ async function main(){
     fail('SECURITY FAILURE: customer signed another customer claim document');
    }
   }
+  // Real GoTrue refresh-token rotation: the refresh response must resolve to
+  // the same authenticated subject, and the rotated token must retain own-row
+  // visibility without granting cross-customer access. Never log JWT contents.
+  for(const a of accounts){
+   const refresh=await req(base+'/auth/v1/token?grant_type=refresh_token',{
+    method:'POST',headers:{apikey:anon,'Content-Type':'application/json'},
+    body:JSON.stringify({refresh_token:a.refresh})
+   });
+   if(!refresh.ok||!refresh.data?.access_token||!refresh.data?.refresh_token)
+    fail('Local customer refresh-token rotation failed HTTP '+refresh.status);
+   const verified=await req(base+'/auth/v1/user',{
+    headers:{apikey:anon,Authorization:'Bearer '+refresh.data.access_token}
+   });
+   if(!verified.ok||verified.data?.id!==a.id)
+    fail('SECURITY FAILURE: refresh token resolved to unexpected customer identity');
+   a.rotatedJwt=refresh.data.access_token;
+   a.rotatedRefresh=refresh.data.refresh_token;
+  }
+  for(const a of accounts)for(const target of accounts){
+   const rowUrl=new URL(base+'/rest/v1/claims');
+   rowUrl.searchParams.set('select','id');
+   rowUrl.searchParams.set('id','eq.'+target.claim);
+   const result=await req(rowUrl,{
+    headers:{apikey:anon,Authorization:'Bearer '+a.rotatedJwt,Accept:'application/json'}
+   });
+   if(!result.ok||!Array.isArray(result.data))
+    fail('Refreshed customer claim RLS request failed HTTP '+result.status);
+   if(a===target){
+    if(result.data.length!==1||result.data[0].id!==a.claim)
+     fail('OWN claim inaccessible after customer refresh-token rotation');
+   }else if(result.data.length!==0){
+    fail('SECURITY FAILURE: refreshed customer JWT accessed another customer claim');
+   }
+  }
+  const invalidRefresh=await req(base+'/auth/v1/token?grant_type=refresh_token',{
+   method:'POST',headers:{apikey:anon,'Content-Type':'application/json'},
+   body:JSON.stringify({refresh_token:'vapt-invalid-refresh-'+suffix})
+  });
+  if(invalidRefresh.ok)fail('SECURITY FAILURE: invented refresh token was accepted');
   // Adversarial check: alter A's signed JWT subject to B without re-signing.
   // Storage must validate the signature instead of trusting caller-provided claims.
   const sections=accounts[0].jwt.split('.');
@@ -143,6 +184,7 @@ async function main(){
   console.log('PASS: altered JWT sub rejected by local Storage token verification');
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
   console.log('PASS: customer claim PostgREST own-row visibility and cross-customer denial with real local JWTs');
+  console.log('PASS: customer refresh rotation preserves user identity and claim isolation; invalid refresh denied');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
