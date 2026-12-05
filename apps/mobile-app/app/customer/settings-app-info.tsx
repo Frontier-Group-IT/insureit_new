@@ -167,8 +167,7 @@ export default function CustomerSettingsAppInfoScreen() {
         <SectionLabel>ACCOUNT</SectionLabel>
         <View style={styles.card}>
           <SettingsRow icon="translate" title="Language" subtitle="English" onPress={() => setActionDialog('language')} />
-          <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
-          <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last />
+          <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} last />
         </View>
         <SectionLabel>DEVICE SECURITY</SectionLabel>
         <View style={styles.card}>
@@ -219,6 +218,9 @@ export default function CustomerSettingsAppInfoScreen() {
           <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
         </Pressable>
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
+        <View style={[styles.card, styles.logoutCard]}>
+          <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last destructive />
+        </View>
       </ScrollView>
       <Modal visible={patternSetup && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
         <View style={styles.modalBackdrop}><View style={[styles.modalCard,{alignItems:'center'}]}>
@@ -289,10 +291,10 @@ export default function CustomerSettingsAppInfoScreen() {
   );
 }
 
-function SettingsRow({icon,title,subtitle,onPress,last=false}:{icon:keyof typeof MaterialCommunityIcons.glyphMap;title:string;subtitle?:string;onPress:()=>void;last?:boolean}) {
+function SettingsRow({icon,title,subtitle,onPress,last=false,destructive=false}:{icon:keyof typeof MaterialCommunityIcons.glyphMap;title:string;subtitle?:string;onPress:()=>void;last?:boolean;destructive?:boolean}) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={[styles.securityRow,!last&&styles.divider]}>
-    <View style={styles.rowIcon}><MaterialCommunityIcons name={icon} size={23} color={roleTheme.customer.accent}/></View>
-    <View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text>{subtitle?<Text style={styles.rowSubtitle}>{subtitle}</Text>:null}</View>
+    <View style={[styles.rowIcon, destructive && styles.logoutIcon]}><MaterialCommunityIcons name={icon} size={23} color={destructive ? '#B91C1C' : roleTheme.customer.accent}/></View>
+    <View style={styles.rowCopy}><Text style={[styles.rowTitle, destructive && styles.logoutTitle]}>{title}</Text>{subtitle?<Text style={styles.rowSubtitle}>{subtitle}</Text>:null}</View>
     <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE"/>
   </Pressable>;
 }
@@ -340,6 +342,9 @@ const styles = StyleSheet.create({
   title: { marginTop: 0, color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   sectionLabel: { marginTop: 16, marginBottom: 8, color: '#141C3F', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 0.2 },
   card: { overflow: 'hidden', borderRadius: 15, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
+  logoutCard: { marginTop: 16 },
+  logoutIcon: { backgroundColor: '#FEECEC' },
+  logoutTitle: { color: '#B91C1C' },
   securityRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 7 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' },
   rowCopy: { flex: 1, minWidth: 0 },

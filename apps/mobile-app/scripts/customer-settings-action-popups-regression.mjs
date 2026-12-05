@@ -43,3 +43,9 @@ assert.match(tabs, /inFlow && styles\.bottomTabsInFlow/, 'Opt-in layout is appli
 assert.match(tabs, /bottomTabsInFlow: \{ position: 'relative', flexShrink: 0 \}/, 'Tabs reserve their actual height');
 assert.match(tabs, /paddingBottom: Math\.max\(bottomInset, 10\)/, 'Bottom inset preserved');
 console.log('Customer Settings unified feedback, language and sign-out popups regression passed.');
+
+assert.equal((scrollBody.match(/title="Logout"/g) || []).length, 1, 'Logout appears only once');
+assert.doesNotMatch(scrollBody.slice(0, scrollBody.indexOf('DEVICE SECURITY')), /title="Logout"/, 'Account no longer contains Logout');
+assert.match(scrollBody, /title="Feedback"[^\n]* last \/>/, 'Feedback closes the Account card without a divider');
+assert.match(scrollBody, /\{updateMessage \?[\s\S]*?<View style=\{\[styles.card, styles.logoutCard\]\}>\s*<SettingsRow icon="logout" title="Logout"[^\n]*last destructive \/>\s*<\/View>\s*$/, 'Standalone Logout card is last in scroll body');
+assert.match(screen, /logoutTitle: \{ color: '#B91C1C' \}/, 'Logout uses restrained red styling');
