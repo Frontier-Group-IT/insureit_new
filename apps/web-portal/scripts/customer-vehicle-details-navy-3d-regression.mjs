@@ -159,5 +159,5 @@ for(const [suffix,property,token] of [
  [".customer-vehicle-compliance-field dt","color","muted"],
  [".customer-vehicle-compliance-field dd","color","text"],
  [".customer-vehicle-close","color","text"],
-]) assert(detailRules.some(([,selector,body])=>selector.includes(detailScope)&&selector.trim().endsWith(suffix)&&body.includes(property+": var(--customer-dark-"+token+")")), "Vehicle detail dark palette: "+suffix);
+]) assert(detailRules.some(([,selector,body])=>selector.split(",").some(part=>part.trim().includes(detailScope)&&part.trim().endsWith(suffix))&&body.includes(property+": var(--customer-dark-"+token+")")), "Vehicle detail dark palette: "+suffix);
 assert(!themeCss.includes("header and compliance inputs use clean white surfaces in both themes"),"Remove conflicting light-only overrides");
