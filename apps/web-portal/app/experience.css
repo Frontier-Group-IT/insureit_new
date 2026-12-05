@@ -237,3 +237,49 @@ main :where(button, a, summary):focus-visible {
     animation: none !important;
   }
 }
+
+/* Shared authenticated Operations and intermediary workspace bounds.
+   Sidebar padding is part of the frame width, never added to the viewport. */
+:is(.operations-workspace-frame,.partner-workspace-frame,
+    .operations-workspace-main,.partner-page-content,
+    .operations-workspace-content,.partner-workspace-content) {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+:is(.operations-workspace-frame,.partner-workspace-frame) {
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100dvh;
+}
+:is(.operations-workspace-frame,.partner-workspace-frame) > header { flex:0 0 auto; }
+:is(.operations-workspace-main,.partner-workspace-frame > .partner-page-content) {
+  flex:1 0 auto;
+  min-height:0;
+}
+:is(.operations-workspace-content,.partner-workspace-content) > :not(dialog) {
+  min-width:0;
+  max-width:100%;
+}
+:is(.operations-workspace-main,.partner-page-content) :is(form,fieldset) {
+  min-inline-size:0;
+}
+:is(.operations-workspace-main,.partner-page-content) :is(input,select,textarea) {
+  min-width:0;
+  max-width:100%;
+}
+/* Normal Partner reading width remains unchanged. Fullscreen removes the cap,
+   while the existing 268px sidebar continues to reserve its own space. */
+.partner-workspace-content { max-width:1480px; }
+@media (min-width:1024px) {
+  :root:fullscreen :is(.operations-workspace-main,.partner-page-content) {
+    padding-inline:max(6px,0.5%);
+    padding-block:max(6px,0.5%);
+  }
+  :root:fullscreen .partner-workspace-content {
+    max-width:100%;
+    margin-inline:0;
+  }
+}
