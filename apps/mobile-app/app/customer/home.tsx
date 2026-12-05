@@ -878,7 +878,7 @@ function IOSVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
 }
 
 function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMarqueeProps & { cycleWidth: number; active: boolean }) {
-  const ref = useAnimatedRef<ScrollView>();
+  const ref = useAnimatedRef<React.ComponentRef<typeof Reanimated.ScrollView>>();
   const ready = useSharedValue(false);
   const initialized = useSharedValue(false);
   const enabled = useSharedValue(false);
