@@ -183,6 +183,13 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
     });
     const homeDestination=homeProbe.headers.get('location');
     const chain=[];
+    page.on('request',req=>{
+     if(req.isNavigationRequest()&&new URL(req.url()).pathname==='/customer/home'){
+      const raw=req.headers()['cookie']??'';
+      chain.push({homeRequest:true,hasAccessCookie:raw.includes(names[0]+'='),
+       cookieCount:raw.split(';').filter(Boolean).length});
+     }
+    });
     page.on('response',res=>{
      if(res.request().isNavigationRequest()){
       const destination=res.headers()['location'];
@@ -210,7 +217,12 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
       .slice(-6).map(line=>line
        .replace(/[A-Za-z0-9_-]{25,}\\.[A-Za-z0-9_-]{25,}\\.[A-Za-z0-9_-]{25,}/g,'[redacted.jwt]')
        .replace(/(?:eyJ|sb_)[A-Za-z0-9_-]{20,}/g,'[redacted.credential]')
-       .slice(0,240)).join(' | '));
+       .slice(0,240)).join(' | ')+
+     ', server log tail: '+
+     logs.split('\\n').slice(-10).map(line=>line
+      .replace(/[A-Za-z0-9_-]{25,}\\.[A-Za-z0-9_-]{25,}\\.[A-Za-z0-9_-]{25,}/g,'[redacted.jwt]')
+      .replace(/(?:eyJ|sb_)[A-Za-z0-9_-]{20,}/g,'[redacted.credential]')
+      .slice(0,120)).join(' | '));
     const signout=await page.evaluate(async()=>{
      const response=await fetch('/api/customer/auth/session',{method:'DELETE'});
      return response.status;
