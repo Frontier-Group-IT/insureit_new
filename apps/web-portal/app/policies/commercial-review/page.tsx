@@ -1,3 +1,4 @@
+import { resolveNonMotorCommercial } from "@/lib/non-motor-commercial-sync";
 import { redirect } from "next/navigation";
 import { Scale } from "lucide-react";
 import { AppShell } from "@/components/shell";
@@ -11,8 +12,8 @@ import type { CommercialStatus } from "./actions";
 
 type PolicyRow = { id: string; policy_no: string; insurance_company_id: string; issuance_date: string | null; start_date: string; intermediary_type: string | null; intermediary_code: string | null; vehicle_id: string | null; business_line: string | null };
 type PremiumRow = { policy_id: string; od_premium: number | null; add_on_premium: number | null; tp_premium: number | null; cpa_amount: number | null; net_premium: number | null };
-type PayinRow = { policy_id: string; projected_od_percent: number | null; projected_tp_percent: number | null; insurer_scheme_amount: number | null; total_projected_payin: number | null; commercial_status: CommercialStatus | null; commercial_note: string | null; commercial_reviewed_at: string | null; updated_at: string | null };
-type PayoutRow = { policy_id: string; intermediary_type: string | null; intermediary_code: string | null; od_payout_percent: number | null; tp_payout_percent: number | null; gross_payout: number | null; commercial_status: CommercialStatus | null; commercial_note: string | null; commercial_reviewed_at: string | null; updated_at: string | null; created_at: string };
+type PayinRow = { commercial_basis: string | null; projected_commission_percent: number | null; projected_commission_amount: number | null; calculation_version: string | null; policy_id: string; projected_od_percent: number | null; projected_tp_percent: number | null; insurer_scheme_amount: number | null; total_projected_payin: number | null; commercial_status: CommercialStatus | null; commercial_note: string | null; commercial_reviewed_at: string | null; updated_at: string | null };
+type PayoutRow = { payout_basis: string | null; partner_payout_percent: number | null; partner_payout_amount: number | null; calculation_version: string | null; policy_id: string; intermediary_type: string | null; intermediary_code: string | null; od_payout_percent: number | null; tp_payout_percent: number | null; gross_payout: number | null; commercial_status: CommercialStatus | null; commercial_note: string | null; commercial_reviewed_at: string | null; updated_at: string | null; created_at: string };
 type InsurerRow = { id: string; name: string };
 type IntermediaryRow = { intermediary_code: string; intermediary_type: string | null; display_name: string | null; legal_name: string | null };
 type EventRow = { policy_id: string; commercial_side: "insurer" | "partner"; action: string; note: string | null; created_at: string };
@@ -29,8 +30,8 @@ export default async function PolicyCommercialReviewPage() {
   const [policiesResult, premiumResult, payinResult, payoutResult, insurersResult, intermediariesResult, eventsResult, vehiclesResult] = await Promise.all([
     fetchAllPages<PolicyRow, unknown>((from, to) => admin.from("policies").select("id,policy_no,insurance_company_id,issuance_date,start_date,intermediary_type,intermediary_code,vehicle_id,business_line").order("issuance_date", { ascending: false }).range(from, to).returns<PolicyRow[]>()),
     fetchAllPages<PremiumRow, unknown>((from, to) => admin.from("policy_premium_details").select("policy_id,od_premium,add_on_premium,tp_premium,cpa_amount,net_premium").order("policy_id", { ascending: true }).range(from, to).returns<PremiumRow[]>()),
-    fetchAllPages<PayinRow, unknown>((from, to) => admin.from("policy_payin_details").select("policy_id,projected_od_percent,projected_tp_percent,insurer_scheme_amount,total_projected_payin,commercial_status,commercial_note,commercial_reviewed_at,updated_at").order("policy_id", { ascending: true }).range(from, to).returns<PayinRow[]>()),
-    fetchAllPages<PayoutRow, unknown>((from, to) => admin.from("policy_intermediary_payouts").select("policy_id,intermediary_type,intermediary_code,od_payout_percent,tp_payout_percent,gross_payout,commercial_status,commercial_note,commercial_reviewed_at,updated_at,created_at").order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to).returns<PayoutRow[]>()),
+    fetchAllPages<PayinRow, unknown>((from, to) => admin.from("policy_payin_details").select("policy_id,commercial_basis,projected_commission_percent,projected_commission_amount,calculation_version,projected_od_percent,projected_tp_percent,insurer_scheme_amount,total_projected_payin,commercial_status,commercial_note,commercial_reviewed_at,updated_at").order("policy_id", { ascending: true }).range(from, to).returns<PayinRow[]>()),
+    fetchAllPages<PayoutRow, unknown>((from, to) => admin.from("policy_intermediary_payouts").select("policy_id,payout_basis,partner_payout_percent,partner_payout_amount,calculation_version,intermediary_type,intermediary_code,od_payout_percent,tp_payout_percent,gross_payout,commercial_status,commercial_note,commercial_reviewed_at,updated_at,created_at").order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to).returns<PayoutRow[]>()),
     fetchAllPages<InsurerRow, unknown>((from, to) => admin.from("insurance_companies").select("id,name").order("id", { ascending: true }).range(from, to).returns<InsurerRow[]>()),
     fetchAllPages<IntermediaryRow, unknown>((from, to) => admin.from("intermediaries").select("intermediary_code,intermediary_type,display_name,legal_name").order("intermediary_code", { ascending: true }).range(from, to).returns<IntermediaryRow[]>()),
     fetchAllPages<EventRow, unknown>((from, to) => admin.from("commercial_control_events").select("policy_id,commercial_side,action,note,created_at").order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to).returns<EventRow[]>()),
@@ -58,6 +59,10 @@ export default async function PolicyCommercialReviewPage() {
     const premium = premiumByPolicy.get(policy.id);
     const payin = payinByPolicy.get(policy.id);
     const payout = payoutByPolicy.get(policy.id);
+    const nonMotor = policy.business_line === "Non Motor";
+    const net = Number(premium?.net_premium ?? 0);
+    const normalizedPayin = resolveNonMotorCommercial({basis:payin?.commercial_basis,percent:payin?.projected_commission_percent,amount:payin?.projected_commission_amount,legacyRate:payin?.projected_od_percent,legacyTotal:payin?.total_projected_payin,scheme:payin?.insurer_scheme_amount,version:payin?.calculation_version},net);
+    const normalizedPayout = resolveNonMotorCommercial({basis:payout?.payout_basis,percent:payout?.partner_payout_percent,amount:payout?.partner_payout_amount,legacyRate:payout?.od_payout_percent,legacyTotal:payout?.gross_payout,version:payout?.calculation_version},net);
     const policyIntermediaryCode = policy.intermediary_code?.trim() || payout?.intermediary_code?.trim() || null;
     const intermediary = policyIntermediaryCode ? intermediaryByCode.get(policyIntermediaryCode.toUpperCase()) : undefined;
     const policyIntermediaryType = policy.intermediary_type?.trim() || intermediary?.intermediary_type?.trim() || payout?.intermediary_type?.trim() || null;
@@ -74,8 +79,11 @@ export default async function PolicyCommercialReviewPage() {
       addonPremium: Number(premium?.add_on_premium ?? 0),
       netPremium: Number(premium?.net_premium ?? 0),
       tpCpaPremium: Number(premium?.tp_premium ?? 0) + Number(premium?.cpa_amount ?? 0),
-      projectedOdPercent: Number(payin?.projected_od_percent ?? 0),
-      projectedTpPercent: Number(payin?.projected_tp_percent ?? 0),
+      nonMotor,
+      payinFixed: nonMotor && normalizedPayin.basis === "FIXED_AMOUNT",
+      payoutFixed: nonMotor && normalizedPayout.basis === "FIXED_AMOUNT",
+      projectedOdPercent: nonMotor ? Number(normalizedPayin.percent ?? 0) : Number(payin?.projected_od_percent ?? 0),
+      projectedTpPercent: nonMotor ? 0 : Number(payin?.projected_tp_percent ?? 0),
       schemeAmount: Number(payin?.insurer_scheme_amount ?? 0),
       projectedTotal: Number(payin?.total_projected_payin ?? 0),
       insurerStatus: payin?.commercial_status ?? "not_entered",
@@ -84,8 +92,8 @@ export default async function PolicyCommercialReviewPage() {
       insurerUpdatedAt: payin?.updated_at ?? null,
       insurerLastAction: lastEventByKey.get(`${policy.id}:insurer`)?.action ?? null,
       insurerLastActionAt: lastEventByKey.get(`${policy.id}:insurer`)?.created_at ?? null,
-      payoutOdPercent: Number(payout?.od_payout_percent ?? 0),
-      payoutTpPercent: Number(payout?.tp_payout_percent ?? 0),
+      payoutOdPercent: nonMotor ? Number(normalizedPayout.percent ?? 0) : Number(payout?.od_payout_percent ?? 0),
+      payoutTpPercent: nonMotor ? 0 : Number(payout?.tp_payout_percent ?? 0),
       payoutTotal: Number(payout?.gross_payout ?? 0),
       partnerStatus: payout?.commercial_status ?? "not_entered",
       partnerNote: payout?.commercial_note ?? "",
@@ -96,7 +104,7 @@ export default async function PolicyCommercialReviewPage() {
       partnerLastAction: lastEventByKey.get(`${policy.id}:partner`)?.action ?? null,
       partnerLastActionAt: lastEventByKey.get(`${policy.id}:partner`)?.created_at ?? null,
       registrationType: policy.vehicle_id ? vehicleRegistrationById.get(policy.vehicle_id) ?? null : null,
-      vehicleClass: policy.vehicle_id
+      vehicleClass: nonMotor ? "NON_MOTOR" : policy.vehicle_id
         ? vehicleClassById.get(policy.vehicle_id) ?? null
         : policy.business_line?.trim().toLowerCase() === "non motor"
           ? "NON_MOTOR"
