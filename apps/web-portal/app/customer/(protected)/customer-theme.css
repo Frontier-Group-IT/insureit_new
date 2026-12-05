@@ -995,3 +995,59 @@
   outline: 2px solid var(--customer-dark-link);
   outline-offset: 2px;
 }
+
+/* Remaining customer dark-theme surfaces and interactive controls. */
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow button[aria-pressed="false"]:is(:hover,:focus-visible) {
+  background: var(--customer-dark-tint) !important;
+  color: var(--customer-dark-text) !important;
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow button[aria-pressed] :is(strong,small) {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero {
+  background: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero > [aria-hidden="true"]:first-child { opacity: .48; }
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero > [aria-hidden="true"]:nth-child(2) {
+  background: linear-gradient(90deg,#202c48 0%,rgba(32,44,72,.95) 40%,rgba(32,44,72,.22) 100%) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 { color: var(--customer-dark-text) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero h1 span { color: var(--customer-dark-accent) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-echallan-hero p { color: var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-support-page a.group:is(:hover,:focus-visible) {
+  background-color: var(--customer-dark-tint) !important;
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-support-page .customer-support-activity form {
+  background-color: var(--customer-dark-inset) !important;
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-support-page .customer-support-activity form:focus-within {
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-support-page .customer-support-activity form input { background: transparent !important; }
+.customer-compact[data-customer-theme="dark"] .customer-support-page .customer-support-activity form span[aria-hidden="true"] { color: var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-profile-detail-section img[alt="INSUREIT shield"] { filter: brightness(0) invert(1); }
+.customer-compact[data-customer-theme="dark"] .customer-profile-detail-section span:has(> img[alt="INSUREIT shield"]) { background-color: var(--customer-dark-inset) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-profile-vault :is(summary,button):focus-visible { outline: 2px solid var(--customer-dark-accent); outline-offset: 2px; }
+.customer-compact[data-customer-theme="dark"] .customer-experience-panel {
+  background: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-experience-panel label,
+.customer-compact[data-customer-theme="dark"] .customer-experience-panel .customer-experience-field {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-experience-panel select {
+  background: var(--customer-dark-inset) !important;
+  color: var(--customer-dark-text) !important;
+  border-color: var(--customer-dark-border) !important;
+  color-scheme: dark;
+  box-shadow: none !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-experience-panel input[type="checkbox"] { color-scheme: dark; accent-color: #8b73f6; }
+.customer-compact[data-customer-theme="dark"] .customer-experience-panel :is(select,input,button):focus-visible { outline: 2px solid var(--customer-dark-accent); outline-offset: 2px; }
