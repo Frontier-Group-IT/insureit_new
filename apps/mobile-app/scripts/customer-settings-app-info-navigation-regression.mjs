@@ -31,3 +31,9 @@ assert.match(tabs, /if \(keyboardVisible\) return null/, 'Shared tabs retain key
 console.log('Customer Settings navy header and account-aware bottom navigation regression passed.');
 
 assert.ok(!page.includes('styles.eyebrow') && page.includes('>Settings & app info</Text>'), 'Settings header contains only the title, without Account eyebrow');
+
+const profileForSupport = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
+const supportMenu = readFileSync('apps/mobile-app/components/customer-help-safety-menu.tsx', 'utf8');
+assert.doesNotMatch(profileForSupport, /CustomerHelpSafetyMenu/, 'Profile must not duplicate Help & Support');
+assert.match(page, /<CustomerHelpSafetyMenu\s*\/>/, 'Settings must render the original Help & Support menu');
+for (const label of ['Customer Support', 'Help & FAQs', 'Report a Problem', 'Fraud Protection Centre']) assert.ok(supportMenu.includes(label), 'Preserve support action: ' + label);

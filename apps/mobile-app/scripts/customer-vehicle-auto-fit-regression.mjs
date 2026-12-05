@@ -13,7 +13,11 @@ const operations = read('apps/web-portal/components/operations-vehicle-artwork.t
 
 assert.match(shared, /fitHero \? '&fit=hero' : '&fit=thumb'/, 'Mobile thumbnail artwork must request safely fitted images');
 assert.match(shared, /resizeMode="contain"/, 'Vehicle artwork must preserve aspect ratio');
-assert.match(shared, /if \(useRemote\) setFailed\(key\)/, 'Failed remote artwork must restore the bundled fallback');
+assert.match(shared, /attempt >= 2/, 'Remote image retries must be bounded');
+assert.match(shared, /source=\{useRemote \? source : fallback \?\? customerVehicleFallback\(vehicle\)\}/, 'Failed remote artwork must restore the bundled fallback');
+assert.match(shared, /setAttempt\(0\)/, 'New authentication token resets image attempts');
+assert.match(shared, /latestToken\.current !== token/, 'Stale auth request callbacks are ignored');
+assert.match(shared, /clearTimeout\(timer\.current\)/, 'Pending retry is cancelled on unmount or token change');
 assert.match(shared, /getCurrentSession\(\)/, 'Authenticated vehicle image fetching retained');
 assert.match(home, /<CustomerVehicleArtwork vehicle=\{vehicle\} style=\{\{ width: 108, height: 76 \}\} \/>/, 'Home uses larger fitted vehicle thumbnails');
 assert.match(home, /<CustomerVehicleArtwork vehicle=\{vehicles\[0\]\} style=\{styles.fleetImageHero\} \/>/, 'Single vehicle fleet summary uses fitted artwork');
@@ -53,7 +57,7 @@ assert.match(ios, /useFrameCallback\(frame =>/);
 assert.match(ios, /useAnimatedScrollHandler/);
 assert.match(ios, /<Reanimated.ScrollView/);
 assert.match(ios, /scrollTo\(ref, next, 0, false\)/);
-assert.match(ios, /elapsed \* 65 \/ 1000/);
+assert.match(ios, /elapsed \* 28 \/ 1000/, 'iOS automatic scrolling matches Android at 28 logical pixels per second');
 assert.match(ios, /Date.now\(\) < pauseUntil.value/);
 assert.match(ios, /pauseUntil.value = Date.now\(\) \+ 3000/);
 assert.match(ios, /onTouchCancel=\{endTouch\}/);

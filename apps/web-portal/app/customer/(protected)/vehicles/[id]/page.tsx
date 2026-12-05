@@ -96,13 +96,8 @@ export default async function CustomerVehicleDetailPage({
         </div>
         <div className="relative z-10 grid min-w-0 items-center gap-2 px-3 pb-3 pt-2 sm:px-4 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
         <div className="customer-vehicle-artwork flex h-[180px] min-w-0 w-full items-center justify-center rounded-xl bg-white px-2 py-1 sm:h-[230px] lg:h-[230px]">
-          {vehicleImage ? (
-            <FittedVehicleArtwork src={vehicleImage} alt={[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle"} className="h-full w-full object-contain drop-shadow-[0_18px_14px_rgba(24,55,91,.16)]" />
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-[#5B80AF]" role="img" aria-label="Vehicle image unavailable">
-              <CarFront aria-hidden="true" className="h-20 w-20 sm:h-28 sm:w-28" strokeWidth={1.2}/>
-              <span className="text-xs font-medium">Vehicle image unavailable</span>
-            </div>
+          {(
+            <FittedVehicleArtwork src={vehicleImage ?? `/api/customer/vehicle-image?account=${encodeURIComponent(account.id)}&vehicle=${encodeURIComponent(vehicle.id)}`} recoverySrc={`/api/customer/vehicle-image?account=${encodeURIComponent(account.id)}&vehicle=${encodeURIComponent(vehicle.id)}`} eager fallback={<CarFront aria-label="Vehicle image unavailable" className="h-20 w-20 text-[#5B80AF]"/>} alt={[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle"} className="h-full w-full object-contain drop-shadow-[0_18px_14px_rgba(24,55,91,.16)]" />
           )}
         </div>
         <dl className="grid min-w-0 grid-cols-1 gap-1.5">

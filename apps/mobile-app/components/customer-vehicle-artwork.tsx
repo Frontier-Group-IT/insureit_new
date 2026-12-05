@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, type ImageSourcePropType, type ImageStyle, type StyleProp } from 'react-native';
 import { getCurrentSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -16,25 +16,58 @@ export function customerVehicleFallback(vehicle: VehicleIdentity): ImageSourcePr
 }
 
 export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean }) {
-  const key = JSON.stringify([vehicle.customer_id, vehicle.id, vehicle.make, vehicle.model, vehicle.year]);
-  const [remote, setRemote] = useState<{ key: string; token: string } | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const key = JSON.stringify([vehicle.customer_id, vehicle.id, vehicle.make, vehicle.model, vehicle.year, fitHero]);
+  return <VehicleArtworkRequest key={key} vehicle={vehicle} fallback={fallback} style={style} fitHero={fitHero} />;
+}
+
+function VehicleArtworkRequest({ vehicle, fallback, style, fitHero }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero: boolean }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestToken = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
-    setRemote(null);
-    setFailed(null);
+    let authEventSeen = false;
     const update = (session: Awaited<ReturnType<typeof getCurrentSession>>) => {
-      if (active) setRemote(session?.access_token && vehicle.model ? { key, token: session.access_token } : null);
+      if (!active) return;
+      const next = session?.access_token ?? null;
+      if (next === latestToken.current) return;
+      latestToken.current = next;
+      if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }
+      setToken(next);
+      setAttempt(0);
+      setWaiting(false);
+      setLoaded(false);
     };
-    void getCurrentSession().then(update).catch(() => {});
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => update(session));
-    return () => { active = false; data.subscription.unsubscribe(); };
-  }, [key, vehicle.model]);
-  const useRemote = remote?.key === key && failed !== key;
-  const source = useRemote ? {
-    uri: PORTAL_ORIGIN + '/api/customer/vehicle-image?account=' + encodeURIComponent(vehicle.customer_id) + '&vehicle=' + encodeURIComponent(vehicle.id) + (fitHero ? '&fit=hero' : '&fit=thumb'),
-    headers: { Authorization: 'Bearer ' + remote.token },
-    cache: 'reload' as const,
-  } : fallback ?? customerVehicleFallback(vehicle);
-  return <Image key={useRemote ? key + ':remote' : key + ':fallback'} source={source} style={style} resizeMode="contain" accessibilityLabel={useRemote ? 'Vehicle model illustration' : 'Vehicle category illustration'} onError={() => { if (useRemote) setFailed(key); }} />;
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      update(session);
+    });
+    void getCurrentSession().then(session => { if (!authEventSeen) update(session); }).catch(() => {});
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+      if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }
+    };
+  }, []);
+  const useRemote = Boolean(token && vehicle.model && attempt <= 2 && !waiting);
+  const source = {
+    uri: PORTAL_ORIGIN + '/api/customer/vehicle-image?account=' + encodeURIComponent(vehicle.customer_id) + '&vehicle=' + encodeURIComponent(vehicle.id) + (fitHero ? '&fit=hero' : '&fit=thumb') + (attempt ? '&retry=' + attempt : ''),
+    headers: { Authorization: 'Bearer ' + (token ?? '') },
+    cache: 'default' as const,
+  };
+  const fail = () => {
+    if (!useRemote || latestToken.current !== token || timer.current !== null) return;
+    setLoaded(false);
+    if (attempt >= 2) { setAttempt(3); return; }
+    setWaiting(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setAttempt(value => value + 1);
+      setWaiting(false);
+    }, attempt === 0 ? 500 : 1500);
+  };
+  return <Image key={useRemote ? 'remote:' + attempt : 'fallback'} source={useRemote ? source : fallback ?? customerVehicleFallback(vehicle)} style={style} resizeMode="contain" accessibilityLabel={useRemote && loaded ? 'Vehicle model illustration' : 'Vehicle category illustration'} onLoad={() => { if (useRemote && latestToken.current === token) setLoaded(true); }} onError={fail} />;
 }

@@ -9,6 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCurrentSession, getCustomerForUser, signOut } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { CustomerHelpSafetyMenu } from '@/components/customer-help-safety-menu';
 import { CustomerPatternPad } from '@/components/customer-pattern-pad';
 import { CustomerSettingsActionPopup, type CustomerSettingsDialog } from '@/components/customer-settings-action-popup';
 import { validPattern } from '@/lib/customer-pattern-security';
@@ -194,6 +195,8 @@ export default function CustomerSettingsAppInfoScreen() {
           {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
+        <SectionLabel>HELP &amp; SUPPORT</SectionLabel>
+        <CustomerHelpSafetyMenu />
         <SectionLabel>APP INFORMATION</SectionLabel>
         <View style={styles.card}>
           <InfoRow label="App" value="INSUREIT" />

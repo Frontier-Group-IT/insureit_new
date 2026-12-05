@@ -130,9 +130,9 @@ const pixels=(w,h,box,transparent=false)=>{const data=new Uint8ClampedArray(w*h*
 for(const [w,h,box,transparent] of [[200,200,[40,70,160,130],false],[200,200,[75,30,125,170],true],[320,160,[40,40,280,120],false]]){const b=vehicleArtworkBounds(pixels(w,h,box,transparent),w,h);assert.ok(b);assert.ok(b.left<=box[0]&&b.top<=box[1]&&b.left+b.width>=box[2]&&b.top+b.height>=box[3]);assert.ok(b.width*b.height<w*h);}
 assert.equal(vehicleArtworkBounds(pixels(100,100,null),100,100),null);
 assert.equal(vehicleArtworkBounds(pixels(100,100,[0,0,100,100]),100,100),null);
-assert.ok(source("../app/customer/(protected)/home/page.tsx").includes("<FittedVehicleArtwork src={artwork[vehicle.id]}"));
+assert.ok(source("../app/customer/(protected)/home/page.tsx").includes("<FittedVehicleArtwork src={artwork[vehicle.id] ??"));
 assert.ok(registerSource.includes("<FittedVehicleArtwork"),"Master preview uses shared display-only fitting");
-assert.ok(source("../components/customer-portal/fitted-vehicle-artwork.tsx").includes('loading="lazy" decoding="async"'),"Shared preview retains lazy asynchronous decoding");
+assert.ok(source("../components/customer-portal/fitted-vehicle-artwork.tsx").includes('loading={eager?"eager":"lazy"} decoding="async"'),"Shared preview retains lazy asynchronous decoding");
 
 for(const make of ["Mahindra","MAHINDRA & MAHINDRA LIMITED"]) { assert.equal(vehicleFamily("BOL MAXX PUP CITY 3000 LX D",make)?.model,"bolero pickup"); assert.equal(resolveFamilyArtwork("BOL MAXX PUP CITY 3000 LX D",[{model:"bolero pickup",active:true,path:"pickup.webp"},{model:"maxx",active:true,path:"maxx.webp"}],make),"pickup.webp"); }
 
@@ -334,3 +334,9 @@ assert.ok(nativeDetail.includes("width: '100%', height: '100%'"));
 assert.ok(nativeShell.includes("connectedVehicleHero ? 58"));
 assert.ok(nativeArtwork.includes("&fit=hero")&&nativeArtwork.includes('resizeMode="contain"'));
 assert.ok(customer.includes('params.get("fit")==="hero"')&&customer.includes("vehicleArtworkBounds")&&customer.includes("output: ArrayBuffer=original"));
+
+// Customer artwork failures recover through the existing account-scoped API, never a public bucket.
+const recoverableArtwork=source("../components/customer-portal/fitted-vehicle-artwork.tsx");
+assert.ok(recoverableArtwork.includes("const limit=retryable?2:0")&&recoverableArtwork.includes("clearTimeout(timer.current)"));
+assert.ok(recoverableArtwork.includes("props.fallback")&&recoverableArtwork.includes("props.recoverySrc!"));
+for(const file of ["../app/customer/(protected)/home/page.tsx","../app/customer/(protected)/vehicles/customer-vehicles-register.tsx","../app/customer/(protected)/vehicles/[id]/page.tsx"]){const pageSource=source(file);assert.ok(pageSource.includes("recoverySrc={")&&pageSource.includes("/api/customer/vehicle-image?account=")&&pageSource.includes("fallback={"),file+" must recover and render fallback");}
