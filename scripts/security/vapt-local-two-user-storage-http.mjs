@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// Two REAL local GoTrue sessions and Storage HTTP signed URL scope test.
+// Disposable-only, random synthetic users, files and claims. NOT Firebase JWT verification.
+import {readFile} from 'node:fs/promises';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+function fail(msg){throw Error(msg)}
+function envFile(raw){const obj={};for(const l of raw.split(/\r?\n/)){const m=l.match(/^(?:export\s+)?([A-Z_][A-Z_0-9]*)=(.*)$/);if(m)obj[m[1]]=m[2].trim().replace(/^["']|["']$/g,'')}return obj}
+function headers(key){return {apikey:key,Authorization:'Bearer '+key}}
+async function req(url,options={}){
+ const r=await fetch(url,{...options,signal:AbortSignal.timeout(16000),redirect:'manual'});
+ const text=await r.text();let data;try{data=JSON.parse(text)}catch{data=null}
+ return {status:r.status,ok:r.ok,text,data};
+}
+function sql(query){
+ const p=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-q','-h','127.0.0.1','-p','54322','-U','postgres','-d','postgres'],{
+  input:query,encoding:'utf8',env:{...process.env,PGPASSWORD:'postgres'},timeout:18000});
+ if(p.status!==0)fail('local SQL fixture failed: '+(p.stderr||'unknown').slice(0,200));
+}
+function uuid(s){if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))fail('invalid UUID');return s}
+async function main(){
+ if(process.argv.length!==3)fail('Expected local Supabase status env file');
+ for(const x of ['SUPABASE_ACCESS_TOKEN','SUPABASE_PROJECT_REF','DATABASE_URL','POSTGRES_URL']){
+  if(process.env[x])fail('NO-GO: remote connection environment present');
+ }
+ const cfg=envFile(await readFile(process.argv[2],'utf8'));
+ const u=new URL(cfg.API_URL||'');
+ if(u.origin!=='http://127.0.0.1:54321'&&u.origin!=='http://localhost:54321')fail('NO-GO: nonlocal API URL');
+ const base=u.origin,admin=cfg.SERVICE_ROLE_KEY,anon=cfg.ANON_KEY;
+ if(!admin||!anon||anon===admin)fail('NO-GO: missing local keys');
+ const suffix=randomBytes(6).toString('hex');
+ const password='Vapt-'+randomBytes(20).toString('hex')+'aA1!';
+ const profiles=[],objects=[];
+ const accounts=['a','b'].map(letter=>({
+  letter,email:'vapt-'+suffix+'-'+letter+'@example.invalid',
+  customer:randomUUID(),vehicle:randomUUID(),claim:randomUUID(),
+  phone:letter==='a'?'+919876543201':'+919876543202'
+ }));
+ const bucket='claim-documents',storage=base+'/storage/v1';
+ try {
+  for(const a of accounts){
+   const created=await req(base+'/auth/v1/admin/users',{method:'POST',headers:{
+    ...headers(admin),'Content-Type':'application/json'
+   },body:JSON.stringify({email:a.email,password,email_confirm:true})});
+   if(!created.ok)fail('Local Auth admin create HTTP '+created.status);
+   a.id=uuid(created.data?.id);
+   profiles.push(a.id);
+   const login=await req(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{
+    apikey:anon,'Content-Type':'application/json'
+   },body:JSON.stringify({email:a.email,password})});
+   if(!login.ok||!login.data?.access_token)fail('Local GoTrue password login HTTP '+login.status);
+   a.jwt=login.data.access_token;
+  }
+  const profileSQL=accounts.map(a=>
+   "INSERT INTO public.profiles(id,full_name,role,phone,is_active) VALUES ('"+
+    a.id+"','VAPT Synthetic "+a.letter+"','customer','"+a.phone+
+    "',true) ON CONFLICT(id) DO UPDATE SET role='customer',phone=EXCLUDED.phone,is_active=true;"
+  ).join('\n');
+  const rows=accounts.map(a=>
+   "INSERT INTO public.customers(id,customer_code,contact_name,phone,profile_id) VALUES ('"+
+    a.customer+"','VAPT-"+suffix+"-"+a.letter+"','VAPT Synthetic','"+a.phone+"','"+a.id+"');\n"+
+   "INSERT INTO public.vehicles(id,customer_id,vehicle_no,vehicle_type) VALUES ('"+
+    a.vehicle+"','"+a.customer+"','VAPT-"+suffix+"-"+a.letter+"','car');\n"+
+   "INSERT INTO public.claims(id,claim_no,customer_id,vehicle_id) VALUES ('"+
+    a.claim+"','VAPT-"+suffix+"-"+a.letter+"','"+a.customer+"','"+a.vehicle+"');"
+  ).join('\n');
+  sql('BEGIN;\n'+profileSQL+'\n'+rows+'\n'+
+   "GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,public.claims,public.claim_documents,public.policy_documents,public.vehicles,public.policies,public.customer_onboarding_applications,public.customer_onboarding_documents,public.posp_misp_import_row_documents,public.support_tickets,storage.objects TO authenticated;\n"+
+   "GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid),public.can_access_customer(uuid,uuid),public.is_claim_portal_user(),public.can_manage_claim(uuid),public.can_manage_posp_misp_onboarding(),public.partner_app_can_read_registration_document_object(text,text),public.exchange_can_read_listing_media(text),public.partner_app_policy_document_storage_in_scope(text,text),public.partner_app_claim_in_scope(uuid),public.can_access_full_business_data(),public.is_operations_role(),public.can_view_customer_via_intermediary(uuid,uuid) TO authenticated;\nCOMMIT;");
+  for(const a of accounts){
+   a.path=a.customer+'/'+a.claim+'/vapt-'+suffix+'.pdf';
+   a.bytes='%PDF-1.4\n% SYNTHETIC-'+a.letter+'-'+suffix+'\n%%EOF\n';
+   const upload=await req(storage+'/object/'+bucket+'/'+a.path,{method:'POST',headers:{
+    ...headers(admin),'Content-Type':'application/pdf'
+   },body:Buffer.from(a.bytes)});
+   if(!upload.ok)fail('Local admin synthetic PDF upload HTTP '+upload.status);
+   objects.push(a.path);
+  }
+  for(const a of accounts)for(const target of accounts){
+   const endpoint=storage+'/object/sign/'+bucket+'/'+target.path;
+   const sign=await req(endpoint,{method:'POST',headers:{
+    apikey:anon,Authorization:'Bearer '+a.jwt,'Content-Type':'application/json'
+   },body:JSON.stringify({expiresIn:60})});
+   if(a===target){
+    if(!sign.ok)fail('OWN synthetic file signing failed HTTP '+sign.status);
+    const link=sign.data?.signedURL??sign.data?.signedUrl;
+    if(!link)fail('OWN signed URL missing');
+    const resolved=new URL(link.startsWith('/object/sign/')?'/storage/v1'+link:link,storage+'/');
+    if(resolved.origin!==base||!resolved.pathname.startsWith('/storage/v1/object/sign/'))
+     fail('Signed URL escaped local Storage');
+    const download=await req(resolved,{headers:headers(anon)});
+    if(!download.ok||download.text!==a.bytes)fail('OWN signed download failed');
+   }else if(sign.ok){
+    fail('SECURITY FAILURE: customer signed another customer claim document');
+   }
+  }
+  console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
+  console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
+ }finally{
+  for(const path of objects){
+   const r=await req(storage+'/object/'+bucket,{method:'DELETE',headers:{
+    ...headers(admin),'Content-Type':'application/json'
+   },body:JSON.stringify({prefixes:[path]})});
+   if(!r.ok)console.error('Local cleanup object HTTP '+r.status);
+  }
+  for(const a of accounts)if(a.id){
+   try{
+    sql("DELETE FROM public.claims WHERE customer_id='"+a.customer+"';\n"+
+    "DELETE FROM public.vehicles WHERE customer_id='"+a.customer+"';\n"+
+    "DELETE FROM public.customers WHERE id='"+a.customer+"';");
+   }catch(e){console.error('Local record cleanup:',e.message)}
+  }
+  for(const id of profiles){
+   const r=await req(base+'/auth/v1/admin/users/'+id,{method:'DELETE',headers:headers(admin)});
+   if(!r.ok)console.error('Local Auth cleanup HTTP '+r.status);
+  }
+ }
+}
+main().catch(e=>{console.error('VAPT LOCAL TWO-USER HTTP NO-GO:',e.message);process.exitCode=2});
