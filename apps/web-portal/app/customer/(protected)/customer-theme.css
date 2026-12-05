@@ -836,3 +836,70 @@
   border-color: var(--customer-dark-link) !important;
   box-shadow: 0 6px 18px rgba(0,0,0,.16);
 }
+
+/* Renewals and claims: readable interaction states in the customer dark palette. */
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page .customer-register-control {
+  background-color: var(--customer-dark-inset) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page .customer-register-control:focus-within {
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page .customer-register-control span[aria-hidden="true"] {
+  color: var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page .customer-register-control input {
+  background: transparent !important;
+  border: 0 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page .customer-register-row:is(:hover,:focus-within) {
+  background-color: var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page [aria-label="Renewal categories"] button:not([aria-pressed="true"]):hover {
+  background-color: var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-renewals-page [aria-label="Renewal categories"] button[aria-pressed="true"] {
+  background-color: var(--customer-dark-tint) !important;
+  border-color: var(--customer-dark-accent) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claims-page .claims-reference-details dd {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claims-page .claims-reference-details dt,
+.customer-compact[data-customer-theme="dark"] .customer-claims-page .claims-reference-model {
+  color: var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claims-page .claims-motion-pagination a:hover,
+.customer-compact[data-customer-theme="dark"] .customer-claims-page nav[aria-label="Claim status"] a:hover {
+  background-color: var(--customer-dark-tint) !important;
+  border-color: var(--customer-dark-link) !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-motion-step {
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-motion-step:not(.customer-claim-motion-active):not(.customer-claim-motion-completed) {
+  background-color: var(--customer-dark-inset) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-motion-active {
+  border-color: var(--customer-dark-link) !important;
+  background-color: var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-motion-completed {
+  background-color: var(--customer-dark-success-bg) !important;
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-ref-field {
+  color: var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-ref-details :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  background-color: var(--customer-dark-inset) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
+  color-scheme: dark;
+}
+.customer-compact[data-customer-theme="dark"] .customer-claim-ref-page .customer-claim-ref-details :is(input,select,textarea):focus-visible {
+  outline: 2px solid var(--customer-dark-link);
+  outline-offset: 1px;
+}
