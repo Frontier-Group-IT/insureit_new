@@ -70,6 +70,10 @@ test('storage path missing prevents signing',async()=>{
  const x=fixture({document:{storage_bucket:'claim-documents',storage_path:''}});
  const r=await x.run();assert.equal(r.status,404);assert.equal(x.calls.sign,0);
 });
+test('customer document lookup returning a different document ID never signs',async()=>{
+ const x=fixture({document:{id:'doc-b',claim_id:'claim-a',customer_id:'customer-a',storage_bucket:'claim-documents',storage_path:'other.pdf'}});
+ const r=await x.run();assert.equal(r.status,404);assert.equal(x.calls.sign,0);
+});
 test('customer document lookup returning a different parent claim never signs',async()=>{
  const x=fixture({document:{id:'doc-a',claim_id:'claim-b',customer_id:'customer-a',storage_bucket:'claim-documents',storage_path:'other.pdf'}});
  const r=await x.run();assert.equal(r.status,404);assert.equal(x.calls.sign,0);
