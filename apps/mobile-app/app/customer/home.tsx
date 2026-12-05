@@ -852,8 +852,9 @@ function LegacyVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
 function IOSVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
   const [width, setWidth] = useState(0);
   const [focused, setFocused] = useState(false);
-  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  const [foreground, setForeground] = useState(AppState.currentState == null || AppState.currentState === 'active');
   const [reducedMotion, setReducedMotion] = useState(true);
+  const [motionKnown, setMotionKnown] = useState(false);
   const signature = vehicles.map(vehicle => vehicle.id).join('|');
   const cycleWidth = vehicles.length * 250;
   const looping = vehicles.length > 1 && width > 0 && cycleWidth - 10 > width && !reducedMotion;
@@ -863,21 +864,38 @@ function IOSVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
   }, []));
   useEffect(() => {
     let alive = true;
-    let motionChanged = false;
-    const app = AppState.addEventListener('change', state => setForeground(state === 'active'));
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { motionChanged = true; setReducedMotion(value); });
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (alive && !motionChanged) setReducedMotion(value); }).catch(() => {});
-    return () => { alive = false; app.remove(); motion.remove(); };
-  }, []);
+    let revision = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const readMotion = (attempt = 0) => {
+      const current = ++revision;
+      void AccessibilityInfo.isReduceMotionEnabled().then(value => {
+        if (alive && current === revision) { setReducedMotion(value); setMotionKnown(true); }
+      }).catch(() => {
+        if (!alive || current !== revision) return;
+        if (attempt < 2) retry = setTimeout(() => readMotion(attempt + 1), 500);
+        else console.warn('[ios-vehicle-carousel] reduced-motion query unavailable; auto-scroll disabled until next activation');
+      });
+    };
+    const app = AppState.addEventListener('change', state => {
+      setForeground(state === 'active');
+      if (state === 'active') { clearTimeout(retry); readMotion(); }
+    });
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { ++revision; clearTimeout(retry); setReducedMotion(value); setMotionKnown(true); });
+    readMotion();
+    return () => { alive = false; clearTimeout(retry); app.remove(); motion.remove(); };
+  }, [focused]);
+  useEffect(() => {
+    console.info('[ios-vehicle-carousel] eligibility', { width, cycleWidth, focused, foreground, motionKnown, reducedMotion, looping });
+  }, [width, cycleWidth, focused, foreground, motionKnown, reducedMotion, looping]);
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ overflow: 'hidden' }}>
-    {looping ? <IOSVehicleLoop key={signature} vehicles={vehicles} renderCard={renderCard} cycleWidth={cycleWidth} active={focused && foreground} /> :
+    {looping ? <IOSVehicleLoop key={signature} vehicles={vehicles} renderCard={renderCard} cycleWidth={cycleWidth} viewportWidth={width} active={focused && foreground} /> :
       <ScrollView horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
       </ScrollView>}
   </View>;
 }
 
-function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMarqueeProps & { cycleWidth: number; active: boolean }) {
+function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, viewportWidth, active }: VehicleMarqueeProps & { cycleWidth: number; viewportWidth: number; active: boolean }) {
   const ref = useAnimatedRef<React.ComponentRef<typeof Reanimated.ScrollView>>();
   const ready = useSharedValue(false);
   const initialized = useSharedValue(false);
@@ -886,6 +904,17 @@ function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMar
   const touching = useSharedValue(false);
   const pauseUntil = useSharedValue(0);
   const manual = useSharedValue(false);
+  const touchDeadline = useSharedValue(0);
+  const observedOffset = useSharedValue(0);
+  const frameCount = useSharedValue(0);
+  const contentExtent = useSharedValue(0);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => {
+      console.info('[ios-vehicle-carousel] startup sample', { ready: ready.value, initialized: initialized.value, frames: frameCount.value, requestedOffset: position.value, observedOffset: observedOffset.value, contentWidth: contentExtent.value, touching: touching.value, manual: manual.value, cooldownMs: Math.max(0, pauseUntil.value - Date.now()) });
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [active, ready, initialized, frameCount, position, observedOffset, contentExtent, touching, manual, pauseUntil]);
   useEffect(() => {
     enabled.value = active;
     if (!active) {
@@ -899,24 +928,31 @@ function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMar
   const handler = useAnimatedScrollHandler({
     onBeginDrag: event => {
       manual.value = true;
+      touching.value = true;
+      touchDeadline.value = Date.now() + 10000;
       position.value = event.contentOffset.x;
       pauseUntil.value = Date.now() + 3000;
     },
     onScroll: event => {
-      if (touching.value || manual.value) {
+      const moved = Math.abs(event.contentOffset.x - observedOffset.value) > 0.1;
+      observedOffset.value = event.contentOffset.x;
+      if ((touching.value || manual.value) && moved) {
         position.value = event.contentOffset.x;
+        if (touching.value) touchDeadline.value = Date.now() + 10000;
         pauseUntil.value = Date.now() + 3000;
       }
     },
     onEndDrag: event => {
+      touching.value = false;
       position.value = event.contentOffset.x;
       pauseUntil.value = Date.now() + 3000;
     },
     onMomentumBegin: () => {
-      manual.value = true;
-      pauseUntil.value = Date.now() + 3000;
+      if (manual.value) pauseUntil.value = Date.now() + 3000;
     },
     onMomentumEnd: event => {
+      if (!manual.value) return;
+      touching.value = false;
       position.value = event.contentOffset.x;
       pauseUntil.value = Date.now() + 3000;
     },
@@ -924,12 +960,14 @@ function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMar
   useFrameCallback(frame => {
     'worklet';
     if (!enabled.value || !ready.value) return;
+    frameCount.value += 1;
     if (!initialized.value) {
       initialized.value = true;
       position.value = cycleWidth;
       scrollTo(ref, cycleWidth, 0, false);
       return;
     }
+    if (touching.value && Date.now() >= touchDeadline.value) touching.value = false;
     if (touching.value || Date.now() < pauseUntil.value) return;
     // Native scroll events extend the cooldown during inertia. A missing
     // momentum-end event cannot permanently latch the automatic animation.
@@ -951,8 +989,13 @@ function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMar
     showsHorizontalScrollIndicator={false}
     scrollEventThrottle={16}
     contentInsetAdjustmentBehavior="never"
-    onContentSizeChange={contentWidth => { if (contentWidth >= cycleWidth * 3 - 1) ready.value = true; }}
-    onTouchStart={() => { touching.value = true; manual.value = true; pauseUntil.value = Date.now() + 3000; }}
+    onContentSizeChange={contentWidth => {
+      contentExtent.value = contentWidth;
+      // Require usable scroll range, not exact native rounding of three copies.
+      ready.value = contentWidth - viewportWidth >= cycleWidth * 2 - 1;
+    }}
+    onTouchStart={() => { touching.value = true; manual.value = true; touchDeadline.value = Date.now() + 10000; pauseUntil.value = Date.now() + 3000; }}
+    onTouchMove={() => { touchDeadline.value = Date.now() + 10000; }}
     onTouchEnd={endTouch}
     onTouchCancel={endTouch}
     onScroll={handler}
