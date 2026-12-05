@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { PartnerPatternPad } from '@/components/partner-pattern-pad';
 import { validPattern } from '@/lib/partner-pattern-security';
+import { PartnerFeedback } from '@/components/partner-feedback';
 import { PartnerScreen } from '@/components/partner-screen';
 import { PartnerCaseBottomNavigation } from '@/components/partner-case-bottom-navigation';
 import { PartnerCasePageHeader } from '@/components/partner-case-page-header';
@@ -122,7 +123,8 @@ export default function SettingsScreen() {
       <PartnerSectionHeader title="Account" settingsHeading compact />
       <View style={styles.menu}>
         <SettingsLink icon="person-outline" title="Profile & registration" subtitle="Manage your profile details" onPress={() => router.push('/profile')} />
-        <SettingsLink icon="headset-outline" title="Support" subtitle="Get help and assistance" onPress={() => router.push('/support')} last />
+        <SettingsLink icon="headset-outline" title="Support" subtitle="Get help and assistance" onPress={() => router.push('/support')} />
+        <PartnerFeedback />
       </View>
 
       <PartnerSectionHeader title="Device security" settingsHeading compact />
