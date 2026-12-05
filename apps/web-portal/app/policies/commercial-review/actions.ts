@@ -1,5 +1,6 @@
 "use server";
 
+import { resolveNonMotorCommercial } from "@/lib/non-motor-commercial-sync";
 import { revalidatePath } from "next/cache";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { requireCapability } from "@/lib/master-data-server";
@@ -18,8 +19,8 @@ type BulkCommercialInput = {
   note?: string;
 };
 
-type PremiumRow = { policy_id: string; od_premium: number | null; add_on_premium: number | null; tp_premium: number | null; cpa_amount: number | null };
-type PayinRow = {
+type PremiumRow = { net_premium: number | null; policy_id: string; od_premium: number | null; add_on_premium: number | null; tp_premium: number | null; cpa_amount: number | null };
+type PayinRow = { commercial_basis: string | null; projected_commission_percent: number | null; projected_commission_amount: number | null; calculation_version: string | null;
   id: string;
   policy_id: string;
   payout_basis: string | null;
@@ -33,7 +34,7 @@ type PayinRow = {
   commercial_status: CommercialStatus | null;
   commercial_note: string | null;
 };
-type PayoutRow = {
+type PayoutRow = { payout_basis: string | null; partner_payout_percent: number | null; calculation_version: string | null;
   id: string;
   policy_id: string;
   od_payout_percent: number | null;
@@ -90,13 +91,14 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
   if (!hasValues && !input.status && note === null) return { ok: false as const, error: "Enter a value, note, or status to update." };
 
   const admin = createSupabaseAdminClient();
-  const [premiumResult, payinResult, payoutResult] = await Promise.all([
-    admin.from("policy_premium_details").select("policy_id,od_premium,add_on_premium,tp_premium,cpa_amount").in("policy_id", policyIds).returns<PremiumRow[]>(),
-    admin.from("policy_payin_details").select("id,policy_id,payout_basis,projected_od_percent,projected_tp_percent,insurer_scheme_amount,total_projected_payin,tds_percent,tds_amount,payin_after_tds,commercial_status,commercial_note").in("policy_id", policyIds).returns<PayinRow[]>(),
-    admin.from("policy_intermediary_payouts").select("id,policy_id,od_payout_percent,tp_payout_percent,gross_payout,partner_payout_amount,retention_amount,commercial_status,commercial_note").in("policy_id", policyIds).order("created_at", { ascending: false }).returns<PayoutRow[]>(),
+  const [premiumResult, payinResult, payoutResult, policyResult] = await Promise.all([
+    admin.from("policy_premium_details").select("policy_id,net_premium,od_premium,add_on_premium,tp_premium,cpa_amount").in("policy_id", policyIds).returns<PremiumRow[]>(),
+    admin.from("policy_payin_details").select("id,policy_id,commercial_basis,projected_commission_percent,projected_commission_amount,calculation_version,payout_basis,projected_od_percent,projected_tp_percent,insurer_scheme_amount,total_projected_payin,tds_percent,tds_amount,payin_after_tds,commercial_status,commercial_note").in("policy_id", policyIds).returns<PayinRow[]>(),
+    admin.from("policy_intermediary_payouts").select("id,policy_id,payout_basis,partner_payout_percent,calculation_version,od_payout_percent,tp_payout_percent,gross_payout,partner_payout_amount,retention_amount,commercial_status,commercial_note").in("policy_id", policyIds).order("created_at", { ascending: false }).returns<PayoutRow[]>(),
+    admin.from("policies").select("id,business_line").in("id", policyIds).returns<Array<{id:string;business_line:string|null}>>(),
   ]);
 
-  const loadError = premiumResult.error ?? payinResult.error ?? payoutResult.error;
+  const loadError = premiumResult.error ?? payinResult.error ?? payoutResult.error ?? policyResult.error;
   if (loadError) return { ok: false as const, error: loadError.message };
 
   const premiumByPolicy = new Map((premiumResult.data ?? []).map((row) => [row.policy_id, row]));
@@ -104,10 +106,25 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
   const payoutByPolicy = new Map<string, PayoutRow>();
   for (const row of payoutResult.data ?? []) if (!payoutByPolicy.has(row.policy_id)) payoutByPolicy.set(row.policy_id, row);
 
+  const nonMotorIds = new Set((policyResult.data ?? []).filter(row => row.business_line === "Non Motor").map(row => row.id));
+  if (nonMotorIds.size && input.status !== "not_applicable" && odPercent !== null && tpPercent !== null && odPercent !== tpPercent)
+    return { ok: false as const, error: "Non-Motor uses a single Net Premium rate. Enter the same OD/TP rate or leave TP blank." };
+  // Validate the entire selection before writing; fixed-amount entries must not
+  // silently become percentages in this register.
+  if (input.status !== "not_applicable" && (odPercent !== null || tpPercent !== null)) {
+    for (const id of nonMotorIds) {
+      const current = input.side === "insurer" ? payinByPolicy.get(id) : payoutByPolicy.get(id);
+      const basis = input.side === "insurer" ? payinByPolicy.get(id)?.commercial_basis : payoutByPolicy.get(id)?.payout_basis;
+      if (basis === "FIXED_AMOUNT" && current?.calculation_version !== "commercial_control_v3")
+        return { ok: false as const, error: "Edit fixed-amount Non-Motor commercials in Policy Edit." };
+    }
+  }
   let updated = 0;
   for (const policyId of policyIds) {
     const premium = premiumByPolicy.get(policyId);
     if (!premium) continue;
+    const nonMotor = nonMotorIds.has(policyId);
+    const net = Number(premium.net_premium ?? 0);
     const odPremium = Number(premium.od_premium ?? 0) + Number(premium.add_on_premium ?? 0);
     const tpCpaPremium = Number(premium.tp_premium ?? 0) + Number(premium.cpa_amount ?? 0);
     const reviewedAt = input.status === "reviewed" ? new Date().toISOString() : null;
@@ -115,11 +132,15 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
 
     if (input.side === "insurer") {
       const current = payinByPolicy.get(policyId);
+      const normalized = resolveNonMotorCommercial({basis:current?.commercial_basis,percent:current?.projected_commission_percent,amount:current?.projected_commission_amount,legacyRate:current?.projected_od_percent,legacyTotal:current?.total_projected_payin,scheme:current?.insurer_scheme_amount,version:current?.calculation_version}, net);
+      const rate = input.status === "not_applicable" ? 0 : odPercent ?? tpPercent ?? normalized.percent;
+      const basis = input.status !== "not_applicable" && odPercent === null && tpPercent === null ? normalized.basis : "NET_PREMIUM_PERCENT";
+      const base = basis === "FIXED_AMOUNT" ? normalized.amount : net * Number(rate ?? 0) / 100;
       const nextOd = input.status === "not_applicable" ? 0 : odPercent ?? Number(current?.projected_od_percent ?? 0);
       const nextTp = input.status === "not_applicable" ? 0 : tpPercent ?? Number(current?.projected_tp_percent ?? 0);
       const nextScheme = input.status === "not_applicable" ? 0 : schemeAmount ?? Number(current?.insurer_scheme_amount ?? 0);
-      const projectedOdAmount = odPremium * nextOd / 100;
-      const projectedTpAmount = tpCpaPremium * nextTp / 100;
+      const projectedOdAmount = nonMotor ? base : odPremium * nextOd / 100;
+      const projectedTpAmount = nonMotor ? 0 : tpCpaPremium * nextTp / 100;
       const totalProjectedPayin = projectedOdAmount + projectedTpAmount + nextScheme;
       const tdsPercent = Number(current?.tds_percent ?? 10);
       const tdsAmount = totalProjectedPayin * tdsPercent / 100;
@@ -127,9 +148,10 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
       const nextStatus: CommercialStatus = input.status ?? (hasValues ? "entered" : current?.commercial_status ?? "needs_review");
       const values = {
         payout_basis: current?.payout_basis ?? "NET",
-        projected_od_percent: nextOd,
+        ...(nonMotor ? { commercial_basis: basis, projected_commission_percent: basis === "FIXED_AMOUNT" ? 0 : rate ?? 0, projected_commission_amount: base } : {}),
+        projected_od_percent: nonMotor ? rate ?? 0 : nextOd,
         projected_od_amount: projectedOdAmount,
-        projected_tp_percent: nextTp,
+        projected_tp_percent: nonMotor ? 0 : nextTp,
         projected_tp_amount: projectedTpAmount,
         insurer_scheme_amount: nextScheme,
         total_projected_payin: totalProjectedPayin,
@@ -140,7 +162,7 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
         commercial_note: note ?? current?.commercial_note ?? null,
         commercial_reviewed_at: nextStatus === "reviewed" ? reviewedAt : null,
         commercial_reviewed_by: nextStatus === "reviewed" ? reviewedBy : null,
-        calculation_version: "commercial_control_v3",
+        calculation_version: nonMotor ? "non_motor_commercial_sync_v1" : "commercial_control_v3",
         updated_at: new Date().toISOString(),
       };
       const result = current
@@ -150,7 +172,7 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
 
       const currentPayout = payoutByPolicy.get(policyId);
       if (currentPayout) {
-        const effectivePayout = currentPayout.partner_payout_amount ?? currentPayout.gross_payout ?? 0;
+        const effectivePayout = nonMotor && currentPayout.calculation_version === "commercial_control_v3" ? currentPayout.gross_payout ?? 0 : currentPayout.partner_payout_amount ?? currentPayout.gross_payout ?? 0;
         const retentionResult = await admin
           .from("policy_intermediary_payouts")
           .update({ retention_amount: payinAfterTds - Number(effectivePayout), updated_at: new Date().toISOString() })
@@ -170,18 +192,23 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
       if (event.error) return { ok: false as const, error: event.error.message };
     } else {
       const current = payoutByPolicy.get(policyId);
+      const normalized = resolveNonMotorCommercial({basis:current?.payout_basis,percent:current?.partner_payout_percent,amount:current?.partner_payout_amount,legacyRate:current?.od_payout_percent,legacyTotal:current?.gross_payout,version:current?.calculation_version}, net);
+      const rate = input.status === "not_applicable" ? 0 : odPercent ?? tpPercent ?? normalized.percent;
+      const basis = input.status !== "not_applicable" && odPercent === null && tpPercent === null ? normalized.basis : "NET_PREMIUM_PERCENT";
+      const base = basis === "FIXED_AMOUNT" ? normalized.amount : net * Number(rate ?? 0) / 100;
       const nextOd = input.status === "not_applicable" ? 0 : odPercent ?? Number(current?.od_payout_percent ?? 0);
       const nextTp = input.status === "not_applicable" ? 0 : tpPercent ?? Number(current?.tp_payout_percent ?? 0);
-      const odAmount = odPremium * nextOd / 100;
-      const tpAmount = tpCpaPremium * nextTp / 100;
+      const odAmount = nonMotor ? base : odPremium * nextOd / 100;
+      const tpAmount = nonMotor ? 0 : tpCpaPremium * nextTp / 100;
       const grossPayout = odAmount + tpAmount;
       const payinAfterTds = Number(payinByPolicy.get(policyId)?.payin_after_tds ?? 0);
       const retentionAmount = payinAfterTds - grossPayout;
       const nextStatus: CommercialStatus = input.status ?? (hasValues ? "entered" : current?.commercial_status ?? "needs_review");
       const values = {
-        od_payout_percent: nextOd,
+        ...(nonMotor ? { payout_basis: basis, partner_payout_percent: basis === "FIXED_AMOUNT" ? 0 : rate ?? 0, partner_payout_amount: base } : {}),
+        od_payout_percent: nonMotor ? rate ?? 0 : nextOd,
         od_payout_amount: odAmount,
-        tp_payout_percent: nextTp,
+        tp_payout_percent: nonMotor ? 0 : nextTp,
         tp_payout_amount: tpAmount,
         gross_payout: grossPayout,
         retention_amount: retentionAmount,
@@ -189,7 +216,7 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
         commercial_note: note ?? current?.commercial_note ?? null,
         commercial_reviewed_at: nextStatus === "reviewed" ? reviewedAt : null,
         commercial_reviewed_by: nextStatus === "reviewed" ? reviewedBy : null,
-        calculation_version: "commercial_control_v3",
+        calculation_version: nonMotor ? "non_motor_commercial_sync_v1" : "commercial_control_v3",
         updated_at: new Date().toISOString(),
       };
       const result = current
@@ -208,6 +235,7 @@ export async function bulkSavePolicyCommercials(input: BulkCommercialInput) {
       });
       if (event.error) return { ok: false as const, error: event.error.message };
     }
+    revalidatePath(`/policies/${policyId}/edit`);
     updated += 1;
   }
 

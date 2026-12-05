@@ -9,6 +9,7 @@ import type { ExistingNonMotorDocuments, NonMotorDocumentType } from "@/componen
 import { PolicyRemarksActionStyle } from "@/components/policy-remarks-action-style";
 import { AppShell } from "@/components/shell";
 import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
+import { resolveNonMotorCommercial } from "@/lib/non-motor-commercial-sync";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
 import { getOperationsHeadDownlinePolicyScope } from "@/lib/policy-access-scope";
@@ -35,8 +36,8 @@ type VehicleRow = {
   rto_name: string | null; rto_state: string | null; updated_at: string | null;
 };
 type PremiumRow = { od_premium: number | null; tp_premium: number | null; cpa_opted: boolean | null; cpa_amount: number | null; add_on_premium: number | null; net_premium: number | null; gst_amount: number | null; gross_premium: number | null };
-type PayinRow = { partial_tp: boolean | null; partial_cpa: boolean | null; payout_basis: string | null; projected_od_percent: number | null; projected_tp_percent: number | null; insurer_scheme_amount: number | null; commercial_basis: string | null; projected_commission_percent: number | null; projected_commission_amount: number | null; commercial_status: string | null };
-type PayoutRow = { id: string; partial_tp: boolean | null; partial_cpa: boolean | null; retention_amount: number | null; od_payout_percent: number | null; tp_payout_percent: number | null; status: string | null; payout_date: string | null; voucher_number: string | null; payout_basis: string | null; partner_payout_percent: number | null; partner_payout_amount: number | null; gross_payout: number | null; commercial_status: string | null };
+type PayinRow = { calculation_version: string | null; total_projected_payin: number | null; partial_tp: boolean | null; partial_cpa: boolean | null; payout_basis: string | null; projected_od_percent: number | null; projected_tp_percent: number | null; insurer_scheme_amount: number | null; commercial_basis: string | null; projected_commission_percent: number | null; projected_commission_amount: number | null; commercial_status: string | null };
+type PayoutRow = { calculation_version: string | null; id: string; partial_tp: boolean | null; partial_cpa: boolean | null; retention_amount: number | null; od_payout_percent: number | null; tp_payout_percent: number | null; status: string | null; payout_date: string | null; voucher_number: string | null; payout_basis: string | null; partner_payout_percent: number | null; partner_payout_amount: number | null; gross_payout: number | null; commercial_status: string | null };
 type NonMotorDetailsRow = {
   category: string | null; risk_title: string | null; risk_location: string | null; occupancy_type: string | null;
   transit_from: string | null; transit_to: string | null; transit_mode: string | null; nature_of_business: string | null;
@@ -123,8 +124,8 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
       ? admin.from("vehicles").select("id,vehicle_no,vehicle_type,vehicle_class_code,vehicle_class_description,make,model,year,chassis_no,engine_no,fuel_type,engine_capacity_cc,seating_capacity,gvw_kg,rto_name,rto_state,updated_at").eq("id", vehicleId).maybeSingle<VehicleRow>()
       : Promise.resolve({ data: null as VehicleRow | null, error: null }),
     admin.from("policy_premium_details").select("od_premium,tp_premium,cpa_opted,cpa_amount,add_on_premium,net_premium,gst_amount,gross_premium").eq("policy_id", id).maybeSingle<PremiumRow>(),
-    admin.from("policy_payin_details").select("payout_basis,projected_od_percent,projected_tp_percent,partial_tp,partial_cpa,insurer_scheme_amount,commercial_basis,projected_commission_percent,projected_commission_amount,commercial_status").eq("policy_id", id).maybeSingle<PayinRow>(),
-    admin.from("policy_intermediary_payouts").select("id,retention_amount,od_payout_percent,tp_payout_percent,partial_tp,partial_cpa,status,payout_date,voucher_number,payout_basis,partner_payout_percent,partner_payout_amount,gross_payout,commercial_status").eq("policy_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle<PayoutRow>(),
+    admin.from("policy_payin_details").select("calculation_version,total_projected_payin,payout_basis,projected_od_percent,projected_tp_percent,partial_tp,partial_cpa,insurer_scheme_amount,commercial_basis,projected_commission_percent,projected_commission_amount,commercial_status").eq("policy_id", id).maybeSingle<PayinRow>(),
+    admin.from("policy_intermediary_payouts").select("calculation_version,id,retention_amount,od_payout_percent,tp_payout_percent,partial_tp,partial_cpa,status,payout_date,voucher_number,payout_basis,partner_payout_percent,partner_payout_amount,gross_payout,commercial_status").eq("policy_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle<PayoutRow>(),
     getActiveInsuranceCompanyOptions(),
     admin.from("insurance_companies").select("id,name,is_active").eq("id", policy.insurance_company_id).maybeSingle<InsurerOption>(),
     loadPospMispAssociates(admin),
@@ -293,6 +294,9 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
       });
     }
 
+    const commercialNet = Number(premium?.net_premium ?? 0);
+    const normalizedPayin = resolveNonMotorCommercial({basis:payin?.commercial_basis,percent:payin?.projected_commission_percent,amount:payin?.projected_commission_amount,legacyRate:payin?.projected_od_percent,legacyTotal:payin?.total_projected_payin,scheme:payin?.insurer_scheme_amount,version:payin?.calculation_version}, commercialNet);
+    const normalizedPayout = resolveNonMotorCommercial({basis:payout?.payout_basis,percent:payout?.partner_payout_percent,amount:payout?.partner_payout_amount,legacyRate:payout?.od_payout_percent,legacyTotal:payout?.gross_payout,version:payout?.calculation_version}, commercialNet);
     const nonMotorInitialValues: NonMotorUnifiedInitialValues = {
       customerMode: "existing",
       customerId: customer.id,
@@ -340,13 +344,13 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
       grossPremium: stringValue(premium?.gross_premium ?? policy.premium_amount),
       startDate: policy.start_date,
       endDate: policy.end_date,
-      payinBasis: payin?.commercial_basis === "FIXED_AMOUNT" ? "FIXED_AMOUNT" : "NET_PREMIUM_PERCENT",
-      payinPercent: payin?.commercial_basis === "FIXED_AMOUNT" ? "" : stringValue(payin?.projected_commission_percent),
-      payinFixedAmount: payin?.commercial_basis === "FIXED_AMOUNT" ? stringValue(payin?.projected_commission_amount) : "",
-      insurerSchemeAmount: stringValue(payin?.insurer_scheme_amount),
-      payoutBasis: payout?.payout_basis === "FIXED_AMOUNT" ? "FIXED_AMOUNT" : "NET_PREMIUM_PERCENT",
-      payoutPercent: payout?.payout_basis === "FIXED_AMOUNT" ? "" : stringValue(payout?.partner_payout_percent),
-      payoutFixedAmount: payout?.payout_basis === "FIXED_AMOUNT" ? stringValue(payout?.partner_payout_amount) : "",
+      payinBasis: commercialAccess ? normalizedPayin.basis : "NET_PREMIUM_PERCENT",
+      payinPercent: commercialAccess ? stringValue(normalizedPayin.percent) : "",
+      payinFixedAmount: commercialAccess && normalizedPayin.basis === "FIXED_AMOUNT" ? stringValue(normalizedPayin.amount) : "",
+      insurerSchemeAmount: commercialAccess ? stringValue(payin?.insurer_scheme_amount) : "",
+      payoutBasis: commercialAccess ? normalizedPayout.basis : "NET_PREMIUM_PERCENT",
+      payoutPercent: commercialAccess ? stringValue(normalizedPayout.percent) : "",
+      payoutFixedAmount: commercialAccess && normalizedPayout.basis === "FIXED_AMOUNT" ? stringValue(normalizedPayout.amount) : "",
       proposalNumber: recordString(additional, "proposalNumber", details?.proposal_number ?? ""),
       previousInsurer: recordString(additional, "previousInsurer", details?.previous_insurer ?? ""),
       previousPolicyNumber: recordString(additional, "previousPolicyNumber", details?.previous_policy_number ?? ""),
