@@ -12,6 +12,7 @@ on:
       - 'scripts/security/vapt-claim-open-runtime.test.mjs'
       - 'scripts/security/vapt-customer-claim-open-runtime.test.mjs'
       - 'scripts/security/vapt-customer-session-contract.test.mjs'
+      - 'scripts/security/vapt-customer-account-scope-runtime.test.mjs'
       - 'apps/web-portal/lib/customer-web.ts'
       - 'apps/web-portal/lib/auth-server.ts'
       - 'apps/web-portal/lib/customer-web-data.ts'
@@ -39,4 +40,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify strict hashed catalog identity comparison
-        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs scripts/security/vapt-claim-open-runtime.test.mjs scripts/security/vapt-customer-claim-open-runtime.test.mjs scripts/security/vapt-customer-session-contract.test.mjs
+        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs scripts/security/vapt-claim-open-runtime.test.mjs scripts/security/vapt-customer-claim-open-runtime.test.mjs scripts/security/vapt-customer-session-contract.test.mjs scripts/security/vapt-customer-account-scope-runtime.test.mjs
