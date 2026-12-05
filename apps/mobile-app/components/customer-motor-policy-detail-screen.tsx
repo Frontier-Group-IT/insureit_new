@@ -279,7 +279,7 @@ export default function CustomerMotorPolicyDetailScreen() {
   const product = policy.policy_product?.trim() || formatPolicyProduct(policy.policy_type);
 
   return (
-    <Screen title="Policy details" subtitle={policy.policy_no} showLogout showTitleHeader={false}>
+    <Screen title="Policy details" subtitle={policy.policy_no} showLogout showTitleHeader={false} topSpacing="customer-register">
       <View style={styles.pageHeaderRow}>
         <Text style={styles.pageTitle}>Policy details</Text>
         {showRenewedPolicyAction ? (
