@@ -99,7 +99,20 @@ async function main(){
     fail('SECURITY FAILURE: customer signed another customer claim document');
    }
   }
+  // Adversarial check: alter A's signed JWT subject to B without re-signing.
+  // Storage must validate the signature instead of trusting caller-provided claims.
+  const sections=accounts[0].jwt.split('.');
+  if(sections.length!==3)fail('Expected three-part signed GoTrue JWT');
+  const alteredPayload=JSON.parse(Buffer.from(sections[1],'base64url').toString('utf8'));
+  alteredPayload.sub=accounts[1].id;
+  const forged=sections[0]+'.'+Buffer.from(JSON.stringify(alteredPayload)).toString('base64url')+'.'+sections[2];
+  const forgedSign=await req(storage+'/object/sign/'+bucket+'/'+accounts[1].path,{
+    method:'POST',headers:{apikey:anon,Authorization:'Bearer '+forged,'Content-Type':'application/json'},
+    body:JSON.stringify({expiresIn:60})
+  });
+  if(forgedSign.ok)fail('SECURITY FAILURE: tampered JWT signed another user private file');
   console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
+  console.log('PASS: altered JWT sub rejected by local Storage token verification');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
