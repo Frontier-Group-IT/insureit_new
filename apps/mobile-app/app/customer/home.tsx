@@ -256,7 +256,15 @@ function DashboardIntro({ firstName, lastUpdated, attentionCount, groupName, onA
   return (
     <View style={styles.greetingBlock}>
       <View>
-        <Text style={styles.greeting}>{timeGreeting()}, {firstName}</Text>
+        <View style={styles.greetingRow}>
+          <Text style={styles.greeting} numberOfLines={1} ellipsizeMode="tail">{timeGreeting()}, {firstName}</Text>
+          {lastUpdated ? (
+            <View style={styles.syncPill}>
+              <MaterialCommunityIcons name="cloud-check-outline" size={12} color="#607089" />
+              <Text style={styles.syncTime}>{shortTime(lastUpdated)}</Text>
+            </View>
+          ) : null}
+        </View>
         <View style={styles.greetingMetaRow}>
           <Pressable disabled={!hasAttention} onPress={onAttentionPress} style={({ pressed }) => [styles.attentionLink, pressed && styles.textPressed]}>
             {hasAttention ? (
@@ -272,12 +280,6 @@ function DashboardIntro({ firstName, lastUpdated, attentionCount, groupName, onA
               </>
             )}
           </Pressable>
-          {lastUpdated ? (
-            <View style={styles.syncPill}>
-              <MaterialCommunityIcons name="cloud-check-outline" size={12} color="#607089" />
-              <Text style={styles.syncTime}>{shortTime(lastUpdated)}</Text>
-            </View>
-          ) : null}
         </View>
         {groupName ? <Text style={styles.parentCompany}>Associated with {groupName}</Text> : null}
       </View>
@@ -609,12 +611,13 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   body: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 7, paddingBottom: 112, gap: 9 },
   greetingBlock: { paddingHorizontal: 2, paddingTop: 2, paddingBottom: 1 },
-  greeting: { color: palette.navy, fontSize: 21, lineHeight: 26, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  greetingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  greeting: { flex: 1, minWidth: 0, color: palette.navy, fontSize: 21, lineHeight: 26, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   greetingMetaRow: { marginTop: 3, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
   attentionLink: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 4 },
   attentionLinkStrong: { color: '#174EA6', fontSize: 12, lineHeight: 15, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   attentionLinkText: { color: '#5C6878', fontSize: 11.5, lineHeight: 15, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
-  syncPill: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  syncPill: { flexShrink: 0, minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 4 },
   syncTime: { color: '#607089', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
   parentCompany: { color: '#174EA6', fontSize: 11, lineHeight: 15, fontWeight: Platform.OS === 'ios' ? '400' : '800', marginTop: 3 },
   liveHero: { minHeight: 182, borderRadius: 22, backgroundColor: palette.navy, padding: 17, overflow: 'hidden', flexDirection: 'row', alignItems: 'stretch', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 18, elevation: 5 },
