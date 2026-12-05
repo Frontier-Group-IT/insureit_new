@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -29,7 +30,7 @@ export default function RaiseSupportTicketScreen() {
   async function pickFile() { const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], copyToCacheDirectory: true }); if (!result.canceled && result.assets[0]) { const asset = result.assets[0]; if (asset.size && asset.size > 5 * 1024 * 1024) return setMessage('Please choose a file smaller than 5 MB.'); setFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size ?? null }); } }
   async function submit() {
     if (submitting) return;
-    setMessage(''); if (!subject.trim() || subject.trim().length < 3) return setMessage('Add a short subject for your request.'); if (description.trim().length < 10) return setMessage('Please add a little more detail so the claim manager can help.'); if (!reportKind && (category === 'claim' || category === 'documents') && !selectedClaim) return setMessage('Select the related claim first.'); setSubmitting(true);
+    setMessage(''); if (!subject.trim() || subject.trim().length < 3) return setMessage('Add a short subject for your request.'); if (description.trim().length < 10) return setMessage('Please add a little more detail so our support team can help.'); if (!reportKind && (category === 'claim' || category === 'documents') && !selectedClaim) return setMessage('Select the related claim first.'); setSubmitting(true);
     const { data: ticket, error } = await (supabase as any)
       .from('service_enquiries')
       .insert({
@@ -49,7 +50,7 @@ export default function RaiseSupportTicketScreen() {
         priority,
         subject: reportKind ? (reportKind === 'fraud' ? '[Fraud report] ' : '[App problem] ') + subject.trim().slice(0,100) : subject.trim(),
         description: description.trim(),
-        details: { supportCategory: reportKind ? 'other' : category, priority, claimNo: selectedClaim?.claim_no ?? null, ...(reportKind ? { reportKind, platform: Platform.OS } : {}) },
+        details: { supportCategory: reportKind ? 'other' : category, priority, claimNo: selectedClaim?.claim_no ?? null, ...(reportKind ? { reportKind, platform: Platform.OS, appVersion: Constants.expoConfig?.version ?? 'unknown' } : {}) },
         consent_accepted: false,
         consent_accepted_at: null,
         consent_version: null,
