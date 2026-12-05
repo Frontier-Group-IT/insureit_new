@@ -2,7 +2,7 @@
 
 ## Finding: customer session bootstrap does not bind the supplied refresh token to the verified access-token subject
 
-**Status:** Open finding; no customer session route has been modified. **Security release decision:** NO-GO until resolved and independently retested.
+**Status:** Mitigation implemented in draft PR #5551; offline mocked handler tests passed. Real application/SDK and browser refresh lifecycle verification remains pending. **Security release decision:** NO-GO until independently retested.
 
 ### Exact affected application sources
 
@@ -18,12 +18,22 @@ The two session POST handlers accept independently supplied `access_token` and `
 
 `scripts/security/vapt-local-two-user-storage-http.mjs` now creates two unrelated local GoTrue users A and B; verifies A's access JWT with `/auth/v1/user`, then refreshes B's opaque refresh token and verifies the resulting JWT belongs **to B, not A**. The test retains B's rotated refresh token so ordinary B session tests remain valid. It **does not** submit mixed credentials to a deployed INSUREIT server, upload customer data, or touch production. CI replay evidence must be checked before claiming this new synthetic reproduction passed.
 
-### Remediation requirements (not yet implemented)
+### Mitigation implemented on the draft security branch (not deployed)
 
-1. Validate the refresh credential's actual authenticated user and reject a pair unless it matches the verified access-token user **before** setting any cookies.
-2. If validation consumes/rotates a refresh token, persist the newly issued paired tokens, never the spent token. Synchronize the Supabase browser SDK's saved session carefully or redesign login bootstrap to avoid browser/server refresh races; the current UI uses SDK tokens after OTP verification.
+Both customer session POST endpoints now call Supabase Auth `refreshSession({refresh_token})` using a separate sessionless client **after** checking the original access token and active customer profile. The returned Auth user ID and independently verified rotated access JWT user ID must both match the original user ID; otherwise POST returns 401 and writes **zero** cookies. Auth-service exceptions return 503 without setting cookies.
+
+On success, the endpoint stores only the **rotated access and refresh token pair**, and sends those tokens in the authenticated login response for the existing browser SDK to synchronize via `auth.setSession`. Login and signup clear the customer session cookies if SDK synchronization fails. The two route aliases are asserted byte-for-byte equal.
+
+`scripts/security/vapt-customer-session-route-runtime.test.mjs` exercises mixed A-access/B-refresh identity, failed refresh verification, invalid refresh token, service errors, valid rotated session and cookie clearing using **mocked Supabase Auth dependencies**. `scripts/security/vapt-customer-session-contract.test.mjs` checks login/signup synchronization and server rotation guards. These tests passed in security run [#47488928286](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47488928286).
+
+The earlier disposable A/B mixed-token HTTP reproduction passed in [#47488385767](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47488385767), but the patched Next.js route itself has **not** been exercised against a real HTTP Auth instance. Complete end-to-end testing must verify rotation/SDK event and refresh races before deployment.
+
+### Remaining verification requirements
+
+1. Validate the patched customer session route with real synthetic Supabase Auth credentials, including mismatched A/B tokens, invalid refresh, and normal successful login; CI presently uses mocks for the route.
+2. Test SDK token synchronization, concurrent refresh, session expiry and refresh-token reuse in an isolated browser/Next.js environment; a passing source contract alone is not sufficient.
 3. Deny invalid, expired, mismatched and missing credentials without writing cookies; handle upstream Auth unavailability without bypassing verification.
-4. Add route runtime tests that submit A access/B refresh and verify **zero cookie writes**, then add disposable end-to-end tests that authenticate two real local users and verify stable identity after refresh.
+4. Preserve negative-route tests on future changes and add true end-to-end application tests using two disposable real Auth users and the Next.js route.
 5. Regression test both Customer Web session route aliases, login/signup, middleware customer-vs-Operations scope separation, logout, and refreshing an ordinary customer session.
 
 **Scope caveat:** Checking only the JWT subject of the supplied access token does **not** bind the refresh token. Merely comparing client-supplied IDs/claims does not solve the issue; the refresh credential must be validated server-side by the Auth service (or an equivalent authoritative server mechanism).
