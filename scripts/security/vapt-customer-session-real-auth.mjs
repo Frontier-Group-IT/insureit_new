@@ -56,7 +56,7 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts,localS
       return {data:{user:null,session:null},error:{status:r.status}};
      const user=await verifiedUser(r.data.access_token);
      if(!user.user)throw Error('Rotated JWT not verified by real local GoTrue endpoint');
-     refreshHistory.push({previous:refresh_token,next:r.data.refresh_token,userId:user.user.id});
+     refreshHistory.push({previous:refresh_token,next:r.data.refresh_token,access:r.data.access_token,userId:user.user.id});
      return {data:{user:user.user,session:r.data},error:null};
     }
    },
@@ -254,4 +254,5 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts,localS
  console.log('PASS: Customer Web DELETE clears three isolated cookie values');
  console.log('PASS: actual customer session handler body + real local Auth HTTP verifies A/A and B/B, rejects A/B and invalid refresh without cookies');
  console.log('BOUNDARY: HTTP adapter for supabase-js/NextResponse; NOT real browser or deployed Next.js route');
+ return {a:{access_token:aCrossRefresh[0].access,refresh_token:aCrossRefresh[0].next},b:restoredB.body.session};
 }
