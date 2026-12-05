@@ -95,6 +95,9 @@ jobs:
       - name: Customer shared profile photo avatar regression
         run: node apps/mobile-app/scripts/customer-header-profile-photo-regression.mjs
 
+      - name: Customer legal sticky heading regression
+        run: node apps/mobile-app/scripts/customer-legal-sticky-heading-regression.mjs
+
       - name: Customer Settings navy header and bottom navigation regression
         run: node apps/mobile-app/scripts/customer-settings-app-info-navigation-regression.mjs
 

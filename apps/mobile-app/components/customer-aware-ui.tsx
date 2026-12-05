@@ -116,7 +116,8 @@ function CustomerFixedScreen({
   // Other customer pages keep their existing top-spacing behavior.
   const connectedVehicleHero = pathname === '/customer/vehicle-detail' && connectCustomerHeader && !showTitleHeader;
   const vehicleDetailPage = pathname === '/customer/vehicle-detail';
-  const fixedTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
+  const legalDocumentPage = pathname.startsWith('/customer/legal/') && !showTitleHeader && !loadingOnly;
+  const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage ? 58 : topPaddingFor(topSpacing));
 
   useEffect(() => {
     let active = true;
@@ -265,10 +266,12 @@ function CustomerFixedScreen({
             contentContainerStyle={[
               baseStyles.screenContent,
               localStyles.scrollBody,
+              legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
             ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={showVerticalScrollIndicator}
+            stickyHeaderIndices={legalDocumentPage ? [0] : undefined}
             automaticallyAdjustKeyboardInsets
           >
             {split.body}
@@ -304,7 +307,8 @@ function splitCustomerChildren(
     else content.push(child);
   }
 
-  // LegalPage supplies its whole document as a Fragment; never pin it outside the ScrollView.
+  // LegalPage supplies a title followed by the document Fragment. Keep both in the
+  // ScrollView; its native sticky header pins only the first (title) child.
   if (showTitleHeader || pathname.startsWith('/customer/legal/')) return { floating, sticky: [], body: content };
 
   const normalizedPath = normalizeCustomerListPath(pathname);
@@ -408,6 +412,7 @@ const localStyles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 156,
   },
+  legalScrollBody: { paddingTop: 0 },
   loadingBody: {
     justifyContent: 'center',
     paddingTop: 0,

@@ -9,7 +9,7 @@ const tsconfig = JSON.parse(read('tsconfig.json'));
 
 assert.deepEqual(tsconfig.compilerOptions.paths['@/components/ui'], ['./components/customer-aware-ui']);
 assert.ok(babel.includes("'^@/components/ui$': './components/customer-aware-ui'"));
-assert.ok(active.includes('const fixedTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));'));
+assert.ok(active.includes('const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage ? 58 : topPaddingFor(topSpacing));'));
 assert.ok(active.includes('{ paddingTop: fixedTopPadding }'));
 assert.match(base, /customerFixedBrandRow: \{ height: 58,/);
 

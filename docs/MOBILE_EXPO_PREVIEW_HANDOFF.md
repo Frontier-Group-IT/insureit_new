@@ -864,3 +864,5 @@ Safety:
 
 
 - **2026-12-05 — Customer Home carousel speed (iOS only):** PR #5599 increases idle auto-scroll speed to 65 logical pixels/s on iOS, keeps Android and other platforms at 28, preserves manual swipe, three-second resume, loop, accessibility and lifecycle. Reconciled against latest main; source regression updated; CI, merge, OTA and device QA pending. No backend/native changes.
+
+- **2026-12-05 — Customer legal sticky document heading:** branch `fix/customer-legal-sticky-heading-20261205` renders the original authenticated legal title as the first native ScrollView sticky child, removes unused fixed-header gap, and pins only the title while document/support scroll. No duplicate heading, no content or auth legal screen changes; all six authenticated legal document routes use their own existing title. Merge and OTA authorized; CI and native visual verification pending.
