@@ -134,7 +134,7 @@ for (const selector of [
   '.customer-vehicle-compliance-field dt',
   '.customer-vehicle-compliance-field dd',
   '.customer-vehicle-compliance-field svg',
-]) assert(themeCss.includes(selector), "Dark mode needs explicit readable white surfaces: "+selector);
+]) assert(themeCss.includes(selector), "Dark mode needs explicit readable surfaces: "+selector);
 
 assert(page.includes("customer-vehicle-detail space-y-2"), "Vehicle detail page must opt into scoped dark-contrast rules");
 for(const part of [
@@ -148,3 +148,16 @@ assert(themeCss.includes('.customer-compact[data-customer-theme="dark"] .custome
 assert(!page.includes('dark:bg-'), "Vehicle detail component should not override the light hero through Tailwind dark classes");
 
 console.log("Customer vehicle navy details, dark contrast and reference grid/list register regression passed.");
+
+const detailScope='.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail';
+const detailRules=[...themeCss.matchAll(/([^{}]+)\{([^{}]+)\}/g)];
+for(const [suffix,property,token] of [
+ [".customer-vehicle-header","background-color","surface"],
+ [".customer-vehicle-header h1","color","text"],
+ [".customer-vehicle-header dl > div","background-color","inset"],
+ [".customer-vehicle-compliance-field","background-color","inset"],
+ [".customer-vehicle-compliance-field dt","color","muted"],
+ [".customer-vehicle-compliance-field dd","color","text"],
+ [".customer-vehicle-close","color","text"],
+]) assert(detailRules.some(([,selector,body])=>selector.includes(detailScope)&&selector.trim().endsWith(suffix)&&body.includes(property+": var(--customer-dark-"+token+")")), "Vehicle detail dark palette: "+suffix);
+assert(!themeCss.includes("header and compliance inputs use clean white surfaces in both themes"),"Remove conflicting light-only overrides");
