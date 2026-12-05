@@ -54,3 +54,12 @@ assert.ok(active.includes('profilePage && localStyles.profileScrollBody'));
 assert.match(active, /profileFixedPageArea: \{ paddingBottom: 2 \}/);
 assert.match(active, /profileScrollBody: \{ paddingTop: 2 \}/);
 console.log('Profile-only flat background and compact identity spacing verified.');
+
+// The KYC status badge belongs to the sticky heading, not the identity body.
+const heading = profile.match(/<View style=\{styles\.pageHeading\}>([\s\S]*?)\n      <\/View>/);
+assert.ok(heading, 'Profile heading is required');
+assert.ok(heading[1].includes('styles.verified'));
+assert.ok(heading[1].includes('KYC under review'));
+assert.equal((profile.match(/<View style=\{\[styles\.verified, !kycCompleted && styles\.pendingVerification\]\}>/g) || []).length, 1);
+assert.match(profile, /verified: \{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99/);
+console.log('Single KYC status badge aligned in Profile heading.');
