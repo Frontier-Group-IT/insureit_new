@@ -59,7 +59,7 @@ test("new original-PDF Punjab Tata Signa split GST independently clears all 18 s
  assert.equal(p.validation_passed,true,JSON.stringify({failed:p.failed_checks,warnings:p.warnings}));
  assert.equal(p.ok,true);
  assert.equal(p.warnings.length,0);
- assert.equal(p.checks_passed,18);
+ assert.equal(Object.values(p.checks).filter(value=>value===true).length,18);
  assert.equal(p.premium_components.gst,5640);
  assert.equal(p.premium_components.cgstOthers,1721);
  assert.equal(p.premium_components.cgstBasicTp,1099);
