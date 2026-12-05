@@ -1,3 +1,5 @@
+- **2026-12-05 — Customer Settings consolidated:** branch `fix/customer-settings-inline-app-info-20261205` removes internal About state and moves App Information plus single update check into Settings before Logout. Existing security, feedback, update handler and navigation preserved. UI-only; CI/device verification, merge and OTA pending.
+
 ## 2026-12-04 — Add Vehicle keyboard CI repair
 
 - **2026-12-04 — PR #5483 CI repair:** correct React Native NativeMethods-to-findNodeHandle TypeScript type boundary using explicit parameter type cast (runtime unchanged); run new keyboard regression under existing mobile CI Add Vehicle popup regression step. Original verification failed typecheck, fresh CI required before merge and production OTA.
