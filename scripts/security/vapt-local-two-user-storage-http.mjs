@@ -50,6 +50,11 @@ async function main(){
    },body:JSON.stringify({email:a.email,password})});
    if(!login.ok||!login.data?.access_token)fail('Local GoTrue password login HTTP '+login.status);
    a.jwt=login.data.access_token;
+   // Customer Web's getCustomerWebSession relies on Supabase Auth's getUser verification.
+   // Exercise that actual local HTTP endpoint with the same signed-in session JWT.
+   const verified=await req(base+'/auth/v1/user', {headers:{apikey:anon,Authorization:'Bearer '+a.jwt}});
+   if(!verified.ok||verified.data?.id!==a.id)
+    fail('Customer session /auth/v1/user verification failed for local synthetic account '+a.letter+' HTTP '+verified.status);
   }
   for(const a of accounts)a.path=a.customer+'/'+a.claim+'/vapt-'+suffix+'.pdf';
   const profileSQL=accounts.map(a=>
@@ -111,8 +116,15 @@ async function main(){
     body:JSON.stringify({expiresIn:60})
   });
   if(forgedSign.ok)fail('SECURITY FAILURE: tampered JWT signed another user private file');
+  const forgedVerify=await req(base+'/auth/v1/user',{
+   headers:{apikey:anon,Authorization:'Bearer '+forged}
+  });
+  if(forgedVerify.ok)fail('SECURITY FAILURE: tampered JWT accepted by customer Auth verification endpoint');
+  const missingVerify=await req(base+'/auth/v1/user',{headers:{apikey:anon}});
+  if(missingVerify.ok)fail('SECURITY FAILURE: missing customer JWT accepted by Auth verification endpoint');
   console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
   console.log('PASS: altered JWT sub rejected by local Storage token verification');
+  console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
