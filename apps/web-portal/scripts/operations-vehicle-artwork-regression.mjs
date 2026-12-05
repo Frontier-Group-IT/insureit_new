@@ -45,6 +45,19 @@ assert.match(fullscreen,/function getServerSnapshot\(\) \{\s*return false;/);
 assert.match(fullscreen,/document\.addEventListener\("fullscreenchange", listener\)/);
 assert.match(fullscreen,/document\.removeEventListener\("fullscreenchange", listener\)/);
 assert.match(main,/getVehicleBrandLogo\(vehicle.make\)/);
+assert.equal((main.match(/<OperationsVehicleArtwork [^>]*categoryPlaceholder/g)||[]).length,2);
+assert.equal((back.match(/<OperationsVehicleArtwork [^>]*categoryPlaceholder/g)||[]).length,2);
+assert.match(art,/categoryPlaceholder=false/);
+assert.match(art,/categoryPlaceholder\?\(/);
+assert.match(art,/customerExchangeVehicleArt\(type\)/);
+assert.match(art,/url\?<FittedVehicleArtwork[\s\S]*?:placeholder\?<img src=\{placeholder\}/);
+assert.match(art,/Category placeholder — model artwork unavailable/);
+const categoryArt=read("../lib/customer-exchange-vehicle-art.ts");
+for(const asset of ["twp-bike.png","pcv-bus.webp","misd-cpm-jcb.png","pcp-car.webp","insureit-branded-truck.webp","tractor-placeholder.svg"]){
+ assert(readFileSync(new URL("../public/assets/exchange-vehicles/"+asset,import.meta.url)).length>0);
+ if(asset==="tractor-placeholder.svg")assert(art.includes(asset));
+ else assert(categoryArt.includes(asset));
+}
 console.log("Operations vehicle artwork source regression passed.");
 
 const policyRoute=read("../app/api/policies/artwork/route.ts");
