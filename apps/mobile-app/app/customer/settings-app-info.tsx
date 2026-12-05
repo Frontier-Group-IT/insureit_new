@@ -2,10 +2,15 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getCurrentSession, getCustomerForUser, signOut } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+import { CustomerPatternPad } from '@/components/customer-pattern-pad';
+import { validPattern } from '@/lib/customer-pattern-security';
 import { UniversalBottomTabs } from '@/components/ui';
 import { getSelectedCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { checkForCustomerUpdate } from '@/lib/customer-updates';
@@ -31,8 +36,92 @@ export default function CustomerSettingsAppInfoScreen() {
   const [updateMessage, setUpdateMessage] = useState('');
   const [securityMessage, setSecurityMessage] = useState('');
 
+  const [section, setSection] = useState<'main' | 'security' | 'about'>('main');
+  const [patternSetup,setPatternSetup]=useState(false);
+  const [firstPattern,setFirstPattern]=useState<string|null>(null);
+  const [patternMessage,setPatternMessage]=useState('');
+  const [patternSaving,setPatternSaving]=useState(false);
+  const [feedback, setFeedback] = useState(false);
+  const [rating, setRating] = useState<'positive' | 'negative' | null>(null);
+  const [comment, setComment] = useState('');
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+
   const appVersion = Constants.expoConfig?.version ?? '0.3.0';
   const runtimeVersion = Updates.runtimeVersion ?? appVersion;
+
+  async function changePattern(pattern:string|null) {
+    if(patternSaving)return;
+    setPatternSaving(true);
+    try {
+      const result=await biometricLock.configurePattern(pattern);
+      if(result.ok){setPatternSetup(false);setFirstPattern(null);setSecurityMessage(pattern?'Pattern lock enabled.':'Pattern lock disabled.');}
+      else {setPatternMessage(result.reason||'Unable to change pattern.');setSecurityMessage(result.reason||'Unable to change pattern.');}
+    }finally{setPatternSaving(false);}
+  }
+  function handlePattern(pattern:string){
+    if(!validPattern(pattern)){setPatternMessage('Connect at least four different dots.');return;}
+    if(!firstPattern){setFirstPattern(pattern);setPatternMessage('Draw the same pattern again to confirm.');return;}
+    if(firstPattern!==pattern){setFirstPattern(null);setPatternMessage('Patterns did not match. Create your pattern again.');return;}
+    void changePattern(pattern);
+  }
+  async function submitFeedback() {
+    if (!rating || sendingRef.current) return;
+    sendingRef.current = true; setSending(true); setFeedbackMessage('');
+    try {
+      const session = await getCurrentSession();
+      if (!session?.user) throw new Error('Please sign in again.');
+      const customer = await getCustomerForUser(session.user.id);
+      if (!customer) throw new Error('Your customer account is unavailable.');
+      const sentiment = rating === 'positive' ? 'Love it' : 'Needs improvement';
+      const { error } = await (supabase as any).from('service_enquiries').insert({
+        enquiry_no: '', service_type: 'support_ticket', source: 'customer_dashboard',
+        customer_id: customer.id, created_by: session.user.id, category: 'other', priority: 'low',
+        guest_name:null,guest_phone:null,guest_email:null,vehicle_id:null,vehicle_no:null,claim_id:null,assigned_to:null,
+        consent_accepted_at:null,consent_version:null,terms_version:null,privacy_policy_version:null,
+        subject: 'Customer app feedback: ' + sentiment,
+        description: sentiment + (comment.trim() ? '\n' + comment.trim() : ''),
+        details: { supportCategory: 'other', priority: 'low', feedback: true, sentiment: rating, appVersion, runtimeVersion },
+        consent_accepted: false, whatsapp_opt_in: false, status: 'open',
+      });
+      if (error) throw error;
+      await AsyncStorage.removeItem('insureit.feedback.reminder.' + session.user.id).catch(()=>undefined);
+      setFeedback(false); setRating(null); setComment('');
+      Alert.alert('Thank you', 'Your feedback has been submitted.');
+    } catch { setFeedbackMessage('Feedback could not be submitted. Please try again.'); }
+    finally { sendingRef.current = false; setSending(false); }
+  }
+
+  async function remindLater() {
+    try {
+      const session = await getCurrentSession();
+      if (!session?.user) throw new Error('Sign in required');
+      await AsyncStorage.setItem('insureit.feedback.reminder.' + session.user.id, String(Date.now() + 7 * 86400000));
+      setFeedback(false); setRating(null); setComment('');
+    } catch { setFeedbackMessage('Could not save your reminder.'); }
+  }
+
+  async function openFeedback() {
+    setFeedbackMessage(''); setRating(null); setComment(''); setFeedback(true);
+  }
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const session = await getCurrentSession();
+        if (!session?.user) return;
+        const key = 'insureit.feedback.reminder.' + session.user.id;
+        const due = await AsyncStorage.getItem(key);
+        if (active && due && Number(due) <= Date.now()) {
+          await AsyncStorage.removeItem(key);
+          if (active) setFeedback(true);
+        }
+      } catch { /* Settings remain available. */ }
+    })();
+    return () => { active = false; };
+  }, []);
 
   async function changeBiometricLock(enabled: boolean) {
     setSecurityMessage('');
@@ -61,7 +150,7 @@ export default function CustomerSettingsAppInfoScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => section === 'main' ? router.back() : setSection('main')} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
         </Pressable>
         <View style={styles.headerIcon}>
@@ -69,10 +158,29 @@ export default function CustomerSettingsAppInfoScreen() {
         </View>
         <View style={styles.headerCopy}>
           <Text style={styles.eyebrow}>ACCOUNT</Text>
-          <Text style={styles.title}>Settings & app info</Text>
+          <Text style={styles.title}>{section === 'security' ? 'Security' : section === 'about' ? 'About INSUREIT' : 'Settings'}</Text>
         </View>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {section === 'main' ? <>
+          <SectionLabel>SECURITY & PREFERENCES</SectionLabel>
+          <View style={styles.card}>
+            <SettingsRow icon="shield-check-outline" title="Security" subtitle="Biometric re-entry and pattern lock" onPress={() => setSection('security')} />
+            <SettingsRow icon="translate" title="Language" subtitle="English · other languages not yet available" onPress={() => Alert.alert('Language', 'INSUREIT currently supports English.')} last />
+          </View>
+          <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
+          <View style={styles.card}>
+            <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
+            <SettingsRow icon="file-document-outline" title="Terms & Conditions" onPress={() => router.push('/customer/legal/terms-of-use' as never)} />
+            <SettingsRow icon="shield-account-outline" title="Privacy Policy" onPress={() => router.push('/customer/legal/privacy-policy' as never)} />
+            <SettingsRow icon="information-outline" title="About INSUREIT" subtitle={'Version ' + appVersion} onPress={() => setSection('about')} last />
+          </View>
+          <SectionLabel>ACCOUNT</SectionLabel>
+          <View style={styles.card}>
+            <SettingsRow icon="logout" title="Logout" onPress={() => Alert.alert('Sign out?', 'Sign out of this customer account?', [{text:'Cancel',style:'cancel'},{text:'Sign out',style:'destructive',onPress:()=>void signOut(router)}])} last />
+          </View>
+        </> : null}
+        {section === 'security' ? <>
         <SectionLabel>DEVICE SECURITY</SectionLabel>
         <View style={styles.card}>
           <View style={styles.securityRow}>
@@ -97,6 +205,14 @@ export default function CustomerSettingsAppInfoScreen() {
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
 
+        <View style={[styles.card,{marginTop:10}]}>
+          <SettingsRow icon="lock-pattern" title={biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'} subtitle={biometricLock.patternEnabled?'Enabled on this device':'Draw a nine-dot unlock pattern'} onPress={()=>{if(!biometricLock.ready)return;if(Platform.OS==='web'){Alert.alert('Pattern lock','Available in the installed app.');return;}setFirstPattern(null);setPatternMessage('');setPatternSetup(true);}} last={!biometricLock.patternEnabled}/>
+          {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
+        </View>
+        <Text style={styles.message}>When enabled, app lock activates after 2 minutes away. Pattern setup and recovery require enrolled device authentication.</Text>
+        <Text style={styles.message}>Customer accounts use mobile OTP. No account password is required.</Text>
+        </> : null}
+        {section === 'about' ? <>
         <SectionLabel>APP INFORMATION</SectionLabel>
         <View style={styles.card}>
           <InfoRow label="App" value="INSUREIT" />
@@ -105,7 +221,8 @@ export default function CustomerSettingsAppInfoScreen() {
           <InfoRow label="Updates" value="Automatic on launch" last />
         </View>
 
-        <Pressable
+        </> : null}
+        {section !== 'security' ? <Pressable
           accessibilityRole="button"
           accessibilityLabel="Check for updates"
           disabled={checkingUpdate}
@@ -117,14 +234,45 @@ export default function CustomerSettingsAppInfoScreen() {
           </View>
           <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
           <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
-        </Pressable>
+        </Pressable> : null}
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       </ScrollView>
+      <Modal visible={patternSetup && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
+        <View style={styles.modalBackdrop}><View style={[styles.modalCard,{alignItems:'center'}]}>
+          <Text style={styles.modalTitle}>{firstPattern?'Confirm your pattern':'Create your pattern'}</Text>
+          <CustomerPatternPad disabled={patternSaving} onComplete={handlePattern}/>
+          <Text accessibilityLiveRegion="polite" style={styles.message}>{patternSaving?'Verifying device identity…':patternMessage}</Text>
+          <Pressable accessibilityRole="button" disabled={patternSaving} onPress={()=>{setPatternSetup(false);setFirstPattern(null);}} style={styles.feedbackOption}><Text style={styles.rowTitle}>Cancel</Text></Pressable>
+        </View></View>
+      </Modal>
+      <Modal visible={feedback && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>How are you liking INSUREIT?</Text>
+            <Text style={styles.message}>Your feedback helps us improve.</Text>
+            {(['negative','positive'] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{selected:rating===value}} disabled={sending} onPress={()=>setRating(value)} style={[styles.feedbackOption,rating===value && styles.selected]}>
+              <Text style={styles.rowTitle}>{value==='positive'?'😍  Love it!':'😕  Needs improvement'}</Text>
+            </Pressable>)}
+            <TextInput value={comment} onChangeText={setComment} editable={!sending} maxLength={1000} multiline placeholder="Optional comments (do not include sensitive details)" style={styles.comment} />
+            {feedbackMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{feedbackMessage}</Text> : null}
+            <Pressable accessibilityRole="button" disabled={!rating||sending} onPress={()=>void submitFeedback()} style={[styles.submit,(!rating||sending)&&styles.disabled]}><Text style={styles.submitText}>{sending?'Submitting…':'Submit feedback'}</Text></Pressable>
+            <Pressable accessibilityRole="button" disabled={sending} onPress={()=>void remindLater()} style={styles.feedbackOption}><Text style={styles.rowTitle}>Remind me after 7 days</Text></Pressable>
+            <Pressable accessibilityRole="button" disabled={sending} onPress={()=>setFeedback(false)} style={styles.feedbackOption}><Text style={styles.message}>Cancel</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
       {contextReady ? <UniversalBottomTabs role="customer" pathname="/customer/settings-app-info" bottomInset={insets.bottom} customerContext={selectedContext} /> : null}
     </SafeAreaView>
   );
 }
 
+function SettingsRow({icon,title,subtitle,onPress,last=false}:{icon:keyof typeof MaterialCommunityIcons.glyphMap;title:string;subtitle?:string;onPress:()=>void;last?:boolean}) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={[styles.securityRow,!last&&styles.divider]}>
+    <View style={styles.rowIcon}><MaterialCommunityIcons name={icon} size={23} color={roleTheme.customer.accent}/></View>
+    <View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text>{subtitle?<Text style={styles.rowSubtitle}>{subtitle}</Text>:null}</View>
+    <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE"/>
+  </Pressable>;
+}
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return <Text style={styles.sectionLabel}>{children}</Text>;
 }
@@ -139,6 +287,14 @@ function InfoRow({ label, value, last = false }: { label: string; value: string;
 }
 
 const styles = StyleSheet.create({
+  modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:12},
+  modalCard:{backgroundColor:'#FFFFFF',borderRadius:20,padding:18,gap:8},
+  modalTitle:{fontSize:18,fontWeight:'700',color:palette.navy,textAlign:'center'},
+  feedbackOption:{padding:12,borderRadius:12,backgroundColor:'#EEF5FF',alignItems:'center'},
+  selected:{borderWidth:2,borderColor:roleTheme.customer.accent},
+  comment:{minHeight:70,borderWidth:1,borderColor:'#DCE8F4',borderRadius:12,padding:10,color:palette.ink},
+  submit:{padding:14,borderRadius:12,backgroundColor:palette.navy,alignItems:'center'},
+  submitText:{color:'#FFFFFF',fontWeight:'700'},
   safeArea: { flex: 1, backgroundColor: '#F5F7FB' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
@@ -148,9 +304,9 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, minWidth: 0 },
   eyebrow: { color: '#BDCCE2', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.4 },
   title: { marginTop: 2, color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
-  sectionLabel: { marginTop: 34, marginBottom: 10, color: '#6F7C90', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 1.4 },
+  sectionLabel: { marginTop: 20, marginBottom: 8, color: '#6F7C90', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 1.4 },
   card: { overflow: 'hidden', borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
-  securityRow: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  securityRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   rowIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' },
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
