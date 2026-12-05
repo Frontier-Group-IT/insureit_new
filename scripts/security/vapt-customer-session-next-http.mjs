@@ -169,10 +169,26 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
     const customerCookieNames=ownB.cookies.map(cookie=>cookie.split('=')[0]);
     assert.deepEqual(cookies.map(c=>c.name).sort(),customerCookieNames.sort(),
      'Chromium browser stored non-customer session cookies');
+    // Do not expose JWTs or Set-Cookie values in CI logs. Record only
+    // navigation status/path and whether the server accepts browser cookies.
+    const browserCookiePairs=(await context.cookies(local)).map(c=>c.name+'='+c.value);
+    const serverProbe=await fetch(local+'/customer/login',{
+     headers:{cookie:browserCookiePairs.join('; ')},redirect:'manual',
+     signal:AbortSignal.timeout(20000)
+    });
+    const probeDestination=serverProbe.headers.get('location');
+    const chain=[];
+    page.on('response',res=>{
+     if(res.request().isNavigationRequest())
+      chain.push({path:new URL(res.url()).pathname,status:res.status()});
+    });
     const nav=await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(new URL(page.url()).pathname,'/customer/home',
-     'Chromium did not reach Customer home: observed path '+new URL(page.url()).pathname+
-     ', HTTP '+String(nav?.status()??'none'));
+     'Chromium did not reach Customer home: observed '+new URL(page.url()).pathname+
+     ', HTTP '+String(nav?.status()??'none')+
+     ', middleware probe HTTP '+serverProbe.status+
+     ' destination '+(probeDestination?new URL(probeDestination,local).pathname:'none')+
+     ', navigation chain '+JSON.stringify(chain));
     const signout=await page.evaluate(async()=>{
      const response=await fetch('/api/customer/auth/session',{method:'DELETE'});
      return response.status;
