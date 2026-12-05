@@ -1,0 +1,79 @@
+{
+  "environment": "disposable-ci-only",
+  "purpose": "source-integrity-audit-only",
+  "executionAuthorized": false,
+  "hashAlgorithm": "sha256",
+  "source": "read-only supabase_migrations.schema_migrations statements[1]",
+  "entries": [
+    {
+      "version": "20260911075705",
+      "name": "super_admin_full_non_delete_access",
+      "sha256": "dd8470cdaeb92044c919fd569021e3a45b378e6b9b37771bb4492984884bd402",
+      "classification": "permission-data-and-dynamic-policy-ddl",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261008133756",
+      "name": "customer_firebase_identity_links_phase1_20261008",
+      "sha256": "055b11f74bbd97fa95e4ff84b52ac5da4fa7b37752a608b647aaf01ea6da816c",
+      "classification": "firebase-identity-table-ddl-review-required",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009051414",
+      "name": "customer_firebase_binding_guard_phase2_20261009",
+      "sha256": "e63c9cd439fa83126f36487d442da046bb4302884dd00bc8fa63589b9d071a8e",
+      "classification": "firebase-link-trigger-guard-review-required",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009073353",
+      "name": "customer_firebase_profile_resolver_phase3_20261009",
+      "sha256": "1997dc6991dfb19e51a110a739d77891578f457c6926e339c755b9da1405c334",
+      "classification": "privileged-function-definition",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009075121",
+      "name": "customer_firebase_scoped_reads_phase4_20261009",
+      "sha256": "955492e8d1b4d32a6341ccf5d8632f62a4699c665ec6ae9b5531d6bb85b2f6d3",
+      "classification": "firebase-policy-definition",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009080425",
+      "name": "customer_firebase_canonical_phone_binding_phase5_20261009",
+      "sha256": "e35a10c2b14724363666279aef102e3cf31ae5e018d37cfa5353dbd9e5036246",
+      "classification": "firebase-identity-definition",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009123110",
+      "name": "customer_firebase_scoped_document_reads_phase6_20261009",
+      "sha256": "f43e4bccee69def9177ca9529af30a287a5fcd49086614a97d77013bbeba7ed1",
+      "classification": "firebase-policy-definition",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261009123504",
+      "name": "customer_firebase_dashboard_scoped_reads_phase8_20261009",
+      "sha256": "b640a5876888987088e6674a024080df1eae6d53b60460f1208831a28d2d56a9",
+      "classification": "firebase-policy-definition",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261015061234",
+      "name": "customer_firebase_session_exchange_limit_20261015_gate2",
+      "sha256": "65e325141173afb9feb3f0b4d73ff0756d9540186c4b06e41604f952242d1762",
+      "classification": "session-control-review-required",
+      "reviewedForExecution": false
+    },
+    {
+      "version": "20261021044451",
+      "name": "convert_secondary_it_super_users_to_it_users_20261021",
+      "sha256": "8cfcb89ceea073224b9cc38e3e89172acc64ff1107f8ecf9fcff09bf6d0d2b99",
+      "classification": "production-user-conversion-review-required",
+      "reviewedForExecution": false
+    }
+  ]
+}

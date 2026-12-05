@@ -1,0 +1,46 @@
+name: INSUREIT VAPT object identity parity regression
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/security/compare-supabase-object-inventories.mjs'
+      - 'scripts/security/compare-supabase-object-inventories.test.mjs'
+      - '.github/workflows/security-vapt-object-identity-parity.yml'
+      - 'scripts/security/vapt-critical-policy-contract.mjs'
+      - 'scripts/security/vapt-critical-policy-contract.test.mjs'
+      - 'scripts/security/vapt-claim-route-authorization.test.mjs'
+      - 'scripts/security/vapt-claim-open-runtime.test.mjs'
+      - 'scripts/security/vapt-customer-claim-open-runtime.test.mjs'
+      - 'scripts/security/vapt-customer-session-contract.test.mjs'
+      - 'scripts/security/vapt-customer-account-scope-runtime.test.mjs'
+      - 'scripts/security/vapt-customer-session-route-runtime.test.mjs'
+      - 'apps/web-portal/app/api/customer/auth/session/**'
+      - 'apps/web-portal/app/customer/auth/session/**'
+      - 'apps/web-portal/lib/customer-web.ts'
+      - 'apps/web-portal/lib/auth-server.ts'
+      - 'apps/web-portal/lib/customer-web-data.ts'
+      - 'apps/web-portal/app/claim-documents/**'
+      - 'apps/web-portal/app/customer/claim-documents/**'
+      - 'apps/web-portal/app/customer/(protected)/claims/**/delete-document-action.ts'
+      - 'apps/web-portal/lib/claim-workflow-access.ts'
+      - 'scripts/security/audit-recovered-security-migrations.mjs'
+      - 'scripts/security/audit-recovered-security-migrations.test.mjs'
+      - 'scripts/security/recovered-production-security-migrations.sha256.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-parity-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify strict hashed catalog identity comparison
+        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs scripts/security/vapt-claim-open-runtime.test.mjs scripts/security/vapt-customer-claim-open-runtime.test.mjs scripts/security/vapt-customer-session-contract.test.mjs scripts/security/vapt-customer-account-scope-runtime.test.mjs scripts/security/vapt-customer-session-route-runtime.test.mjs
