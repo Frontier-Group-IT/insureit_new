@@ -37,7 +37,6 @@ export default function CustomerSettingsAppInfoScreen() {
   const [updateMessage, setUpdateMessage] = useState('');
   const [securityMessage, setSecurityMessage] = useState('');
 
-  const [section, setSection] = useState<'main' | 'security' | 'about'>('main');
   const [patternSetup,setPatternSetup]=useState(false);
   const [firstPattern,setFirstPattern]=useState<string|null>(null);
   const [patternMessage,setPatternMessage]=useState('');
@@ -153,7 +152,7 @@ export default function CustomerSettingsAppInfoScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => section === 'main' ? router.back() : setSection('main')} style={styles.backButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
         </Pressable>
         <View style={styles.headerIcon}>
@@ -161,30 +160,19 @@ export default function CustomerSettingsAppInfoScreen() {
         </View>
         <View style={styles.headerCopy}>
           <Text style={styles.eyebrow}>ACCOUNT</Text>
-          <Text style={styles.title}>{section === 'security' ? 'Security' : section === 'about' ? 'About INSUREIT' : 'Settings'}</Text>
+          <Text style={styles.title}>Settings & app info</Text>
         </View>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {section === 'main' ? <>
-          <SectionLabel>SECURITY & PREFERENCES</SectionLabel>
-          <View style={styles.card}>
-            <SettingsRow icon="shield-check-outline" title="Security" subtitle="Biometric re-entry and pattern lock" onPress={() => setSection('security')} />
-            <SettingsRow icon="translate" title="Language" subtitle="English · other languages not yet available" onPress={() => setActionDialog('language')} last />
-          </View>
-          <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
-          <View style={styles.card}>
-            <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
-            <SettingsRow icon="information-outline" title="About INSUREIT" subtitle={'Version ' + appVersion} onPress={() => setSection('about')} last />
-          </View>
-          <SectionLabel>ACCOUNT</SectionLabel>
-          <View style={styles.card}>
-            <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last />
-          </View>
-        </> : null}
-        {section === 'security' ? <>
+        <SectionLabel>ACCOUNT</SectionLabel>
+        <View style={styles.card}>
+          <SettingsRow icon="translate" title="Language" subtitle="English" onPress={() => setActionDialog('language')} />
+          <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
+          <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last />
+        </View>
         <SectionLabel>DEVICE SECURITY</SectionLabel>
         <View style={styles.card}>
-          <View style={styles.securityRow}>
+          <View style={[styles.securityRow,styles.divider]}>
             <View style={styles.rowIcon}>
               <MaterialCommunityIcons name="fingerprint" size={24} color={roleTheme.customer.accent} />
             </View>
@@ -203,17 +191,10 @@ export default function CustomerSettingsAppInfoScreen() {
               thumbColor={biometricLock.enabled ? roleTheme.customer.accent : '#F8FAFC'}
             />
           </View>
-        </View>
-        {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
-
-        <View style={[styles.card,{marginTop:10}]}>
           <SettingsRow icon="lock-pattern" title={biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'} subtitle={biometricLock.patternEnabled?'Enabled on this device':'Draw a nine-dot unlock pattern'} onPress={()=>{if(!biometricLock.ready)return;if(Platform.OS==='web'){Alert.alert('Pattern lock','Available in the installed app.');return;}setFirstPattern(null);setPatternMessage('');setPatternSetup(true);}} last={!biometricLock.patternEnabled}/>
           {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
         </View>
-        <Text style={styles.message}>When enabled, app lock activates after 2 minutes away. Pattern setup and recovery require enrolled device authentication.</Text>
-        <Text style={styles.message}>Customer accounts use mobile OTP. No account password is required.</Text>
-        </> : null}
-        {section === 'about' ? <>
+        {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
         <SectionLabel>APP INFORMATION</SectionLabel>
         <View style={styles.card}>
           <InfoRow label="App" value="INSUREIT" />
@@ -222,8 +203,7 @@ export default function CustomerSettingsAppInfoScreen() {
           <InfoRow label="Updates" value="Automatic on launch" last />
         </View>
 
-        </> : null}
-        {section !== 'security' ? <Pressable
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Check for updates"
           disabled={checkingUpdate}
@@ -235,7 +215,7 @@ export default function CustomerSettingsAppInfoScreen() {
           </View>
           <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
           <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
-        </Pressable> : null}
+        </Pressable>
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       </ScrollView>
       <Modal visible={patternSetup && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
@@ -350,25 +330,25 @@ const styles = StyleSheet.create({
   feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
   safeArea: { flex: 1, backgroundColor: '#F5F7FB' },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
-  header: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.navy, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#12305F' },
+  content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 },
+  header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.navy, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#12305F' },
   backButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   headerIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#17345B' },
   headerCopy: { flex: 1, minWidth: 0 },
   eyebrow: { color: '#BDCCE2', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.4 },
-  title: { marginTop: 2, color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
-  sectionLabel: { marginTop: 20, marginBottom: 8, color: '#6F7C90', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 1.4 },
-  card: { overflow: 'hidden', borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
-  securityRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  rowIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' },
+  title: { marginTop: 2, color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  sectionLabel: { marginTop: 16, marginBottom: 8, color: '#141C3F', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 0.2 },
+  card: { overflow: 'hidden', borderRadius: 15, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
+  securityRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 7 },
+  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' },
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   rowSubtitle: { marginTop: 4, color: palette.slate, fontSize: 11.5, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
-  infoRow: { minHeight: 61, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  infoRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   infoLabel: { color: palette.slate, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   infoValue: { flex: 1, color: palette.ink, textAlign: 'right', fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8EDF3' },
-  updateCard: { minHeight: 70, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
+  updateCard: { minHeight: 58, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
   updateIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF' },
   updateTitle: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   message: { marginTop: 8, paddingHorizontal: 4, color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
