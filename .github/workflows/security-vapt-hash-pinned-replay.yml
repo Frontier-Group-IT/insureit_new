@@ -15,6 +15,7 @@ on:
       - 'scripts/security/vapt-disposable-firebase-two-approved-identities.sql'
       - 'scripts/security/vapt-priority-policy-definition-parity.sql'
       - 'scripts/security/vapt-storage-claim-policy-parity.sql'
+      - 'scripts/security/vapt-local-storage-http.mjs'
   workflow_dispatch:
 
 permissions:
@@ -155,6 +156,19 @@ jobs:
           PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 \
             -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -f "$GITHUB_WORKSPACE/scripts/security/vapt-disposable-firebase-two-approved-identities.sql"
+      - name: Exercise local Storage HTTP signed URL with synthetic file bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_PROJECT_REF:-}"
+          test -z "${DATABASE_URL:-}"
+          cd "$RUNNER_TEMP/insureit-vapt-replay"
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/vapt-disposable-local-status.env"
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/vapt-local-storage-http.mjs "$RUNNER_TEMP/vapt-disposable-local-status.env"
+          rm -f "$RUNNER_TEMP/vapt-disposable-local-status.env"
       - name: Compare seven priority RLS definitions to production metadata digests
         shell: bash
         run: |
