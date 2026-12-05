@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
+import {chromium} from 'playwright';
 
 export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts, sessions) {
  const port=3093;
@@ -119,6 +120,49 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   assert.equal(ownB.status,200,'Customer session alias rejected valid B/B: '+String(ownB.data?.code||'none'));
   assert.equal(ownB.cookies.length,3,'Alias did not set customer cookie trio');
   assert.equal(await verifiedUser(ownB.data.session?.access_token),b.id);
+  // Real Chromium browser exercising Next.js navigation and cookie persistence.
+  // Bootstrap with synthetic disposable credentials; no OTP or real customers.
+  let browserRotated;
+  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  try{
+   const context=await browser.newContext({baseURL:local});
+   try{
+    const page=await context.newPage();
+    await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
+    assert.equal(new URL(page.url()).pathname,'/customer/login',
+     'Fresh Chromium context unexpectedly entered a protected Customer route');
+    const posted=await page.evaluate(async (pair)=>{
+     const response=await fetch('/api/customer/auth/session',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(pair)
+     });
+     return {status:response.status,data:await response.json()};
+    },ownB.data.session);
+    assert.equal(posted.status,200,'Chromium browser failed synthetic customer session bootstrap');
+    browserRotated=posted.data.session;
+    assert.equal(await verifiedUser(browserRotated?.access_token),b.id);
+    const cookies=await context.cookies(local);
+    assert.equal(cookies.length,3,'Chromium browser must retain exactly three customer cookies');
+    assert.ok(cookies.every(cookie=>cookie.httpOnly&&cookie.sameSite==='Lax'),
+     'Chromium cookies must be HttpOnly with SameSite Lax');
+    const customerCookieNames=ownB.cookies.map(cookie=>cookie.split('=')[0]);
+    assert.deepEqual(cookies.map(c=>c.name).sort(),customerCookieNames.sort(),
+     'Chromium browser stored non-customer session cookies');
+    await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
+    assert.equal(new URL(page.url()).pathname,'/customer/home',
+     'Chromium browser did not follow verified Customer home redirect');
+    const signout=await page.evaluate(async()=>{
+     const response=await fetch('/api/customer/auth/session',{method:'DELETE'});
+     return response.status;
+    });
+    assert.equal(signout,200,'Chromium browser logout route returned error');
+    const remaining=await context.cookies(local);
+    assert.equal(remaining.length,0,'Chromium retained customer cookies after logout');
+    await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
+    assert.equal(new URL(page.url()).pathname,'/customer/login',
+     'Logged-out Chromium browser did not return to public Customer login');
+   }finally{await context.close()}
+  }finally{await browser.close()}
   // Real supabase-js browser-style session storage, backed by a synthetic
   // in-memory localStorage adapter. This exercises the precise setSession
   // call used by Customer Login and Signup, not just a mocked implementation.
@@ -134,22 +178,22 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   }});
   try {
    const sync=await sdk.auth.setSession({
-    access_token:ownB.data.session.access_token,
-    refresh_token:ownB.data.session.refresh_token
+    access_token:browserRotated.access_token,
+    refresh_token:browserRotated.refresh_token
    });
    assert.ifError(sync.error);
    assert.equal(sync.data.user?.id,b.id,
     'Actual Supabase browser SDK synchronization changed customer identity');
    const saved=await sdk.auth.getSession();
    assert.ifError(saved.error);
-   assert.equal(saved.data.session?.access_token,ownB.data.session.access_token);
-   assert.equal(saved.data.session?.refresh_token,ownB.data.session.refresh_token);
+   assert.equal(saved.data.session?.access_token,browserRotated.access_token);
+   assert.equal(saved.data.session?.refresh_token,browserRotated.refresh_token);
    const sdkRefresh=await sdk.auth.refreshSession();
    assert.ifError(sdkRefresh.error);
    assert.equal(sdkRefresh.data.user?.id,b.id,
     'Actual Supabase SDK refresh changed customer identity');
    assert.ok(sdkRefresh.data.session?.refresh_token&&
-     sdkRefresh.data.session.refresh_token!==ownB.data.session.refresh_token,
+     sdkRefresh.data.session.refresh_token!==browserRotated.refresh_token,
      'Actual Supabase SDK did not rotate its saved refresh credential');
    const storedAfter=await sdk.auth.getSession();
    assert.ifError(storedAfter.error);
@@ -166,6 +210,7 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   assert.equal(del.headers.getSetCookie().length,3,'Alias logout did not clear three cookies');
   for(const cookie of del.headers.getSetCookie())assert.match(cookie,/Max-Age=0/i);
   console.log('PASS: real Next.js middleware redirects verified customer and refreshes invalid access cookie without identity switch');
+  console.log('PASS: actual Chromium Customer Web login-cookie persistence, protected redirect and logout cookie clearing');
   console.log('PASS: real supabase-js browser-style setSession, saved rotated token, refreshSession, and local signOut preserve customer identity');
   console.log('PASS: actual disposable Next.js HTTP route accepts A/A, alias accepts B/B, rejects mixed B/A + invalid refresh without cookies, logout clears cookies');
   console.log('BOUNDARY: real Next.js dev HTTP + supabase-js + local GoTrue, not Playwright browser or production Firebase');
