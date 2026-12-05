@@ -58,7 +58,7 @@ test('customer signed URL uses customer-session database and three matching keys
   ['customer session db',/createCustomerServerSupabaseClient\(\)/],
   ['claim-document match',/\.eq\("id",id\)\.eq\("claim_id",claim\.id\)\.eq\("customer_id",account\.id\)/],
   ['customer bucket allowlist',/new Set\(\["claim-documents","policy-documents","customer-documents"\]\)/],
-  ['deny inconsistent ownership, unsupported bucket, or missing path',/if\(error\|\|!document\|\|document\.claim_id!==claim\.id\|\|document\.customer_id!==account\.id\|\|!claimBuckets\.has\(document\.storage_bucket\)\|\|!document\.storage_path\)/],
+  ['deny inconsistent document, claim or customer ownership, unsupported bucket, or missing path',/if\(error\|\|!document\|\|document\.id!==id\|\|document\.claim_id!==claim\.id\|\|document\.customer_id!==account\.id\|\|!claimBuckets\.has\(document\.storage_bucket\)\|\|!document\.storage_path\)/],
   ['sign only after checks',/createSignedUrl\(document\.storage_path,60\)/]
  ]);
  assert.doesNotMatch(customer,/createSupabaseAdminClient/);
