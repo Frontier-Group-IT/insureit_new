@@ -38,10 +38,10 @@ assert.match(middleware, /if \(check\.status !== "customer"\)/,
   "Customer routes must continue requiring a verified Customer role");
 assert.match(middleware, /clearSessionCookies\(continueRequest\(request\), scope\)/,
   "Sign-in entries must not delete the other workspace cookies");
-assert.match(customerSession, /response\.cookies\.set\(customerAccessTokenCookie, body\.access_token/,
-  "Customer OTP login must set customer-only cookies");
-assert.match(customerSession, /response\.cookies\.set\(customerRefreshTokenCookie, body\.refresh_token/,
-  "Customer login must set Customer refresh cookie");
+assert.match(customerSession, /response\.cookies\.set\(customerAccessTokenCookie, refresh\.session\.access_token/,
+  "Customer OTP login must set customer-only rotated access cookie");
+assert.match(customerSession, /response\.cookies\.set\(customerRefreshTokenCookie, refresh\.session\.refresh_token/,
+  "Customer login must set verified rotated Customer refresh cookie");
 assert.match(customerSession, /response\.cookies\.set\(customerSessionRoleCookie, "customer"/,
   "Customer role cookie stays scoped");
 assert.doesNotMatch(customerSession, /response\.cookies\.set\(accessTokenCookie,/,
