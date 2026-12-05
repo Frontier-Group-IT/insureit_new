@@ -16,6 +16,7 @@ on:
       - 'scripts/security/vapt-priority-policy-definition-parity.sql'
       - 'scripts/security/vapt-storage-claim-policy-parity.sql'
       - 'scripts/security/vapt-local-storage-http.mjs'
+      - 'scripts/security/vapt-local-two-user-storage-http.mjs'
   workflow_dispatch:
 
 permissions:
@@ -169,6 +170,19 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           node scripts/security/vapt-local-storage-http.mjs "$RUNNER_TEMP/vapt-disposable-local-status.env"
           rm -f "$RUNNER_TEMP/vapt-disposable-local-status.env"
+      - name: Verify own vs cross-customer Storage signing with two real local Auth sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_PROJECT_REF:-}"
+          test -z "${DATABASE_URL:-}"
+          cd "$RUNNER_TEMP/insureit-vapt-replay"
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/vapt-two-users-local-status.env"
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/vapt-local-two-user-storage-http.mjs "$RUNNER_TEMP/vapt-two-users-local-status.env"
+          rm -f "$RUNNER_TEMP/vapt-two-users-local-status.env"
       - name: Compare seven priority RLS definitions to production metadata digests
         shell: bash
         run: |
