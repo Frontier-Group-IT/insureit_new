@@ -51,6 +51,7 @@ async function main(){
    if(!login.ok||!login.data?.access_token)fail('Local GoTrue password login HTTP '+login.status);
    a.jwt=login.data.access_token;
   }
+  for(const a of accounts)a.path=a.customer+'/'+a.claim+'/vapt-'+suffix+'.pdf';
   const profileSQL=accounts.map(a=>
    "INSERT INTO public.profiles(id,full_name,role,phone,is_active) VALUES ('"+
     a.id+"','VAPT Synthetic "+a.letter+"','customer','"+a.phone+
@@ -62,7 +63,11 @@ async function main(){
    "INSERT INTO public.vehicles(id,customer_id,vehicle_no,vehicle_type) VALUES ('"+
     a.vehicle+"','"+a.customer+"','VAPT-"+suffix+"-"+a.letter+"','car');\n"+
    "INSERT INTO public.claims(id,claim_no,customer_id,vehicle_id) VALUES ('"+
-    a.claim+"','VAPT-"+suffix+"-"+a.letter+"','"+a.customer+"','"+a.vehicle+"');"
+    a.claim+"','VAPT-"+suffix+"-"+a.letter+"','"+a.customer+"','"+a.vehicle+"');\n"+
+   "INSERT INTO public.customer_memberships(customer_id,profile_id,membership_role,is_primary,status) VALUES ('"+
+    a.customer+"','"+a.id+"','owner',true,'active');\n"+
+   "INSERT INTO public.claim_documents(id,claim_id,customer_id,document_type,file_name,storage_bucket,storage_path) VALUES ('"+
+    randomUUID()+"','"+a.claim+"','"+a.customer+"','synthetic','vapt-syn.pdf','claim-documents','"+a.path+"');"
   ).join('\n');
   sql('BEGIN;\n'+profileSQL+'\n'+rows+'\n'+
    "GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,public.claims,public.claim_documents,public.policy_documents,public.vehicles,public.policies,public.customer_onboarding_applications,public.customer_onboarding_documents,public.posp_misp_import_row_documents,public.support_tickets,storage.objects TO authenticated;\n"+
@@ -105,7 +110,9 @@ async function main(){
   }
   for(const a of accounts)if(a.id){
    try{
-    sql("DELETE FROM public.claims WHERE customer_id='"+a.customer+"';\n"+
+    sql("DELETE FROM public.claim_documents WHERE customer_id='"+a.customer+"';\n"+
+    "DELETE FROM public.customer_memberships WHERE customer_id='"+a.customer+"';\n"+
+    "DELETE FROM public.claims WHERE customer_id='"+a.customer+"';\n"+
     "DELETE FROM public.vehicles WHERE customer_id='"+a.customer+"';\n"+
     "DELETE FROM public.customers WHERE id='"+a.customer+"';");
    }catch(e){console.error('Local record cleanup:',e.message)}
