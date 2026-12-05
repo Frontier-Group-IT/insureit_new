@@ -147,7 +147,41 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  assert.equal(ownB.status,200,'Valid B pair must work after B refresh rotation');
  assert.equal(ownB.writes.length,3);
  assert.equal((await verifiedUser(ownB.body.session.access_token)).user?.id,b.id);
+ // A corrupted access token must be rejected before any valid refresh
+ // credential is consumed. Then the original valid rotated pair must still
+ // establish a session and stay on customer A, exercising a second rotation.
+ const aPair=ownA.body.session;
+ const segments=aPair.access_token.split('.');
+ assert.equal(segments.length,3,'Expected signed disposable GoTrue access JWT');
+ const forgedAccess=segments[0]+'.'+segments[1]+'.'+
+  (segments[2][0]==='a'?'b':'a')+segments[2].slice(1);
+ const beforeForgedRefresh=refreshHistory.length;
+ const rejectedAccess=await attempt(forgedAccess,aPair.refresh_token);
+ assert.equal(rejectedAccess.status,401,'Forged access with valid A refresh must be denied');
+ assert.equal(rejectedAccess.writes.length,0,'Forged access wrote session cookies');
+ assert.equal(refreshHistory.length,beforeForgedRefresh,
+  'Invalid access must not trigger consumption/rotation of refresh credential');
+ const secondA=await attempt(aPair.access_token,aPair.refresh_token);
+ assert.equal(secondA.status,200,'Second valid A token rotation must succeed');
+ assert.equal(secondA.writes.length,3);
+ assert.equal((await verifiedUser(secondA.body.session.access_token)).user?.id,a.id,
+  'Second refresh switched customer identity');
+ assert.equal(secondA.writes[1].value,secondA.body.session.refresh_token);
+ assert.notEqual(secondA.body.session.refresh_token,aPair.refresh_token,
+  'Second refresh must persist a newly rotated credential');
+ // The committed route also supports logout; no Auth call should be needed to
+ // clear the three customer-scoped cookie values.
+ const deletion=routeFixture();
+ const deleted=await deletion.route.DELETE();
+ assert.equal(deleted.status,200);
+ assert.deepEqual(deleted.writes.map(x=>x.name),names);
+ for(const cookie of deleted.writes){
+  assert.equal(cookie.value,'','Logout must clear cookie value');
+  assert.equal(cookie.options.maxAge,0,'Logout cookie must expire immediately');
+ }
  console.log('PASS: customer profile PostgREST own-row visibility and cross-customer denial under real local JWTs');
+ console.log('PASS: two consecutive A refresh rotations preserve identity; forged access cannot consume valid refresh');
+ console.log('PASS: Customer Web DELETE clears three isolated cookie values');
  console.log('PASS: actual customer session handler body + real local Auth HTTP verifies A/A and B/B, rejects A/B and invalid refresh without cookies');
  console.log('BOUNDARY: HTTP adapter for supabase-js/NextResponse; NOT real browser or deployed Next.js route');
 }
