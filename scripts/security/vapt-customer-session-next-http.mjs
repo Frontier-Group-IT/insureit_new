@@ -183,12 +183,13 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
     });
     const homeDestination=homeProbe.headers.get('location');
     const chain=[];
-    page.on('request',req=>{
-     if(req.isNavigationRequest()&&new URL(req.url()).pathname==='/customer/home'){
-      const raw=req.headers()['cookie']??'';
-      chain.push({homeRequest:true,hasAccessCookie:raw.includes(names[0]+'='),
-       cookieCount:raw.split(';').filter(Boolean).length});
-     }
+    await page.route('**/customer/home',async route=>{
+     const req=route.request();
+     const headers=await req.allHeaders();
+     const raw=headers.cookie??'';
+     chain.push({homeRequest:true,hasAccessCookie:raw.includes(names[0]+'='),
+      cookieCount:raw.split(';').filter(Boolean).length});
+     await route.continue();
     });
     page.on('response',res=>{
      if(res.request().isNavigationRequest()){
