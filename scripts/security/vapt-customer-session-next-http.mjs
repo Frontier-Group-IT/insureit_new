@@ -204,7 +204,13 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
      ', home direct HTTP '+homeProbe.status+
      ' destination '+(homeDestination?new URL(homeDestination,local).pathname:'none')+
      ', home cookie clearing '+homeProbe.headers.getSetCookie().some(x=>x.includes('Max-Age=0'))+
-     ', navigation chain '+JSON.stringify(chain));
+     ', navigation chain '+JSON.stringify(chain)+
+     ', redacted server exception: '+
+     logs.split('\\n').filter(line=>/(?:Error:|TypeError:|ReferenceError:|permission denied|Failed to|MODULE_NOT_FOUND|ENOENT|Invalid URL|NEXT_REDIRECT|NEXT_HTTP_ERROR)/i.test(line))
+      .slice(-6).map(line=>line
+       .replace(/[A-Za-z0-9_-]{25,}\\.[A-Za-z0-9_-]{25,}\\.[A-Za-z0-9_-]{25,}/g,'[redacted.jwt]')
+       .replace(/(?:eyJ|sb_)[A-Za-z0-9_-]{20,}/g,'[redacted.credential]')
+       .slice(0,240)).join(' | '));
     const signout=await page.evaluate(async()=>{
      const response=await fetch('/api/customer/auth/session',{method:'DELETE'});
      return response.status;
