@@ -205,7 +205,7 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
      if(req.isNavigationRequest()&&new URL(req.url()).pathname.startsWith('/customer/')){
       requestReports.push(req.allHeaders().then(headers=>{
        const raw=headers.cookie??'';
-       return {path:new URL(req.url()).pathname,
+       return {path:new URL(req.url()).pathname,origin:new URL(req.url()).origin,
         hasAccessCookie:raw.includes(names[0]+'='),
         hasRefreshCookie:raw.includes(names[1]+'='),
         cookieCount:raw.split(';').filter(Boolean).length};
@@ -217,8 +217,9 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
       const destination=res.headers()['location'];
       const setCookie=res.headers()['set-cookie']??'';
       chain.push({
-       path:new URL(res.url()).pathname,status:res.status(),
+       path:new URL(res.url()).pathname,origin:new URL(res.url()).origin,status:res.status(),
        destination:destination?new URL(destination,local).pathname:null,
+       destinationOrigin:destination?new URL(destination,local).origin:null,
        clearsCookies:setCookie.includes('Max-Age=0'),
        writesCookies:Boolean(setCookie)
       });
