@@ -60,6 +60,81 @@
   color:#526783 !important;
 }
 
+/* Premium Home motion: existing artwork, no layout changes or new dependencies. */
+@media (prefers-reduced-motion: no-preference) {
+  .customer-compact [data-customer-home] {
+    --home-motion-ease: cubic-bezier(.22,.72,.24,1);
+  }
+  .customer-compact [data-customer-home] .customer-motion-home-hero {
+    animation: home-banner-enter 1100ms var(--home-motion-ease) both;
+  }
+  .customer-compact [data-customer-home] .customer-motion-home-hero > h1 {
+    animation: home-rise 600ms var(--home-motion-ease) both;
+  }
+  .customer-compact [data-customer-home] .customer-motion-home-hero > p {
+    animation: home-rise 650ms var(--home-motion-ease) 100ms both;
+  }
+  .customer-compact [data-customer-home] .customer-motion-home-hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.20) 50%, transparent 62%);
+    animation: home-light-sweep 1400ms ease-out 180ms both;
+  }
+  .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-vehicle-card,.customer-home-list-row,.customer-home-alert-row) {
+    animation: home-rise 420ms var(--home-motion-ease) backwards;
+    transition: transform 220ms var(--home-motion-ease), background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  }
+  .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-vehicle-card,.customer-home-list-row,.customer-home-alert-row):nth-child(2) { animation-delay: 65ms; }
+  .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-vehicle-card,.customer-home-list-row,.customer-home-alert-row):nth-child(3) { animation-delay: 130ms; }
+  .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-list-row,.customer-home-alert-row):nth-child(4) { animation-delay: 195ms; }
+  .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-alert-row):nth-child(5) { animation-delay: 260ms; }
+  .customer-compact [data-customer-home] .customer-home-quick-link:nth-child(6) { animation-delay: 325ms; }
+  .customer-compact [data-customer-home] .customer-home-quick-link > span:first-child {
+    transition: transform 250ms var(--home-motion-ease), box-shadow 250ms ease;
+  }
+  .customer-compact [data-customer-home] .customer-home-vehicle-art :is(img,canvas) {
+    animation: home-art-enter 650ms var(--home-motion-ease);
+    transition: transform 320ms var(--home-motion-ease);
+  }
+  .customer-compact [data-customer-home] .customer-home-vehicle-art > span[class~="bg-[#DDF9EA]"] {
+    animation: home-badge-enter 500ms var(--home-motion-ease) 220ms backwards;
+  }
+  .customer-compact [data-customer-home] .customer-home-alert-row > span:first-child {
+    animation: home-alert-pulse 2s ease-out 3;
+  }
+  .customer-compact [data-customer-home] .customer-home-attention-bell {
+    animation-iteration-count: 2;
+  }
+  .customer-compact [data-customer-home] [data-experience-widget="quote"] > div:first-child {
+    animation: home-quote-float 4s ease-in-out 1;
+  }
+  .customer-compact [data-customer-home] [data-experience-widget="quote"] a {
+    transition: transform 220ms var(--home-motion-ease), box-shadow 220ms ease, background-color 220ms ease;
+  }
+  .customer-compact [data-customer-home] .customer-home-quick-link:active > span:first-child { transform: scale(.93); }
+  @media (hover: hover) and (pointer: fine) {
+    .customer-compact [data-customer-home] .customer-home-quick-link:hover > span:first-child {
+      transform: translateY(-5px) scale(1.08); box-shadow: 0 6px 14px rgba(0,143,156,.2);
+    }
+    .customer-compact [data-customer-home] .customer-home-vehicle-card:hover .customer-home-vehicle-art :is(img,canvas) {
+      transform: translateY(-3px) scale(1.06);
+    }
+    .customer-compact [data-customer-home] .customer-home-list-row:hover { transform: translateX(3px); }
+    .customer-compact [data-customer-home] [data-experience-widget="quote"] a:hover {
+      transform: translateY(-2px); box-shadow: 0 7px 16px rgba(0,30,90,.2);
+    }
+  }
+  .customer-compact [data-customer-home] .customer-home-quick-link:focus-visible > span:first-child { transform: translateY(-3px); }
+  .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-vehicle-card,.customer-home-list-row,.customer-home-alert-row):focus-visible { animation: none; opacity: 1; }
+}
+@keyframes home-banner-enter { from { background-position: 55% center; } to { background-position: center; } }
+@keyframes home-rise { from { opacity: .65; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+@keyframes home-light-sweep { from { opacity: .65; transform: translateX(-100%); } to { opacity: 0; transform: translateX(100%); } }
+@keyframes home-art-enter { from { opacity: .7; translate: 10px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes home-badge-enter { from { opacity: .6; scale: .88; } to { opacity: 1; scale: 1; } }
+@keyframes home-alert-pulse { 0%,100% { scale: 1; opacity: 1; } 50% { scale: 1.35; opacity: .65; } }
+@keyframes home-quote-float { 0%,100% { transform: none; } 50% { transform: translateY(-3px) scale(1.025); } }
+
+
 /* Quick actions: retain artwork colors, keep the count badge legible in both themes. */
 [data-customer-home] .customer-home-art-action { min-height: 86px; transition: background-color .18s, border-color .18s; }
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-art-action {

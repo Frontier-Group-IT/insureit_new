@@ -31,3 +31,13 @@ assert(!experienceTools.includes('aria-label="Search customer portal"'), "Remove
 assert(experienceTools.includes('e.key.toLowerCase()==="k"'), "Preserve Ctrl+K record search shortcut");
 assert(experienceTools.includes('>Fullscreen</button>') || experienceTools.includes(':"Fullscreen"'), "Preserve Fullscreen action");
 console.log("Customer Home white panels, hidden customization and search control regressions passed.");
+
+assert(attentionCss.includes("@media (prefers-reduced-motion: no-preference)"), "New Home motion respects reduced motion");
+for (const animation of ["home-banner-enter","home-rise","home-light-sweep","home-art-enter","home-badge-enter","home-alert-pulse","home-quote-float"]) {
+  assert(attentionCss.includes("@keyframes "+animation), "Missing Home animation: "+animation);
+}
+assert(attentionCss.includes("@media (hover: hover) and (pointer: fine)"), "Hover motion is restricted to suitable pointers");
+assert(attentionCss.includes("home-alert-pulse 2s ease-out 3"), "Alert pulse is finite");
+assert(attentionCss.includes("animation-iteration-count: 2"), "Bell motion stops automatically");
+assert(attentionCss.includes("home-quote-float 4s ease-in-out 1"), "Quote artwork motion is finite");
+console.log("Customer Home premium motion contracts passed.");

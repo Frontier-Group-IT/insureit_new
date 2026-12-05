@@ -333,7 +333,7 @@ export function NavLink({ href, label }: { href: LinkProps['href']; label: strin
   );
 }
 
-export function UniversalBottomTabs({ role, pathname, bottomInset, customerContext }: { role: AppRole; pathname: string; bottomInset: number; customerContext?: CustomerAccountContext | null }) {
+export function UniversalBottomTabs({ role, pathname, bottomInset, customerContext, inFlow = false }: { role: AppRole; pathname: string; bottomInset: number; customerContext?: CustomerAccountContext | null; inFlow?: boolean }) {
   const router = useRouter();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const tabs = tabsForRole(role, customerContext);
@@ -351,7 +351,7 @@ export function UniversalBottomTabs({ role, pathname, bottomInset, customerConte
   if (keyboardVisible) return null;
 
   return (
-    <View style={[styles.bottomTabsWrap, customerNavyTabs && styles.customerBottomTabsWrap, { paddingBottom: Math.max(bottomInset, 10) }]}>
+    <View style={[styles.bottomTabsWrap, inFlow && styles.bottomTabsInFlow, customerNavyTabs && styles.customerBottomTabsWrap, { paddingBottom: Math.max(bottomInset, 10) }]}>
       <View style={[styles.bottomTabs, customerNavyTabs && styles.customerBottomTabs]}>
         {tabs.map((tab) => {
           const active = isTabActive(tab.href, pathname, customerContext);
@@ -681,6 +681,8 @@ export const styles = StyleSheet.create({
   navIcon: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: palette.emeraldSoft, alignItems: 'center', justifyContent: 'center' },
   navLinkText: { color: colors.navy, fontSize: 15, fontWeight: '700', flex: 1 },
   bottomTabsWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 10, paddingTop: 8, backgroundColor: 'rgba(238,247,255,0.78)' },
+  // Opt-in sibling layout reserves the actual tab height rather than overlaying content.
+  bottomTabsInFlow: { position: 'relative', flexShrink: 0 },
   customerBottomTabsWrap: { backgroundColor: palette.navy },
   bottomTabs: { minHeight: 66, backgroundColor: 'rgba(255,255,255,0.98)', borderRadius: 20, paddingVertical: 7, paddingHorizontal: 4, flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(198,211,225,0.9)', shadowColor: '#17202F', shadowOpacity: 0.1, shadowRadius: 12, elevation: 5 },
   customerBottomTabs: { backgroundColor: palette.navy, borderColor: '#12305F', shadowColor: '#020A1A', shadowOpacity: 0.22 },

@@ -281,7 +281,7 @@ export default function CustomerSettingsAppInfoScreen() {
         onClose={() => setActionDialog(null)}
         onConfirmSignOut={() => { setActionDialog(null); void signOut(router); }}
       />
-      {contextReady ? <UniversalBottomTabs role="customer" pathname="/customer/settings-app-info" bottomInset={insets.bottom} customerContext={selectedContext} /> : null}
+      {contextReady ? <UniversalBottomTabs role="customer" pathname="/customer/settings-app-info" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
     </SafeAreaView>
   );
 }
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   feedbackFooterText:{fontSize:12,fontWeight:Platform.OS==='ios'?'400':'700',color:'#617086'},
   feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
   safeArea: { flex: 1, backgroundColor: '#F5F7FB' },
-  scroll: { flex: 1 },
+  scroll: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 },
   header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.navy, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#12305F' },
   backButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },

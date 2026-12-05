@@ -8,7 +8,7 @@ const tabs = readFileSync('apps/mobile-app/components/ui.tsx', 'utf8');
 assert.match(home, /<UniversalBottomTabs role="customer" pathname="\/customer\/home"/, 'Home provides the existing customer navigation');
 assert.match(page, /import \{ UniversalBottomTabs \} from '@\/components\/ui'/, 'Settings must reuse the existing bottom tabs');
 assert.match(page, /getSelectedCustomerContext\(\)/, 'Respect selected group/account context');
-assert.match(page, /<UniversalBottomTabs role="customer" pathname="\/customer\/settings-app-info" bottomInset=\{insets.bottom\} customerContext=\{selectedContext\} \/>/, 'Settings tabs must use actual pathname, account and safe area');
+assert.match(page, /<UniversalBottomTabs role="customer" pathname="\/customer\/settings-app-info" bottomInset=\{insets.bottom\} customerContext=\{selectedContext\} inFlow \/>/, 'Settings tabs must use actual pathname, account, safe area and in-flow layout');
 assert.match(page, /\{contextReady \? <UniversalBottomTabs/, 'Do not show wrong navigation during context loading');
 assert.match(page, /<SafeAreaView style=\{styles.safeArea\} edges=\{\['top'\]\}>\s*<View style=\{styles.header\}>/, 'Header stays fixed outside scrolling content');
 assert.match(page, /<ScrollView style=\{styles.scroll\}/, 'Content scrolls independently of header and tabs');
