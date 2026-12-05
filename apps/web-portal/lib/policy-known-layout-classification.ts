@@ -43,9 +43,20 @@ export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiag
    // Do not run the GCV fresh-policy parser or reissue a second policy.
    // Require issuer + endorsement title at the actual document start,
    // numbered endorsement and independently printed effective-date label.
-   if(/^UNITED INDIA INSURANCE COMPANY LIMITED\s+ENDORSEMENT SCHEDULE\b/.test(head.slice(0,450))
-      &&/\bENDORSEMENT NO\.\s*[1-9]\d{0,5}\b/.test(head.slice(0,2400))
-      &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(head.slice(0,2400)))
+   // Native PDF extraction can reorder the issuer, title and endorsement
+   // heading within the same first-page block. Require all first-page
+   // endorsement proofs and never classify a certificate that PRECEDES
+   // a later appended endorsement as an amendment to be newly booked.
+   const currentUiic=head.slice(0,3500);
+   const uiicIssuerAt=currentUiic.indexOf("UNITED INDIA INSURANCE COMPANY LIMITED");
+   const endorsementAt=currentUiic.indexOf("ENDORSEMENT SCHEDULE");
+   const certificateAt=currentUiic.indexOf("CERTIFICATE OF INSURANCE");
+   if(uiicIssuerAt>=0 && uiicIssuerAt<190
+      &&endorsementAt>=0&&endorsementAt<1500
+      &&(uiicIssuerAt<endorsementAt||(endorsementAt<120&&uiicIssuerAt-endorsementAt<110))
+      &&(certificateAt<0||endorsementAt<certificateAt)
+      &&/\bENDORSEMENT NO\.\s*[1-9]\d{0,5}\b/.test(currentUiic)
+      &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(currentUiic))
      return "held_uiic_endorsement_requires_review";
    // Original UIIC Miscellaneous/Special Vehicles Package is NOT a GCV
    // policy even though both are Motor Package. Keep its product family

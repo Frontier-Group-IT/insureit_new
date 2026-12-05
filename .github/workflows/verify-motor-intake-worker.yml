@@ -124,6 +124,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/uiic-punjab-tata-once-replay.test.mjs
       - name: Verify United India Punjab Tata source-printed GST and premium correction
         run: node --test infra/policy-learning/motor-recovery/uiic-pb-tata-source-gst-reconciliation.test.mjs
+      - name: Verify UIIC special vehicle source certification and mortuary conflict
+        run: node --test infra/policy-learning/motor-recovery/uiic-misc-special-candidate-source.test.mjs
       - name: Verify exact original Dec-04 source diagnostic replay cannot book
         run: node --test infra/policy-learning/motor-recovery/dec4-original-source-diagnostic-replay.test.mjs
       - name: Verify exact-one Punjab Tata Signa immutable booking recovery
