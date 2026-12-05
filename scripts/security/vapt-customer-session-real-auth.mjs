@@ -111,6 +111,22 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
    ' postgres code '+String(r.data?.code??'none')+
    ' error '+String(r.data?.message??'none').slice(0,180));
  }
+ // Even though the login handler only asks for the active user's profile,
+ // verify that the same real JWT cannot enumerate another customer's
+ // authenticated profile row in the disposable PostgREST API.
+ for(const account of [a,b])for(const target of [a,b]){
+  const url=new URL(base+'/rest/v1/profiles');
+  url.searchParams.set('select','id');
+  url.searchParams.set('id','eq.'+target.id);
+  const r=await json(url,{headers:{apikey:anon,Authorization:'Bearer '+account.rotatedJwt}});
+  if(account===target){
+   assert.ok(r.ok&&Array.isArray(r.data)&&r.data.length===1&&r.data[0]?.id===account.id,
+    'Own customer profile id must be visible to real local Auth JWT');
+  }else{
+   assert.ok(!r.ok||(Array.isArray(r.data)&&r.data.length===0),
+    'SECURITY FAILURE: cross-customer profile row visible to unrelated local JWT');
+  }
+ }
  const invalid=await attempt(a.rotatedJwt,'vapt-invalid-refresh-'+a.customer);
  assert.equal(invalid.status,401,'Invalid refresh must fail');
  assert.equal(invalid.writes.length,0,'Invalid refresh wrote cookies');
@@ -131,6 +147,7 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  assert.equal(ownB.status,200,'Valid B pair must work after B refresh rotation');
  assert.equal(ownB.writes.length,3);
  assert.equal((await verifiedUser(ownB.body.session.access_token)).user?.id,b.id);
+ console.log('PASS: customer profile PostgREST own-row visibility and cross-customer denial under real local JWTs');
  console.log('PASS: actual customer session handler body + real local Auth HTTP verifies A/A and B/B, rejects A/B and invalid refresh without cookies');
  console.log('BOUNDARY: HTTP adapter for supabase-js/NextResponse; NOT real browser or deployed Next.js route');
 }
