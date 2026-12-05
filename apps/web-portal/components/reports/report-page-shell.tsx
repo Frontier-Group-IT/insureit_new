@@ -51,7 +51,7 @@ export function ReportPageShell({
   }
 
   return (
-    <div className={`reports-reference-shell report-page-shell mx-auto max-w-[1560px] pb-8 ${className}`}>
+    <div className={`reports-reference-shell report-page-shell w-full ${className}`}>
       <ReportFilterSubmitGuard />
       <ReportRegisterEnhancer />
 
