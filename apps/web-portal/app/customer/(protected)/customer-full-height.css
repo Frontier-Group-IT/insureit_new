@@ -116,3 +116,68 @@
 .customer-compact .exchange-sell-v2 { display:flex;flex-direction:column; }
 .customer-compact .exchange-sell-v2 > .exchange-viewport-empty { flex:1 0 auto;display:flex;align-items:center;justify-content:center; }
 .customer-compact .customer-support-results { min-height:0; }
+
+/* Workspace sizing follows the actual available width, not the browser width
+   before sidebar reservation. Applies equally in native fullscreen and normal mode. */
+.customer-compact [data-customer-experience],
+.customer-compact .customer-navigation-content,
+.customer-compact .customer-viewport-main,
+.customer-compact .customer-viewport-content {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+.customer-compact .customer-viewport-content {
+  container-name:customer-workspace;
+  container-type:inline-size;
+}
+.customer-compact .customer-viewport-main {
+  padding-inline:max(6px,0.5%);
+  padding-top:max(6px,0.5%);
+}
+.customer-compact .customer-viewport-content > * { max-width:100%; }
+.customer-compact .customer-add-vehicle-page :is(form,fieldset,section) {
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+.customer-compact .customer-add-vehicle-page :is(input,select) {
+  min-width:0;
+  max-width:100%;
+}
+.customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid {
+  grid-template-columns:minmax(0,1fr);
+}
+.customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid > * { min-width:0; }
+.customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid > [class~="sm:col-span-2"] { grid-column:span 1 / span 1; }
+@container customer-workspace (min-width:600px) {
+  .customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid > [class~="sm:col-span-2"] { grid-column:span 2 / span 2; }
+}
+@container customer-workspace (min-width:900px) {
+  .customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container customer-workspace (min-width:1250px) {
+  .customer-compact .customer-add-vehicle-page .customer-vehicle-form-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+}
+.customer-compact .customer-add-vehicle-page section[aria-label="Vehicle form actions"] { flex-wrap:wrap; }
+@container customer-workspace (max-width:850px) {
+  .customer-compact [data-customer-home] .customer-home-quick { flex-direction:column; align-items:stretch; }
+  .customer-compact [data-customer-home] .customer-home-quick nav { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container customer-workspace (max-width:480px) {
+  .customer-compact [data-customer-home] .customer-home-quick nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+/* Only the dashboard's final summary row absorbs unused fullscreen height.
+   Long pages retain natural document scrolling. */
+@media (min-width:1024px) {
+  :fullscreen .customer-compact [data-customer-home] {
+    display:flex;
+    flex-direction:column;
+    padding-bottom:0;
+  }
+  :fullscreen .customer-compact [data-customer-home] > .customer-home-summary-grid {
+    flex:1 0 auto;
+    min-width:0;
+  }
+}
