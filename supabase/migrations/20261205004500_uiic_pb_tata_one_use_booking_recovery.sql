@@ -70,8 +70,9 @@ BEGIN
     AND source.source_policy_number='2009003126P113722520'
     AND source.published_n8n_version='96346353-4f1e-4c20-aa69-9dc116dbf976'
     AND source.required_web_commit='9408f54079cce840504c733d708430b9be2f4bc2'
-    AND jsonb_typeof(i.ocr_fields)='array'
-    AND i.ocr_fields @> '[{"key":"policy_number","value":"2009003126P113722520"}]'::jsonb
+    -- OCR draft fields are intentionally empty until canonical handoff;
+    -- independently certified source policy is carried by the immutable
+    -- one-use replay audit and checked again from the original PDF.
     AND NOT EXISTS(SELECT 1 FROM public.policy_intake_onboarding_drafts x WHERE x.intake_id=i.id)
     AND NOT EXISTS(SELECT 1 FROM public.policy_documents pd WHERE pd.source_intake_id=i.id)
     AND NOT EXISTS(SELECT 1 FROM public.policies p WHERE p.policy_no_normalized='2009003126P113722520')
