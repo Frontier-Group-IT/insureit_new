@@ -204,10 +204,12 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
     ||get("policy_product")!=="Goods Carrying Vehicle Package"
     ||get("vehicle_class")!=="Goods Carrying Vehicle"
     ||(punjabSplit
-      ?(get("vehicle_make")!=="Daimler India Commercial Vehicles Pvt. Ltd."
-        ||get("vehicle_model")!=="BHARATBENZ 2828C 6X4 BSVI"
-        ||get("vehicle_fuel_type")!=="Diesel"
-)
+      ?(!(
+        (get("vehicle_make")==="Daimler India Commercial Vehicles Pvt. Ltd."
+          &&get("vehicle_model")==="BHARATBENZ 2828C 6X4 BSVI")
+        ||(get("vehicle_make")==="Tata Motors"
+          &&get("vehicle_model")==="SIGNA 2832.TK BSVI HD 16BOX")
+      )||get("vehicle_fuel_type")!=="Diesel")
       :haryanaMahindra
         ?(get("vehicle_make")!=="Mahindra"
           ||get("vehicle_model")!=="BOL MAXX PUP CITY 1.3 LXD"
