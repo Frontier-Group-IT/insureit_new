@@ -37,7 +37,7 @@ export default function CustomerSettingsAppInfoScreen() {
   const [updateMessage, setUpdateMessage] = useState('');
   const [securityMessage, setSecurityMessage] = useState('');
 
-  const [section, setSection] = useState<'main' | 'security' | 'about'>('main');
+  const [section, setSection] = useState<'main' | 'security'>('main');
   const [patternSetup,setPatternSetup]=useState(false);
   const [firstPattern,setFirstPattern]=useState<string|null>(null);
   const [patternMessage,setPatternMessage]=useState('');
@@ -48,7 +48,7 @@ export default function CustomerSettingsAppInfoScreen() {
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
 
-  const appVersion = Constants.expoConfig?.version ?? '0.3.0';
+  const appVersion = Constants.expoConfig?.version ?? 'Unavailable';
   const runtimeVersion = Updates.runtimeVersion ?? appVersion;
 
   async function changePattern(pattern:string|null) {
@@ -161,7 +161,7 @@ export default function CustomerSettingsAppInfoScreen() {
         </View>
         <View style={styles.headerCopy}>
           <Text style={styles.eyebrow}>ACCOUNT</Text>
-          <Text style={styles.title}>{section === 'security' ? 'Security' : section === 'about' ? 'About INSUREIT' : 'Settings'}</Text>
+          <Text style={styles.title}>{section === 'security' ? 'Security' : 'Settings'}</Text>
         </View>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -173,9 +173,29 @@ export default function CustomerSettingsAppInfoScreen() {
           </View>
           <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
           <View style={styles.card}>
-            <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
-            <SettingsRow icon="information-outline" title="About INSUREIT" subtitle={'Version ' + appVersion} onPress={() => setSection('about')} last />
+            <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} last />
           </View>
+          <SectionLabel>APP INFORMATION</SectionLabel>
+          <View style={styles.card}>
+            <InfoRow label="App" value="INSUREIT" />
+            <InfoRow label="Version" value={appVersion} />
+            <InfoRow label="Runtime" value={runtimeVersion} />
+            <InfoRow label="Updates" value="Automatic on launch" />
+            <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Check for updates"
+          disabled={checkingUpdate}
+          onPress={() => void checkForUpdate()}
+          style={({ pressed }) => [styles.updateCard, pressed && styles.pressed, checkingUpdate && styles.disabled]}
+        >
+          <View style={styles.updateIcon}>
+            <MaterialCommunityIcons name="update" size={24} color={roleTheme.customer.accent} />
+          </View>
+          <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
+          <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
+        </Pressable>
+          </View>
+          {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
           <SectionLabel>ACCOUNT</SectionLabel>
           <View style={styles.card}>
             <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last />
@@ -213,30 +233,6 @@ export default function CustomerSettingsAppInfoScreen() {
         <Text style={styles.message}>When enabled, app lock activates after 2 minutes away. Pattern setup and recovery require enrolled device authentication.</Text>
         <Text style={styles.message}>Customer accounts use mobile OTP. No account password is required.</Text>
         </> : null}
-        {section === 'about' ? <>
-        <SectionLabel>APP INFORMATION</SectionLabel>
-        <View style={styles.card}>
-          <InfoRow label="App" value="INSUREIT" />
-          <InfoRow label="Version" value={appVersion} />
-          <InfoRow label="Runtime" value={runtimeVersion} />
-          <InfoRow label="Updates" value="Automatic on launch" last />
-        </View>
-
-        </> : null}
-        {section !== 'security' ? <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Check for updates"
-          disabled={checkingUpdate}
-          onPress={() => void checkForUpdate()}
-          style={({ pressed }) => [styles.updateCard, pressed && styles.pressed, checkingUpdate && styles.disabled]}
-        >
-          <View style={styles.updateIcon}>
-            <MaterialCommunityIcons name="update" size={24} color={roleTheme.customer.accent} />
-          </View>
-          <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
-        </Pressable> : null}
-        {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       </ScrollView>
       <Modal visible={patternSetup && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
         <View style={styles.modalBackdrop}><View style={[styles.modalCard,{alignItems:'center'}]}>
@@ -364,11 +360,11 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   rowSubtitle: { marginTop: 4, color: palette.slate, fontSize: 11.5, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
-  infoRow: { minHeight: 61, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  infoRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   infoLabel: { color: palette.slate, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   infoValue: { flex: 1, color: palette.ink, textAlign: 'right', fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8EDF3' },
-  updateCard: { minHeight: 70, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
+  updateCard: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, backgroundColor: '#FFFFFF' },
   updateIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF' },
   updateTitle: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   message: { marginTop: 8, paddingHorizontal: 4, color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
