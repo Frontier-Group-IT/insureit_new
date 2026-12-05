@@ -13,6 +13,18 @@ const timeFormat=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",hour:"
 type Props={rows:SelfActivity[];isCustomerActivity?:boolean;isClaimActivity?:boolean;vehicleMode?:boolean;isOtherActivity?:boolean;showPerformedBy?:boolean};
 const customerField=(value:string|number|undefined|null)=>value===undefined||value===null||value===""?"—":String(value);
 
+function DailyReportStatus({row}:{row:SelfActivity}) {
+  // Deleted history stays deleted; intake status otherwise reflects the current queue.
+  const status=row.status==="Deleted" ? row.status : row.intakeCurrentStatus || row.status;
+  const normalized=status.toLowerCase();
+  const tone=["created","completed","uploaded","approved","settled","active","verified","closed"].includes(normalized) ? "green"
+    : ["deleted","rejected","failed","cancelled","expired"].includes(normalized) ? "red"
+    : ["duplicate","status unavailable","recorded"].includes(normalized) ? "slate"
+    : /review|pending|await|correction|exception|processing|hold|unassigned/.test(normalized) ? "amber" : "blue";
+  const colors={green:"bg-[#E5F6EC] text-[#166534]",red:"bg-[#FDE8E8] text-[#B42318]",amber:"bg-[#FFF1D6] text-[#92400E]",blue:"bg-[#E8F0FF] text-[#1D4ED8]",slate:"bg-[#EDF2F7] text-[#475569]"};
+  return <span data-register-status={tone} title={row.intakeCurrentStatus ? `Current intake status: ${status}; activity status: ${row.status}` : status} className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] font-semibold ${colors[tone]}`}>{status}</span>;
+}
+
 export function DailyActivityHistoryRows({rows,isCustomerActivity=false,isClaimActivity=false,vehicleMode=false,isOtherActivity=false,showPerformedBy=false}:Props) {
   const router=useRouter();
   const [deletedClaim,setDeletedClaim]=useState<SelfActivity|null>(null);
@@ -98,7 +110,7 @@ export function DailyActivityHistoryRows({rows,isCustomerActivity=false,isClaimA
             )}
             {showPerformedBy ? <td className="whitespace-nowrap px-3 py-3 font-medium">{customerField(row.performedByName)}</td> : null}
             <td className="whitespace-nowrap px-3 py-3">{dateFormat.format(new Date(row.occurredAt))}, {timeFormat.format(new Date(row.occurredAt))}</td>
-            <td className="px-3 py-3"><span data-register-status={["created","completed","uploaded"].includes(row.status.toLowerCase()) ? "green" : "slate"} className="rounded-md bg-[#edf3fa] px-2 py-1 text-[9px] font-bold text-[#35587e]">{row.status}</span>{row.intakeCurrentStatus ? <div className="mt-1.5"><span className="text-[8px] text-[#667085]">Current: </span><span data-register-status={row.intakeCurrentStatus === "Completed" ? "green" : row.intakeCurrentStatus === "Rejected" ? "red" : ["Duplicate","Status unavailable"].includes(row.intakeCurrentStatus) ? "slate" : "amber"} className="rounded-md bg-[#edf3fa] px-2 py-1 text-[9px] font-bold text-[#35587e]">{row.intakeCurrentStatus}</span></div> : null}</td>
+            <td className="px-3 py-3"><DailyReportStatus row={row}/></td>
           </tr>
         ))}
       </tbody>
