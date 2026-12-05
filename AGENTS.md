@@ -306,6 +306,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer legal sticky document heading:** branch `fix/customer-legal-sticky-heading-20261205` renders the original authenticated legal title as the first native ScrollView sticky child, removes unused fixed-header gap, and pins only the title while document/support scroll. No duplicate heading, no content or auth legal screen changes; all six authenticated legal document routes use their own existing title. CI, merge, OTA and native visual verification pending.
+
 - **2026-12-05 — Customer Settings scroll and fixed navigation:** Settings-only opt-in in-flow bottom tabs reserve their actual layout height including safe-area inset; the bounded flex ScrollView keeps account, security, app information, update action and status fully reachable while header and tabs remain fixed. Shared tabs default remains absolute for all other routes. No visual redesign, data, security, native dependency or backend change. IMPLEMENTED on branch `fix/customer-settings-scroll-bottom-nav-20261205`; CI, merge, OTA and installed-device QA pending.
 
 - **2026-12-05 — Customer Home manual vehicle carousel:** branch `fix/customer-home-manual-vehicle-carousel-20261205` replaces animation-only marquee with native horizontal ScrollView, preserving six-card limit, original card UI and routing; auto moves at 28pt/s when idle, pauses for touch/drag/momentum and resumes after 3s, uses repeated cycles and idle recenter, disables motion when reduced-motion or unfocused/backgrounded. Source regression added; CI, merge, OTA and iOS/Android gesture QA pending. No backend/native changes.

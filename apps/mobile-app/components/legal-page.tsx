@@ -19,7 +19,7 @@ export function LegalPage({ document, chrome = 'customer' }: { document: LegalDo
   const contentBlocks = stripTopLegalDetails(blocks.filter((block) => block !== titleBlock));
   const content = (
     <>
-      <Text style={styles.pageName}>{document.title}</Text>
+      {chrome === 'auth' ? <Text style={styles.pageName}>{document.title}</Text> : null}
       <View style={styles.documentCard}>
         <Text style={styles.effective}>{metaLine(document.markdown) ?? 'Sankalp Insurance Brokers Private Limited'}</Text>
         {contentBlocks.map((block, index) => <MarkdownLine key={`${block.type}-${index}-${block.text.slice(0, 16)}`} block={block} />)}
@@ -65,6 +65,9 @@ export function LegalPage({ document, chrome = 'customer' }: { document: LegalDo
 
   return (
     <Screen title={document.title} showTitleHeader={false} keyboardLayout="stable" showVerticalScrollIndicator>
+      <View style={styles.customerDocumentTitle}>
+        <Text accessibilityRole="header" style={styles.customerDocumentTitleText}>{document.title}</Text>
+      </View>
       {content}
     </Screen>
   );
@@ -211,6 +214,8 @@ const styles = StyleSheet.create({
   authBackButtonPlaceholder: { width: 40, height: 40 },
   authTopTitle: { color: palette.ink, fontSize: 15, fontWeight: '800' },
   pageName: { color: palette.navy, fontSize: 15, lineHeight: 19, fontWeight: '900', marginBottom: 9 },
+  customerDocumentTitle: { backgroundColor: '#EEF7FF', paddingTop: 8, paddingBottom: 9, minHeight: 40, justifyContent: 'center' },
+  customerDocumentTitleText: { color: palette.navy, fontSize: 18, lineHeight: 24, fontWeight: '900' },
   effective: { color: roleTheme.customer.accent, fontSize: 11, lineHeight: 15, fontWeight: '900', textTransform: 'uppercase', marginBottom: 9 },
   documentCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#DCE8F4', flexShrink: 0 },
   headingTwo: { color: palette.navy, fontSize: 17, lineHeight: 22, fontWeight: '900', marginTop: 15, marginBottom: 8 },
