@@ -44,9 +44,15 @@ Disposable replay [#47504131112](https://github.com/Frontier-Group-IT/insureit_n
 
 **Remaining boundary:** This is real Next.js route HTTP in a disposable CI environment, **not** a Playwright browser session. The follow-on real middleware test (commits `ad91f1b` and `066a13d`) **passed** in [disposable replay #47504846408](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47504846408): a valid cookie redirects `/customer/login` to `/customer/home`, while an invalid access cookie paired with a valid refresh cookie is rotated by actual Next.js middleware, reverified against local GoTrue, and issued only in the customer-specific cookie trio without changing identity. A mixed B-access/A-refresh request after middleware rotation is rejected with no cookies. The test server deliberately **omits** `SUPABASE_SERVICE_ROLE_KEY` so the middleware correctly falls back to the local anonymous API key and the verified user's JWT; setting it to an empty string had incorrectly caused a 200 login response in the initial test harness. Production middleware code was not modified.
 
+### Supabase browser SDK state synchronization exercised with actual local Auth
+
+In commit `a2b49a3`, the real Next.js disposable HTTP test now creates an actual `@supabase/supabase-js` client using an isolated browser-style in-memory storage adapter. It passes the verified server-rotated token pair to `auth.setSession` as the Customer Login/Signup UI does, asserts the correct customer ID and stored tokens, executes an explicit `auth.refreshSession()` against real local GoTrue, verifies the next rotated refresh token is persisted, and checks that local `signOut` clears the stored session.
+
+The full disposable run [#47505861952](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47505861952) **passed** the SDK test and earlier real Next.js route/middleware tests. This is real SDK code and local Auth HTTP, but there is **no actual browser engine**, OTP form interaction, page reload/navigation, automatic refresh timer, or concurrent refresh race in this test. Do not claim a complete browser end-to-end or certification pass.
+
 ### Remaining verification requirements
 
-1. Verify true browser lifecycle behavior and SDK token synchronization using Playwright or a comparable isolated browser; the actual Next.js route HTTP checks now pass, but browser events/races remain untested.
+1. Verify true browser lifecycle behavior and UI token synchronization using Playwright or a comparable isolated browser; the actual SDK's `setSession`/refresh/storage behavior now passes in an in-memory adapter but browser events, navigation and refresh races remain untested.
 2. Test SDK token synchronization, concurrent refresh, session expiry and refresh-token reuse in an isolated browser/Next.js environment; a passing source contract alone is not sufficient.
 3. Deny invalid, expired, mismatched and missing credentials without writing cookies; handle upstream Auth unavailability without bypassing verification.
 4. Preserve positive and negative route tests on future changes, and execute a true isolated Next.js/server/browser end-to-end test with two disposable real Auth users.
