@@ -30,7 +30,7 @@ function compileHandler(){
   'cookieOptions','console',body+'\nreturn {POST,DELETE};');
 }
 
-export async function verifyRealCustomerSessionPairing(base,anon,accounts){
+export async function verifyRealCustomerSessionPairing(base,anon,accounts,localSql){
  const compile=compileHandler();
  const refreshHistory=[];
  async function json(url,options={}){
@@ -169,6 +169,36 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  assert.equal(secondA.writes[1].value,secondA.body.session.refresh_token);
  assert.notEqual(secondA.body.session.refresh_token,aPair.refresh_token,
   'Second refresh must persist a newly rotated credential');
+ // Authorization is reevaluated at bootstrap. A valid signed access JWT
+ // and refresh token must NOT let an inactive or newly demoted customer
+ // create cookies. Keep the synthetic B credentials unconsumed across denials.
+ assert.equal(typeof localSql,'function','Disposable SQL fixture callback required');
+ const latestB=ownB.body.session;
+ const refreshCountBeforeRoleDenial=refreshHistory.length;
+ localSql("UPDATE public.profiles SET is_active=false WHERE id='"+b.id+"';");
+ try {
+  const inactive=await attempt(latestB.access_token,latestB.refresh_token);
+  assert.equal(inactive.status,403,'Inactive customer B must not bootstrap session');
+  assert.equal(inactive.writes.length,0,'Inactive customer B received cookies');
+  assert.equal(refreshHistory.length,refreshCountBeforeRoleDenial,
+   'Inactive customer must not consume a valid refresh token');
+ } finally {
+  localSql("UPDATE public.profiles SET is_active=true WHERE id='"+b.id+"';");
+ }
+ localSql("UPDATE public.profiles SET role='manager' WHERE id='"+b.id+"';");
+ try {
+  const demoted=await attempt(latestB.access_token,latestB.refresh_token);
+  assert.equal(demoted.status,403,'Noncustomer B must not bootstrap Customer Web session');
+  assert.equal(demoted.writes.length,0,'Noncustomer B received customer session cookies');
+  assert.equal(refreshHistory.length,refreshCountBeforeRoleDenial,
+   'Noncustomer role denial must not consume refresh token');
+ } finally {
+  localSql("UPDATE public.profiles SET role='customer' WHERE id='"+b.id+"';");
+ }
+ const restoredB=await attempt(latestB.access_token,latestB.refresh_token);
+ assert.equal(restoredB.status,200,'Restored active customer B session must succeed');
+ assert.equal(restoredB.writes.length,3);
+ assert.equal((await verifiedUser(restoredB.body.session.access_token)).user?.id,b.id);
  // The committed route also supports logout; no Auth call should be needed to
  // clear the three customer-scoped cookie values.
  const deletion=routeFixture();
@@ -181,6 +211,7 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  }
  console.log('PASS: customer profile PostgREST own-row visibility and cross-customer denial under real local JWTs');
  console.log('PASS: two consecutive A refresh rotations preserve identity; forged access cannot consume valid refresh');
+ console.log('PASS: inactive and noncustomer profile changes deny session cookies without consuming refresh, restored customer succeeds');
  console.log('PASS: Customer Web DELETE clears three isolated cookie values');
  console.log('PASS: actual customer session handler body + real local Auth HTTP verifies A/A and B/B, rejects A/B and invalid refresh without cookies');
  console.log('BOUNDARY: HTTP adapter for supabase-js/NextResponse; NOT real browser or deployed Next.js route');
