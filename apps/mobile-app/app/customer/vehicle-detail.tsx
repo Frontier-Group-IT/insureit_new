@@ -3,7 +3,7 @@ import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Platform, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Card, EmptyState, LoadingState, Screen } from '@/components/ui';
 import { getCurrentSession } from '@/lib/auth';
@@ -104,6 +104,7 @@ export default function VehicleDetailScreen() {
           </View>
           {latestPolicyActive ? (
             <View style={styles.activeBadge}>
+              <ActivePulseIndicator />
               <Text style={styles.activeBadgeText}>Active</Text>
             </View>
           ) : (
@@ -112,7 +113,7 @@ export default function VehicleDetailScreen() {
               onPress={() => router.push({ pathname: '/customer/add-policy', params: { vehicleId: vehicle.id } } as any)}
               style={({ pressed }) => [styles.compactPolicyAction, pressed && styles.actionPressed]}
             >
-              <MaterialCommunityIcons name="shield-plus-outline" size={14} color={palette.navy} />
+              <MaterialCommunityIcons name="shield-plus-outline" size={14} color="#FFFFFF" />
               <Text style={styles.compactPolicyActionText}>Add policy</Text>
             </Pressable>
           )}
@@ -267,6 +268,49 @@ function Dot({ tone }: { tone: 'red' | 'yellow' }) {
   return <View style={[styles.statusDot, tone === 'red' ? styles.redDot : styles.yellowDot]} />;
 }
 
+function ActivePulseIndicator() {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [reduceMotion, setReduceMotion] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    let receivedChange = false;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      receivedChange = true;
+      if (mounted) setReduceMotion(enabled);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (mounted && !receivedChange) setReduceMotion(enabled);
+    }).catch(() => {});
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    progress.setValue(0);
+    if (reduceMotion) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(progress, { toValue: 1, duration: 1150, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(progress, { toValue: 0, duration: 0, useNativeDriver: true, isInteraction: false }),
+      Animated.delay(450),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [progress, reduceMotion]);
+
+  return (
+    <View style={styles.activeIndicator} accessible={false} importantForAccessibility="no-hide-descendants">
+      {!reduceMotion ? <Animated.View pointerEvents="none" style={[styles.activePulseRing, {
+        opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
+        transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 2.3] }) }],
+      }]} /> : null}
+      <View style={styles.activeIndicatorDot} />
+    </View>
+  );
+}
+
 function PulseDot({ tone }: { tone: 'red' | 'yellow' }) {
   const opacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(1)).current;
@@ -372,9 +416,12 @@ const styles = StyleSheet.create({
   vehiclePolicyHelperExpired: { color: '#FFD8D5' },
   vehicleImageShell: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   vehicleImage: { width: '100%', height: '100%' },
-  compactPolicyAction: { minHeight: 30, borderRadius: 10, borderWidth: 1, borderColor: '#CDD8E8', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#FFFFFF', marginLeft: 'auto' },
-  compactPolicyActionText: { color: palette.navy, fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  activeBadge: { minHeight: 28, borderRadius: 999, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9F8EE', marginLeft: 'auto' },
+  compactPolicyAction: { minHeight: 30, borderRadius: 10, borderWidth: 1, borderColor: palette.navy, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: palette.navy, marginLeft: 'auto', shadowColor: palette.navy, shadowOpacity: 0.16, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  compactPolicyActionText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
+  activeBadge: { minHeight: 28, borderRadius: 999, paddingHorizontal: 11, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9F8EE', borderWidth: 1, borderColor: '#B7E4C7', marginLeft: 'auto' },
+  activeIndicator: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
+  activeIndicatorDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#22A557' },
+  activePulseRing: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#22A557' },
   activeBadgeText: { color: '#18794E', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   actionPressed: { opacity: 0.86, transform: [{ scale: 0.97 }] },
   activePolicyCard: { minHeight: 82, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D9E3F0' },

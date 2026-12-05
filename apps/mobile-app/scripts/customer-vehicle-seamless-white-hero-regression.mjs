@@ -23,7 +23,14 @@ assert.match(vehicle, /vehiclePolicyHelper: \{ color: '#617086'/, 'Make and mode
 assert.match(vehicle, /vehicleImageShell: \{ width: '100%', alignItems: 'center', justifyContent: 'center' \}/, 'Image area has no background, border, or rounding');
 assert.match(vehicle, /<CustomerVehicleArtwork vehicle=\{vehicle\} fallback=\{vehicleImage\} fitHero style=\{styles.vehicleImage\} \/>/, 'Preserve exact model artwork, aspect fitting, and size');
 assert.match(artwork, /resizeMode="contain"/, 'Vehicle image remains fully visible without cropping');
-assert.match(vehicle, /compactPolicyAction: \{ minHeight: 30, borderRadius: 10, borderWidth: 1, borderColor: '#CDD8E8'/, 'White Add policy action retains contrast');
+assert.match(vehicle, /compactPolicyAction: \{[^\n]*backgroundColor: palette\.navy/, 'Highlighted Add policy uses navy');
+assert.match(vehicle, /compactPolicyActionText: \{ color: '#FFFFFF'/, 'Add policy label is white');
+assert.match(vehicle, /name="shield-plus-outline" size=\{14\} color="#FFFFFF"/, 'Add policy icon is white');
+assert.match(vehicle, /latestPolicyActive \? \(\s*<View style=\{styles\.activeBadge\}>\s*<ActivePulseIndicator \/>/, 'Only active policy renders green pulse');
+assert.match(vehicle, /AccessibilityInfo\.isReduceMotionEnabled\(\)/, 'Pulse respects system motion preference');
+assert.match(vehicle, /if \(reduceMotion\) return;/, 'Pulse disabled under reduced motion');
+assert.match(vehicle, /reduceMotionChanged/, 'Pulse responds to accessibility changes');
+assert.match(vehicle, /activeIndicatorDot: \{[^\n]*backgroundColor: '#22A557'/, 'Green indicator remains visible');
 assert.match(vehicle, /<Card accessibilityRole="button" onPress=\{\(\) => setAlertsExpanded/, 'Alerts and dues behavior untouched');
 assert.match(vehicle, /<Card style=\{styles.detailSection\}>/, 'Vehicle detail card untouched');
 assert.match(vehicle, /<Screen[^>]*connectCustomerHeader>\s*<View style=\{styles\.heroTop\}>/, 'Only identity row is the first fixed child');
