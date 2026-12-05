@@ -9,6 +9,7 @@ on:
       - 'scripts/security/vapt-critical-policy-contract.mjs'
       - 'scripts/security/vapt-critical-policy-contract.test.mjs'
       - 'scripts/security/vapt-claim-route-authorization.test.mjs'
+      - 'scripts/security/vapt-claim-open-runtime.test.mjs'
       - 'apps/web-portal/app/claim-documents/**'
       - 'apps/web-portal/app/customer/claim-documents/**'
       - 'apps/web-portal/app/customer/(protected)/claims/**/delete-document-action.ts'
@@ -33,4 +34,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify strict hashed catalog identity comparison
-        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs
+        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs scripts/security/vapt-claim-open-runtime.test.mjs
