@@ -274,7 +274,7 @@ main :where(button, a, summary):focus-visible {
    while the existing 268px sidebar continues to reserve its own space. */
 .partner-workspace-content { max-width:1480px; }
 @media (min-width:1024px) {
-  :root:fullscreen :is(.operations-workspace-main,.partner-page-content) {
+  :root:fullscreen .partner-page-content {
     padding-inline:max(6px,0.5%);
     padding-block:max(6px,0.5%);
   }
