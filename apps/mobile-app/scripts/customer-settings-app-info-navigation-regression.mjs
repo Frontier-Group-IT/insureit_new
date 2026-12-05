@@ -16,7 +16,15 @@ assert.match(page, /backgroundColor: palette.navy/, 'Header uses the same navy t
 assert.match(page, /name="arrow-left" size=\{24\} color="#FFFFFF"/, 'Back button remains visible in navy header');
 assert.match(page, /name="cog-outline" size=\{24\} color="#FFFFFF"/, 'Settings icon is white');
 assert.match(page, /title: \{ marginTop: 2, color: '#FFFFFF'/, 'Title is white');
-assert.ok(page.includes("onPress={() => section === 'main' ? router.back() : setSection('main')}"), 'Back returns to main Settings from subsections and exits main Settings');
+assert.ok(page.includes("onPress={() => router.back()}"), 'Single-page Settings back exits to previous screen');
+const account = page.indexOf('<SectionLabel>ACCOUNT</SectionLabel>');
+const security = page.indexOf('<SectionLabel>DEVICE SECURITY</SectionLabel>');
+const info = page.indexOf('<SectionLabel>APP INFORMATION</SectionLabel>');
+const biometric = page.indexOf('title="Biometric re-entry"') >= 0 ? page.indexOf('title="Biometric re-entry"') : page.indexOf('accessibilityLabel="Biometric re-entry"');
+const pattern = page.indexOf('Set Pattern Lock');
+assert.ok(account >= 0 && account < security && security < biometric && biometric < pattern && pattern < info, 'Compact Settings keeps biometric and pattern together before app information');
+assert.ok(!page.includes('setSection('), 'Security and app information are visible directly without subpages');
+assert.ok(!page.includes('title="Terms & Conditions"') && !page.includes('title="Privacy Policy"'), 'Previously removed legal entries remain absent');
 assert.match(page, /onValueChange=\{\(value\) => void changeBiometricLock\(value\)\}/, 'Biometric toggle preserved');
 assert.match(page, /onPress=\{\(\) => void checkForUpdate\(\)\}/, 'Manual OTA check preserved');
 assert.match(tabs, /if \(keyboardVisible\) return null/, 'Shared tabs retain keyboard handling');
