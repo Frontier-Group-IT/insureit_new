@@ -67,3 +67,11 @@ assert.match(ios, /!enabled.value \|\| !ready.value/);
 assert.match(ios, /manual.value = false/);
 assert.ok(!ios.includes('requestAnimationFrame'));
 console.log('iOS UI-thread carousel contracts passed.');
+
+assert.match(ios, /contentWidth - viewportWidth >= cycleWidth \* 2 - 1/);
+assert.match(ios, /if \(manual.value\) pauseUntil.value/);
+assert.match(ios, /touchDeadline.value/);
+assert.match(ios, /observedOffset.value/);
+assert.match(ios, /startup sample/);
+assert.match(ios, /motionKnown/);
+assert.match(ios, /AppState.currentState == null/);
