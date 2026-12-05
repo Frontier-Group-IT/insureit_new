@@ -126,6 +126,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/uiic-pb-tata-source-gst-reconciliation.test.mjs
       - name: Verify UIIC special vehicle source certification and mortuary conflict
         run: node --test infra/policy-learning/motor-recovery/uiic-misc-special-candidate-source.test.mjs
+      - name: Verify UIIC endorsement bridge one-use inert migration
+        run: node --test infra/policy-learning/motor-recovery/uiic-misc-address-bridge-recheck.test.mjs
       - name: Verify source-first UIIC miscellaneous endorsement n8n review contract
         run: node --test infra/policy-learning/motor-recovery/uiic-misc-endorsement-source-review.test.mjs
       - name: Verify exact source-first UIIC address endorsement one-use recheck
