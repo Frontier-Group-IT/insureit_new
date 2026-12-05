@@ -98,6 +98,9 @@ jobs:
       - name: Customer Vehicle Details seamless white hero regression
         run: node apps/mobile-app/scripts/customer-vehicle-seamless-white-hero-regression.mjs
 
+      - name: Customer vehicle-aware auto-fit regression
+        run: node apps/mobile-app/scripts/customer-vehicle-auto-fit-regression.mjs
+
       - name: Customer secure multi-account regression
         run: node apps/mobile-app/scripts/customer-multi-account-security-regression.mjs
 
