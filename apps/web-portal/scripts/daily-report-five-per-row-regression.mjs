@@ -4,11 +4,13 @@ import {readFileSync} from "node:fs";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 const panel=read("../components/reports/daily-self-activity-panel.tsx");
 const css=read("../app/globals.css");
+const shell=read("../components/claim-manager/claim-manager-shell.tsx");
+assert.match(shell, /operations-workspace-main[^"]*p-2 pb-24 md:pb-2/, "Shared Operations outer spacing is 8px with mobile navigation clearance");
 const source=read("../lib/reports/daily-self-activity.ts");
 const page=read("../app/reports/(workspace)/daily/page.tsx");
 
 assert.ok(css.includes('main:has(.daily-report-reference) {'),"Desktop Daily Report gets its own full-height shell");
-assert.match(css,/main:has\(\.daily-report-reference\)\s*\{[^}]*padding-bottom:\s*20px/s,"Daily Report bottom gutter matches the desktop workspace spacing");
+assert.match(css,/main:has\(\.daily-report-reference\)\s*\{[^}]*padding-bottom:\s*8px/s,"Daily Report bottom gutter matches the desktop workspace spacing");
 for(const wrapper of ['.ui-page-stage','.reports-reference-shell > .relative','.reports-reference-shell > .relative > .visible','.daily-report-reference']) {
   assert.ok(css.includes('main:has(.daily-report-reference) '+wrapper),"All Daily Report wrappers stretch: "+wrapper);
 }
