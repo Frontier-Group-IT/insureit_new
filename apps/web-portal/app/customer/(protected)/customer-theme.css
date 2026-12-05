@@ -745,12 +745,12 @@
   color: #eef4ff !important;
 }
 
-/* Preserve a neutral artwork canvas for vehicle images with baked-in white pixels. */
+/* Match the vehicle artwork panel to dark surfaces; preserve original image pixels. */
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-artwork {
-  background-color: #ffffff !important;
+  background-color: var(--customer-dark-inset) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-artwork [role="img"]:not(canvas) {
-  color: #526988 !important;
+  color: var(--customer-dark-link) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close {
   background-color: var(--customer-dark-inset) !important;
