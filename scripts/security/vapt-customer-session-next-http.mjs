@@ -177,10 +177,23 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
      signal:AbortSignal.timeout(20000)
     });
     const probeDestination=serverProbe.headers.get('location');
+    const homeProbe=await fetch(local+'/customer/home',{
+     headers:{cookie:browserCookiePairs.join('; ')},redirect:'manual',
+     signal:AbortSignal.timeout(20000)
+    });
+    const homeDestination=homeProbe.headers.get('location');
     const chain=[];
     page.on('response',res=>{
-     if(res.request().isNavigationRequest())
-      chain.push({path:new URL(res.url()).pathname,status:res.status()});
+     if(res.request().isNavigationRequest()){
+      const destination=res.headers()['location'];
+      const setCookie=res.headers()['set-cookie']??'';
+      chain.push({
+       path:new URL(res.url()).pathname,status:res.status(),
+       destination:destination?new URL(destination,local).pathname:null,
+       clearsCookies:setCookie.includes('Max-Age=0'),
+       writesCookies:Boolean(setCookie)
+      });
+     }
     });
     const nav=await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(new URL(page.url()).pathname,'/customer/home',
@@ -188,6 +201,9 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
      ', HTTP '+String(nav?.status()??'none')+
      ', middleware probe HTTP '+serverProbe.status+
      ' destination '+(probeDestination?new URL(probeDestination,local).pathname:'none')+
+     ', home direct HTTP '+homeProbe.status+
+     ' destination '+(homeDestination?new URL(homeDestination,local).pathname:'none')+
+     ', home cookie clearing '+homeProbe.headers.getSetCookie().some(x=>x.includes('Max-Age=0'))+
      ', navigation chain '+JSON.stringify(chain));
     const signout=await page.evaluate(async()=>{
      const response=await fetch('/api/customer/auth/session',{method:'DELETE'});
