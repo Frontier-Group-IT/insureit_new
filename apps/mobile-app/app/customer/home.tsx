@@ -2,9 +2,9 @@ import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Href } from 'expo-router';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Alert, Animated, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { AccessibilityInfo, AppState, Easing, Platform, Alert, Animated, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -206,16 +206,14 @@ export default function CustomerMockupHomeScreen() {
           <Text style={styles.sectionEyebrow}>My Vehicles</Text>
           <Pressable onPress={() => router.push('/customer/vehicles')}><Text style={{ color: palette.navy, fontWeight: '700', fontSize: 12 }}>View all</Text></Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-          {vehicles.slice(0, 6).map(vehicle => <Pressable key={vehicle.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/customer/vehicle-detail', params: { id: vehicle.id } })} style={{ width: 240, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E0E7F0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <VehicleMarquee vehicles={vehicles.slice(0, 6)} renderCard={(vehicle, key) => <Pressable key={key} accessibilityRole="button" onPress={() => router.push({ pathname: '/customer/vehicle-detail', params: { id: vehicle.id } })} style={{ width: 240, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E0E7F0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ color: palette.ink, fontWeight: '800', fontSize: 13 }}>{vehicle.model || vehicle.make || 'Vehicle'}</Text>
               <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11, marginTop: 3 }}>{vehicle.vehicle_no}</Text>
               <Text style={{ color: activePolicyVehicleIds.has(vehicle.id) ? '#12805C' : '#B42318', fontSize: 10, marginTop: 5 }}>{activePolicyVehicleIds.has(vehicle.id) ? 'Insured' : 'No active policy'}</Text>
             </View>
             <CustomerVehicleArtwork vehicle={vehicle} style={{ width: 108, height: 76 }} />
-          </Pressable>)}
-        </ScrollView>
+          </Pressable>} />
       </View> : null}
       <QuickActionDock
         renewalDue={renewalAttentionCount}
@@ -743,3 +741,58 @@ const styles = StyleSheet.create({
   kycSignOut: { minHeight: 32, paddingHorizontal: 14, marginTop: 2, alignItems: 'center', justifyContent: 'center' },
   kycSignOutText: { color: '#667085', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '600' },
 });
+
+// The second identical strip follows the first without a gap or a visible reset.
+function VehicleMarquee({ vehicles, renderCard }: { vehicles: Vehicle[]; renderCard: (vehicle: Vehicle, key: string) => React.ReactNode }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const [width, setWidth] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const [interacting, setInteracting] = useState(false);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const signature = vehicles.map(vehicle => vehicle.id).join('|');
+  const cycleWidth = vehicles.length * 250;
+  const moving = vehicles.length > 1 && width > 0 && cycleWidth - 10 > width && !reducedMotion;
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
+  useEffect(() => {
+    const app = AppState.addEventListener('change', state => setForeground(state === 'active'));
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(value => { if (alive) setReducedMotion(value); }).catch(() => {});
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
+    return () => { alive = false; app.remove(); motion.remove(); if (resumeTimer.current) clearTimeout(resumeTimer.current); };
+  }, []);
+  useEffect(() => { offset.setValue(0); }, [offset, signature, moving]);
+  useEffect(() => {
+    if (!moving || !focused || !foreground || interacting) return;
+    let cancelled = false;
+    let animation: Animated.CompositeAnimation | undefined;
+    const run = (from: number) => {
+      if (cancelled) return;
+      animation = Animated.timing(offset, { toValue: -cycleWidth, duration: Math.max(1, (cycleWidth + from) / 28 * 1000), easing: Easing.linear, useNativeDriver: true, isInteraction: false });
+      animation.start(({ finished }) => {
+        if (!finished || cancelled) return;
+        offset.setValue(0);
+        run(0);
+      });
+    };
+    offset.stopAnimation(value => run(Math.max(-cycleWidth, Math.min(0, value))));
+    return () => { cancelled = true; animation?.stop(); };
+  }, [offset, cycleWidth, moving, focused, foreground, interacting, signature]);
+  const pause = () => { if (resumeTimer.current) clearTimeout(resumeTimer.current); setInteracting(true); };
+  const resume = () => { if (resumeTimer.current) clearTimeout(resumeTimer.current); resumeTimer.current = setTimeout(() => setInteracting(false), 1600); };
+  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ overflow: 'hidden' }}>
+    {moving ? <View onTouchStart={pause} onTouchEnd={resume} onTouchCancel={resume}>
+      <Animated.View style={{ flexDirection: 'row', alignSelf: 'flex-start', width: cycleWidth * 2, transform: [{ translateX: offset }] }}>
+        {[0, 1].map(copy => <View key={copy} accessibilityElementsHidden={copy === 1} importantForAccessibility={copy === 1 ? 'no-hide-descendants' : 'auto'} style={{ flexDirection: 'row', gap: 10, paddingRight: 10, width: cycleWidth }}>
+          {vehicles.map(vehicle => renderCard(vehicle, copy + ':' + vehicle.id))}
+        </View>)}
+      </Animated.View>
+    </View> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+      {vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
+    </ScrollView>}
+  </View>;
+}
