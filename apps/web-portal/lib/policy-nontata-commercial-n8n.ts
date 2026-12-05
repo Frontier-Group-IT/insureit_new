@@ -7,7 +7,7 @@ import { classifyKnownUntrainedPolicyLayout } from "@/lib/policy-known-layout-cl
 import { classifyUiicPrintedZeroCcHold } from "@/lib/policy-uiic-printed-zero-cc-hold.mjs";
 import { enrichIffcoCertifiedMachineFamily } from "@/lib/policy-iffco-machine-family";
 import { assessHeldInsurerCandidate, recognizeHeldInsurerLayout } from "@/lib/policy-held-insurer-candidate-admission";
-import { classifyUiicMiscFireCanonicalHold, extractUiicFireVerifiedSource } from "@/lib/policy-uiic-misc-special-source-candidate.mjs";
+import { assessUiicMiscSpecialSource, classifyUiicMiscFireCanonicalHold, extractUiicFireVerifiedSource } from "@/lib/policy-uiic-misc-special-source-candidate.mjs";
 import { verifyOrientalCmsSigningDate, type OrientalSignedIssuanceEvidence } from "@/lib/policy-oriental-cms-issuance";
 import { acceptGoDigitNewJcbExtraction } from "@/lib/policy-digit-new-jcb-extraction";
 import { niaIntraModelVariantConflict } from "@/lib/policy-nia-intra-source-conflict";
@@ -291,9 +291,21 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
     const fullPages=await extractNativePdfTextPages(bytes,{
       maxTextPages:16,extendedTimeout:true,
     });
-    const verifiedHold=classifyUiicMiscFireCanonicalHold(
-      fullPages.map(page=>page.text).join("\n"));
+    const original=fullPages.map(page=>page.text).join("\n");
+    const verifiedHold=classifyUiicMiscFireCanonicalHold(original);
     if(verifiedHold)return "united_india_misc_fire_brigade_native_source_v1";
+    // Do not log raw native PDF, names, phone, chassis, policy number or
+    // printed values. Whitelisted 19-check source labels identify precisely
+    // why the original Fire PDF failed without weakening verification.
+    if(/\\bFIRE\\s+FIGHTER\\s+LP\\b/i.test(original)
+       &&/UNITED\\s+INDIA\\s+INSURANCE\\s+COMPANY\\s+LIMITED/i.test(original.slice(0,1500))){
+      const proof=assessUiicMiscSpecialSource(original);
+      console.warn("[uiic-fire-source] original PDF failed strict source admission",{
+        failed_checks:proof.failed_checks,
+        evidence_check_count:Object.keys(proof.checks).length,
+        source_valid:proof.source_valid,
+      });
+    }
   }
   if(knownUntrained==="n8n_layout_untrained_uiic_misc_special_package"
      || knownUntrained==="n8n_layout_untrained_sompo_private_car_package"

@@ -28,7 +28,7 @@ assert.match(webFitted, /vehicleArtworkBounds/, 'Web fitting continues to use sh
 assert.match(operations, /<FittedVehicleArtwork src=\{url\}/, 'Operations tables retain safe image fitting');
 console.log('Vehicle-aware auto fit contracts passed across Customer App and web/Operations portals.');
 
-const marquee = home.slice(home.indexOf('function VehicleMarquee('));
+const marquee = home.slice(home.indexOf('function LegacyVehicleMarquee('), home.indexOf('function IOSVehicleMarquee('));
 assert.match(marquee, /<ScrollView[\s\S]*horizontal[\s\S]*nestedScrollEnabled/);
 assert.match(marquee, /onScrollBeginDrag=/);
 assert.match(marquee, /onScrollEndDrag=/);
@@ -45,4 +45,21 @@ assert.match(home, /vehicles=\{vehicles.slice\(0, 6\)\}/);
 assert.ok(!marquee.includes('<Animated.View'));
 console.log('Customer Home native manual and idle vehicle carousel contracts passed.');
 
-assert.match(marquee, /elapsed \* \(Platform\.OS === 'ios' \? 65 : 28\) \/ 1000/, 'Only iOS increases auto-scroll speed; Android and other platforms keep 28 logical pixels per second');
+assert.match(marquee, /elapsed \* 28 \/ 1000/, 'Legacy Android and other platforms retain 28 logical pixels per second');
+
+const ios = home.slice(home.indexOf('function IOSVehicleMarquee('));
+assert.match(home, /Platform.OS === 'ios' \? <IOSVehicleMarquee/);
+assert.match(ios, /useFrameCallback\(frame =>/);
+assert.match(ios, /useAnimatedScrollHandler/);
+assert.match(ios, /<Reanimated.ScrollView/);
+assert.match(ios, /scrollTo\(ref, next, 0, false\)/);
+assert.match(ios, /elapsed \* 65 \/ 1000/);
+assert.match(ios, /Date.now\(\) < pauseUntil.value/);
+assert.match(ios, /pauseUntil.value = Date.now\(\) \+ 3000/);
+assert.match(ios, /onTouchCancel=\{endTouch\}/);
+assert.match(ios, /!reducedMotion/);
+assert.match(ios, /active=\{focused && foreground\}/);
+assert.match(ios, /!enabled.value \|\| !ready.value/);
+assert.match(ios, /manual.value = false/);
+assert.ok(!ios.includes('requestAnimationFrame'));
+console.log('iOS UI-thread carousel contracts passed.');
