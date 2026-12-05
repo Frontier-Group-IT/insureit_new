@@ -108,3 +108,17 @@ assert.match(policyHero, /items-center gap-3/, "Policy number aligns vertically 
 assert.match(policyHero, /Vehicle<\/p>|Valid from<\/p>|Valid until<\/p>|Product<\/p>/, "Vehicle, validity and product summary remain in the header.");
 assert.match(customerPolicyDetail, /<Detail label="Insurer" value=\{policy\.insurer_name\} \/>/, "Insurer remains available in policy details.");
 assert.match(customerPolicyDetail, /<Detail label="Intermediary type" value=\{sourceName\} \/>/, "Source remains available in additional policy details.");
+
+// Desktop policy register uses a real row handler, not a table pseudo-element overlay.
+const policyRow = read("../app/customer/(protected)/policies/customer-policy-clickable-row.tsx");
+assert.match(customerPolicies, /<CustomerPolicyClickableRow[^>]*href=\{href\}/);
+assert.match(customerPolicies, /new URLSearchParams\(\{ account: account\.id, source: policy\.source \}\)/);
+assert.match(customerPolicies, /<Link href=\{href\} className="block focus-visible:/);
+assert.doesNotMatch(customerPolicies, /after:absolute after:inset-0/);
+assert.match(policyRow, /<tr onClick=\{open\}/);
+assert.match(policyRow, /cursor-pointer/);
+assert.match(policyRow, /router\.push\(href\)/);
+assert.match(policyRow, /target\.closest\("a,button,input,select,textarea,\[role=button\]"\)/);
+assert.match(policyRow, /selection\.isCollapsed/);
+assert.match(policyRow, /window\.open\(href, "_blank", "noopener,noreferrer"\)/);
+assert.match(customerPolicies, /<Link key=\{[^\n]*className="customer-register-row block px-4 py-3/);
