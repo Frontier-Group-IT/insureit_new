@@ -127,6 +127,19 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts,localS
     'SECURITY FAILURE: cross-customer profile row visible to unrelated local JWT');
   }
  }
+ // Bad JSON and incomplete credentials must fail before real GoTrue token
+ // rotation is called, including when a valid refresh token is available.
+ const preflightCount=refreshHistory.length;
+ const malformedFixture=routeFixture();
+ const malformed=await malformedFixture.route.POST({json:async()=>{throw new SyntaxError('synthetic invalid json')}});
+ assert.equal(malformed.status,400,'Malformed request JSON must be rejected');
+ assert.equal(malformed.writes.length,0,'Malformed JSON wrote customer cookies');
+ const missingFixture=routeFixture();
+ const missing=await missingFixture.route.POST({json:async()=>({access_token:a.rotatedJwt})});
+ assert.equal(missing.status,400,'Missing refresh credential must be rejected');
+ assert.equal(missing.writes.length,0,'Incomplete token pair wrote cookies');
+ assert.equal(refreshHistory.length,preflightCount,
+  'Invalid bootstrap payload consumed a real refresh credential');
  const invalid=await attempt(a.rotatedJwt,'vapt-invalid-refresh-'+a.customer);
  assert.equal(invalid.status,401,'Invalid refresh must fail');
  assert.equal(invalid.writes.length,0,'Invalid refresh wrote cookies');
@@ -199,6 +212,30 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts,localS
  assert.equal(restoredB.status,200,'Restored active customer B session must succeed');
  assert.equal(restoredB.writes.length,3);
  assert.equal((await verifiedUser(restoredB.body.session.access_token)).user?.id,b.id);
+ // Reverse mismatch must fail as well: B access / A refresh is not the
+ // same identity even though both component credentials remain valid.
+ const reverseBefore=refreshHistory.length;
+ const reverse=await attempt(restoredB.body.session.access_token,secondA.body.session.refresh_token);
+ assert.equal(reverse.status,401,'B access / A refresh pair must fail');
+ assert.equal(reverse.writes.length,0,'Reverse cross-customer token pair wrote cookies');
+ const aCrossRefresh=refreshHistory.slice(reverseBefore);
+ assert.equal(aCrossRefresh.length,1,'Reverse mismatch did not validate the A refresh with Auth');
+ assert.equal(aCrossRefresh[0].userId,a.id,'Reverse mismatch did not resolve refresh to A');
+ for(const [subject,session] of [[a,secondA.body.session],[b,restoredB.body.session]]){
+  assert.equal((await verifiedUser(session.access_token)).user?.id,subject.id,
+   'Cross-pair test unexpectedly changed a user access JWT subject');
+ }
+ // Successful response cookies are scoped, HttpOnly and secure; the refresh
+ // cookie must not inherit the access cookie's short expiry.
+ for(const [index,cookie] of ownA.writes.entries()){
+  assert.equal(cookie.options.httpOnly,true,'Customer session cookie must be HttpOnly');
+  assert.equal(cookie.options.secure,true,'Production session cookie must be Secure');
+  assert.equal(cookie.options.sameSite,'lax','Unexpected session cookie SameSite policy');
+  assert.equal(cookie.options.path,'/','Unexpected customer session cookie path');
+  assert.ok(cookie.options.maxAge>0,'Customer session cookie requires positive lifespan');
+  if(index===1)assert.equal(cookie.options.maxAge,60*60*24*30,
+   'Rotated refresh cookie should retain the configured 30-day lifetime');
+ }
  // The committed route also supports logout; no Auth call should be needed to
  // clear the three customer-scoped cookie values.
  const deletion=routeFixture();
@@ -212,6 +249,8 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts,localS
  console.log('PASS: customer profile PostgREST own-row visibility and cross-customer denial under real local JWTs');
  console.log('PASS: two consecutive A refresh rotations preserve identity; forged access cannot consume valid refresh');
  console.log('PASS: inactive and noncustomer profile changes deny session cookies without consuming refresh, restored customer succeeds');
+ console.log('PASS: malformed/missing payloads cause zero cookie writes or refresh rotations; reverse B/A mismatch rejected');
+ console.log('PASS: rotated session cookies retain HttpOnly, Secure, SameSite and expiry attributes');
  console.log('PASS: Customer Web DELETE clears three isolated cookie values');
  console.log('PASS: actual customer session handler body + real local Auth HTTP verifies A/A and B/B, rejects A/B and invalid refresh without cookies');
  console.log('BOUNDARY: HTTP adapter for supabase-js/NextResponse; NOT real browser or deployed Next.js route');
