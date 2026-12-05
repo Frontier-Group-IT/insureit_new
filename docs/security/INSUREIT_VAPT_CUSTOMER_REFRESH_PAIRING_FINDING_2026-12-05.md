@@ -30,6 +30,14 @@ The patched customer session handler body is now tested against **real local GoT
 
 The first real-Auth adapter replay exposed a disposable-only missing `authenticated EXECUTE` permission on `public.can_access_profile(uuid,uuid)` (PostgREST HTTP 403, PostgreSQL 42501). Read-only production catalog verification confirmed `authenticated` has EXECUTE privilege on `public.can_access_profile(uuid,uuid)` and `public.customer_firebase_profile_id()`; the synthetic test fixture now explicitly applies these known permissions locally. Neither production grants nor migrations were modified.
 
+### Further disconnected real-Auth regression evidence
+
+[Replay #47495777666](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47495777666) passed two consecutive customer refresh rotations, forged access-token rejection without consuming the existing valid refresh token, and the isolated customer-cookie logout handler.
+
+[Replay #47496332322](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47496332322) passed the authorization-revalidation test added in commits `3f44a0e` and `987b6cb`: a synthetic customer's `is_active=false` profile and subsequently non-customer `manager` role both prevent Customer Web session bootstrap with zero cookie writes and without consuming a valid refresh credential. Restoring the active customer profile lets the same disposable test account establish a valid rotated session again. The profile changes were applied only to synthetic rows in the disconnected local database and cleaned up.
+
+These pass results validate the **route-handler body through the local HTTP Auth/PostgREST adapter**, not a real Next.js server, browser events, middleware refresh racing, or Firebase-issued JWT signatures.
+
 ### Remaining verification requirements
 
 1. Validate the complete Next.js route over HTTP with real synthetic Supabase credentials, including cookie serialization and browser lifecycle. The handler-body HTTP adapter passed but does not instantiate the actual Next.js server.
