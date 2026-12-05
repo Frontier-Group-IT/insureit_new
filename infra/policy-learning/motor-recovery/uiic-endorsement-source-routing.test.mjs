@@ -21,6 +21,22 @@ const hold="held_uiic_endorsement_requires_review";
 test("original United India address-correction endorsement is not new GCV booking",()=>{
  assert.equal(classifyKnownUntrainedPolicyLayout(original),hold);
 });
+test("native PDF first-page text may interleave issuer and endorsement title without becoming a new policy",()=>{
+ const reversed=original.replace(
+   "UNITED INDIA INSURANCE COMPANY LIMITED\nENDORSEMENT SCHEDULE",
+   "ENDORSEMENT SCHEDULE\nUNITED INDIA INSURANCE COMPANY LIMITED"
+ );
+ assert.equal(classifyKnownUntrainedPolicyLayout(reversed),hold);
+ const interleaved=original.replace(
+   "UNITED INDIA INSURANCE COMPANY LIMITED\nENDORSEMENT SCHEDULE",
+   "UNITED INDIA INSURANCE COMPANY LIMITED\nDO 30 GURUGRAM\nENDORSEMENT SCHEDULE"
+ );
+ assert.equal(classifyKnownUntrainedPolicyLayout(interleaved),hold);
+ // Issuer elsewhere in a later appended policy cannot qualify the FIRST document.
+ const wrongOrder="CERTIFICATE OF INSURANCE\n"+
+   original.replace("UNITED INDIA INSURANCE COMPANY LIMITED","OTHER INSURER");
+ assert.notEqual(classifyKnownUntrainedPolicyLayout(wrongOrder),hold);
+});
 test("future amendment types use the same first-page source contract",()=>{
  for(const change of ["Change in Customer Details","Change in Insurance Details",
                        "Change in Vehicle Details","Policy Cancellation"]){
