@@ -107,7 +107,9 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
    r.data[0]?.role==='customer'&&r.data[0]?.is_active===true,
    'INTEGRATION PRECONDITION: synthetic customer '+account.letter+
    ' profile not accessible via local PostgREST, HTTP '+r.status+
-   ' visible rows '+(Array.isArray(r.data)?r.data.length:'non-array'));
+   ' visible rows '+(Array.isArray(r.data)?r.data.length:'non-array')+
+   ' postgres code '+String(r.data?.code??'none')+
+   ' error '+String(r.data?.message??'none').slice(0,180));
  }
  const invalid=await attempt(a.rotatedJwt,'vapt-invalid-refresh-'+a.customer);
  assert.equal(invalid.status,401,'Invalid refresh must fail');
