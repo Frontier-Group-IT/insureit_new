@@ -26,3 +26,14 @@ test("later duplicate is protected but not reset or enqueued",()=>{
  assert.ok(sql.includes("sibling.state='duplicate'"));
  assert.ok(!sql.includes("q.intake_id=later.id"));
 });
+
+test("already recovered current source must be a no-op, never requeued by a future migration",()=>{
+  for(const x of [
+    "if exists", "q.state='verified'", "q.checks_passed=18",
+    "q.extraction_fingerprint='0510215116a99ab2ca9fa6144e3884c4e805df27e533b8dab973dcaae97a7a2a'",
+    "a.state='review_required'", "a.failure_code='source_pdf_review'",
+    "a.extraction_fingerprint='bafb0774bb1de07fa60b6d06165552bdadf54175fcc8d2604eefaca6e80081ed'",
+    "RETURN;"
+  ])assert.ok(sql.toLowerCase().includes(x.toLowerCase()),x);
+  assert.ok(sql.indexOf("IF EXISTS (")<sql.indexOf("SELECT i.id,i.intake_number,i.status AS intake_status"));
+});

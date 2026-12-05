@@ -25,6 +25,33 @@ GRANT SELECT ON public.policy_intake_ai_uiic_lpk909_syntax_retry_audit TO servic
 DO $exact$
 DECLARE state_row record;changed integer;
 BEGIN
+ -- The corrected active n8n parser recovered automatically after the
+ -- original syntax failure: queue verified 18/18 with a new current-PDF
+ -- extraction fingerprint at 2026-12-04T19:03:05Z. The backup one-time
+ -- syntax retry is now REDUNDANT. Preserve the successful verified result
+ -- rather than allowing a later db push to reset it to Pending.
+ IF EXISTS (
+   SELECT 1 FROM public.policy_intake_requests i
+   JOIN public.policy_intake_ai_processing_queue q ON q.intake_id=i.id
+   JOIN public.policy_intake_documents d ON d.id=q.document_id AND d.intake_id=i.id
+   JOIN public.policy_intake_ai_auto_booking_attempts a ON a.intake_id=i.id
+   WHERE i.id='43c8ded8-6f79-4f4d-a496-b1b0d908987b'::uuid
+     AND i.intake_number='PIR-261204-37BCA2'
+     AND i.status='processing' AND i.final_policy_id IS NULL
+     AND q.document_id='23fc727d-cc0f-4ce1-8e10-2aa346fda0f2'::uuid
+     AND d.is_current=true AND d.storage_bucket=i.storage_bucket
+     AND d.storage_path=i.storage_path
+     AND q.state='verified' AND q.exception_codes=ARRAY[]::text[]
+     AND q.parser_id='united_india_gcv_native_pdf'
+     AND q.checks_passed=18 AND q.lease_id IS NULL AND q.leased_until IS NULL
+     AND q.extraction_fingerprint='0510215116a99ab2ca9fa6144e3884c4e805df27e533b8dab973dcaae97a7a2a'
+     AND a.state='review_required' AND a.failure_code='source_pdf_review'
+     AND a.document_id=q.document_id AND a.policy_id IS NULL
+     AND a.extraction_fingerprint='bafb0774bb1de07fa60b6d06165552bdadf54175fcc8d2604eefaca6e80081ed'
+     AND NOT EXISTS(SELECT 1 FROM public.policy_documents pd WHERE pd.source_intake_id=i.id)
+ ) THEN
+   RETURN;
+ END IF;
  SELECT i.id,i.intake_number,i.status AS intake_status,i.ocr_status,i.final_policy_id,
    i.assigned_to_profile_id,i.matched_customer_id,i.storage_bucket,i.storage_path,
    q.document_id,q.state AS queue_state,q.last_error_code,q.exception_codes,
