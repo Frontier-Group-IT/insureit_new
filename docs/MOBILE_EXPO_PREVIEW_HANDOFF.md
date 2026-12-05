@@ -851,3 +851,5 @@ Safety:
 
 
 - **2026-12-05 — Customer Vehicle Details policy action highlight:** branch `fix/customer-vehicle-policy-action-pulse-20261205` styles the existing Add policy action solid navy with white icon/text and subtle shadow; active policies show a green animated status ring with a static reduced-motion fallback. Preserve policy eligibility, routes, expired indicators, sticky row, scrollable artwork, white surfaces and all backend behavior. Regression extended; CI/device QA pending. No merge, OTA or native build without separate authorization.
+
+- **2026-12-05 — Customer Settings popup button containment:** branch `fix/customer-settings-popup-button-contained-20261205` separates horizontal sign-out button flex sizing from single-action Language/Feedback success buttons; intrinsic vertical sizing, 20dp bottom padding and 24dp card radius. Preserves text, colors, actions, and data. IMPLEMENTED on branch; CI and installed Android/iOS visual verification pending; no merge, OTA or native build authorized.
