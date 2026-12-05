@@ -1,3 +1,4 @@
+import { PartnerVehicleArtwork } from '@/components/partner-vehicle-artwork';
 import { partnerAlert } from '@/components/ui/partner-alert-provider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -7,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { listPartnerClaimVehicleChoices, type PartnerClaimVehicleChoice } from '@/lib/claim-vehicle-choices';
 import { PartnerInsurerLogo } from '@/components/ui/partner-insurer-logo';
 import { PartnerSkeletonList } from '@/components/ui/partner-state-view';
-import { getPartnerManufacturerLogoSource } from '@/lib/catalog-logos';
 import { PartnerAssets } from '@/lib/partner-assets';
 import { createPartnerClaim } from '@/lib/claims';
 
@@ -115,7 +115,7 @@ export default function PartnerClaimVehicleSelector() {
                       style={[styles.option, isSelected && styles.optionSelected]}
                     >
                       <View style={styles.logo}>
-                        {getPartnerManufacturerLogoSource(row.make) ? <Image source={getPartnerManufacturerLogoSource(row.make)!} resizeMode="contain" style={[styles.manufacturerLogoImage, manufacturerLogoAdjustment(row.make)]}/> : <Ionicons name="car-outline" size={24} color="#55789F"/>}
+                        <PartnerVehicleArtwork kind="selector" recordId={row.customer_id} vehicleId={row.vehicle_id} style={{ width: 54, height: 44 }} />
                       </View>
                       <View style={styles.vehicleText}>
                         <Text style={[styles.plate, isSelected && styles.plateSelected]}>{row.vehicle_no || 'Registration pending'}</Text>
@@ -136,7 +136,7 @@ export default function PartnerClaimVehicleSelector() {
             onPress={() => setDropdownOpen(true)}
             style={styles.vehicleSelect}
           >
-            {choice ? <View style={styles.logo}>{getPartnerManufacturerLogoSource(choice.make) ? <Image source={getPartnerManufacturerLogoSource(choice.make)!} resizeMode="contain" style={[styles.manufacturerLogoImage, manufacturerLogoAdjustment(choice.make)]}/> : <Ionicons name="car-outline" size={24} color="#55789F"/>}</View> : <Ionicons name="car-outline" size={23} color="#1D569B" />}
+            {choice ? <PartnerVehicleArtwork kind="selector" recordId={choice.customer_id} vehicleId={choice.vehicle_id} fit="hero" style={{ width: 106, height: 76 }} /> : <Ionicons name="car-outline" size={23} color="#1D569B" />}
             <View style={styles.vehicleText}>
               <Text style={choice ? styles.plate : styles.placeholder}>{choice?.vehicle_no || 'Select vehicle number'}</Text>
               {choice ? <Text style={styles.description} numberOfLines={1}>{[choice.make,choice.model].filter(Boolean).join(' · ')}</Text> : null}
@@ -178,15 +178,6 @@ function getPolicyExpiryStatus(expiry: string | null | undefined): {
 
 // Some supplied logos have substantial transparent space within the bitmap.
 // Apply a small, make-specific optical adjustment without stretching the artwork.
-function manufacturerLogoAdjustment(make: string | null | undefined) {
-  const normalized = (make || '').trim().toLowerCase();
-  const paddedMakes = ['mahindra', 'tata', 'hyundai', 'volkswagen'];
-  if (paddedMakes.some(name => normalized === name || normalized.startsWith(name + ' '))) {
-    return { transform: [{ scale: 1.12 }] };
-  }
-  return undefined;
-}
-
 const styles = StyleSheet.create({
  root:{flex:1,backgroundColor:'#EDF5FF'},
  header:{height:67,paddingHorizontal:15,flexDirection:'row',alignItems:'center',gap:13,backgroundColor:'#081F4C'},

@@ -101,6 +101,7 @@ export type PartnerClaimDetail = {
     id: string | null;
     vehicle_no: string | null;
     make?: string | null;
+    vehicle_type?: string | null;
   };
   policy: {
     policy_no: string | null;
@@ -152,6 +153,7 @@ export async function getPartnerClaimDetail(claimId: string) {
     vehicle: {
       ...detail.vehicle,
       make: typeof matchedVehicle?.make === 'string' ? matchedVehicle.make : null,
+      vehicle_type: typeof matchedVehicle?.vehicle_type === 'string' ? matchedVehicle.vehicle_type : detail.vehicle.vehicle_type,
     },
   };
 }

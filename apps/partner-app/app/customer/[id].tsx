@@ -1,3 +1,4 @@
+import { PartnerVehicleArtwork } from '@/components/partner-vehicle-artwork';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +12,7 @@ import { PartnerStateView } from '@/components/ui/partner-state-view';
 import { PartnerStatusBadge } from '@/components/ui/partner-status-badge';
 import { getPartnerCustomerDetail, type PartnerCustomerDetail } from '@/lib/customers';
 import { formatIndianCurrency } from '@/lib/format';
-import { getPartnerInsurerLogoSource, getPartnerManufacturerLogoSource } from '@/lib/catalog-logos';
+import { getPartnerInsurerLogoSource } from '@/lib/catalog-logos';
 import { PartnerAssets } from '@/lib/partner-assets';
 import { partnerTheme } from '@/lib/theme';
 
@@ -130,7 +131,7 @@ export default function CustomerDetailScreen() {
                         accessibilityState={{ expanded }}
                         onPress={() => toggleVehicle(vehicle.vehicle_id)}
                         style={redesign.vehicleIdentity}>
-                        <Logo source={getPartnerManufacturerLogoSource(vehicle.make)} fallback={PartnerAssets.products.motorInsurance} />
+                        <PartnerVehicleArtwork kind="customer" recordId={data.customer.id} vehicleId={vehicle.vehicle_id} vehicleType={vehicle.vehicle_type} style={{ width: 90, height: 58 }} />
                         <View style={redesign.vehicleIdentityText}>
                           <Text style={redesign.recordTitle}>{vehicle.vehicle_no || 'Vehicle number not recorded'}</Text>
                           <Text style={redesign.label}>{displayParts(vehicle.make, vehicle.model, vehicle.year) || 'Not recorded'}</Text>
@@ -139,6 +140,7 @@ export default function CustomerDetailScreen() {
                       </Pressable>
                       {expanded ? (
                         <View style={redesign.vehicleExpanded}>
+                          <PartnerVehicleArtwork kind="customer" recordId={data.customer.id} vehicleId={vehicle.vehicle_id} vehicleType={vehicle.vehicle_type} fit="hero" style={{ width: '100%', height: 150 }} />
                           <Text style={redesign.vehicleGroupTitle}>IDENTITY AND REGISTRATION</Text>
                           <View style={redesign.twoColumns}>
                             <VehicleDetail icon="car-outline" label="Vehicle Type" value={vehicle.vehicle_type} />
