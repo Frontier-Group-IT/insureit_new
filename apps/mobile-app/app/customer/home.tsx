@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Platform, Alert, Animated, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
+import Reanimated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 
 import { BrandLogo } from '@/components/first-look';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
@@ -746,7 +747,13 @@ const styles = StyleSheet.create({
 });
 
 // Native horizontal scrolling owns touch gestures; idle scrolling uses the same offset.
-function VehicleMarquee({ vehicles, renderCard }: { vehicles: Vehicle[]; renderCard: (vehicle: Vehicle, key: string) => React.ReactNode }) {
+type VehicleMarqueeProps = { vehicles: Vehicle[]; renderCard: (vehicle: Vehicle, key: string) => React.ReactNode };
+
+function VehicleMarquee(props: VehicleMarqueeProps) {
+  return Platform.OS === 'ios' ? <IOSVehicleMarquee {...props} /> : <LegacyVehicleMarquee {...props} />;
+}
+
+function LegacyVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
   const scroll = useRef<ScrollView>(null);
   const position = useRef(0);
   const touching = useRef(false);
@@ -793,7 +800,7 @@ function VehicleMarquee({ vehicles, renderCard }: { vehicles: Vehicle[]; renderC
       const elapsed = previous ? Math.min(now - previous, 50) : 0;
       previous = now;
       if (initialized.current && !touching.current && !dragging.current && !momentum.current && Date.now() >= idleUntil.current) {
-        let next = position.current + elapsed * (Platform.OS === 'ios' ? 65 : 28) / 1000;
+        let next = position.current + elapsed * 28 / 1000;
         // Three identical cycles permit manual swipes in either direction from the middle.
         // Recenter only at idle, never while the native gesture or momentum is running.
         if (next >= cycleWidth * 2 || next < cycleWidth) next = cycleWidth + ((next % cycleWidth) + cycleWidth) % cycleWidth;
@@ -838,4 +845,120 @@ function VehicleMarquee({ vehicles, renderCard }: { vehicles: Vehicle[]; renderC
       </View>) : vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
     </ScrollView>
   </View>;
+}
+
+// iOS drives native scroll offsets synchronously on the UI thread, not through
+// repeated JS-to-native commands. Native drag and deceleration retain control.
+function IOSVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
+  const [width, setWidth] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const signature = vehicles.map(vehicle => vehicle.id).join('|');
+  const cycleWidth = vehicles.length * 250;
+  const looping = vehicles.length > 1 && width > 0 && cycleWidth - 10 > width && !reducedMotion;
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
+  useEffect(() => {
+    let alive = true;
+    let motionChanged = false;
+    const app = AppState.addEventListener('change', state => setForeground(state === 'active'));
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { motionChanged = true; setReducedMotion(value); });
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (alive && !motionChanged) setReducedMotion(value); }).catch(() => {});
+    return () => { alive = false; app.remove(); motion.remove(); };
+  }, []);
+  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ overflow: 'hidden' }}>
+    {looping ? <IOSVehicleLoop key={signature} vehicles={vehicles} renderCard={renderCard} cycleWidth={cycleWidth} active={focused && foreground} /> :
+      <ScrollView horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+        {vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
+      </ScrollView>}
+  </View>;
+}
+
+function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMarqueeProps & { cycleWidth: number; active: boolean }) {
+  const ref = useAnimatedRef<React.ComponentRef<typeof Reanimated.ScrollView>>();
+  const ready = useSharedValue(false);
+  const initialized = useSharedValue(false);
+  const enabled = useSharedValue(false);
+  const position = useSharedValue(cycleWidth);
+  const touching = useSharedValue(false);
+  const pauseUntil = useSharedValue(0);
+  const manual = useSharedValue(false);
+  useEffect(() => {
+    enabled.value = active;
+    if (!active) {
+      touching.value = false;
+      manual.value = false;
+      pauseUntil.value = 0;
+    }
+    return () => { enabled.value = false; };
+  }, [active, enabled, touching, manual, pauseUntil]);
+
+  const handler = useAnimatedScrollHandler({
+    onBeginDrag: event => {
+      manual.value = true;
+      position.value = event.contentOffset.x;
+      pauseUntil.value = Date.now() + 3000;
+    },
+    onScroll: event => {
+      if (touching.value || manual.value) {
+        position.value = event.contentOffset.x;
+        pauseUntil.value = Date.now() + 3000;
+      }
+    },
+    onEndDrag: event => {
+      position.value = event.contentOffset.x;
+      pauseUntil.value = Date.now() + 3000;
+    },
+    onMomentumBegin: () => {
+      manual.value = true;
+      pauseUntil.value = Date.now() + 3000;
+    },
+    onMomentumEnd: event => {
+      position.value = event.contentOffset.x;
+      pauseUntil.value = Date.now() + 3000;
+    },
+  });
+  useFrameCallback(frame => {
+    'worklet';
+    if (!enabled.value || !ready.value) return;
+    if (!initialized.value) {
+      initialized.value = true;
+      position.value = cycleWidth;
+      scrollTo(ref, cycleWidth, 0, false);
+      return;
+    }
+    if (touching.value || Date.now() < pauseUntil.value) return;
+    // Native scroll events extend the cooldown during inertia. A missing
+    // momentum-end event cannot permanently latch the automatic animation.
+    manual.value = false;
+    const elapsed = Math.min(frame.timeSincePreviousFrame ?? 0, 50);
+    let next = position.value + elapsed * 65 / 1000;
+    if (next >= cycleWidth * 2 || next < cycleWidth) next = cycleWidth + ((next % cycleWidth) + cycleWidth) % cycleWidth;
+    position.value = next;
+    scrollTo(ref, next, 0, false);
+  });
+  const endTouch = () => {
+    touching.value = false;
+    pauseUntil.value = Date.now() + 3000;
+  };
+  return <Reanimated.ScrollView
+    ref={ref}
+    horizontal
+    directionalLockEnabled
+    showsHorizontalScrollIndicator={false}
+    scrollEventThrottle={16}
+    contentInsetAdjustmentBehavior="never"
+    onContentSizeChange={contentWidth => { if (contentWidth >= cycleWidth * 3 - 1) ready.value = true; }}
+    onTouchStart={() => { touching.value = true; manual.value = true; pauseUntil.value = Date.now() + 3000; }}
+    onTouchEnd={endTouch}
+    onTouchCancel={endTouch}
+    onScroll={handler}
+  >
+    {[0, 1, 2].map(copy => <View key={copy} accessibilityElementsHidden={copy !== 1} importantForAccessibility={copy !== 1 ? 'no-hide-descendants' : 'auto'} style={{ flexDirection: 'row', gap: 10, paddingRight: 10, width: cycleWidth }}>
+      {vehicles.map(vehicle => renderCard(vehicle, copy + ':' + vehicle.id))}
+    </View>)}
+  </Reanimated.ScrollView>;
 }
