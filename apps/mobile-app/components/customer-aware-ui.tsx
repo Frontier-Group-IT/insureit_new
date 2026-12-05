@@ -379,6 +379,9 @@ function initialFor(name: string) {
 
 function topPaddingFor(spacing: ScreenProps['topSpacing']) {
   switch (spacing) {
+    case 'customer-register':
+      // The fixed customer header is 58 dp; leave exactly 8 dp below it.
+      return 66;
     case 'tight':
       return 76;
     case 'compact':
