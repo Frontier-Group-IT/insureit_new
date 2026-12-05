@@ -130,7 +130,7 @@ assert(page.includes('customer-vehicle-compliance-field flex min-w-0 items-cente
 assert(page.includes('border border-[#E1E9F3] bg-white px-2 py-1'), "Compliance field backgrounds must be white with subtle borders");
 for (const selector of [
   '.customer-vehicle-detail .customer-vehicle-header',
-  '.customer-vehicle-detail .customer-vehicle-compliance-field',
+  '.customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field',
   '.customer-vehicle-compliance-field dt',
   '.customer-vehicle-compliance-field dd',
   '.customer-vehicle-compliance-field svg',
