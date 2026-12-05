@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCurrentSession, getCustomerForUser, signOut } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { CustomerPatternPad } from '@/components/customer-pattern-pad';
+import { CustomerSettingsActionPopup, type CustomerSettingsDialog } from '@/components/customer-settings-action-popup';
 import { validPattern } from '@/lib/customer-pattern-security';
 import { UniversalBottomTabs } from '@/components/ui';
 import { getSelectedCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
@@ -42,6 +43,7 @@ export default function CustomerSettingsAppInfoScreen() {
   const [patternMessage,setPatternMessage]=useState('');
   const [patternSaving,setPatternSaving]=useState(false);
   const [feedback, setFeedback] = useState(false);
+  const [actionDialog, setActionDialog] = useState<CustomerSettingsDialog>(null);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
@@ -86,7 +88,7 @@ export default function CustomerSettingsAppInfoScreen() {
       if (error) throw error;
       await AsyncStorage.removeItem('insureit.feedback.reminder.' + session.user.id).catch(()=>undefined);
       setFeedback(false);
-      Alert.alert('Thank you', 'Your feedback has been submitted.');
+      setActionDialog('feedback-success');
     } catch { setFeedbackMessage('Feedback could not be submitted. Please try again.'); }
     finally { sendingRef.current = false; setSending(false); }
   }
@@ -167,7 +169,7 @@ export default function CustomerSettingsAppInfoScreen() {
           <SectionLabel>SECURITY & PREFERENCES</SectionLabel>
           <View style={styles.card}>
             <SettingsRow icon="shield-check-outline" title="Security" subtitle="Biometric re-entry and pattern lock" onPress={() => setSection('security')} />
-            <SettingsRow icon="translate" title="Language" subtitle="English · other languages not yet available" onPress={() => Alert.alert('Language', 'INSUREIT currently supports English.')} last />
+            <SettingsRow icon="translate" title="Language" subtitle="English · other languages not yet available" onPress={() => setActionDialog('language')} last />
           </View>
           <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
           <View style={styles.card}>
@@ -176,7 +178,7 @@ export default function CustomerSettingsAppInfoScreen() {
           </View>
           <SectionLabel>ACCOUNT</SectionLabel>
           <View style={styles.card}>
-            <SettingsRow icon="logout" title="Logout" onPress={() => Alert.alert('Sign out?', 'Sign out of this customer account?', [{text:'Cancel',style:'cancel'},{text:'Sign out',style:'destructive',onPress:()=>void signOut(router)}])} last />
+            <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last />
           </View>
         </> : null}
         {section === 'security' ? <>
@@ -269,6 +271,11 @@ export default function CustomerSettingsAppInfoScreen() {
           </View>
         </View>
       </Modal>
+      <CustomerSettingsActionPopup
+        dialog={actionDialog}
+        onClose={() => setActionDialog(null)}
+        onConfirmSignOut={() => { setActionDialog(null); void signOut(router); }}
+      />
       {contextReady ? <UniversalBottomTabs role="customer" pathname="/customer/settings-app-info" bottomInset={insets.bottom} customerContext={selectedContext} /> : null}
     </SafeAreaView>
   );
