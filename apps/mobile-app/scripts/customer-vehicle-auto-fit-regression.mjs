@@ -27,3 +27,20 @@ assert.match(web, /<FittedVehicleArtwork src=\{src\}/, 'Customer web portal cont
 assert.match(webFitted, /vehicleArtworkBounds/, 'Web fitting continues to use shared conservative bounds');
 assert.match(operations, /<FittedVehicleArtwork src=\{url\}/, 'Operations tables retain safe image fitting');
 console.log('Vehicle-aware auto fit contracts passed across Customer App and web/Operations portals.');
+
+const marquee = home.slice(home.indexOf('function VehicleMarquee('));
+assert.match(marquee, /<ScrollView[\s\S]*horizontal[\s\S]*nestedScrollEnabled/);
+assert.match(marquee, /onScrollBeginDrag=/);
+assert.match(marquee, /onScrollEndDrag=/);
+assert.match(marquee, /onMomentumScrollBegin=/);
+assert.match(marquee, /onMomentumScrollEnd=/);
+assert.match(marquee, /onTouchCancel=/);
+assert.match(marquee, /Date.now\(\) \+ 3000/);
+assert.match(marquee, /!touching.current && !dragging.current && !momentum.current/);
+assert.match(marquee, /!looping \|\| !focused \|\| !foreground/);
+assert.match(marquee, /!reducedMotion/);
+assert.match(marquee, /cancelAnimationFrame\(frame\)/);
+assert.match(marquee, /\[0, 1, 2\].map/);
+assert.match(home, /vehicles=\{vehicles.slice\(0, 6\)\}/);
+assert.ok(!marquee.includes('<Animated.View'));
+console.log('Customer Home native manual and idle vehicle carousel contracts passed.');
