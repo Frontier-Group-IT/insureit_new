@@ -20,8 +20,7 @@ function compileHandler(){
   ['export async function DELETE()','async function DELETE()'],
   ['  let body: { access_token?: string; refresh_token?: string; expires_in?: number };','  let body;'],
   ['(await request.json()) as typeof body','(await request.json())'],
-  ['.maybeSingle<CustomerSessionProfile>()','.maybeSingle()'],
-  ['body.expires_in as number','body.expires_in']
+  ['.maybeSingle<CustomerSessionProfile>()','.maybeSingle()']
  ];
  for(const [before,after] of edits){assert.ok(body.includes(before),'Route source changed: '+before);body=body.replace(before,after)}
  body=body.replaceAll(' as const','');
