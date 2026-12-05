@@ -92,8 +92,7 @@ export default function VehicleDetailScreen() {
 
   return (
     <Screen title="Vehicle Detail" subtitle={vehicle.vehicle_no} showLogout showTitleHeader={false} connectCustomerHeader>
-      <View style={styles.heroCard}>
-        <View style={styles.heroTop}>
+      <View style={styles.heroTop}>
           <View style={styles.heroCopy}>
             <View style={styles.heroVehicleLine}>
               <Text style={styles.vehicleNo} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{vehicle.vehicle_no}</Text>
@@ -117,7 +116,8 @@ export default function VehicleDetailScreen() {
               <Text style={styles.compactPolicyActionText}>Add policy</Text>
             </Pressable>
           )}
-        </View>
+      </View>
+      <View style={styles.heroCard}>
         <View style={[styles.vehicleImageShell, { height: Math.min(320, Math.round(screenWidth * (vehicleClassCode(vehicle) === 'PCP' ? 0.56 : 0.72))) }]}>
           <CustomerVehicleArtwork vehicle={vehicle} fallback={vehicleImage} fitHero style={styles.vehicleImage} />
         </View>
@@ -364,7 +364,7 @@ function formatDate(value?: string | null) {
 
 const styles = StyleSheet.create({
   heroCard: { marginTop: 0, marginHorizontal: -14, overflow: 'hidden', borderRadius: 0, marginBottom: 10, backgroundColor: '#FFFFFF' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 10, paddingBottom: 6, backgroundColor: '#FFFFFF' },
   heroCopy: { flex: 1, minWidth: 0 },
   heroVehicleLine: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0 },
   vehicleNo: { flexShrink: 1, color: palette.navy, fontSize: 18, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   policyStatusHelperExpired: { color: '#B42318' },
   policyStatusHelperDue: { color: '#946200' },
   alertSection: { padding: 10, backgroundColor: '#FFFBF3', borderColor: '#E8D7B5', borderWidth: 1 },
-  detailSection: { backgroundColor: '#F8FBFF', borderColor: '#D7E6FA' },
+  detailSection: { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 6 },
   compactSectionRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 9 },
   alertIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FFF1D8', alignItems: 'center', justifyContent: 'center' },
