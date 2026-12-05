@@ -46,3 +46,9 @@ The first fixture attempt was invalid because the existing `public.can_access_cu
 The successful run also passed the earlier anonymous private-file denial, signed URL tampering, synthetic Firebase SQL rules, and the seven selected public RLS production metadata-digest comparisons.
 
 **Boundary: local GoTrue-issued JWTs, NOT Firebase-signed JWTs; this does not prove the Firebase issuer/JWK trust chain, production application routes, or all staff/partner scopes.** Full production-to-disposable authorization parity remains NO-GO because other historical functions, grants, triggers and policy definitions are still missing. No production changes or PR merge were made.
+
+## Additional negative security test verified
+
+[Disposable full replay #47481836051](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47481836051) **completed successfully**. The two-user HTTP signing suite now also **modifies customer A's JWT payload to claim customer B's subject ID without re-signing** and attempts to sign B's private claim PDF. Local Storage correctly rejected the tampered JWT. All four genuine customer signing permutations, private URL download, public/anon denial, and the seven selected RLS production metadata comparisons still passed in this same run. The local containers were discarded.
+
+This tests local GoTrue JWT cryptographic integrity at the Storage service boundary. It is **not** evidence of successful Firebase-issued JWT validation, since the Firebase customer identity gateway is a different issuer and trust path. Remaining application-route and production-parity gates stay open.
