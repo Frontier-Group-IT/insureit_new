@@ -18,6 +18,7 @@ on:
       - 'scripts/security/vapt-local-storage-http.mjs'
       - 'scripts/security/vapt-local-two-user-storage-http.mjs'
       - 'scripts/security/vapt-customer-session-real-auth.mjs'
+      - 'scripts/security/vapt-customer-session-next-http.mjs'
   workflow_dispatch:
 
 permissions:
@@ -171,6 +172,14 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           node scripts/security/vapt-local-storage-http.mjs "$RUNNER_TEMP/vapt-disposable-local-status.env"
           rm -f "$RUNNER_TEMP/vapt-disposable-local-status.env"
+      - name: Install isolated Next.js test runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_PROJECT_REF:-}"
+          test -z "${DATABASE_URL:-}"
+          npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify own vs cross-customer Storage signing with two real local Auth sessions
         shell: bash
         run: |
