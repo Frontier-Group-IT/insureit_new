@@ -82,7 +82,7 @@ async function main(){
     apikey:anon,Authorization:'Bearer '+a.jwt,'Content-Type':'application/json'
    },body:JSON.stringify({expiresIn:60})});
    if(a===target){
-    if(!sign.ok)fail('OWN synthetic file signing failed HTTP '+sign.status);
+    if(!sign.ok)fail('OWN synthetic file signing failed HTTP '+sign.status+' code='+String(sign.data?.error||sign.data?.statusCode||'none')+' message='+String(sign.data?.message||'none').slice(0,250));
     const link=sign.data?.signedURL??sign.data?.signedUrl;
     if(!link)fail('OWN signed URL missing');
     const resolved=new URL(link.startsWith('/object/sign/')?'/storage/v1'+link:link,storage+'/');
