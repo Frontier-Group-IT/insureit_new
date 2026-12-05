@@ -794,3 +794,45 @@
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field svg {
   color: var(--customer-dark-link) !important;
 }
+
+/* Customer registers and onboarding: keep interaction states on the dark palette. */
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-register-row:is(:hover,:focus-within,:focus-visible) {
+  background-color: var(--customer-dark-tint) !important;
+  box-shadow: inset 3px 0 0 var(--customer-dark-accent);
+}
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-register-row .customer-register-logo {
+  background-color: #ffffff !important;
+  border-radius: 4px;
+}
+.customer-compact[data-customer-theme="dark"] :is(.customer-policies-page,.customer-vehicles-page) .customer-register-control {
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] :is(.customer-policies-page,.customer-vehicles-page) .customer-register-control:focus-within {
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] :is(.customer-add-policy-page,.customer-add-vehicle-page) .customer-workflow label {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] :is(.customer-add-policy-page,.customer-add-vehicle-page) .customer-workflow :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea) {
+  background-color: var(--customer-dark-inset) !important;
+  color: var(--customer-dark-text) !important;
+  border-color: var(--customer-dark-border) !important;
+  box-shadow: none !important;
+  color-scheme: dark;
+}
+.customer-compact[data-customer-theme="dark"] :is(.customer-add-policy-page,.customer-add-vehicle-page) .customer-workflow :is(input,select,textarea):focus-visible {
+  border-color: var(--customer-dark-link) !important;
+  outline: 2px solid var(--customer-dark-link);
+  outline-offset: 1px;
+}
+.customer-compact[data-customer-theme="dark"] :is(.customer-add-policy-page,.customer-add-vehicle-page) .customer-workflow select option {
+  background-color: var(--customer-dark-inset) !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-add-vehicle-page [class~="divide-x"] > :not(:first-child) {
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-policy-detail .policy-detail-card:hover {
+  border-color: var(--customer-dark-link) !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16);
+}
