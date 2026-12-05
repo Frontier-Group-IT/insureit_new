@@ -2,7 +2,7 @@
 
 ## Finding: customer session bootstrap does not bind the supplied refresh token to the verified access-token subject
 
-**Status:** Mitigation implemented in draft PR #5551. Mocked runtime, disposable real GoTrue adapter, **real Next.js route HTTP and middleware refresh**, and earlier full portal CI passed. Actual browser SDK state synchronization and concurrent refresh behavior remain outstanding. **Security release decision:** NO-GO until independent end-to-end retesting.
+**Status:** Mitigation implemented in draft PR #5551. Mocked runtime, real local GoTrue, **actual Next.js route/middleware**, disposable **Chromium protected-page navigation and logout**, and browser-style Supabase SDK state tests passed. SMS OTP UI, concurrent refresh races and real Firebase/production RLS parity remain outstanding. **Security release decision:** NO-GO until independent end-to-end retesting.
 
 ### Exact affected application sources
 
@@ -50,17 +50,19 @@ In commit `a2b49a3`, the real Next.js disposable HTTP test now creates an actual
 
 The full disposable run [#47505861952](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47505861952) **passed** the SDK test and earlier real Next.js route/middleware tests. This is real SDK code and local Auth HTTP, but there is **no actual browser engine**, OTP form interaction, page reload/navigation, automatic refresh timer, or concurrent refresh race in this test. Do not claim a complete browser end-to-end or certification pass.
 
-### Open Chromium protected-home redirect finding — not yet passed
+### Actual Chromium customer protected-page lifecycle — passed in disposable environment
 
-A real Chromium Playwright test was introduced using disposable local GoTrue and Next.js in commits `cc2883f`, `05dafa4`, `567af2f`, and `4c6d6f8`. Initial test-runner blockers (Playwright Ubuntu version incompatibility and monorepo npm dependency-resolution collision) were fixed by pinning the disposable runner to Ubuntu 24.04 and installing Playwright separately under `RUNNER_TEMP`. **Chromium does launch** and accepts synthetic Customer Web cookies.
+The Chromium Playwright test now **passes** with local Next.js, synthetic customer profiles and real local Supabase GoTrue. [Full disposable replay #47513401577](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47513401577) verified initial public login, server-issued `HttpOnly` customer cookie persistence, redirect to the actual `/customer/home` protected page, and logout clearing customer cookies followed by return to public login. Earlier local SDK `setSession`/refresh/storage testing is separately evidenced in [#47505861952](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47505861952).
 
-The browser test currently **fails**, not a certification pass. See [replay #47509580471](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47509580471). The authenticated `/customer/login` middleware responds HTTP 307 to `/customer/home`, but browser navigation to `/customer/home` responds HTTP 307 back to `/customer/login`; direct authenticated `/customer/home` HTTP probing returned HTTP 500. Response tracing showed no cookie-clearing `Set-Cookie` header on the home redirect. The exact cause—protected page SSR identity/cookie handling versus disposable page data/runtime dependencies—is unresolved. **Do not interpret the earlier real middleware/API route pass as a full protected page browser test pass.** Credentials are never printed in CI diagnostic output.
+The earlier failing Chromium runs were investigated **without changing production authentication or bypassing authorization**. Root causes were isolated test fixture/environment differences:
+- Production grants `authenticated` SELECT on `public.insurance_companies` and EXECUTE on `public.can_manage_sales_records()`; the synthetic fixture initially omitted them. Production privilege checks were read-only, and fixes applied only to the disposable fixture.
+- Next.js development middleware canonicalized the redirect hostname from `127.0.0.1:3093` to `localhost:3093`; Chromium correctly did not forward host-scoped cookies to a different hostname. The isolated server and Chromium now consistently use `localhost` (commit `cc03006`).
 
-Until this failsafe test is green, keep PR #5551 draft, with no deployment or merge; do not loosen `getCustomerWebSession` access checks or use a mock protected page as proof of full home-page authorization.
+**Remaining boundary:** Browser test bootstraps with disposable GoTrue tokens through the real Next.js session route; it does **not** interact with SMS OTP UI, exercise concurrent tab refresh timing, or verify genuine production Firebase-issued JWTs. This is not a full VAPT certification or production parity approval. Keep this PR draft pending remaining independent gates.
 
 ### Remaining verification requirements
 
-1. Verify true browser lifecycle behavior and UI token synchronization using Playwright or a comparable isolated browser; the actual SDK's `setSession`/refresh/storage behavior now passes in an in-memory adapter but browser events, navigation and refresh races remain untested.
+1. Verify complete SMS OTP login/signup form navigation and SDK state synchronization in an actual browser; synthetic-token Chromium cookie/protected-page/logout and isolated SDK storage checks now pass, but OTP UI and concurrent refresh events remain untested.
 2. Test SDK token synchronization, concurrent refresh, session expiry and refresh-token reuse in an isolated browser/Next.js environment; a passing source contract alone is not sufficient.
 3. Deny invalid, expired, mismatched and missing credentials without writing cookies; handle upstream Auth unavailability without bypassing verification.
 4. Preserve positive and negative route tests on future changes, and execute a true isolated Next.js/server/browser end-to-end test with two disposable real Auth users.
