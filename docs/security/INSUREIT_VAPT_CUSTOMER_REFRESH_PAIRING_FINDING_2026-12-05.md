@@ -38,9 +38,15 @@ The first real-Auth adapter replay exposed a disposable-only missing `authentica
 
 These pass results validate the **route-handler body through the local HTTP Auth/PostgREST adapter**, not a real Next.js server, browser events, middleware refresh racing, or Firebase-issued JWT signatures.
 
+### First full Next.js route-over-HTTP verification
+
+Disposable replay [#47504131112](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47504131112) passed with `npm ci` installed in the isolated runner and a real Next.js development HTTP server bound to `127.0.0.1:3093`. The test in `scripts/security/vapt-customer-session-next-http.mjs` calls the actual compiled `/api/customer/auth/session` and `/customer/auth/session` routes with two real local GoTrue users and `supabase-js`, proving valid A/A and B/B cookies, malformed/missing/invalid-refresh rejection, cross-user mismatch rejection with no cookies, `Cache-Control: no-store`, and logout cookie clearing. No production or remote credentials are configured. The server's entire process group is terminated after the test.
+
+**Remaining boundary:** This is real Next.js route HTTP in a disposable CI environment, **not** a Playwright browser session. The follow-on middleware cookie refresh/Customer-only routing test was added on `ad91f1b` and requires its own replay result; do not assume it passed from the earlier Next.js route run.
+
 ### Remaining verification requirements
 
-1. Validate the complete Next.js route over HTTP with real synthetic Supabase credentials, including cookie serialization and browser lifecycle. The handler-body HTTP adapter passed but does not instantiate the actual Next.js server.
+1. Verify true browser lifecycle behavior and SDK token synchronization using Playwright or a comparable isolated browser; the actual Next.js route HTTP checks now pass, but browser events/races remain untested.
 2. Test SDK token synchronization, concurrent refresh, session expiry and refresh-token reuse in an isolated browser/Next.js environment; a passing source contract alone is not sufficient.
 3. Deny invalid, expired, mismatched and missing credentials without writing cookies; handle upstream Auth unavailability without bypassing verification.
 4. Preserve positive and negative route tests on future changes, and execute a true isolated Next.js/server/browser end-to-end test with two disposable real Auth users.
