@@ -61,7 +61,9 @@ async function main(){
   if(!sign.ok)fail('NO-GO: local signed URL request HTTP '+sign.status);
   const link=sign.json()?.signedURL??sign.json()?.signedUrl;
   if(typeof link!=='string'||!link)fail('NO-GO: no signed URL returned');
-  const signed=new URL(link,base+'/');
+  // Storage returns /object/sign/... relative to /storage/v1, not origin.
+  // Normalize only this documented API-relative path; reject off-host URLs.
+  const signed=new URL(link.startsWith('/object/sign/')?'/storage/v1'+link:link,base+'/');
   if(signed.origin!==api||!signed.pathname.startsWith('/storage/v1/object/sign/'))
    fail('NO-GO: signed URL is not local');
   const get=await request(signed,{headers:headers(anon)});
