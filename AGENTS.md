@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer Settings scroll and fixed navigation:** Settings-only opt-in in-flow bottom tabs reserve their actual layout height including safe-area inset; the bounded flex ScrollView keeps account, security, app information, update action and status fully reachable while header and tabs remain fixed. Shared tabs default remains absolute for all other routes. No visual redesign, data, security, native dependency or backend change. IMPLEMENTED on branch `fix/customer-settings-scroll-bottom-nav-20261205`; CI, merge, OTA and installed-device QA pending.
+
 - **2026-12-05 — Customer Home manual vehicle carousel:** branch `fix/customer-home-manual-vehicle-carousel-20261205` replaces animation-only marquee with native horizontal ScrollView, preserving six-card limit, original card UI and routing; auto moves at 28pt/s when idle, pauses for touch/drag/momentum and resumes after 3s, uses repeated cycles and idle recenter, disables motion when reduced-motion or unfocused/backgrounded. Source regression added; CI, merge, OTA and iOS/Android gesture QA pending. No backend/native changes.
 
 - **2026-12-05 — Customer Settings popup button containment:** branch `fix/customer-settings-popup-button-contained-20261205` separates horizontal sign-out button flex sizing from single-action Language/Feedback success buttons; intrinsic vertical sizing, 20dp bottom padding and 24dp card radius. Preserves text, colors, actions, and data. IMPLEMENTED on branch; initial Mobile and Web CI passed; main reconciliation requires fresh CI; merge and OTA authorized, installed Android/iOS visual QA pending; no native build authorized.
