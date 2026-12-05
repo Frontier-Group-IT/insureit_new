@@ -120,6 +120,8 @@ jobs:
         run: node --test infra/policy-learning/motor-recovery/uiic-source-family.test.mjs
       - name: Verify actual portal UIIC native-source classifier
         run: node --experimental-strip-types --test infra/policy-learning/motor-recovery/uiic-native-route.test.mjs
+      - name: Verify exact-one Punjab Tata Signa source replay safeguards
+        run: node --test infra/policy-learning/motor-recovery/uiic-punjab-tata-once-replay.test.mjs
       - name: Verify Punjab Tata Signa printed CGST SGST source and canonical negatives
         run: node --test infra/policy-learning/motor-recovery/uiic-punjab-tata-signa-parser.test.mjs
       - name: Verify UIIC source-premium contracts with negative fixtures
