@@ -441,7 +441,7 @@ export function ExchangeMarketplaceHome({
               <Pressable onPress={onBrowseAll} hitSlop={8} accessibilityRole="button" accessibilityLabel="View all featured vehicles">
                 <View style={styles.viewAllRow}>
                   <Text style={styles.featuredViewAll}>View all</Text>
-                  <MaterialCommunityIcons name="arrow-right" size={16} color="#E1ECFF" />
+                  <MaterialCommunityIcons name="arrow-right" size={16} color="#1455AB" />
                 </View>
               </Pressable>
             </View>
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
 
   pageHeadingRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pageTitle: { flexShrink: 0, color: '#0A2146', fontSize: 19, fontWeight: '900' },
-  sellHeadingAction: { flex: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
+  sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
   sellHeadingText: { flexShrink: 1, textAlign: 'right', fontSize: 9, lineHeight: 12, color: '#164BB8', fontWeight: '800' },
   selectedLocationRow: { marginTop: 12, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 5 },
   selectedLocationText: { maxWidth: '85%', color: '#123F8F', fontSize: 12, fontWeight: '800' },
@@ -868,10 +868,10 @@ const styles = StyleSheet.create({
   sectionSubtitle: { marginTop: 2, color: '#8290A3', fontSize: 8.8, fontWeight: '700' },
   sectionAction: { color: '#1455AB', fontSize: 12, fontWeight: '800' },
 
-  featuredSection: { marginTop: 24, borderRadius: 16, backgroundColor: '#1B2028', paddingVertical: 14, paddingLeft: 12, overflow: 'hidden' },
-  featuredHeading: { paddingRight: 12, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#39414E', marginBottom: 12 },
-  featuredHeadingText: { fontSize: 16, fontWeight: '900', color: '#FFFFFF' },
-  featuredViewAll: { fontSize: 11, fontWeight: '800', color: '#E1ECFF' },
+  featuredSection: { marginTop: 24, marginHorizontal: -18, borderRadius: 16, backgroundColor: '#FFFFFF', paddingVertical: 14, borderWidth: 1, borderColor: '#E2E7F0', overflow: 'hidden' },
+  featuredHeading: { paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E2E7F0', marginBottom: 12 },
+  featuredHeadingText: { fontSize: 16, fontWeight: '900', color: '#0A2146' },
+  featuredViewAll: { fontSize: 11, fontWeight: '800', color: '#1455AB' },
   carouselWrap: { marginTop: 18 },
   carouselDots: { marginTop: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 },
   carouselDot: { width: 7, height: 5, borderRadius: 4, backgroundColor: '#CCD5E5' },
@@ -885,7 +885,7 @@ const styles = StyleSheet.create({
   intentTitle: { marginTop: 11, color: '#0F1D33', fontSize: 12.5, fontWeight: '900' },
   intentCopy: { marginTop: 4, color: '#69768A', fontSize: 10, lineHeight: 14, fontWeight: '600' },
 
-  featureRail: { paddingRight: 18, gap: 12 },
+  featureRail: { paddingHorizontal: 12, gap: 12 },
   featureCard: { width: 330, overflow: 'hidden', borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE7F0' },
   featureImageWrap: { height: 180, margin: 9, borderRadius: 10, overflow: 'hidden', backgroundColor: '#EDF1F6' },
   featureImage: { width: '100%', height: '100%' },

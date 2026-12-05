@@ -39,6 +39,6 @@ assert.match(vehicle, /detailSection: \{ backgroundColor: '#FFFFFF'/, 'Vehicle d
 assert.match(activeScreen, /vehicleDetailPage = pathname === '\/customer\/vehicle-detail'/, 'White background is route scoped');
 assert.match(activeScreen, /vehicleDetailPage && localStyles\.whiteSurface/, 'Vehicle detail uses white surfaces');
 assert.match(activeScreen, /whiteSurface: \{ backgroundColor: '#FFFFFF' \}/);
-assert.match(activeScreen, /!vehicleDetailPage \? <>/, 'Decorative tinted backdrops excluded on this route');
+assert.match(activeScreen, /!vehicleDetailPage && !profilePage \? <>/, 'Decorative tinted backdrops excluded on this route');
 assert.match(activeScreen, /let stickyCount = 1;/, 'Vehicle detail keeps only its first child sticky');
 console.log('Customer vehicle seamless white hero source regression passed.');

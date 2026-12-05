@@ -31,7 +31,7 @@ console.log('Effective Customer register header gap is 8 dp on all three opted-i
 
 const profile = read('app/customer/profile.tsx');
 assert.match(profile, /<Screen title="Profile" showTitleHeader=\{false\} topSpacing="customer-register">/);
-assert.match(profile, /hero: \{ minHeight: 138,[^}]*backgroundColor: 'transparent'/);
+assert.match(profile, /hero: \{ minHeight: 122,[^}]*backgroundColor: 'transparent'/);
 assert.match(profile, /customerName: \{ color: palette.navy/);
 assert.match(profile, /customerId: \{ color: palette.slate/);
 assert.match(profile, /avatarStage: \{ width: 118, height: 118/);
@@ -43,3 +43,23 @@ for (const variant of ['motor-policy', 'life-health-policy', 'policy']) {
   assert.equal((screen.match(/topSpacing="customer-register"/g) || []).length, 1, variant + ' must opt in once');
 }
 console.log('Profile and all three policy detail variants use compact customer header spacing.');
+
+assert.match(profile, /pageHeading: \{ marginTop: 0, marginBottom: 0,/);
+assert.match(profile, /hero: \{ minHeight: 122,[^}]*paddingTop: 0, paddingBottom: 4, backgroundColor: 'transparent'/);
+assert.ok(active.includes("const profilePage = normalizeCustomerListPath(pathname) === '/customer/profile';"));
+assert.ok(active.includes("if (pathname === '/customer/group/profile') return '/customer/profile';"));
+assert.ok(active.includes('{!vehicleDetailPage && !profilePage ? <>'));
+assert.ok(active.includes('profilePage && localStyles.profileFixedPageArea'));
+assert.ok(active.includes('profilePage && localStyles.profileScrollBody'));
+assert.match(active, /profileFixedPageArea: \{ paddingBottom: 2 \}/);
+assert.match(active, /profileScrollBody: \{ paddingTop: 2 \}/);
+console.log('Profile-only flat background and compact identity spacing verified.');
+
+// The KYC status badge belongs to the sticky heading, not the identity body.
+const heading = profile.match(/<View style=\{styles\.pageHeading\}>([\s\S]*?)\n      <\/View>/);
+assert.ok(heading, 'Profile heading is required');
+assert.ok(heading[1].includes('styles.verified'));
+assert.ok(heading[1].includes('KYC under review'));
+assert.equal((profile.match(/<View style=\{\[styles\.verified, !kycCompleted && styles\.pendingVerification\]\}>/g) || []).length, 1);
+assert.match(profile, /verified: \{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99/);
+console.log('Single KYC status badge aligned in Profile heading.');
