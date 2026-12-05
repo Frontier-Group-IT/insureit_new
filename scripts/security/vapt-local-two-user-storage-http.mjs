@@ -86,6 +86,23 @@ async function main(){
    if(!upload.ok)fail('Local admin synthetic PDF upload HTTP '+upload.status);
    objects.push(a.path);
   }
+  // Exercise the real PostgREST claims RLS path under each freshly verified
+  // local GoTrue JWT. The production-derived disposable Firebase policy overlay
+  // is separate; this verifies local Supabase Auth customer isolation only.
+  for(const a of accounts)for(const target of accounts){
+   const claimsUrl=new URL(base+'/rest/v1/claims');
+   claimsUrl.searchParams.set('select','id,customer_id');
+   claimsUrl.searchParams.set('id','eq.'+target.claim);
+   const result=await req(claimsUrl,{headers:{apikey:anon,Authorization:'Bearer '+a.jwt,Accept:'application/json'}});
+   if(!result.ok||!Array.isArray(result.data))
+    fail('Local customer claims RLS request failed HTTP '+result.status);
+   if(a===target){
+    if(result.data.length!==1||result.data[0]?.id!==target.claim||result.data[0]?.customer_id!==a.customer)
+     fail('OWN synthetic claim not visible to its customer under real HTTP RLS');
+   }else if(result.data.length!==0){
+    fail('SECURITY FAILURE: cross-customer claim visible under real HTTP RLS');
+   }
+  }
   for(const a of accounts)for(const target of accounts){
    const endpoint=storage+'/object/sign/'+bucket+'/'+target.path;
    const sign=await req(endpoint,{method:'POST',headers:{
@@ -125,6 +142,7 @@ async function main(){
   console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
   console.log('PASS: altered JWT sub rejected by local Storage token verification');
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
+  console.log('PASS: customer claim PostgREST own-row visibility and cross-customer denial with real local JWTs');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
