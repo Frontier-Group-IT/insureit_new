@@ -96,6 +96,19 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  }
  const [a,b]=accounts;
  assert.ok(a.rotatedRefresh&&b.rotatedRefresh,'Rotated disposable customer sessions required');
+ // Ensure both real Auth JWTs can independently read their own active
+ // customer profiles. A 401 from this precheck is not a refresh-pair denial.
+ for(const account of [a,b]){
+  const url=new URL(base+'/rest/v1/profiles');
+  url.searchParams.set('select','role,is_active');
+  url.searchParams.set('id','eq.'+account.id);
+  const r=await json(url,{headers:{apikey:anon,Authorization:'Bearer '+account.rotatedJwt}});
+  assert.ok(r.ok&&Array.isArray(r.data)&&r.data.length===1&&
+   r.data[0]?.role==='customer'&&r.data[0]?.is_active===true,
+   'INTEGRATION PRECONDITION: synthetic customer '+account.letter+
+   ' profile not accessible via local PostgREST, HTTP '+r.status+
+   ' visible rows '+(Array.isArray(r.data)?r.data.length:'non-array'));
+ }
  const invalid=await attempt(a.rotatedJwt,'vapt-invalid-refresh-'+a.customer);
  assert.equal(invalid.status,401,'Invalid refresh must fail');
  assert.equal(invalid.writes.length,0,'Invalid refresh wrote cookies');
@@ -103,7 +116,7 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  assert.equal(mismatch.status,401,'A access / B refresh pair must fail');
  assert.equal(mismatch.writes.length,0,'Cross-customer refresh wrote cookies');
  const bRotation=refreshHistory.find(x=>x.previous===b.rotatedRefresh);
- assert.equal(bRotation?.userId,b.id,'B refresh did not resolve to B');
+ assert.equal(bRotation?.userId,b.id,'B refresh was not verified: refresh calls='+refreshHistory.length+', mismatch response code='+String(mismatch.body?.code??'none'));
  const ownA=await attempt(a.rotatedJwt,a.rotatedRefresh);
  assert.equal(ownA.status,200,'Valid A token pair must work');
  assert.equal(ownA.writes.length,3);
