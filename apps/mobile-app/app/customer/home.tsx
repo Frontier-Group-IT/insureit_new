@@ -935,7 +935,7 @@ function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, active }: VehicleMar
     // momentum-end event cannot permanently latch the automatic animation.
     manual.value = false;
     const elapsed = Math.min(frame.timeSincePreviousFrame ?? 0, 50);
-    let next = position.value + elapsed * 65 / 1000;
+    let next = position.value + elapsed * 28 / 1000;
     if (next >= cycleWidth * 2 || next < cycleWidth) next = cycleWidth + ((next % cycleWidth) + cycleWidth) % cycleWidth;
     position.value = next;
     scrollTo(ref, next, 0, false);
