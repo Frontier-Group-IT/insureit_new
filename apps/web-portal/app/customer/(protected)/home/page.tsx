@@ -50,7 +50,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
           <nav aria-label="Customer quick actions" className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
             {[
               {title:"Renewal",href:"/customer/renewals",art:"renewals.png",tone:"#FFF4E4",count:renewals.total_pending},
-              {title:"Start claim",href:"/customer/start-claim",art:"claims.png",tone:"#E6F7EE"},
+              {title:"Start New Claim",href:"/customer/start-claim",art:"claims.png",tone:"#E6F7EE"},
               {title:"Exchange",href:"/customer/exchange",art:"vehicle_exchange.png",tone:"#EAF0FD"},
               {title:"Get Quote",href:"/customer/insurance-quote",art:"insurance_quote.png",tone:"#EAF0FD"},
               {title:"Pay Challan",href:"/customer/e-challan",art:"e_challan.png",tone:"#E5F7FC"},
