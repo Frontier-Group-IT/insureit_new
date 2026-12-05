@@ -102,7 +102,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
           </div>}
         </section>
       </div>
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
+      <div className="customer-home-summary-grid grid items-stretch gap-4 lg:grid-cols-3">
         <section data-experience-widget="policies" className={panel+" min-w-0"}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className={heading}><ShieldCheck className="h-6 w-6 text-[#3158C6]"/>My Policies</h2>
