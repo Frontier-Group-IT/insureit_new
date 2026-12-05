@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
-import {chromium} from 'playwright';
+import {pathToFileURL} from 'node:url';
 
 export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts, sessions) {
  const port=3093;
@@ -123,6 +123,11 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   // Real Chromium browser exercising Next.js navigation and cookie persistence.
   // Bootstrap with synthetic disposable credentials; no OTP or real customers.
   let browserRotated;
+  // Resolve an isolated, pinned runner-only Playwright package. Do not
+  // install it inside the application's npm workspace/lockfile.
+  assert.ok(process.env.RUNNER_TEMP,'Isolated CI runner directory is required');
+  const playwrightPath=resolve(process.env.RUNNER_TEMP,'vapt-playwright/node_modules/playwright/index.mjs');
+  const {chromium}=await import(pathToFileURL(playwrightPath).href);
   const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   try{
    const context=await browser.newContext({baseURL:local});
