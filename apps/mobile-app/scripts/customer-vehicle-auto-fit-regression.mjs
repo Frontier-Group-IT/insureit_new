@@ -45,4 +45,4 @@ assert.match(home, /vehicles=\{vehicles.slice\(0, 6\)\}/);
 assert.ok(!marquee.includes('<Animated.View'));
 console.log('Customer Home native manual and idle vehicle carousel contracts passed.');
 
-assert.match(marquee, /elapsed \* 65 \/ 1000/, 'Automatic vehicle carousel moves at 65 logical pixels per second');
+assert.match(marquee, /elapsed \* \(Platform\.OS === 'ios' \? 65 : 28\) \/ 1000/, 'Only iOS increases auto-scroll speed; Android and other platforms keep 28 logical pixels per second');
