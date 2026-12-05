@@ -58,7 +58,7 @@ test("new original-PDF Punjab Tata Signa split GST independently clears all 18 s
  assert.equal(p.parser_id,"united_india_gcv_punjab_split_gst_native_pdf");
  assert.equal(p.validation_passed,true,JSON.stringify({failed:p.failed_checks,warnings:p.warnings}));
  assert.equal(p.ok,true);
- assert.deepEqual(p.failed_checks,[]);
+ assert.equal(p.warnings.length,0);
  assert.equal(p.checks_passed,18);
  assert.equal(p.premium_components.gst,5640);
  assert.equal(p.premium_components.cgstOthers,1721);
@@ -74,7 +74,7 @@ test("source-verified rule accepts same layout with a distinct original policy n
  assert.equal(changed.fields.find(x=>x.key==="policy_number").value,"2009003126P987654321");
 });
 test("invalid source identity, missing independent CPA, false tax, and insurer spoof fail closed",()=>{
- for(const bad of [
+ for(const [negativeIndex,bad] of [
   pdf.replace("UNITED INDIA INSURANCE COMPANY LIMITED","FICTITIOUS GENERAL INSURANCE LIMITED"),
   pdf.replace("MAT12345678901234","INVALID"),
   pdf.replace("52K12345678","MISSING"),
@@ -83,9 +83,9 @@ test("invalid source identity, missing independent CPA, false tax, and insurer s
   pdf.replace("LL to Paid Driver IMT 28 100.00",""),
   pdf.replace("Certificate Number "+policy,"Certificate Number 2009003126P000000000"),
   pdf.replace("RTO AMRITSAR INDIA","RTO UNKNOWN"),
- ]){
+ ].entries()){
   const p=parse(bad);
-  assert.notEqual(p.ok,true,JSON.stringify(p));
+  assert.notEqual(p.ok,true,"negative "+negativeIndex+" accepted: "+JSON.stringify(p));
  }
 });
 test("web producer, resolver and canonical converter retain source checks",()=>{
