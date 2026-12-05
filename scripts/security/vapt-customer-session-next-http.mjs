@@ -200,13 +200,17 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
     });
     const homeDestination=homeProbe.headers.get('location');
     const chain=[];
-    await page.route('**/customer/home',async route=>{
-     const req=route.request();
-     const headers=await req.allHeaders();
-     const raw=headers.cookie??'';
-     chain.push({homeRequest:true,hasAccessCookie:raw.includes(names[0]+'='),
-      cookieCount:raw.split(';').filter(Boolean).length});
-     await route.continue();
+    const requestReports=[];
+    page.on('request',req=>{
+     if(req.isNavigationRequest()&&new URL(req.url()).pathname.startsWith('/customer/')){
+      requestReports.push(req.allHeaders().then(headers=>{
+       const raw=headers.cookie??'';
+       return {path:new URL(req.url()).pathname,
+        hasAccessCookie:raw.includes(names[0]+'='),
+        hasRefreshCookie:raw.includes(names[1]+'='),
+        cookieCount:raw.split(';').filter(Boolean).length};
+      }));
+     }
     });
     page.on('response',res=>{
      if(res.request().isNavigationRequest()){
@@ -220,6 +224,10 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
       });
      }
     });
+    const browserHomeProbe=await context.request.get(local+'/customer/home',{
+     maxRedirects:0,timeout:20000
+    });
+    const browserHomeStatus=browserHomeProbe.status();
     const nav=await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(new URL(page.url()).pathname,'/customer/home',
      'Chromium did not reach Customer home: observed '+new URL(page.url()).pathname+
@@ -229,6 +237,8 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
      ', home direct HTTP '+homeProbe.status+
      ' destination '+(homeDestination?new URL(homeDestination,local).pathname:'none')+
      ', home cookie clearing '+homeProbe.headers.getSetCookie().some(x=>x.includes('Max-Age=0'))+
+     ', browser context home HTTP '+browserHomeStatus+
+     ', navigation request cookies '+JSON.stringify(await Promise.all(requestReports))+
      ', navigation chain '+JSON.stringify(chain)+
      ', redacted server exception: '+
      logs.split('\n').filter(line=>/(?:Error:|TypeError:|ReferenceError:|permission denied|Failed to|MODULE_NOT_FOUND|ENOENT|Invalid URL|NEXT_REDIRECT|NEXT_HTTP_ERROR)/i.test(line))
