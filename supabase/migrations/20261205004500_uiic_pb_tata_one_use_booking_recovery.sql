@@ -1,4 +1,8 @@
 -- EXACT one-use canonical booking recovery for source-certified Punjab Tata Signa.
+-- Current source drift: original old manufacturer gate left an untouched
+-- revision-1 onboarding draft with CPA=0/No; signed source prints CPA 325.
+-- This guarded claim permits rereading the original PDF and CAS rebuilding
+-- that untouched machine-generated draft; no operator-edited draft qualifies.
 -- ONLY after code with the corrected manufacturer gate is deployed.
 -- The 18/18 current PDF, immutable first booking review, one-use extraction
 -- replay and policy duplicate guards must all match. No blanket retry.
@@ -51,12 +55,12 @@ BEGIN
     AND i.intake_number='PIR-261205-0D9A8D'
     AND q.document_id='ec7217ee-6e2a-4581-a792-8f969ee17509'::uuid
     AND i.processing_lane='automation' AND i.policy_type='motor'
-    AND i.status='processing' AND i.ocr_status='pending'
+    AND i.status='in_review' AND i.ocr_status='completed'
     AND i.final_policy_id IS NULL AND i.matched_customer_id IS NULL
     AND i.assigned_to_profile_id IS NULL
     AND q.state='exception'
     AND q.exception_codes=ARRAY['booking_review_required']::text[]
-    AND q.last_error_code='bulk_conversion_review_required'
+    AND q.last_error_code='uiic_insurer_product_vehicle_conflict'
     AND q.lease_id IS NULL AND q.leased_until IS NULL
     AND q.parser_id='united_india_gcv_punjab_split_gst_native_pdf'
     AND q.checks_passed=18
@@ -70,10 +74,29 @@ BEGIN
     AND source.source_policy_number='2009003126P113722520'
     AND source.published_n8n_version='96346353-4f1e-4c20-aa69-9dc116dbf976'
     AND source.required_web_commit='9408f54079cce840504c733d708430b9be2f4bc2'
-    -- OCR draft fields are intentionally empty until canonical handoff;
-    -- independently certified source policy is carried by the immutable
-    -- one-use replay audit and checked again from the original PDF.
-    AND NOT EXISTS(SELECT 1 FROM public.policy_intake_onboarding_drafts x WHERE x.intake_id=i.id)
+    -- This draft was generated once by the OLD manufacturer gate (before
+    -- PR #5575 was deployed). It has never been manually edited. The worker
+    -- will reread the CURRENT source PDF and CAS-replace the whole draft with
+    -- the independently verified positive CPA and CPA opt-in. Any operator
+    -- edits, changed premiums, different car, stale PDF or another attempt
+    -- must be blocked rather than overridden.
+    AND EXISTS (
+      SELECT 1 FROM public.policy_intake_onboarding_drafts dft
+      WHERE dft.intake_id=i.id AND dft.revision=1
+        AND dft.created_at=dft.updated_at
+        AND dft.updated_by_profile_id=original.operator_profile_id
+        AND dft.created_at>original.finished_at
+        AND dft.draft_payload->>'policyNo'='2009003126P113722520'
+        AND dft.draft_payload->>'registrationNo'='PB02FG7723'
+        AND dft.draft_payload->>'make'='Tata'
+        AND dft.draft_payload->>'model'='SIGNA 2832.TK BSVI HD 16BOX'
+        AND dft.draft_payload->>'policyProduct'='Package'
+        AND dft.draft_payload->>'vehicleClass'='GCV'
+        AND dft.draft_payload->>'od'='18695'
+        AND dft.draft_payload->>'tp'='44375'
+        AND dft.draft_payload->>'cpa'='0'
+        AND dft.draft_payload->>'cpaOpted'='No'
+    )
     AND NOT EXISTS(SELECT 1 FROM public.policy_documents pd WHERE pd.source_intake_id=i.id)
     AND NOT EXISTS(SELECT 1 FROM public.policies p WHERE p.policy_no_normalized='2009003126P113722520')
     AND NOT EXISTS(SELECT 1 FROM public.policy_intake_ai_duplicate_match_evidence e
