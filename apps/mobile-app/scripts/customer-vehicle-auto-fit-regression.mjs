@@ -44,3 +44,5 @@ assert.match(marquee, /\[0, 1, 2\].map/);
 assert.match(home, /vehicles=\{vehicles.slice\(0, 6\)\}/);
 assert.ok(!marquee.includes('<Animated.View'));
 console.log('Customer Home native manual and idle vehicle carousel contracts passed.');
+
+assert.match(marquee, /elapsed \* 65 \/ 1000/, 'Automatic vehicle carousel moves at 65 logical pixels per second');
