@@ -23,7 +23,7 @@ type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy';
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
 type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
 
-export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null }>) {
+export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null, showVerticalScrollIndicator = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean }>) {
   const router = useRouter();
   const pathname = usePathname();
   const routeParams = useLocalSearchParams();
@@ -189,7 +189,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
           contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator={showVerticalScrollIndicator}
           contentInsetAdjustmentBehavior={connectedVehicleHero ? 'never' : undefined}
           automaticallyAdjustContentInsets={connectedVehicleHero ? false : undefined}
           automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}

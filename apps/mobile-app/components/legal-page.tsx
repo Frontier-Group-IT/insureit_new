@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Card, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { palette, roleTheme } from '@/lib/theme';
 import type { LegalDocument } from '@/lib/legal-content';
 
@@ -17,22 +17,13 @@ export function LegalPage({ document, chrome = 'customer' }: { document: LegalDo
   const blocks = parseMarkdown(document.markdown);
   const titleBlock = blocks.find((block) => block.type === 'heading' && block.level === 1);
   const contentBlocks = stripTopLegalDetails(blocks.filter((block) => block !== titleBlock));
-  const introBlocks = contentBlocks.filter((block) => block.type !== 'heading').slice(0, 3);
-  const remainingBlocks = contentBlocks.slice(introBlocks.length);
-
   const content = (
     <>
       <Text style={styles.pageName}>{document.title}</Text>
-      <View style={styles.hero}>
-        <View style={styles.heroCopy}>
-          <Text style={styles.effective}>{metaLine(document.markdown) ?? 'Sankalp Insurance Brokers Private Limited'}</Text>
-          {introBlocks.map((block, index) => <MarkdownLine key={`intro-${index}`} block={block} intro />)}
-        </View>
+      <View style={styles.documentCard}>
+        <Text style={styles.effective}>{metaLine(document.markdown) ?? 'Sankalp Insurance Brokers Private Limited'}</Text>
+        {contentBlocks.map((block, index) => <MarkdownLine key={`${block.type}-${index}-${block.text.slice(0, 16)}`} block={block} />)}
       </View>
-
-      <Card style={styles.documentCard}>
-        {remainingBlocks.map((block, index) => <MarkdownLine key={`${block.type}-${index}-${block.text.slice(0, 16)}`} block={block} />)}
-      </Card>
 
       {chrome === 'customer' ? (
         <View style={styles.assistanceCard}>
@@ -57,7 +48,7 @@ export function LegalPage({ document, chrome = 'customer' }: { document: LegalDo
         <ScrollView
           style={styles.authScreen}
           contentContainerStyle={styles.authContent}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator
         >
           <View style={styles.authTopBar}>
             <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.authBackButton}>
@@ -73,13 +64,13 @@ export function LegalPage({ document, chrome = 'customer' }: { document: LegalDo
   }
 
   return (
-    <Screen title={document.title} showTitleHeader={false}>
+    <Screen title={document.title} showTitleHeader={false} keyboardLayout="stable" showVerticalScrollIndicator>
       {content}
     </Screen>
   );
 }
 
-function MarkdownLine({ block, intro = false }: { block: MarkdownBlock; intro?: boolean }) {
+function MarkdownLine({ block }: { block: MarkdownBlock }) {
   if (block.type === 'heading') {
     if (block.level === 2) return <Text style={styles.headingTwo}>{block.text}</Text>;
     return <Text style={styles.headingThree}>{block.text}</Text>;
@@ -94,7 +85,7 @@ function MarkdownLine({ block, intro = false }: { block: MarkdownBlock; intro?: 
     );
   }
 
-  return <Text style={intro ? styles.introText : styles.paragraph}>{renderInline(block.text)}</Text>;
+  return <Text style={styles.paragraph}>{renderInline(block.text)}</Text>;
 }
 
 function renderInline(text: string) {
@@ -220,11 +211,8 @@ const styles = StyleSheet.create({
   authBackButtonPlaceholder: { width: 40, height: 40 },
   authTopTitle: { color: palette.ink, fontSize: 15, fontWeight: '800' },
   pageName: { color: palette.navy, fontSize: 15, lineHeight: 19, fontWeight: '900', marginBottom: 9 },
-  hero: { borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CFE0FF', padding: 13, marginBottom: 10, overflow: 'hidden' },
-  heroCopy: { flex: 1, minWidth: 0 },
-  effective: { color: roleTheme.customer.accent, fontSize: 11, lineHeight: 15, fontWeight: '900', textTransform: 'uppercase' },
-  introText: { color: palette.ink, fontSize: 12.5, lineHeight: 18, fontWeight: '700', marginTop: 6 },
-  documentCard: { padding: 15 },
+  effective: { color: roleTheme.customer.accent, fontSize: 11, lineHeight: 15, fontWeight: '900', textTransform: 'uppercase', marginBottom: 9 },
+  documentCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#DCE8F4', flexShrink: 0 },
   headingTwo: { color: palette.navy, fontSize: 17, lineHeight: 22, fontWeight: '900', marginTop: 15, marginBottom: 8 },
   headingThree: { color: palette.ink, fontSize: 14.5, lineHeight: 20, fontWeight: '900', marginTop: 12, marginBottom: 6 },
   paragraph: { color: palette.slate, fontSize: 12.5, lineHeight: 19, fontWeight: '600', marginBottom: 9 },

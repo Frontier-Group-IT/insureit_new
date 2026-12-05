@@ -97,6 +97,7 @@ function CustomerFixedScreen({
   showBackNavigation = true,
   topSpacing = 'default',
   connectCustomerHeader = false,
+  showVerticalScrollIndicator = false,
 }: ScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -267,7 +268,7 @@ function CustomerFixedScreen({
               loadingOnly && localStyles.loadingBody,
             ]}
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator={showVerticalScrollIndicator}
             automaticallyAdjustKeyboardInsets
           >
             {split.body}
@@ -303,7 +304,8 @@ function splitCustomerChildren(
     else content.push(child);
   }
 
-  if (showTitleHeader) return { floating, sticky: [], body: content };
+  // LegalPage supplies its whole document as a Fragment; never pin it outside the ScrollView.
+  if (showTitleHeader || pathname.startsWith('/customer/legal/')) return { floating, sticky: [], body: content };
 
   const normalizedPath = normalizeCustomerListPath(pathname);
   let stickyCount = 1;
