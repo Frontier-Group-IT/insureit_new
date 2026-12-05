@@ -49,15 +49,26 @@
 .customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#FFF0E9]"] {background:var(--customer-dark-danger-bg) !important;color:var(--customer-dark-danger) !important;}
 .customer-compact[data-customer-theme="dark"] [data-customer-home] [class~="bg-[#E5E3FF]"] {background:var(--customer-dark-tint) !important;color:var(--customer-dark-text) !important;}
 
-/* The welcome artwork stays light in both themes; do not inherit dark-surface text. */
+/* Dark-mode welcome banner: retain the original vehicles under a navy-tinted backdrop. */
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero {
-  color:#09183f !important;
+  background-color:var(--customer-dark-surface) !important;
+  background-image:linear-gradient(90deg,#142035 0%,rgba(20,32,53,.98) 25%,rgba(20,32,53,.88) 43%,rgba(20,32,53,.48) 65%,rgba(20,32,53,.38) 100%),url(/assets/customerdash.jpeg) !important;
+  border-color:var(--customer-dark-border) !important;
+  color:var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero > div[aria-hidden="true"] {
+  background:none !important;
 }
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero h1 {
-  color:#09183f !important;
+  color:var(--customer-dark-text) !important;
 }
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero p {
-  color:#526783 !important;
+  color:var(--customer-dark-muted) !important;
+}
+@media (max-width: 767px) {
+  .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-motion-home-hero {
+    background-image:linear-gradient(90deg,rgba(20,32,53,.98),rgba(20,32,53,.85) 55%,rgba(20,32,53,.67)),url(/assets/customerdash.jpeg) !important;
+  }
 }
 
 /* Premium Home motion: existing artwork, no layout changes or new dependencies. */
