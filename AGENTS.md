@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer Settings popup button containment:** branch `fix/customer-settings-popup-button-contained-20261205` separates horizontal sign-out button flex sizing from single-action Language/Feedback success buttons; intrinsic vertical sizing, 20dp bottom padding and 24dp card radius. Preserves text, colors, actions, and data. IMPLEMENTED on branch; CI and installed Android/iOS visual verification pending; no merge, OTA or native build authorized.
+
 - **2026-12-05 — Operations Vehicle Register missing-model artwork:** branch `fix/vehicle-register-placeholder-artwork-20261205` opts both desktop/mobile standard and Backoffice Vehicle Register into bundled category-image fallback during loading, missing mapping or failed model image. Reuses existing car/bus/bike/truck/machinery artwork and adds a transparent tractor illustration for explicit tractor class. Existing signed model artwork takes precedence, no extra API calls, no model mapping/data or authorization changes; other shared artwork callers retain existing icon fallback. CI, merge, manual Vercel deployment and browser QA pending.
 
 - **2026-12-05 — Customer Vehicle Details policy action highlight:** branch `fix/customer-vehicle-policy-action-pulse-20261205` styles the existing Add policy action solid navy with white icon/text and subtle shadow; active policies show a green animated status ring with a static reduced-motion fallback. Preserve policy eligibility, routes, expired indicators, sticky row, scrollable artwork, white surfaces and all backend behavior. Regression extended; CI/device QA pending. No merge, OTA or native build without separate authorization.
