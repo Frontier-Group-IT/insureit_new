@@ -182,9 +182,11 @@ jobs:
           test -z "${SUPABASE_PROJECT_REF:-}"
           test -z "${DATABASE_URL:-}"
           npm ci --ignore-scripts --no-audit --no-fund
-          # Disposable test dependency only; deliberately not part of application bundle.
-          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.1
-          npx playwright install --with-deps chromium
+          # Install pinned browser tooling outside the monorepo npm workspace.
+          # The application's lockfile and dependencies remain untouched.
+          mkdir -p "$RUNNER_TEMP/vapt-playwright"
+          npm install --prefix "$RUNNER_TEMP/vapt-playwright" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.1
+          "$RUNNER_TEMP/vapt-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Verify own vs cross-customer Storage signing with two real local Auth sessions
         shell: bash
         run: |
