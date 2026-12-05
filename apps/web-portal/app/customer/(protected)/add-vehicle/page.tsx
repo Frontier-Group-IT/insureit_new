@@ -88,7 +88,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       <input type="hidden" name="account" value={account.id}/>
       <section className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
         <div className="flex items-center gap-3 border-b border-[#DFE8F3] px-3 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365F] text-[11px] font-bold text-white">01</span><h2 className="text-[13px] font-semibold">Vehicle Ownership</h2></div>
-        <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="customer-vehicle-form-grid grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
           <label className={label}>Customer<input value={account.customer_name||account.contact_name||"Customer"} readOnly className={field+" bg-[#F4F7FB]"}/></label>
           <CustomerRcLookup/>
           <label className={label}>Registration date<input name="registrationDate" type="date" className={field}/></label>
@@ -99,7 +99,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       </section>
       <section className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
         <div className="flex items-center gap-3 border-b border-[#DFE8F3] px-3 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365F] text-[11px] font-bold text-white">02</span><h2 className="text-[13px] font-semibold">Vehicle Specification</h2></div>
-        <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="customer-vehicle-form-grid grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
           <label className={label}>Class *<select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
           <label className={label}>Chassis number<input name="chassis" maxLength={50} className={field}/></label>
           <label className={label}>Engine number<input name="engine" maxLength={50} className={field}/></label>
@@ -111,7 +111,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       </section>
       <section className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
         <div className="flex items-center gap-3 border-b border-[#DFE8F3] px-3 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365F] text-[11px] font-bold text-white">03</span><h2 className="text-[13px] font-semibold">Compliance & Permit</h2></div>
-        <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="customer-vehicle-form-grid grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
           {([["fitnessDate","Fitness expiry"],["pucDate","PUC expiry"],["roadTaxDate","Road tax expiry"],["nationalPermitDate","National permit expiry"],["localPermitDate","Local permit expiry"]] as const).map(([name,title])=><label key={name} className={label}>{title}<input name={name} type="date" className={field}/></label>)}
         </div>
       </section>

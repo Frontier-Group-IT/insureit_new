@@ -91,7 +91,7 @@ export function DesktopSidebarFrame({ navigation, children }: { navigation: Reac
         </span>
       </button>
 
-      <div className={`transition-[padding] duration-200 ease-out ${collapsed ? "lg:pl-16" : "lg:pl-[248px]"}`}>
+      <div className={`operations-workspace-frame transition-[padding] duration-200 ease-out ${collapsed ? "lg:pl-16" : "lg:pl-[248px]"}`}>
         {children}
       </div>
 
