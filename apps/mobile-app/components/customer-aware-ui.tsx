@@ -114,6 +114,7 @@ function CustomerFixedScreen({
   // Vehicle Details places its full-width hero directly beneath the 58pt customer header.
   // Other customer pages keep their existing top-spacing behavior.
   const connectedVehicleHero = pathname === '/customer/vehicle-detail' && connectCustomerHeader && !showTitleHeader;
+  const vehicleDetailPage = pathname === '/customer/vehicle-detail';
   const fixedTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
 
   useEffect(() => {
@@ -187,9 +188,11 @@ function CustomerFixedScreen({
   return (
     <>
       <StatusBar style="light" backgroundColor={palette.navy} />
-      <SafeAreaView style={baseStyles.safeArea} edges={[]}>
-        <View pointerEvents="none" style={baseStyles.backdropTop} />
-        <View pointerEvents="none" style={baseStyles.backdropBand} />
+      <SafeAreaView style={[baseStyles.safeArea, vehicleDetailPage && localStyles.whiteSurface]} edges={[]}>
+        {!vehicleDetailPage ? <>
+          <View pointerEvents="none" style={baseStyles.backdropTop} />
+          <View pointerEvents="none" style={baseStyles.backdropBand} />
+        </> : null}
         <View
           pointerEvents="none"
           style={[baseStyles.customerHeaderContentDimmer, { height: insets.top + 58 }]}
@@ -237,7 +240,7 @@ function CustomerFixedScreen({
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={baseStyles.keyboard}>
           <View
-            style={[localStyles.fixedPageArea, { paddingTop: fixedTopPadding }]}
+            style={[localStyles.fixedPageArea, vehicleDetailPage && localStyles.whiteSurface, { paddingTop: fixedTopPadding }]}
             onTouchStart={(event) => traceStartClaimTouch('fixed-page-content', event)}
           >
             {showTitleHeader && !loadingOnly ? (
@@ -250,14 +253,14 @@ function CustomerFixedScreen({
                 {subtitle ? <Text style={baseStyles.subtitle}>{subtitle}</Text> : null}
               </View>
             ) : null}
-            {split.sticky.length ? <View style={localStyles.stickyStack}>{split.sticky}</View> : null}
+            {split.sticky.length ? <View style={[localStyles.stickyStack, vehicleDetailPage && localStyles.whiteSurface]}>{split.sticky}</View> : null}
           </View>
 
           {split.floating}
 
           <ScrollView
             onTouchStart={(event) => traceStartClaimTouch('scroll-body', event)}
-            style={baseStyles.screen}
+            style={[baseStyles.screen, vehicleDetailPage && localStyles.whiteSurface]}
             contentContainerStyle={[
               baseStyles.screenContent,
               localStyles.scrollBody,
@@ -386,6 +389,7 @@ function topPaddingFor(spacing: ScreenProps['topSpacing']) {
 }
 
 const localStyles = StyleSheet.create({
+  whiteSurface: { backgroundColor: '#FFFFFF' },
   fixedPageArea: {
     paddingHorizontal: 14,
     paddingBottom: 6,
