@@ -91,6 +91,20 @@ GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid,uuid) TO authenticated
 GRANT EXECUTE ON FUNCTION public.is_claim_portal_user() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_manage_claim(uuid) TO authenticated;
 GRANT SELECT ON storage.objects TO authenticated;
+-- Exact additional PostgreSQL SELECT prerequisites observed in production's
+-- global storage.objects SELECT policy family; isolated fixtures roll them back.
+GRANT SELECT ON public.customer_onboarding_applications,
+ public.customer_onboarding_documents,
+ public.posp_misp_import_row_documents,
+ public.support_tickets TO authenticated;
+-- These function signatures and authenticated EXECUTE grants were confirmed
+-- read-only in production. They are not created or granted persistently.
+GRANT EXECUTE ON FUNCTION public.can_manage_posp_misp_onboarding() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.partner_app_can_read_registration_document_object(text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.exchange_can_read_listing_media(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.partner_app_policy_document_storage_in_scope(text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.partner_app_claim_in_scope(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_access_full_business_data() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_operations_role() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_view_customer_via_intermediary(uuid,uuid) TO authenticated;
 
