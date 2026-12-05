@@ -146,6 +146,22 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
     assert.equal(posted.status,200,'Chromium browser failed synthetic customer session bootstrap');
     browserRotated=posted.data.session;
     assert.equal(await verifiedUser(browserRotated?.access_token),b.id);
+    // Customer OTP login calls supabase.auth.setSession after the cookie POST.
+    // Reproduce the resulting customer-scoped SDK storage with real GoTrue
+    // user metadata rather than navigating with HttpOnly cookies alone.
+    const userResponse=await fetch(base+'/auth/v1/user',{
+     headers:{apikey:anon,Authorization:'Bearer '+browserRotated.access_token},
+     signal:AbortSignal.timeout(12000)
+    });
+    assert.equal(userResponse.status,200,'Synthetic browser customer user verification failed');
+    const browserUser=await userResponse.json();
+    assert.equal(browserUser.id,b.id);
+    await page.evaluate(({session,user})=>{
+     window.localStorage.setItem('insureit-customer-web-auth',JSON.stringify({
+      ...session,user,token_type:'bearer',
+      expires_at:Math.floor(Date.now()/1000)+(session.expires_in||3600)
+     }));
+    },{session:browserRotated,user:browserUser});
     const cookies=await context.cookies(local);
     assert.equal(cookies.length,3,'Chromium browser must retain exactly three customer cookies');
     assert.ok(cookies.every(cookie=>cookie.httpOnly&&cookie.sameSite==='Lax'),
@@ -153,9 +169,10 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
     const customerCookieNames=ownB.cookies.map(cookie=>cookie.split('=')[0]);
     assert.deepEqual(cookies.map(c=>c.name).sort(),customerCookieNames.sort(),
      'Chromium browser stored non-customer session cookies');
-    await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
+    const nav=await page.goto('/customer/login',{waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(new URL(page.url()).pathname,'/customer/home',
-     'Chromium browser did not follow verified Customer home redirect');
+     'Chromium did not reach Customer home: observed path '+new URL(page.url()).pathname+
+     ', HTTP '+String(nav?.status()??'none'));
     const signout=await page.evaluate(async()=>{
      const response=await fetch('/api/customer/auth/session',{method:'DELETE'});
      return response.status;
