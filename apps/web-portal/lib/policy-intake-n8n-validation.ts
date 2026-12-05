@@ -371,6 +371,29 @@ export function validateTataAigN8nResponse(
     || value.document_id !== ids.documentId || value.request_id !== ids.requestId)
     fail("n8n_request_identity_mismatch");
   const parserId = value.parser_id;
+  // Source-verified negative check details are diagnostic ONLY. A failing
+  // Tata AIG PDF must never become an accepted extraction or booking.
+  // Require the exact 18-check contract; ignore arbitrary webhook reasons.
+  if (value.ok === false && value.error_code === "tata_aig_not_fully_verified"
+    && typeof parserId === "string" && Object.prototype.hasOwnProperty.call(PRODUCTS, parserId)
+    && value.parser_version === "tata-aig-layout-v1"
+    && value.extraction_method === "native_pdf_text"
+    && value.review_required === true && value.auto_finalize_allowed === false
+    && object(value.checks) && Object.keys(value.checks).length === CHECKS.size
+    && Object.entries(value.checks).every(([key, checked]) => CHECKS.has(key) && typeof checked === "boolean")
+    && Array.isArray(value.failed_checks) && value.failed_checks.length >= 1
+    && value.failed_checks.length <= CHECKS.size
+    && value.failed_checks.every((key:unknown) => typeof key === "string" && CHECKS.has(key))
+    && new Set(value.failed_checks).size === value.failed_checks.length
+    && Number.isInteger(value.checks_passed)
+    && value.checks_passed === Object.values(value.checks).filter(v => v === true).length
+    && CHECKS.size - value.checks_passed === value.failed_checks.length
+    && value.failed_checks.every((key:string) => (value.checks as Record<string,unknown>)[key] === false)
+    && !("fields" in value) && !("premium_components" in value)) {
+    const keys=[...value.failed_checks].sort();
+    const diagnostic="n8n_failed_checks__"+keys.join("__");
+    if (diagnostic.length<=240) fail(diagnostic);
+  }
   if (typeof parserId !== "string" || !(parserId in PRODUCTS)
     || value.parser_version !== "tata-aig-layout-v1" || value.ok !== true
     || value.review_required !== true || value.auto_finalize_allowed !== false
