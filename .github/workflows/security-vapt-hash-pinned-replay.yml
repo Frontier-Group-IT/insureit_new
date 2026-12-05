@@ -27,7 +27,9 @@ permissions:
 jobs:
   replay:
     if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/vapt-replay-605-hash-pinned-20261204'
-    runs-on: ubuntu-latest
+    # Chromium Playwright 1.55.1 supports Ubuntu 24.04; ubuntu-latest currently
+    # resolves to 26.04 on GitHub and cannot install this pinned browser build.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout proposed replay tooling only
