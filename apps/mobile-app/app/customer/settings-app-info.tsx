@@ -159,7 +159,6 @@ export default function CustomerSettingsAppInfoScreen() {
           <MaterialCommunityIcons name="cog-outline" size={24} color="#FFFFFF" />
         </View>
         <View style={styles.headerCopy}>
-          <Text style={styles.eyebrow}>ACCOUNT</Text>
           <Text style={styles.title}>Settings & app info</Text>
         </View>
       </View>
@@ -335,8 +334,7 @@ const styles = StyleSheet.create({
   backButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   headerIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#17345B' },
   headerCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { color: '#BDCCE2', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.4 },
-  title: { marginTop: 2, color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  title: { marginTop: 0, color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   sectionLabel: { marginTop: 16, marginBottom: 8, color: '#141C3F', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 0.2 },
   card: { overflow: 'hidden', borderRadius: 15, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
   securityRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 7 },
