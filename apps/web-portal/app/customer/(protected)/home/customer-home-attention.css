@@ -80,7 +80,7 @@
     animation: home-light-sweep 1400ms ease-out 180ms both;
   }
   .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-vehicle-card,.customer-home-list-row,.customer-home-alert-row) {
-    animation: home-rise 420ms var(--home-motion-ease) both;
+    animation: home-rise 420ms var(--home-motion-ease) backwards;
     transition: transform 220ms var(--home-motion-ease), background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
   }
   .customer-compact [data-customer-home] :is(.customer-home-quick-link,.customer-home-vehicle-card,.customer-home-list-row,.customer-home-alert-row):nth-child(2) { animation-delay: 65ms; }
@@ -96,7 +96,7 @@
     transition: transform 320ms var(--home-motion-ease);
   }
   .customer-compact [data-customer-home] .customer-home-vehicle-art > span[class~="bg-[#DDF9EA]"] {
-    animation: home-badge-enter 500ms var(--home-motion-ease) 220ms both;
+    animation: home-badge-enter 500ms var(--home-motion-ease) 220ms backwards;
   }
   .customer-compact [data-customer-home] .customer-home-alert-row > span:first-child {
     animation: home-alert-pulse 2s ease-out 3;
