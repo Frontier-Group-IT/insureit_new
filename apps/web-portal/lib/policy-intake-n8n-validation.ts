@@ -97,20 +97,21 @@ export function validateN8nPolicyIntakeResponse(
   // correction endorsement when the website's fast first-two-page extractor
   // cannot. Accept ONLY the seven-proof, identity-bound review-only contract.
   // This is a terminal source hold, not permission to create another policy.
+  const uiicEndorsementChecks=plainObject(value.checks)?value.checks:null;
   if(value.parser_id==="united_india_misc_endorsement_review_native_pdf"
     &&value.parser_version==="uiic-misc-endorsement-review-v1"
     &&value.extraction_method==="native_pdf_text"
     &&value.ok===false&&value.validation_passed===false
     &&value.review_required===true&&value.auto_finalize_allowed===false
     &&value.error_code==="held_uiic_endorsement_requires_review"
-    &&plainObject(value.checks)
-    &&Object.keys(value.checks).length===7
+    &&uiicEndorsementChecks!==null
+    &&Object.keys(uiicEndorsementChecks).length===7
     &&[
       "issuer_verified","endorsement_first_page_verified",
       "misc_product_and_uin_verified","original_policy_reference_verified",
       "endorsement_number_verified","effective_date_verified",
       "amendment_type_verified",
-    ].every(key=>value.checks[key]===true)
+    ].every(key=>uiicEndorsementChecks?.[key]===true)
     &&Array.isArray(value.fields)&&value.fields.length===0
     &&plainObject(value.premium_components)
     &&Object.keys(value.premium_components).length===0
