@@ -172,8 +172,6 @@ export default function CustomerSettingsAppInfoScreen() {
           <SectionLabel>SUPPORT & INFORMATION</SectionLabel>
           <View style={styles.card}>
             <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
-            <SettingsRow icon="file-document-outline" title="Terms & Conditions" onPress={() => router.push('/customer/legal/terms-of-use' as never)} />
-            <SettingsRow icon="shield-account-outline" title="Privacy Policy" onPress={() => router.push('/customer/legal/privacy-policy' as never)} />
             <SettingsRow icon="information-outline" title="About INSUREIT" subtitle={'Version ' + appVersion} onPress={() => setSection('about')} last />
           </View>
           <SectionLabel>ACCOUNT</SectionLabel>
