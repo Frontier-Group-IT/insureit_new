@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assessUiicMiscSpecialSource} from '../../../apps/web-portal/lib/policy-uiic-misc-special-source-candidate.mjs';
+import {assessUiicMiscSpecialSource,classifyUiicMiscFireCanonicalHold} from '../../../apps/web-portal/lib/policy-uiic-misc-special-source-candidate.mjs';
 
 function source({fire=true}={}){
  const policy='2230003126P111111111',chassis=fire?'MAT804772T8N28460':'MAT559060TVK54865';
@@ -54,6 +54,7 @@ function source({fire=true}={}){
 test('source-complete fire brigade certificate yields 19 source checks, but never auto books',()=>{
  const r=assessUiicMiscSpecialSource(source());
  assert.equal(r.source_valid,true,JSON.stringify(r.failed_checks));
+ assert.equal(classifyUiicMiscFireCanonicalHold(source()),'n8n_uiic_misc_fire_source_verified_preflight_required');
  assert.equal(Object.values(r.checks).filter(Boolean).length,19);
  assert.equal(r.auto_finalize_allowed,false);
  assert.equal(r.review_required,true);
@@ -87,6 +88,7 @@ test('mortuary van printed as agricultural tractor is a source conflict, not GCV
  assert.equal(r.fields.gross,11158);
  assert.equal(r.auto_finalize_allowed,false);
  assert.equal(r.canonical_vehicle_candidate,null);
+ assert.equal(classifyUiicMiscFireCanonicalHold(source({fire:false})),null);
 });
 test('each independently tampered origin, vehicle, CPA or financial proof fails shut',()=>{
  const s=source();
@@ -109,5 +111,6 @@ test('each independently tampered origin, vehicle, CPA or financial proof fails 
   assert.equal(r.source_valid,false,'source tamper accepted: '+JSON.stringify(r.checks));
   assert.equal(r.auto_finalize_allowed,false);
   assert.equal(r.canonical_vehicle_candidate,null);
+  assert.equal(classifyUiicMiscFireCanonicalHold(bad),null);
  }
 });

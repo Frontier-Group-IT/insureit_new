@@ -92,3 +92,18 @@ export function assessUiicMiscSpecialSource(raw){
     owner_driver_cpa:0},
  };
 }
+
+/**
+ * A source-certified fire brigade must enter canonical customer/vehicle/policy
+ * preflight; this diagnostic NEVER authorizes a policy or creates OCR fields.
+ * Different miscellaneous layouts and partially verified files fail closed.
+ */
+export function classifyUiicMiscFireCanonicalHold(raw){
+ const result=assessUiicMiscSpecialSource(raw);
+ return result.source_valid===true
+   && result.vehicle_type==='fire_brigade'
+   && result.canonical_vehicle_candidate?.vehicle_type==='MISD'
+   && result.canonical_vehicle_candidate?.booking_allowed===false
+   ? 'n8n_uiic_misc_fire_source_verified_preflight_required'
+   : null;
+}
