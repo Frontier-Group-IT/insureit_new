@@ -71,7 +71,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
   const field="mt-1 block h-10 w-full rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]";
   const label="min-w-0 text-[11px] font-semibold text-[#445670]";
   const sections=["Vehicle Ownership","Vehicle Specification","Compliance & Permit"];
-  return <div className="space-y-3">
+  return <div className="customer-add-vehicle-page space-y-3">
     <div className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
       <div className="flex items-center justify-between bg-[#1E416D] px-4 py-3 text-white">
         <h1 className="text-[17px] font-semibold">Vehicle Onboarding</h1>
