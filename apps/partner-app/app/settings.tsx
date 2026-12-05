@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Image, type ImageSourcePropType, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, type ImageSourcePropType, Linking, Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { PartnerPatternPad } from '@/components/partner-pattern-pad';
+import { validPattern } from '@/lib/partner-pattern-security';
+import { PartnerFeedback } from '@/components/partner-feedback';
 import { PartnerScreen } from '@/components/partner-screen';
 import { PartnerCaseBottomNavigation } from '@/components/partner-case-bottom-navigation';
 import { PartnerCasePageHeader } from '@/components/partner-case-page-header';
@@ -20,6 +24,10 @@ export default function SettingsScreen() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState('');
   const [securityMessage, setSecurityMessage] = useState('');
+  const [patternSetup,setPatternSetup]=useState(false);
+  const [firstPattern,setFirstPattern]=useState<string|null>(null);
+  const [patternMessage,setPatternMessage]=useState('');
+  const [patternSaving,setPatternSaving]=useState(false);
   const [notificationStatus, setNotificationStatus] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
   const [requestingNotifications, setRequestingNotifications] = useState(false);
 
@@ -59,6 +67,26 @@ export default function SettingsScreen() {
     void partnerWarningHaptic();
   };
 
+  async function changePattern(pattern:string|null){
+    if(patternSaving)return;
+    setPatternSaving(true);setPatternMessage('');
+    try{
+      const result=await biometricLock.configurePattern(pattern);
+      if(result.ok){setPatternSetup(false);setFirstPattern(null);setSecurityMessage(pattern?'Pattern lock enabled on this device.':'Pattern lock disabled.');void partnerSuccessHaptic();}
+      else {setPatternMessage(result.reason||'Unable to change pattern.');setSecurityMessage(result.reason||'Unable to change pattern.');void partnerWarningHaptic();}
+    }finally{setPatternSaving(false);}
+  }
+  function handlePattern(pattern:string){
+    if(!validPattern(pattern)){setPatternMessage('Connect at least four different dots.');return;}
+    if(!firstPattern){setFirstPattern(pattern);setPatternMessage('Draw the same pattern again to confirm.');return;}
+    if(firstPattern!==pattern){setFirstPattern(null);setPatternMessage('Patterns did not match. Create your pattern again.');return;}
+    void changePattern(pattern);
+  }
+  function openPattern(){
+    if(!biometricLock.ready)return;
+    if(Platform.OS==='web'){setSecurityMessage('Pattern lock is available in the installed mobile app.');return;}
+    setFirstPattern(null);setPatternMessage('');setPatternSetup(true);
+  }
   const enableNotifications = async () => {
     if (requestingNotifications || notificationStatus === 'granted') return;
     setRequestingNotifications(true);
@@ -95,7 +123,8 @@ export default function SettingsScreen() {
       <PartnerSectionHeader title="Account" settingsHeading compact />
       <View style={styles.menu}>
         <SettingsLink icon="person-outline" title="Profile & registration" subtitle="Manage your profile details" onPress={() => router.push('/profile')} />
-        <SettingsLink icon="headset-outline" title="Support" subtitle="Get help and assistance" onPress={() => router.push('/support')} last />
+        <SettingsLink icon="headset-outline" title="Support" subtitle="Get help and assistance" onPress={() => router.push('/support')} />
+        <PartnerFeedback />
       </View>
 
       <PartnerSectionHeader title="Device security" settingsHeading compact />
@@ -108,6 +137,12 @@ export default function SettingsScreen() {
           disabled={!biometricLock.ready || (!biometricLock.available && !biometricLock.enabled)}
           onValueChange={(value) => void changeBiometricLock(value)}
         />
+        <Pressable accessibilityRole="button" accessibilityLabel={biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'} disabled={!biometricLock.ready||patternSaving} onPress={openPattern} style={({pressed})=>[styles.linkRow,styles.divider,pressed&&styles.pressed]}>
+          <View style={styles.linkIcon}><MaterialCommunityIcons name="lock-pattern" size={23} color="#071D49"/></View>
+          <View style={styles.linkCopy}><Text style={styles.linkTitle}>{biometricLock.patternEnabled?'Change Pattern Lock':'Set Pattern Lock'}</Text><Text style={styles.linkSubtitle}>{biometricLock.patternEnabled?'Enabled on this device':'Draw a nine-dot unlock pattern'}</Text></View>
+          <Ionicons name="chevron-forward" size={21} color="#9BACBE"/>
+        </Pressable>
+        {biometricLock.patternEnabled?<SettingsLink icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)}/>:null}
         <SettingsActionRow
           icon="notifications-outline"
           title="Partner notifications"
@@ -155,6 +190,14 @@ export default function SettingsScreen() {
         <Ionicons name="shield-checkmark-outline" size={18} color={partnerTheme.colors.brand} />
         <Text style={styles.noteText}>Business and commercial access follows your authorized Partner account.</Text>
       </View>
+      <Modal visible={patternSetup&&biometricLock.ready&&!biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
+        <View style={styles.patternBackdrop}><View style={styles.patternCard}>
+          <Text style={styles.patternTitle}>{firstPattern?'Confirm your pattern':'Create your pattern'}</Text>
+          <PartnerPatternPad disabled={patternSaving} onComplete={handlePattern}/>
+          {patternMessage||patternSaving?<Text accessibilityLiveRegion="polite" style={styles.patternMessage}>{patternSaving?'Verifying device identity…':patternMessage}</Text>:null}
+          <Pressable accessibilityRole="button" disabled={patternSaving} onPress={()=>{setPatternSetup(false);setFirstPattern(null);}} style={[styles.patternCancel,patternSaving&&styles.disabled]}><Text style={styles.patternCancelText}>Cancel</Text></Pressable>
+        </View></View>
+      </Modal>
     </PartnerScreen>
   );
 }
@@ -251,6 +294,12 @@ function InfoRow({ label, value, last = false }: { label: string; value: string;
 }
 
 const styles = StyleSheet.create({
+  patternBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',padding:12,justifyContent:'center',alignItems:'center'},
+  patternCard:{width:'100%',maxWidth:420,borderRadius:24,backgroundColor:'#FFFFFF',padding:18,alignItems:'center',gap:12},
+  patternTitle:{fontSize:18,fontWeight:'800',color:'#071D49',textAlign:'center'},
+  patternMessage:{fontSize:12,color:'#64748B',textAlign:'center'},
+  patternCancel:{marginTop:12,paddingHorizontal:18,paddingVertical:12,borderRadius:12,backgroundColor:'#EDF4FC'},
+  patternCancelText:{fontSize:14,fontWeight:'800',color:'#071D49'},
   menu: { overflow: 'hidden', borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DAE0F4', shadowColor: '#6570B4', shadowOpacity: 0.06, shadowRadius: 9, elevation: 1 },
   updateMenu: { marginTop: 7 },
   linkRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: 7 },
