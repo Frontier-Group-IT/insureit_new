@@ -195,6 +195,7 @@ export default function CustomerSettingsAppInfoScreen() {
           {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
+        <SectionLabel>HELP &amp; SUPPORT</SectionLabel>
         <CustomerHelpSafetyMenu />
         <SectionLabel>APP INFORMATION</SectionLabel>
         <View style={styles.card}>
