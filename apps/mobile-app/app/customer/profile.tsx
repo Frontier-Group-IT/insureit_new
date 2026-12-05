@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Animated, Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Animated, Image, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
@@ -36,6 +36,11 @@ export default function ProfileScreen() {
   const selectedDocType = 'Other';
   const [documentUploading, setDocumentUploading] = useState(false);
   const [documentsOpen, setDocumentsOpen] = useState(false);
+  const [uploadDialog, setUploadDialog] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState<CustomerDocument | null>(null);
+  const [documentDeleting, setDocumentDeleting] = useState(false);
+  const [documentError, setDocumentError] = useState<string | null>(null);
+  const documentBusy = useRef(false);
   const float = useRef(new Animated.Value(0)).current;
   const successToastOpacity = useRef(new Animated.Value(0)).current;
   const successToastLift = useRef(new Animated.Value(-8)).current;
@@ -290,27 +295,27 @@ export default function ProfileScreen() {
   }
 
   async function uploadCustomerDocument() {
-    if (!customer || !profile || documentUploading) return;
-    setMessage(null);
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
-      copyToCacheDirectory: true,
-    });
-    if (result.canceled || !result.assets[0]) return;
-
-    const asset = result.assets[0];
-    if (asset.size && asset.size > 5 * 1024 * 1024) {
-      setMessage({ text: 'Please upload a document below 5 MB.', type: 'error' });
-      return;
-    }
-
+    if (!customer || !profile || documentBusy.current) return;
+    documentBusy.current = true;
     setDocumentUploading(true);
+    setDocumentError(null);
+    setMessage(null);
     try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      if (asset.size && asset.size > 5 * 1024 * 1024) {
+        setDocumentError('Please upload a document below 5 MB.');
+        return;
+      }
       const extension = asset.name.includes('.') ? asset.name.split('.').pop() : 'bin';
       const storagePath = `${customer.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
       const body = await readClaimDocumentBytes(asset.uri);
-      if (body.byteLength > 5 * 1024 * 1024) {
-        setMessage({ text: 'Please upload a document below 5 MB.', type: 'error' });
+      if (!body.byteLength || body.byteLength > 5 * 1024 * 1024) {
+        setDocumentError('Please select a non-empty document below 5 MB.');
         return;
       }
       const uploadResult = await supabase.storage.from('customer-documents').upload(storagePath, body, {
@@ -318,7 +323,7 @@ export default function ProfileScreen() {
         upsert: false,
       });
       if (uploadResult.error) {
-        setMessage({ text: 'Document upload failed. Please try again.', type: 'error' });
+        setDocumentError('Document upload failed. Please try again.');
         return;
       }
       const { data, error } = await supabase.from('customer_documents').insert({
@@ -328,45 +333,75 @@ export default function ProfileScreen() {
         storage_bucket: 'customer-documents',
         storage_path: storagePath,
         mime_type: asset.mimeType ?? null,
-        file_size: asset.size ?? null,
+        file_size: body.byteLength,
         uploaded_by: profile.id,
       }).select('*').single();
-      if (error || !data) setMessage({ text: 'Document uploaded, but record could not be saved.', type: 'error' });
-      else {
-        setDocuments((current) => [data, ...current]);
-        setMessage({ text: 'Document uploaded.', type: 'success' });
+      if (error || !data) {
+        await supabase.storage.from('customer-documents').remove([storagePath]);
+        setDocumentError('Document record could not be saved. Please try again.');
+        return;
       }
+      setDocuments((current) => [data, ...current]);
+      setDocumentsOpen(true);
+      setUploadDialog(false);
+      setMessage({ text: 'Document uploaded.', type: 'success' });
     } catch {
-      setMessage({ text: 'Document upload failed. Please try again.', type: 'error' });
+      setDocumentError('Document upload failed. Please try again.');
     } finally {
+      documentBusy.current = false;
       setDocumentUploading(false);
     }
   }
 
   async function openKycDocument(document: CustomerOnboardingDocument) {
     setMessage(null);
-    const { data, error } = await supabase.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
-    if (error || !data?.signedUrl) return setMessage({ text: 'Could not open this KYC document.', type: 'error' });
-    await Linking.openURL(data.signedUrl);
+    try {
+      const { data, error } = await supabase.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
+      if (error || !data?.signedUrl) throw new Error('Unavailable');
+      await Linking.openURL(data.signedUrl);
+    } catch {
+      setMessage({ text: 'Could not open this KYC document.', type: 'error' });
+    }
   }
 
   async function openCustomerDocument(document: CustomerDocument) {
     setMessage(null);
-    const { data, error } = await supabase.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
-    if (error || !data?.signedUrl) return setMessage({ text: 'Could not open this document.', type: 'error' });
-    await Linking.openURL(data.signedUrl);
+    try {
+      const { data, error } = await supabase.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
+      if (error || !data?.signedUrl) throw new Error('Unavailable');
+      await Linking.openURL(data.signedUrl);
+    } catch {
+      setMessage({ text: 'Could not open this document.', type: 'error' });
+    }
   }
 
   async function deleteCustomerDocument(document: CustomerDocument) {
+    if (!customer || document.customer_id !== customer.id || !documents.some(item => item.id === document.id) || documentBusy.current) return;
+    documentBusy.current = true;
+    setDocumentDeleting(true);
+    setDocumentError(null);
     setMessage(null);
-    const { error } = await supabase.from('customer_documents').delete().eq('id', document.id);
-    if (error) {
-      setMessage({ text: 'Could not delete this document.', type: 'error' });
-      return;
+    try {
+      const { data, error } = await supabase.from('customer_documents').delete().eq('id', document.id).eq('customer_id', customer.id).select('id').maybeSingle();
+      if (error || data?.id !== document.id) {
+        setDocumentError('Could not delete this document.');
+        return;
+      }
+      setDocuments((current) => current.filter((item) => item.id !== document.id));
+      setDeleteDialog(null);
+      try {
+        const { error: storageError } = await supabase.storage.from(document.storage_bucket).remove([document.storage_path]);
+        if (storageError) throw storageError;
+        setMessage({ text: 'Document deleted.', type: 'success' });
+      } catch {
+        setMessage({ text: 'Document removed from your list, but file cleanup could not be confirmed. Contact support.', type: 'error' });
+      }
+    } catch {
+      setDocumentError('Could not delete this document. Please try again.');
+    } finally {
+      documentBusy.current = false;
+      setDocumentDeleting(false);
     }
-    await supabase.storage.from(document.storage_bucket).remove([document.storage_path]);
-    setDocuments((current) => current.filter((item) => item.id !== document.id));
-    setMessage({ text: 'Document deleted.', type: 'success' });
   }
 
   if (loading) return <Screen title="Profile"><LoadingState /></Screen>;
@@ -417,71 +452,48 @@ export default function ProfileScreen() {
       </Section>
 
       {customer ? <View style={styles.kycVaultCard}>
-        <Pressable accessibilityRole="button" onPress={() => setDocumentsOpen((current) => !current)} style={styles.kycVaultHeader}>
+        <View style={styles.kycVaultHeader}>
           <View style={styles.kycVaultIcon}><Image source={documentsKycIcon} style={styles.cardHeaderArtworkLarge} resizeMode="contain" /></View>
           <View style={styles.kycVaultCopy}>
             <Text style={styles.kycVaultTitle}>Documents & KYC</Text>
-            <Text style={styles.kycVaultSub}>{documents.length ? `${documents.length} document${documents.length === 1 ? '' : 's'} stored safely` : 'Keep PAN, Aadhaar, GST and other KYC files ready'}</Text>
+            <Text style={styles.kycVaultSub}>{documents.length + kycDocuments.length ? `${documents.length + kycDocuments.length} document${documents.length + kycDocuments.length === 1 ? '' : 's'} stored safely` : 'Keep PAN, Aadhaar, GST and other KYC files ready'}</Text>
           </View>
-          <MaterialCommunityIcons name={documentsOpen ? 'chevron-up' : 'chevron-down'} size={24} color={palette.navy} />
-        </Pressable>
-
-        {documentsOpen ? <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Upload document"
-            disabled={documentUploading}
-            onPress={() => void uploadCustomerDocument()}
-            style={[styles.kycUploadPanel, documentUploading && styles.kycUploadButtonDisabled]}
-          >
-            <View style={styles.kycUploadTop}>
-              <View>
-                <Text style={styles.kycUploadLabel}>Upload document</Text>
-              </View>
-              <View style={styles.kycUploadButton}>
-                <MaterialCommunityIcons name="cloud-upload-outline" size={19} color="#FFFFFF" />
-              </View>
-            </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Upload document" disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setUploadDialog(true); }} style={styles.kycUploadButton}>
+            <MaterialCommunityIcons name="cloud-upload-outline" size={21} color="#FFFFFF" />
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={documentsOpen ? 'Collapse documents' : 'Expand documents'} accessibilityState={{ expanded: documentsOpen }} onPress={() => setDocumentsOpen(current => !current)} style={styles.kycExpandButton}>
+            <MaterialCommunityIcons name={documentsOpen ? 'chevron-up' : 'chevron-down'} size={24} color={palette.navy} />
+          </Pressable>
+        </View>
 
-          <View style={styles.customerDocList}>
-            {(documents.length || kycDocuments.length) ? <>
-              {kycDocuments.map((document) => (
-                <View key={`kyc-${document.id}`} style={styles.customerDocTile}>
-                  <View style={styles.customerDocIcon}><MaterialCommunityIcons name="file-document-check-outline" size={19} color="#0B63CE" /></View>
-                  <View style={styles.customerDocCopy}>
-                    <Text style={styles.customerDocType}>{document.document_type === 'pan_copy' ? 'PAN Card' : document.document_type === 'aadhaar_front' ? 'Aadhaar Front' : 'Aadhaar Back'}</Text>
-                    <Text style={styles.customerDocName} numberOfLines={1}>{document.file_name}</Text>
-                  </View>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Open KYC document" onPress={() => void openKycDocument(document)} style={styles.customerDocAction}>
-                    <MaterialCommunityIcons name="open-in-new" size={16} color={palette.navy} />
-                  </Pressable>
+        {documentsOpen ? <View style={styles.customerDocList}>
+          {(documents.length || kycDocuments.length) ? <>
+            {kycDocuments.map((document) => (
+              <View key={`kyc-${document.id}`} style={styles.customerDocTile}>
+                <View style={styles.customerDocIcon}><MaterialCommunityIcons name="file-document-check-outline" size={19} color="#0B63CE" /></View>
+                <View style={styles.customerDocCopy}>
+                  <Text accessibilityRole="link" accessibilityLabel={`Open ${document.file_name}`} onPress={() => void openKycDocument(document)} style={styles.customerDocName}>{document.file_name}</Text>
                 </View>
-              ))}
-              {documents.map((document) => (
+              </View>
+            ))}
+            {documents.map((document) => (
               <View key={document.id} style={styles.customerDocTile}>
                 <View style={styles.customerDocIcon}><MaterialCommunityIcons name={documentIcon(document)} size={19} color="#0B63CE" /></View>
                 <View style={styles.customerDocCopy}>
-                  <Text style={styles.customerDocType}>{document.document_type}</Text>
-                  <Text style={styles.customerDocName} numberOfLines={1}>{document.file_name}</Text>
+                  <Text accessibilityRole="link" accessibilityLabel={`Open ${document.file_name}`} onPress={() => void openCustomerDocument(document)} style={styles.customerDocName}>{document.file_name}</Text>
                 </View>
-                <Pressable accessibilityRole="button" onPress={() => void openCustomerDocument(document)} style={styles.customerDocAction}>
-                  <MaterialCommunityIcons name="open-in-new" size={16} color={palette.navy} />
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => void deleteCustomerDocument(document)} style={[styles.customerDocAction, styles.customerDocDelete]}>
-                  <MaterialCommunityIcons name="trash-can-outline" size={16} color="#C43838" />
+                <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${document.file_name}`} disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setDeleteDialog(document); }} style={[styles.customerDocAction, styles.customerDocDelete]}>
+                  <MaterialCommunityIcons name="trash-can-outline" size={19} color="#C43838" />
                 </Pressable>
               </View>
             ))}
-            </> : (
-              <View style={styles.emptyDocsPanel}>
-                <MaterialCommunityIcons name="cloud-upload-outline" size={24} color={roleTheme.customer.accent} />
-                <Text style={styles.emptyDocsTitle}>No KYC documents uploaded yet</Text>
-                <Text style={styles.emptyDocsText}>Tap Upload to add a customer document.</Text>
-              </View>
-            )}
-          </View>
-        </> : null}
+          </> : (
+            <View style={styles.emptyDocsPanel}>
+              <MaterialCommunityIcons name="file-document-multiple-outline" size={30} color="#94A3B8" />
+              <Text style={styles.emptyDocsTitle}>No documents uploaded</Text>
+            </View>
+          )}
+        </View> : null}
       </View> : null}
 
       <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
@@ -492,6 +504,32 @@ export default function ProfileScreen() {
 
       <Pressable accessibilityRole="button" onPress={() => void signOut(router)} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
       </Screen>
+
+      <Modal visible={uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
+        if (documentBusy.current) return;
+        setUploadDialog(false);
+        setDeleteDialog(null);
+        setDocumentError(null);
+      }}>
+        <View style={styles.documentModalBackdrop}>
+          <View style={styles.documentModalCard} accessibilityViewIsModal>
+            <View style={[styles.documentModalIcon, deleteDialog && styles.customerDocDelete]}>
+              <MaterialCommunityIcons name={deleteDialog ? 'trash-can-outline' : 'cloud-upload-outline'} size={29} color={deleteDialog ? '#C43838' : palette.navy} />
+            </View>
+            <Text style={styles.documentModalTitle}>{deleteDialog ? 'Delete Document?' : 'Upload Document'}</Text>
+            <Text style={styles.documentModalMessage}>{deleteDialog ? 'Are you sure you want to delete this document?' : 'Select a document to upload.'}</Text>
+            {documentError ? <Text accessibilityLiveRegion="polite" style={styles.documentModalError}>{documentError}</Text> : null}
+            <View style={styles.documentModalActions}>
+              <Pressable accessibilityRole="button" disabled={documentUploading || documentDeleting} onPress={() => { setUploadDialog(false); setDeleteDialog(null); setDocumentError(null); }} style={[styles.documentModalButton, styles.documentModalSecondary]}>
+                <Text style={styles.documentModalSecondaryText}>Cancel</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={documentUploading || documentDeleting} onPress={() => { if (deleteDialog) void deleteCustomerDocument(deleteDialog); else void uploadCustomerDocument(); }} style={[styles.documentModalButton, styles.documentModalPrimary, (documentUploading || documentDeleting) && styles.disabled]}>
+                <Text style={styles.documentModalPrimaryText}>{documentDeleting ? 'Deleting...' : documentUploading ? 'Uploading...' : deleteDialog ? 'Delete' : 'Upload'}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {message?.type === 'success' ? (
         <Animated.View
@@ -595,7 +633,8 @@ const styles = StyleSheet.create({
   kycUploadTop: { padding: 11, paddingBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   kycUploadLabel: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   kycUploadHint: { color: palette.slate, fontSize: 9.7, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
-  kycUploadButton: { minWidth: 91, height: 36, borderRadius: 12, backgroundColor: roleTheme.customer.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10 },
+  kycUploadButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: palette.navy, alignItems: 'center', justifyContent: 'center' },
+  kycExpandButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   kycUploadButtonDisabled: { opacity: .55 },
   kycUploadButtonText: { color: '#FFFFFF', fontSize: 10.7, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   kycTypeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, padding: 10, paddingTop: 7 },
@@ -608,11 +647,23 @@ const styles = StyleSheet.create({
   customerDocIcon: { width: 37, height: 37, borderRadius: 13, backgroundColor: '#EEF5FF', alignItems: 'center', justifyContent: 'center' },
   customerDocCopy: { flex: 1, minWidth: 0 },
   customerDocType: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  customerDocName: { color: palette.slate, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '500' : '700', marginTop: 2 },
+  customerDocName: { alignSelf: 'flex-start', color: '#174E91', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '500' : '700', textDecorationLine: 'underline' },
   customerDocAction: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', alignItems: 'center', justifyContent: 'center' },
   customerDocDelete: { borderColor: '#F2C6C6', backgroundColor: '#FFF8F8' },
   emptyDocsPanel: { alignItems: 'center', paddingHorizontal: 14, paddingVertical: 16, borderRadius: 14, backgroundColor: '#F8FBFF', borderWidth: 1, borderColor: '#E1EAF4' },
   emptyDocsTitle: { color: palette.ink, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 6 },
   emptyDocsText: { color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700', textAlign: 'center', marginTop: 4 },
+  documentModalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(7,24,50,0.48)', paddingHorizontal: 24 },
+  documentModalCard: { width: '100%', maxWidth: 340, borderRadius: 24, backgroundColor: '#FFFFFF', padding: 20, alignItems: 'center' },
+  documentModalIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: '#EDF5FF', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  documentModalTitle: { color: palette.navy, fontSize: 19, fontWeight: '800', textAlign: 'center' },
+  documentModalMessage: { color: palette.slate, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 8 },
+  documentModalError: { color: '#C43838', fontSize: 12, textAlign: 'center', marginTop: 8 },
+  documentModalActions: { width: '100%', flexDirection: 'row', gap: 10, marginTop: 20 },
+  documentModalButton: { flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  documentModalSecondary: { borderWidth: 1, borderColor: palette.navy, backgroundColor: '#FFFFFF' },
+  documentModalPrimary: { backgroundColor: palette.navy },
+  documentModalSecondaryText: { color: palette.navy, fontSize: 13, fontWeight: '800' },
+  documentModalPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   preferenceToggle: { minHeight: 52, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, preferenceLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 }, signOut: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF7F7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, marginBottom: 8 }, signOutText: { color: '#C43838', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
 });
