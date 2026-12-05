@@ -183,3 +183,7 @@ if (!migration.includes('exchange_listing_media')) {
 }
 
 console.log('Customer Exchange live-backend regression contract passed.');
+
+const sellHeadingStyle = home.match(/sellHeadingAction:\s*\{([^}]+)\}/)?.[1] ?? '';
+if (!sellHeadingStyle.includes('flexGrow: 0') || !sellHeadingStyle.includes('flexShrink: 1') || /\bflex:\s*1\b/.test(sellHeadingStyle)) throw new Error('Exchange sell heading badge must fit its content without stretching');
+if (!/onPress=\{onSell\}[\s\S]*?name="truck-plus-outline"[\s\S]*?Planning to sell a commercial vehicle<\/Text>[\s\S]*?name="chevron-right"[\s\S]*?<\/Pressable>/.test(home)) throw new Error('Exchange sell badge must preserve icon, label, arrow and existing action');
