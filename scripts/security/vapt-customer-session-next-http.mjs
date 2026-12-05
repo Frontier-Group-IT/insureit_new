@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import {createClient} from '@supabase/supabase-js';
 
 export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts, sessions) {
  const port=3093;
@@ -118,11 +119,54 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
   assert.equal(ownB.status,200,'Customer session alias rejected valid B/B: '+String(ownB.data?.code||'none'));
   assert.equal(ownB.cookies.length,3,'Alias did not set customer cookie trio');
   assert.equal(await verifiedUser(ownB.data.session?.access_token),b.id);
+  // Real supabase-js browser-style session storage, backed by a synthetic
+  // in-memory localStorage adapter. This exercises the precise setSession
+  // call used by Customer Login and Signup, not just a mocked implementation.
+  const browserStorage=new Map();
+  const sdk=createClient(base,anon,{auth:{
+   persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,
+   storageKey:'vapt-customer-browser-session',
+   storage:{
+    getItem:key=>browserStorage.get(key)??null,
+    setItem:(key,value)=>{browserStorage.set(key,value)},
+    removeItem:key=>{browserStorage.delete(key)}
+   }
+  }});
+  try {
+   const sync=await sdk.auth.setSession({
+    access_token:ownB.data.session.access_token,
+    refresh_token:ownB.data.session.refresh_token
+   });
+   assert.ifError(sync.error);
+   assert.equal(sync.data.user?.id,b.id,
+    'Actual Supabase browser SDK synchronization changed customer identity');
+   const saved=await sdk.auth.getSession();
+   assert.ifError(saved.error);
+   assert.equal(saved.data.session?.access_token,ownB.data.session.access_token);
+   assert.equal(saved.data.session?.refresh_token,ownB.data.session.refresh_token);
+   const sdkRefresh=await sdk.auth.refreshSession();
+   assert.ifError(sdkRefresh.error);
+   assert.equal(sdkRefresh.data.user?.id,b.id,
+    'Actual Supabase SDK refresh changed customer identity');
+   assert.ok(sdkRefresh.data.session?.refresh_token&&
+     sdkRefresh.data.session.refresh_token!==ownB.data.session.refresh_token,
+     'Actual Supabase SDK did not rotate its saved refresh credential');
+   const storedAfter=await sdk.auth.getSession();
+   assert.ifError(storedAfter.error);
+   assert.equal(storedAfter.data.session?.refresh_token,sdkRefresh.data.session.refresh_token,
+    'SDK storage retained an already rotated refresh credential');
+   await sdk.auth.signOut({scope:'local'});
+   assert.equal((await sdk.auth.getSession()).data.session,null,
+    'SDK signout did not clear customer-owned session storage');
+  }finally{
+   try{await sdk.auth.signOut({scope:'local'})}catch{}
+  }
   const del=await fetch(alias,{method:'DELETE',redirect:'manual',signal:AbortSignal.timeout(12000)});
   assert.equal(del.status,200,'Real Next route alias logout failed');
   assert.equal(del.headers.getSetCookie().length,3,'Alias logout did not clear three cookies');
   for(const cookie of del.headers.getSetCookie())assert.match(cookie,/Max-Age=0/i);
   console.log('PASS: real Next.js middleware redirects verified customer and refreshes invalid access cookie without identity switch');
+  console.log('PASS: real supabase-js browser-style setSession, saved rotated token, refreshSession, and local signOut preserve customer identity');
   console.log('PASS: actual disposable Next.js HTTP route accepts A/A, alias accepts B/B, rejects mixed B/A + invalid refresh without cookies, logout clears cookies');
   console.log('BOUNDARY: real Next.js dev HTTP + supabase-js + local GoTrue, not Playwright browser or production Firebase');
  }finally{
