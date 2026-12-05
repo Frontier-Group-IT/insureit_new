@@ -9,17 +9,15 @@ export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts,
  const port=3093;
  const root=resolve(new URL('../../',import.meta.url).pathname);
  const local='http://127.0.0.1:'+port;
+ // Omit privileged keys entirely. An empty string is NOT equivalent to an
+ // absent key in middleware's nullish-coalescing fallback logic.
+ const {SUPABASE_SERVICE_ROLE_KEY, SUPABASE_PROJECT_REF, DATABASE_URL, POSTGRES_URL, ...safeEnv}=process.env;
  const server=spawn('npm',['run','dev','--workspace','apps/web-portal','--','--hostname','127.0.0.1','--port',String(port)],{
-  cwd:root,detached:true,env:{...process.env,
+  cwd:root,detached:true,env:{...safeEnv,
    NEXT_PUBLIC_SUPABASE_URL:base,
    NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,
    NEXT_PUBLIC_PORTAL_URL:local,
    NODE_ENV:'development',
-   // Do not provide any privileged or remotely connected Supabase credentials.
-   SUPABASE_SERVICE_ROLE_KEY:'',
-   SUPABASE_PROJECT_REF:'',
-   DATABASE_URL:'',
-   POSTGRES_URL:'',
   },stdio:['ignore','pipe','pipe']
  });
  let logs='',exited=false;
