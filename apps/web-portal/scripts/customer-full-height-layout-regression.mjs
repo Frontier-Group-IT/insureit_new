@@ -97,3 +97,15 @@ assert.match(css,/\.exchange-premium-listings,\.exchange-premium-activity,\.exch
 assert.doesNotMatch(claims,/customer-claims-page[^"]*pb-6/);
 assert.match(claims,/Track Claim/);
 assert.match(css,/\[data-customer-theme="dark"\] \.customer-claims-page \.claims-motion-results/);
+
+const addVehicle = read("../app/customer/(protected)/add-vehicle/page.tsx");
+const homePage = read("../app/customer/(protected)/home/page.tsx");
+assert.equal((addVehicle.match(/customer-vehicle-form-grid grid/g)||[]).length,3,"All vehicle onboarding sections use workspace responsive grids");
+assert.match(css,/container-name:customer-workspace;/);
+assert.match(css,/container-type:inline-size;/);
+assert.match(css,/\.customer-viewport-content\s*\{\s*box-sizing:border-box;\s*width:100%;\s*min-width:0;\s*max-width:100%;/);
+assert.match(css,/\.customer-add-vehicle-page :is\(form,fieldset,section\)\s*\{\s*min-inline-size:0;/);
+for(const width of [600,900,1250]) assert.ok(css.includes("@container customer-workspace (min-width:"+width+"px)"),"Grid adjusts to actual workspace width "+width);
+assert.match(css,/padding-inline:max\(6px,0\.5%\)/);
+assert.match(homePage,/customer-home-summary-grid grid/);
+assert.match(css,/:fullscreen \.customer-compact \[data-customer-home\] > \.customer-home-summary-grid/);
