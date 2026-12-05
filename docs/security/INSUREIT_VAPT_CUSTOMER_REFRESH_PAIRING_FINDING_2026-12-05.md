@@ -2,7 +2,7 @@
 
 ## Finding: customer session bootstrap does not bind the supplied refresh token to the verified access-token subject
 
-**Status:** Mitigation implemented in draft PR #5551; offline mocked handler tests passed. Real application/SDK and browser refresh lifecycle verification remains pending. **Security release decision:** NO-GO until independently retested.
+**Status:** Mitigation implemented in draft PR #5551. Mocked runtime tests, full portal CI, and disposable real GoTrue HTTP adapter integration passed. Real browser/Next.js request lifecycle and browser SDK refresh-race verification remain outstanding. **Security release decision:** NO-GO until independent end-to-end retesting.
 
 ### Exact affected application sources
 
@@ -16,7 +16,7 @@ The two session POST handlers accept independently supplied `access_token` and `
 
 ### Safe proof path in the disconnected Supabase runner
 
-`scripts/security/vapt-local-two-user-storage-http.mjs` now creates two unrelated local GoTrue users A and B; verifies A's access JWT with `/auth/v1/user`, then refreshes B's opaque refresh token and verifies the resulting JWT belongs **to B, not A**. The test retains B's rotated refresh token so ordinary B session tests remain valid. It **does not** submit mixed credentials to a deployed INSUREIT server, upload customer data, or touch production. CI replay evidence must be checked before claiming this new synthetic reproduction passed.
+`scripts/security/vapt-local-two-user-storage-http.mjs` now creates two unrelated local GoTrue users A and B; verifies A's access JWT with `/auth/v1/user`, then refreshes B's opaque refresh token and verifies the resulting JWT belongs **to B, not A**. The test retains B's rotated refresh token so ordinary B session tests remain valid. It **does not** submit mixed credentials to a deployed INSUREIT server, upload customer data, or touch production. The original reproduction passed in [run #47488385767](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47488385767).
 
 ### Mitigation implemented on the draft security branch (not deployed)
 
@@ -26,14 +26,16 @@ On success, the endpoint stores only the **rotated access and refresh token pair
 
 `scripts/security/vapt-customer-session-route-runtime.test.mjs` exercises mixed A-access/B-refresh identity, failed refresh verification, invalid refresh token, service errors, valid rotated session and cookie clearing using **mocked Supabase Auth dependencies**. `scripts/security/vapt-customer-session-contract.test.mjs` checks login/signup synchronization and server rotation guards. These tests passed in security run [#47488928286](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47488928286).
 
-The earlier disposable A/B mixed-token HTTP reproduction passed in [#47488385767](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47488385767), but the patched Next.js route itself has **not** been exercised against a real HTTP Auth instance. Complete end-to-end testing must verify rotation/SDK event and refresh races before deployment.
+The patched customer session handler body is now tested against **real local GoTrue HTTP and PostgREST**, using a minimal adapter for Supabase SDK/NextResponse APIs. Two disposable active customer profiles are independently verified; A/A and B/B tokens succeed, A/B mixed credentials and invalid refresh are denied with zero cookies, and rotated access token identities match their owners. Disposable full replay [#47494783717](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47494783717) **passed**, including this integration test. This does **not** execute a deployed Next.js route or actual browser SDK. Complete end-to-end testing must still verify the real route, SDK sync events and refresh races before deployment.
+
+The first real-Auth adapter replay exposed a disposable-only missing `authenticated EXECUTE` permission on `public.can_access_profile(uuid,uuid)` (PostgREST HTTP 403, PostgreSQL 42501). Read-only production catalog verification confirmed `authenticated` has EXECUTE privilege on `public.can_access_profile(uuid,uuid)` and `public.customer_firebase_profile_id()`; the synthetic test fixture now explicitly applies these known permissions locally. Neither production grants nor migrations were modified.
 
 ### Remaining verification requirements
 
-1. Validate the patched customer session route with real synthetic Supabase Auth credentials, including mismatched A/B tokens, invalid refresh, and normal successful login; CI presently uses mocks for the route.
+1. Validate the complete Next.js route over HTTP with real synthetic Supabase credentials, including cookie serialization and browser lifecycle. The handler-body HTTP adapter passed but does not instantiate the actual Next.js server.
 2. Test SDK token synchronization, concurrent refresh, session expiry and refresh-token reuse in an isolated browser/Next.js environment; a passing source contract alone is not sufficient.
 3. Deny invalid, expired, mismatched and missing credentials without writing cookies; handle upstream Auth unavailability without bypassing verification.
-4. Preserve negative-route tests on future changes and add true end-to-end application tests using two disposable real Auth users and the Next.js route.
+4. Preserve positive and negative route tests on future changes, and execute a true isolated Next.js/server/browser end-to-end test with two disposable real Auth users.
 5. Regression test both Customer Web session route aliases, login/signup, middleware customer-vs-Operations scope separation, logout, and refreshing an ordinary customer session.
 
 **Scope caveat:** Checking only the JWT subject of the supplied access token does **not** bind the refresh token. Merely comparing client-supplied IDs/claims does not solve the issue; the refresh credential must be validated server-side by the Auth service (or an equivalent authoritative server mechanism).
