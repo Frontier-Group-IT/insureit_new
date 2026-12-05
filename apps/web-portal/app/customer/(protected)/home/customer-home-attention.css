@@ -133,3 +133,22 @@
 @keyframes home-badge-enter { from { opacity: .6; scale: .88; } to { opacity: 1; scale: 1; } }
 @keyframes home-alert-pulse { 0%,100% { scale: 1; opacity: 1; } 50% { scale: 1.35; opacity: .65; } }
 @keyframes home-quote-float { 0%,100% { transform: none; } 50% { transform: translateY(-3px) scale(1.025); } }
+
+
+/* Quick actions: retain artwork colors, keep the count badge legible in both themes. */
+[data-customer-home] .customer-home-art-action { min-height: 86px; transition: background-color .18s, border-color .18s; }
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-art-action {
+  background:var(--customer-dark-inset) !important; border-color:var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-art-action:hover {
+  background:var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-art-action > .customer-home-action-art {
+  background:#eaf0fd !important;
+}
+.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-renewal-count {
+  background:#d93648 !important; color:#fff !important; box-shadow:0 0 0 2px var(--customer-dark-inset);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-customer-home] .customer-home-art-action { transition:none; }
+}
