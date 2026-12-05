@@ -22,7 +22,7 @@ export default async function CustomerInsuranceQuotePage({
   const vehicles = await loadCustomerWebVehicles(account.id);
 
   return (
-    <div className="space-y-2.5">
+    <div className="customer-insurance-quote-page space-y-2.5">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/insurance-quote" />
       <section className="relative isolate overflow-hidden rounded-xl bg-[#061A38] text-white shadow-[0_6px_22px_rgba(10,32,68,.12)]">
         <div className="absolute inset-0 bg-[linear-gradient(90deg,#06152e_0%,#062349_43%,transparent_76%)]" />
