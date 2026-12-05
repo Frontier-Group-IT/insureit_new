@@ -479,7 +479,7 @@ function unitedIndiaPunjabTataSigna(t) {
  const printed={od,tp,net,gst,gross,cgstOthers,sgstOthers,cgstBasicTp,sgstBasicTp,
    stampDuty:stamp,taxRegime:"CGST_SGST"};
  const extra={
-  uiic_layout:/\bUNITED INDIA INSURANCE COMPANY LIMITED\b/i.test(t.slice(0,5500))
+  uiic_layout:/^\s*UNITED INDIA INSURANCE COMPANY LIMITED\b/i.test(t)
     &&/\bGCV PUBLIC CARRIER OTHER THAN 3 WHEELER\b/i.test(t.slice(0,6000))
     &&!!row&&!!model,
   split_cgst_sgst_components_printed:taxes.every(n=>typeof n==="number"),
@@ -489,6 +489,7 @@ function unitedIndiaPunjabTataSigna(t) {
  };
  const certified={
    policy_certificate_equal:!!policy&&policy===certificate,
+   rto_non_placeholder:!!rto&&!/^(?:UNKNOWN|NA|N\/A|NONE)$/i.test(rto),
    current_vehicle_source:!!reg&&!!chassis&&!!engine&&!!model&&fuel==="Diesel"
      &&!!year&&Number(cc)>0&&!!rto,
    tp_itemization:basicTp!==null&&cpa!==null&&cpa>0&&paidDriver!==null&&paidDriver>0
