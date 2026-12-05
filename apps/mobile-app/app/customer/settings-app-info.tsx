@@ -254,7 +254,7 @@ export default function CustomerSettingsAppInfoScreen() {
             </Pressable>
             <View style={styles.feedbackHeader}>
               <View style={styles.feedbackHeroIcon}>
-                <MaterialCommunityIcons name="message-heart-outline" size={26} color="#1554A1" />
+                <MaterialCommunityIcons name="message-text-outline" size={26} color="#1554A1" />
               </View>
               <Text style={styles.feedbackHeading}>How was your experience?</Text>
               <Text style={styles.feedbackSubtitle}>Your feedback helps us improve INSUREIT.</Text>
