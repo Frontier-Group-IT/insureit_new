@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Href } from 'expo-router';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Easing, Platform, Alert, Animated, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, Alert, Animated, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -742,57 +742,97 @@ const styles = StyleSheet.create({
   kycSignOutText: { color: '#667085', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '600' },
 });
 
-// The second identical strip follows the first without a gap or a visible reset.
+// Native horizontal scrolling owns touch gestures; idle scrolling uses the same offset.
 function VehicleMarquee({ vehicles, renderCard }: { vehicles: Vehicle[]; renderCard: (vehicle: Vehicle, key: string) => React.ReactNode }) {
-  const offset = useRef(new Animated.Value(0)).current;
+  const scroll = useRef<ScrollView>(null);
+  const position = useRef(0);
+  const touching = useRef(false);
+  const dragging = useRef(false);
+  const momentum = useRef(false);
+  const idleUntil = useRef(0);
+  const initialized = useRef(false);
   const [width, setWidth] = useState(0);
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [reducedMotion, setReducedMotion] = useState(true);
-  const [interacting, setInteracting] = useState(false);
-  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signature = vehicles.map(vehicle => vehicle.id).join('|');
   const cycleWidth = vehicles.length * 250;
-  const moving = vehicles.length > 1 && width > 0 && cycleWidth - 10 > width && !reducedMotion;
+  const looping = vehicles.length > 1 && width > 0 && cycleWidth - 10 > width && !reducedMotion;
   useFocusEffect(useCallback(() => {
     setFocused(true);
-    return () => setFocused(false);
+    return () => { setFocused(false); touching.current = false; dragging.current = false; momentum.current = false; };
   }, []));
   useEffect(() => {
-    const app = AppState.addEventListener('change', state => setForeground(state === 'active'));
     let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then(value => { if (alive) setReducedMotion(value); }).catch(() => {});
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
-    return () => { alive = false; app.remove(); motion.remove(); if (resumeTimer.current) clearTimeout(resumeTimer.current); };
+    let motionChanged = false;
+    const app = AppState.addEventListener('change', state => {
+      setForeground(state === 'active');
+      if (state !== 'active') { touching.current = false; dragging.current = false; momentum.current = false; }
+    });
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { motionChanged = true; setReducedMotion(value); });
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (alive && !motionChanged) setReducedMotion(value); }).catch(() => {});
+    return () => { alive = false; app.remove(); motion.remove(); };
   }, []);
-  useEffect(() => { offset.setValue(0); }, [offset, signature, moving]);
   useEffect(() => {
-    if (!moving || !focused || !foreground || interacting) return;
-    let cancelled = false;
-    let animation: Animated.CompositeAnimation | undefined;
-    const run = (from: number) => {
-      if (cancelled) return;
-      animation = Animated.timing(offset, { toValue: -cycleWidth, duration: Math.max(1, (cycleWidth + from) / 28 * 1000), easing: Easing.linear, useNativeDriver: true, isInteraction: false });
-      animation.start(({ finished }) => {
-        if (!finished || cancelled) return;
-        offset.setValue(0);
-        run(0);
-      });
+    touching.current = false;
+    dragging.current = false;
+    momentum.current = false;
+    idleUntil.current = 0;
+    position.current = looping ? cycleWidth : 0;
+    scroll.current?.scrollTo({ x: position.current, animated: false });
+    initialized.current = true;
+  }, [signature, looping, cycleWidth]);
+  useEffect(() => {
+    if (!looping || !focused || !foreground) return;
+    let frame = 0;
+    let previous = 0;
+    const tick = (now: number) => {
+      const elapsed = previous ? Math.min(now - previous, 50) : 0;
+      previous = now;
+      if (initialized.current && !touching.current && !dragging.current && !momentum.current && Date.now() >= idleUntil.current) {
+        let next = position.current + elapsed * 28 / 1000;
+        // Three identical cycles permit manual swipes in either direction from the middle.
+        // Recenter only at idle, never while the native gesture or momentum is running.
+        if (next >= cycleWidth * 2 || next < cycleWidth) next = cycleWidth + ((next % cycleWidth) + cycleWidth) % cycleWidth;
+        position.current = next;
+        scroll.current?.scrollTo({ x: next, animated: false });
+      }
+      frame = requestAnimationFrame(tick);
     };
-    offset.stopAnimation(value => run(Math.max(-cycleWidth, Math.min(0, value))));
-    return () => { cancelled = true; animation?.stop(); };
-  }, [offset, cycleWidth, moving, focused, foreground, interacting, signature]);
-  const pause = () => { if (resumeTimer.current) clearTimeout(resumeTimer.current); setInteracting(true); };
-  const resume = () => { if (resumeTimer.current) clearTimeout(resumeTimer.current); resumeTimer.current = setTimeout(() => setInteracting(false), 1600); };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [looping, focused, foreground, cycleWidth, signature]);
+  const pause = () => { idleUntil.current = Date.now() + 3000; };
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ overflow: 'hidden' }}>
-    {moving ? <View onTouchStart={pause} onTouchEnd={resume} onTouchCancel={resume}>
-      <Animated.View style={{ flexDirection: 'row', alignSelf: 'flex-start', width: cycleWidth * 2, transform: [{ translateX: offset }] }}>
-        {[0, 1].map(copy => <View key={copy} accessibilityElementsHidden={copy === 1} importantForAccessibility={copy === 1 ? 'no-hide-descendants' : 'auto'} style={{ flexDirection: 'row', gap: 10, paddingRight: 10, width: cycleWidth }}>
-          {vehicles.map(vehicle => renderCard(vehicle, copy + ':' + vehicle.id))}
-        </View>)}
-      </Animated.View>
-    </View> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-      {vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
-    </ScrollView>}
+    <ScrollView
+      key={signature + ':' + looping}
+      ref={scroll}
+      horizontal
+      nestedScrollEnabled
+      directionalLockEnabled
+      showsHorizontalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onContentSizeChange={() => {
+        if (touching.current || dragging.current || momentum.current) return;
+        position.current = looping ? cycleWidth : 0;
+        scroll.current?.scrollTo({ x: position.current, animated: false });
+        initialized.current = true;
+      }}
+      onTouchStart={() => { touching.current = true; pause(); }}
+      onTouchEnd={() => { touching.current = false; pause(); }}
+      onTouchCancel={() => { touching.current = false; pause(); }}
+      onScrollBeginDrag={() => { dragging.current = true; momentum.current = false; pause(); }}
+      onScrollEndDrag={event => { position.current = event.nativeEvent.contentOffset.x; dragging.current = false; pause(); }}
+      onMomentumScrollBegin={() => { momentum.current = true; pause(); }}
+      onMomentumScrollEnd={event => { position.current = event.nativeEvent.contentOffset.x; momentum.current = false; pause(); }}
+      onScroll={event => {
+        if (!looping || touching.current || dragging.current || momentum.current) position.current = event.nativeEvent.contentOffset.x;
+      }}
+      contentContainerStyle={looping ? undefined : { gap: 10 }}
+    >
+      {looping ? [0, 1, 2].map(copy => <View key={copy} accessibilityElementsHidden={copy !== 1} importantForAccessibility={copy !== 1 ? 'no-hide-descendants' : 'auto'} style={{ flexDirection: 'row', gap: 10, paddingRight: 10, width: cycleWidth }}>
+        {vehicles.map(vehicle => renderCard(vehicle, copy + ':' + vehicle.id))}
+      </View>) : vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
+    </ScrollView>
   </View>;
 }
