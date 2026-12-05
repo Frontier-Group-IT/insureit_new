@@ -107,3 +107,54 @@ export function classifyUiicMiscFireCanonicalHold(raw){
    ? 'n8n_uiic_misc_fire_source_verified_preflight_required'
    : null;
 }
+
+/**
+ * Strict, immutable CURRENT-PDF fields for the regular canonical onboarding
+ * transaction. Never creates a customer/vehicle/policy, saves OCR, or permits
+ * a booking on its own. The caller separately verifies current document,
+ * reviewer permissions, duplicate status and canonical customer identity.
+ */
+export function extractUiicFireVerifiedSource(raw){
+ const proof=assessUiicMiscSpecialSource(raw);
+ if(!proof.source_valid||proof.vehicle_type!=='fire_brigade'
+   ||!proof.canonical_vehicle_candidate
+   ||proof.canonical_vehicle_candidate.booking_allowed!==false
+   ||Object.keys(proof.checks).length!==19
+   ||Object.values(proof.checks).some(x=>x!==true)
+   ||proof.failed_checks.length!==0)return null;
+ const f=proof.fields;
+ const expected={
+  policy_number:f.policy_number,insurer_name:'United India Insurance Company Limited',
+  insured_name:f.insured_name,policy_product:'Package',
+  policy_issuance_date:f.issue,policy_start_date:f.start,
+  policy_end_date:f.end,third_party_end_date:f.end,
+  vehicle_registration_status:'registration_pending',
+  vehicle_class:'MISD',vehicle_make:'Tata Motors',
+  vehicle_model:'FIRE FIGHTER LP 1613 7C42',vehicle_fuel_type:'Diesel',
+  vehicle_manufacturing_year:f.year,vehicle_capacity:f.capacity,
+  vehicle_chassis_number:f.chassis,vehicle_engine_number:f.engine,
+  vehicle_rto_name:f.rto,idv:f.idv,
+  od_premium:f.od,tp_premium:f.tp,cpa_premium:0,
+ };
+ // No inferred or unverified identity, dates or financial amounts.
+ if(Object.values(expected).some(v=>v===null||v===undefined||String(v).trim()===''))
+   return null;
+ const fields=Object.entries(expected).map(([key,value])=>({
+   key,label:key,value:String(value),confidence:null,page:null,
+   evidence:'United India original native PDF: independently verified source labels',
+ }));
+ const premium={od:f.od,tp:f.tp,net:f.net,gst:f.gst,gross:f.gross,cpa:0};
+ const money=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+ if(!Object.values(premium).every(money)
+   ||Math.abs(premium.od+premium.tp-premium.net)>0.015
+   ||Math.abs(premium.net+premium.gst-premium.gross)>0.015
+   ||premium.gst!==Math.round(premium.net*.18))
+   return null;
+ const canonical={
+   od:String(premium.od),tp:String(premium.tp),addOnPremium:'0',
+   cpa:'0',cpaOpted:'No'
+ };
+ return {parserId:'united_india_misc_fire_brigade_native_source_v1',
+   parserVersion:'source-candidate-1',fields,warnings:[],checksPassed:19,
+   premium,candidateCanonicalPremium:canonical};
+}

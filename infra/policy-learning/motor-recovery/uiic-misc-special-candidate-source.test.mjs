@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assessUiicMiscSpecialSource,classifyUiicMiscFireCanonicalHold} from '../../../apps/web-portal/lib/policy-uiic-misc-special-source-candidate.mjs';
+import {assessUiicMiscSpecialSource,classifyUiicMiscFireCanonicalHold,extractUiicFireVerifiedSource} from '../../../apps/web-portal/lib/policy-uiic-misc-special-source-candidate.mjs';
 
 function source({fire=true}={}){
  const policy='2230003126P111111111',chassis=fire?'MAT804772T8N28460':'MAT559060TVK54865';
@@ -113,4 +113,41 @@ test('each independently tampered origin, vehicle, CPA or financial proof fails 
   assert.equal(r.canonical_vehicle_candidate,null);
   assert.equal(classifyUiicMiscFireCanonicalHold(bad),null);
  }
+});
+
+
+test('19-source certified Fire Brigade produces exact canonical handoff, never a booking',()=>{
+ const r=extractUiicFireVerifiedSource(source());
+ assert.ok(r);
+ assert.equal(r.parserId,'united_india_misc_fire_brigade_native_source_v1');
+ assert.equal(r.parserVersion,'source-candidate-1');
+ assert.equal(r.checksPassed,19);
+ assert.deepEqual(r.warnings,[]);
+ const f=new Map(r.fields.map(x=>[x.key,x.value]));
+ for(const [key,value] of Object.entries({
+  policy_product:'Package',vehicle_class:'MISD',vehicle_registration_status:'registration_pending',
+  vehicle_model:'FIRE FIGHTER LP 1613 7C42',
+  vehicle_chassis_number:'MAT804772T8N28460',vehicle_capacity:'5675',
+  policy_start_date:'2026-12-04',policy_end_date:'2027-12-03',
+  policy_issuance_date:'2026-12-04',cpa_premium:'0',
+  od_premium:'11658',tp_premium:'7317',
+ })) assert.equal(f.get(key),value,key);
+ assert.equal(f.has('vehicle_registration_number'),false);
+ assert.equal(r.fields.length,new Set(r.fields.map(x=>x.key)).size);
+ assert.ok(r.fields.every(x=>x.confidence===null&&x.page===null&&x.evidence.includes('original native PDF')));
+ assert.deepEqual(r.premium,{od:11658,tp:7317,net:18975,gst:3416,gross:22391,cpa:0});
+ assert.deepEqual(r.candidateCanonicalPremium,{od:'11658',tp:'7317',addOnPremium:'0',cpa:'0',cpaOpted:'No'});
+ assert.equal(r.booking_allowed,undefined);
+});
+test('conflicting mortuary and incomplete Fire documents cannot emit booking fields',()=>{
+ assert.equal(extractUiicFireVerifiedSource(source({fire:false})),null);
+ const good=source();
+ for(const bad of [
+  good.replace('Name of the Insured MS TEST FLEET','Name of the Insured A'),
+  good.replace('Date of Issue: 04/12/2026','Date of Issue: 05/12/2026'),
+  good.replace('Chassis Number MAT804772T8N28460','Chassis Number MAT804772T8N28461'),
+  good.replace('IGST(18%) 3,416.00','IGST(18%) 3,417.00'),
+  good.replace('CPA) cover is removed','CPA) cover applies'),
+  good.replace('FIRE FIGHTER LP','ACE GOLD'),
+ ]) assert.equal(extractUiicFireVerifiedSource(bad),null);
 });

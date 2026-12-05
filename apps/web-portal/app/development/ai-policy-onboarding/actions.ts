@@ -811,7 +811,35 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     &&heldParserIds.has(extracted.preview.parserId)
     &&Boolean(extracted.preview.candidateCanonicalPremium);
   if (commercial) {
-    if(digitNewCertified.eligible){
+    if(extracted.preview.parserId==="united_india_misc_fire_brigade_native_source_v1"){
+      // Direct, strictly source-certified 19-check UIIC Fire Brigade.
+      // No GCV fallback. The original PDF's body, chassis, engine, printed
+      // premium, 18% rounded IGST and CPA waiver must all be proved.
+      // Canonical onboarding below independently rechecks customer/ownership,
+      // duplicate policy, overlap, date approval, and reviewer authorization.
+      const field=(key:string)=>extracted.preview.fields.find(x=>x.key===key)?.value;
+      if(extracted.preview.checksPassed!==19||extracted.preview.warnings.length!==0
+        ||field("vehicle_class")!=="MISD"
+        ||field("vehicle_model")!=="FIRE FIGHTER LP 1613 7C42"
+        ||field("vehicle_registration_status")!=="registration_pending"
+        ||field("policy_product")!=="Package"
+        ||field("cpa_premium")!=="0"
+        ||!extracted.preview.candidateCanonicalPremium)
+        return fail("United India Fire Brigade source",
+          "Original PDF evidence or MISD canonical handoff is incomplete; no policy or customer was booked.");
+      try{
+        verifiedMoney=mapVerifiedGoDigitCommercialPremium(commercial);
+      }catch{
+        return fail("United India Fire Brigade premium",
+          "Original PDF OD, TP, rounded IGST and payable do not reconcile.");
+      }
+      if(verifiedMoney.od!==extracted.preview.candidateCanonicalPremium.od
+        ||verifiedMoney.tp!==extracted.preview.candidateCanonicalPremium.tp
+        ||verifiedMoney.cpa!==extracted.preview.candidateCanonicalPremium.cpa
+        ||verifiedMoney.cpaOpted!==extracted.preview.candidateCanonicalPremium.cpaOpted)
+        return fail("United India Fire Brigade premium",
+          "Current PDF premium candidate differs from canonical handoff.");
+    }else if(digitNewCertified.eligible){
       verifiedMoney=extracted.preview.candidateCanonicalPremium!;
     }else if(extracted.preview.parserId==="national_gcv_package_native_pdf"
       &&extracted.preview.candidateCanonicalPremium){

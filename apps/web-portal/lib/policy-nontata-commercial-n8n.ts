@@ -7,7 +7,7 @@ import { classifyKnownUntrainedPolicyLayout } from "@/lib/policy-known-layout-cl
 import { classifyUiicPrintedZeroCcHold } from "@/lib/policy-uiic-printed-zero-cc-hold.mjs";
 import { enrichIffcoCertifiedMachineFamily } from "@/lib/policy-iffco-machine-family";
 import { assessHeldInsurerCandidate, recognizeHeldInsurerLayout } from "@/lib/policy-held-insurer-candidate-admission";
-import { classifyUiicMiscFireCanonicalHold } from "@/lib/policy-uiic-misc-special-source-candidate.mjs";
+import { classifyUiicMiscFireCanonicalHold, extractUiicFireVerifiedSource } from "@/lib/policy-uiic-misc-special-source-candidate.mjs";
 import { verifyOrientalCmsSigningDate, type OrientalSignedIssuanceEvidence } from "@/lib/policy-oriental-cms-issuance";
 import { acceptGoDigitNewJcbExtraction } from "@/lib/policy-digit-new-jcb-extraction";
 import { niaIntraModelVariantConflict } from "@/lib/policy-nia-intra-source-conflict";
@@ -21,7 +21,7 @@ type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" |
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
-type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf";
+type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf" | "united_india_misc_fire_brigade_native_source_v1";
 const HELD_INSURERS = new Set<string>([
   "magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",
   "oriental_private_car_standalone_od_native_pdf","oriental_gccv_package_native_pdf",
@@ -293,7 +293,7 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
     });
     const verifiedHold=classifyUiicMiscFireCanonicalHold(
       fullPages.map(page=>page.text).join("\n"));
-    if(verifiedHold)throw new Error(verifiedHold);
+    if(verifiedHold)return "united_india_misc_fire_brigade_native_source_v1";
   }
   if(knownUntrained==="n8n_layout_untrained_uiic_misc_special_package"
      || knownUntrained==="n8n_layout_untrained_sompo_private_car_package"
@@ -891,6 +891,19 @@ export async function tryReadNonTataCommercialPolicy(
 ): Promise<NonTataCommercialRead | null> {
   let insurer = await recognizeNonTataCommercialPdf(file);
   if (!insurer) return null;
+  // This Fire Brigade path is parsed from the exact CURRENT PDF, not by the
+  // general GCV webhook. The same 19 proofs run again immediately before
+  // field handoff, and the canonical booking transaction remains mandatory.
+  if(insurer==="united_india_misc_fire_brigade_native_source_v1"){
+    if(file.size>MAX_BYTES)throw new Error("n8n_nontata_pdf_exceeds_4mb");
+    const original=await extractNativePdfTextPages(new Uint8Array(await file.arrayBuffer()),{
+      maxTextPages:16,extendedTimeout:true,
+    });
+    const certified=extractUiicFireVerifiedSource(original.map(p=>p.text).join("\n"));
+    if(!certified||certified.parserId!==insurer)
+      throw new Error("n8n_uiic_fire_source_reverification_failed");
+    return certified;
+  }
   if (file.size > MAX_BYTES) throw new Error("n8n_nontata_pdf_exceeds_4mb");
   const secret = process.env.INSUREIT_N8N_OCR_HEADER_SECRET;
   if (!secret || secret.length < 32) throw new Error("n8n_nontata_not_configured");

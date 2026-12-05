@@ -28,3 +28,17 @@ export declare function assessUiicMiscSpecialSource(raw: string): {
   canonical_vehicle_candidate: UiicMiscSpecialCanonicalCandidate | null;
   fields: Record<string, string | number | null>;
 };
+
+export type UiicFireSourceOcrField = {
+  key:string;label:string;value:string;confidence:null;page:null;evidence:string;
+};
+export type UiicFireSourceRead = {
+  parserId:"united_india_misc_fire_brigade_native_source_v1";
+  parserVersion:"source-candidate-1";
+  fields:UiicFireSourceOcrField[];
+  warnings:[];
+  checksPassed:19;
+  premium:{od:number;tp:number;net:number;gst:number;gross:number;cpa:0};
+  candidateCanonicalPremium:{od:string;tp:string;addOnPremium:"0";cpa:"0";cpaOpted:"No"};
+};
+export declare function extractUiicFireVerifiedSource(raw:string):UiicFireSourceRead|null;

@@ -112,7 +112,7 @@ export const NON_TATA_COMMERCIAL_N8N_IDS = new Set([
 ]);
 export type TrainedN8nParserFamily = "icici" | "tata_private_car" | "tata_two_wheeler" | "commercial";
 export function trainedN8nParserProfile(parserId: string | null): {
-  checks: 13 | 16 | 17 | 18 | 20; family: TrainedN8nParserFamily;
+  checks: 13 | 16 | 17 | 18 | 19 | 20; family: TrainedN8nParserFamily;
 } | null {
   if (!parserId) return null;
   if (ICICI_N8N_IDS.has(parserId)) return { checks:13, family:"icici" };
@@ -126,6 +126,11 @@ export function trainedN8nParserProfile(parserId: string | null): {
   // Deliberately do NOT add these IDs to NON_TATA_COMMERCIAL_N8N_IDS:
   // that set fingerprints the extraction registry and would reset historical
   // queues and terminal booking attempts when its hash changes.
+  // 19 independently verified CURRENT native-PDF checks, including exact
+  // Fire Brigade body and rounded IGST. No registry fingerprint changes.
+  // Policy booking still requires separate customer, vehicle and date preflight.
+  if (parserId==="united_india_misc_fire_brigade_native_source_v1")
+    return {checks:19,family:"commercial"};
   if (parserId==="united_india_motorcycle_tp_native_pdf") return {checks:17,family:"commercial"};
   if (parserId==="united_india_private_car_bundled_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="sbi_general_private_car_package_native_pdf") return {checks:20,family:"commercial"};
