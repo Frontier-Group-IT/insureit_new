@@ -300,7 +300,7 @@ async function main(){
    });
    if(signed.ok)fail('SECURITY FAILURE: '+caseName+' JWT was accepted by private Storage signer');
   }
-  await verifyRealCustomerSessionPairing(base,anon,accounts);
+  await verifyRealCustomerSessionPairing(base,anon,accounts,sql);
   console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
   console.log('PASS: altered JWT sub rejected by local Storage token verification');
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
