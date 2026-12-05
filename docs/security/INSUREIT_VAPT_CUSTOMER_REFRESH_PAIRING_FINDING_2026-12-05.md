@@ -50,6 +50,14 @@ In commit `a2b49a3`, the real Next.js disposable HTTP test now creates an actual
 
 The full disposable run [#47505861952](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47505861952) **passed** the SDK test and earlier real Next.js route/middleware tests. This is real SDK code and local Auth HTTP, but there is **no actual browser engine**, OTP form interaction, page reload/navigation, automatic refresh timer, or concurrent refresh race in this test. Do not claim a complete browser end-to-end or certification pass.
 
+### Open Chromium protected-home redirect finding — not yet passed
+
+A real Chromium Playwright test was introduced using disposable local GoTrue and Next.js in commits `cc2883f`, `05dafa4`, `567af2f`, and `4c6d6f8`. Initial test-runner blockers (Playwright Ubuntu version incompatibility and monorepo npm dependency-resolution collision) were fixed by pinning the disposable runner to Ubuntu 24.04 and installing Playwright separately under `RUNNER_TEMP`. **Chromium does launch** and accepts synthetic Customer Web cookies.
+
+The browser test currently **fails**, not a certification pass. See [replay #47509580471](https://github.com/Frontier-Group-IT/insureit_new/actions/runs/47509580471). The authenticated `/customer/login` middleware responds HTTP 307 to `/customer/home`, but browser navigation to `/customer/home` responds HTTP 307 back to `/customer/login`; direct authenticated `/customer/home` HTTP probing returned HTTP 500. Response tracing showed no cookie-clearing `Set-Cookie` header on the home redirect. The exact cause—protected page SSR identity/cookie handling versus disposable page data/runtime dependencies—is unresolved. **Do not interpret the earlier real middleware/API route pass as a full protected page browser test pass.** Credentials are never printed in CI diagnostic output.
+
+Until this failsafe test is green, keep PR #5551 draft, with no deployment or merge; do not loosen `getCustomerWebSession` access checks or use a mock protected page as proof of full home-page authorization.
+
 ### Remaining verification requirements
 
 1. Verify true browser lifecycle behavior and UI token synchronization using Playwright or a comparable isolated browser; the actual SDK's `setSession`/refresh/storage behavior now passes in an in-memory adapter but browser events, navigation and refresh races remain untested.
