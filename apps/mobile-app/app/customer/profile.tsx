@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Animated, Image, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Animated, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
@@ -35,7 +35,7 @@ export default function ProfileScreen() {
   const [draft, setDraft] = useState({ name: '', phone: '', email: '', address: '' });
   const selectedDocType = 'Other';
   const [documentUploading, setDocumentUploading] = useState(false);
-  const [documentsOpen, setDocumentsOpen] = useState(false);
+  const [documentListOpen, setDocumentListOpen] = useState(false);
   const [uploadDialog, setUploadDialog] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<CustomerDocument | null>(null);
   const [documentDeleting, setDocumentDeleting] = useState(false);
@@ -342,7 +342,7 @@ export default function ProfileScreen() {
         return;
       }
       setDocuments((current) => [data, ...current]);
-      setDocumentsOpen(true);
+      setDocumentListOpen(true);
       setUploadDialog(false);
       setMessage({ text: 'Document uploaded.', type: 'success' });
     } catch {
@@ -375,8 +375,12 @@ export default function ProfileScreen() {
     }
   }
 
+  function canDeleteProfileDocument(document: CustomerDocument) {
+    return !!customer && !!profile && document.customer_id === customer.id && document.uploaded_by === profile.id && document.upload_source === 'customer_app' && ['pending', 'rejected'].includes(document.verification_status ?? '') && ['other', 'profile photo'].includes(document.document_type.trim().toLowerCase()) && document.storage_bucket === 'customer-documents' && document.storage_path.startsWith(`${customer.id}/`);
+  }
+
   async function deleteCustomerDocument(document: CustomerDocument) {
-    if (!customer || document.customer_id !== customer.id || !documents.some(item => item.id === document.id) || documentBusy.current) return;
+    if (!customer || !canDeleteProfileDocument(document) || !documents.some(item => item.id === document.id) || documentBusy.current) return;
     documentBusy.current = true;
     setDocumentDeleting(true);
     setDocumentError(null);
@@ -453,20 +457,48 @@ export default function ProfileScreen() {
 
       {customer ? <View style={styles.kycVaultCard}>
         <View style={styles.kycVaultHeader}>
-          <View style={styles.kycVaultIcon}><Image source={documentsKycIcon} style={styles.cardHeaderArtworkLarge} resizeMode="contain" /></View>
-          <View style={styles.kycVaultCopy}>
-            <Text style={styles.kycVaultTitle}>Documents & KYC</Text>
-            <Text style={styles.kycVaultSub}>{documents.length + kycDocuments.length ? `${documents.length + kycDocuments.length} document${documents.length + kycDocuments.length === 1 ? '' : 's'} stored safely` : 'Keep PAN, Aadhaar, GST and other KYC files ready'}</Text>
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Documents & KYC, view uploaded documents" onPress={() => { setDocumentError(null); setDocumentListOpen(true); }} style={styles.kycVaultRow}>
+            <View style={styles.kycVaultIcon}><Image source={documentsKycIcon} style={styles.cardHeaderArtworkLarge} resizeMode="contain" /></View>
+            <View style={styles.kycVaultCopy}>
+              <Text style={styles.kycVaultTitle}>Documents & KYC</Text>
+              <Text style={styles.kycVaultSub}>{documents.length + kycDocuments.length ? `${documents.length + kycDocuments.length} document${documents.length + kycDocuments.length === 1 ? '' : 's'} stored safely` : 'Keep PAN, Aadhaar, GST and other KYC files ready'}</Text>
+            </View>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Upload document" disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setUploadDialog(true); }} style={styles.kycUploadButton}>
             <MaterialCommunityIcons name="cloud-upload-outline" size={21} color="#FFFFFF" />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={documentsOpen ? 'Collapse documents' : 'Expand documents'} accessibilityState={{ expanded: documentsOpen }} onPress={() => setDocumentsOpen(current => !current)} style={styles.kycExpandButton}>
-            <MaterialCommunityIcons name={documentsOpen ? 'chevron-up' : 'chevron-down'} size={24} color={palette.navy} />
-          </Pressable>
         </View>
+      </View> : null}
 
-        {documentsOpen ? <View style={styles.customerDocList}>
+      <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
+        <ActionRow icon="file-document-outline" label="Privacy & Legal Center" onPress={() => router.push('/customer/legal')} />
+        <ActionRow icon="cog-outline" label="Settings & App Info" onPress={() => router.push('/customer/settings-app-info')} />
+        <ActionRow icon="account-remove-outline" label="Request account deletion" onPress={() => router.push('/customer/account-deletion')} />
+      </Section>
+
+      <Pressable accessibilityRole="button" onPress={() => void signOut(router)} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
+      </Screen>
+
+      <Modal visible={documentListOpen || uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
+        if (documentBusy.current) return;
+        if (uploadDialog || deleteDialog) {
+          setUploadDialog(false);
+          setDeleteDialog(null);
+        } else {
+          setDocumentListOpen(false);
+        }
+        setDocumentError(null);
+      }}>
+        <View style={styles.documentModalBackdrop}>
+          {documentListOpen && !uploadDialog && !deleteDialog ? (
+            <View style={[styles.documentModalCard, styles.documentListCard]} accessibilityViewIsModal>
+              <View style={styles.documentListHeader}>
+                <Text style={styles.documentListTitle}>Documents & KYC</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close documents" onPress={() => { setDocumentListOpen(false); setDocumentError(null); }} style={styles.documentListClose}>
+                  <MaterialCommunityIcons name="close" size={23} color={palette.navy} />
+                </Pressable>
+              </View>
+              <ScrollView style={styles.documentListScroll} contentContainerStyle={styles.customerDocList} keyboardShouldPersistTaps="handled">
           {(documents.length || kycDocuments.length) ? <>
             {kycDocuments.map((document) => (
               <View key={`kyc-${document.id}`} style={styles.customerDocTile}>
@@ -482,9 +514,9 @@ export default function ProfileScreen() {
                 <View style={styles.customerDocCopy}>
                   <Text accessibilityRole="link" accessibilityLabel={`Open ${document.file_name}`} onPress={() => void openCustomerDocument(document)} style={styles.customerDocName}>{document.file_name}</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${document.file_name}`} disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setDeleteDialog(document); }} style={[styles.customerDocAction, styles.customerDocDelete]}>
+                {canDeleteProfileDocument(document) ? <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${document.file_name}`} disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setDeleteDialog(document); }} style={[styles.customerDocAction, styles.customerDocDelete]}>
                   <MaterialCommunityIcons name="trash-can-outline" size={19} color="#C43838" />
-                </Pressable>
+                </Pressable> : null}
               </View>
             ))}
           </> : (
@@ -493,25 +525,14 @@ export default function ProfileScreen() {
               <Text style={styles.emptyDocsTitle}>No documents uploaded</Text>
             </View>
           )}
-        </View> : null}
+        </ScrollView>
       </View> : null}
-
-      <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
-        <ActionRow icon="file-document-outline" label="Privacy & Legal Center" onPress={() => router.push('/customer/legal')} />
-        <ActionRow icon="cog-outline" label="Settings & App Info" onPress={() => router.push('/customer/settings-app-info')} />
-        <ActionRow icon="account-remove-outline" label="Request account deletion" onPress={() => router.push('/customer/account-deletion')} />
-      </Section>
-
-      <Pressable accessibilityRole="button" onPress={() => void signOut(router)} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
-      </Screen>
-
-      <Modal visible={uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
-        if (documentBusy.current) return;
-        setUploadDialog(false);
-        setDeleteDialog(null);
-        setDocumentError(null);
-      }}>
-        <View style={styles.documentModalBackdrop}>
+              {message?.type === 'error' ? <Text accessibilityLiveRegion="polite" style={styles.documentModalError}>{message.text}</Text> : null}
+              <Pressable accessibilityRole="button" onPress={() => { setDocumentListOpen(false); setDocumentError(null); }} style={[styles.documentModalPrimary, styles.documentListCloseButton]}>
+                <Text style={styles.documentModalPrimaryText}>Close</Text>
+              </Pressable>
+            </View>
+          ) : (
           <View style={styles.documentModalCard} accessibilityViewIsModal>
             <View style={[styles.documentModalIcon, deleteDialog && styles.customerDocDelete]}>
               <MaterialCommunityIcons name={deleteDialog ? 'trash-can-outline' : 'cloud-upload-outline'} size={29} color={deleteDialog ? '#C43838' : palette.navy} />
@@ -528,6 +549,7 @@ export default function ProfileScreen() {
               </Pressable>
             </View>
           </View>
+          )}
         </View>
       </Modal>
 
@@ -634,7 +656,13 @@ const styles = StyleSheet.create({
   kycUploadLabel: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   kycUploadHint: { color: palette.slate, fontSize: 9.7, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
   kycUploadButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: palette.navy, alignItems: 'center', justifyContent: 'center' },
-  kycExpandButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  kycVaultRow: { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  documentListCard: { maxHeight: '85%', alignItems: 'stretch' },
+  documentListHeader: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E1EAF4', paddingBottom: 8 },
+  documentListTitle: { flex: 1, color: palette.navy, fontSize: 19, fontWeight: '800' },
+  documentListClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  documentListScroll: { flexGrow: 0, flexShrink: 1, width: '100%' },
+  documentListCloseButton: { minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   kycUploadButtonDisabled: { opacity: .55 },
   kycUploadButtonText: { color: '#FFFFFF', fontSize: 10.7, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   kycTypeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, padding: 10, paddingTop: 7 },
