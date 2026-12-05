@@ -1,3 +1,5 @@
+import { getPartnerManufacturerLogoSource } from '@/lib/catalog-logos';
+import { PartnerVehicleArtwork } from '@/components/partner-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Image, LayoutAnimation, Linking, Platform, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +18,6 @@ import { PartnerPolicyDetailIcon, type PartnerPolicyDetailIconKind } from '@/com
 import { getPartnerPolicyDetail, getPartnerPolicyIntermediaryName, type PartnerPolicyDetail } from '@/lib/policies';
 import { formatIndianCurrency } from '@/lib/format';
 import { PartnerAssets } from '@/lib/partner-assets';
-import { getPartnerManufacturerLogoSource } from '@/lib/catalog-logos';
 import { partnerTheme } from '@/lib/theme';
 
 
@@ -79,8 +80,8 @@ export default function PolicyDetailScreen() {
       partnerAlert('Policy Document', cause instanceof Error ? cause.message : 'Could not open the policy document.');
     }
   }, [id]);
+  const manufacturerLogo = getPartnerManufacturerLogoSource(data?.vehicle?.make ?? null);
   const category = data ? policyCategory(data) : 'Policy';
-  const manufacturerLogo = data?.vehicle ? getPartnerManufacturerLogoSource(data.vehicle.make) : null;
   const policyNumber = data?.policy.policy_no || data?.policy.policy_code || 'Policy';
   const isVerified = data ? ['active', 'issued', 'in_force', 'in force'].includes((data.policy.status || data.policy.lifecycle_status || '').toLowerCase().replaceAll('-', '_')) : false;
 
@@ -144,12 +145,11 @@ export default function PolicyDetailScreen() {
                 onPress={data.customer.id ? () => router.push(`/customer/${data.customer.id}` as never) : undefined}
                 style={({ pressed }) => [styles.customerVehicleRow, pressed && data.customer.id ? styles.pressed : null]}
               >
-                <View style={styles.entityIcon}>
-                  <Image
-                    source={data.vehicle ? (manufacturerLogo || PartnerAssets.products.motorInsurance) : PartnerAssets.products.commercialInsurance}
-                    style={styles.entityArtwork}
-                    resizeMode="contain"
-                  />
+                <View style={{ alignItems: 'center', gap: 3 }}>
+                  {data.vehicle ? <PartnerVehicleArtwork kind="policy" recordId={data.policy.id} vehicleId={data.vehicle.id} vehicleType={data.vehicle.vehicle_type} style={{ width: 76, height: 48 }} /> : null}
+                  <View style={data.vehicle ? { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' } : styles.entityIcon}>
+                    <Image source={data.vehicle ? (manufacturerLogo || PartnerAssets.products.motorInsurance) : PartnerAssets.products.commercialInsurance} style={data.vehicle ? { width: 24, height: 24 } : styles.entityArtwork} resizeMode="contain" />
+                  </View>
                 </View>
                 <View style={styles.entityBody}>
                   <View style={styles.customerVehicleTitleRow}>

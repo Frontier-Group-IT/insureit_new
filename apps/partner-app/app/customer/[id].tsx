@@ -1,3 +1,4 @@
+import { PartnerVehicleArtwork } from '@/components/partner-vehicle-artwork';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -130,7 +131,10 @@ export default function CustomerDetailScreen() {
                         accessibilityState={{ expanded }}
                         onPress={() => toggleVehicle(vehicle.vehicle_id)}
                         style={redesign.vehicleIdentity}>
-                        <Logo source={getPartnerManufacturerLogoSource(vehicle.make)} fallback={PartnerAssets.products.motorInsurance} />
+                        <View style={{ alignItems: 'center', gap: 3 }}>
+                          <PartnerVehicleArtwork kind="customer" recordId={data.customer.id} vehicleId={vehicle.vehicle_id} vehicleType={vehicle.vehicle_type} style={{ width: 78, height: 48 }} />
+                          <Image source={getPartnerManufacturerLogoSource(vehicle.make) || PartnerAssets.products.motorInsurance} style={{ width: 24, height: 24 }} resizeMode="contain" />
+                        </View>
                         <View style={redesign.vehicleIdentityText}>
                           <Text style={redesign.recordTitle}>{vehicle.vehicle_no || 'Vehicle number not recorded'}</Text>
                           <Text style={redesign.label}>{displayParts(vehicle.make, vehicle.model, vehicle.year) || 'Not recorded'}</Text>
@@ -139,6 +143,7 @@ export default function CustomerDetailScreen() {
                       </Pressable>
                       {expanded ? (
                         <View style={redesign.vehicleExpanded}>
+                          <PartnerVehicleArtwork kind="customer" recordId={data.customer.id} vehicleId={vehicle.vehicle_id} vehicleType={vehicle.vehicle_type} fit="hero" style={{ width: '100%', height: 150 }} />
                           <Text style={redesign.vehicleGroupTitle}>IDENTITY AND REGISTRATION</Text>
                           <View style={redesign.twoColumns}>
                             <VehicleDetail icon="car-outline" label="Vehicle Type" value={vehicle.vehicle_type} />
