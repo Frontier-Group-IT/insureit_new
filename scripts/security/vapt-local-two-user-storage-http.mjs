@@ -91,6 +91,18 @@ async function main(){
   // Exercise the real PostgREST claims RLS path under each freshly verified
   // local GoTrue JWT. The production-derived disposable Firebase policy overlay
   // is separate; this verifies local Supabase Auth customer isolation only.
+  // Anonymous callers must never enumerate the synthetic private claims or
+  // document metadata. PostgREST may return 401/403 or an empty filtered array.
+  for(const [table,idField] of [['claims','claim'],['claim_documents','document']]){
+   for(const target of accounts){
+    const endpoint=new URL(base+'/rest/v1/'+table);
+    endpoint.searchParams.set('select','id');
+    endpoint.searchParams.set('id','eq.'+target[idField]);
+    const response=await req(endpoint,{headers:headers(anon)});
+    if(response.ok&&(!Array.isArray(response.data)||response.data.length!==0))
+     fail('SECURITY FAILURE: anonymous caller accessed '+table+' synthetic record');
+   }
+  }
   for(const a of accounts)for(const target of accounts){
    const claimsUrl=new URL(base+'/rest/v1/claims');
    claimsUrl.searchParams.set('select','id,customer_id');
@@ -241,6 +253,18 @@ async function main(){
    ['invalid-segments','not.a.jwt'],
    ['empty-signature',originalHeader+'.'+originalClaims+'.']
   ];
+  // Malformed or forged bearer tokens must not bypass PostgREST document RLS.
+  // A 401/403 response is acceptable, but a successful response must be empty.
+  for(const [caseName,token] of badTokens){
+   for(const [table,id] of [['claims',accounts[0].claim],['claim_documents',accounts[0].document]]){
+    const endpoint=new URL(base+'/rest/v1/'+table);
+    endpoint.searchParams.set('select','id');
+    endpoint.searchParams.set('id','eq.'+id);
+    const result=await req(endpoint,{headers:{apikey:anon,Authorization:'Bearer '+token}});
+    if(result.ok&&(!Array.isArray(result.data)||result.data.length!==0))
+     fail('SECURITY FAILURE: '+caseName+' JWT accessed private '+table+' metadata');
+   }
+  }
   for(const [caseName,token] of badTokens){
    const verified=await req(base+'/auth/v1/user',{
     headers:{apikey:anon,Authorization:'Bearer '+token}
@@ -260,6 +284,7 @@ async function main(){
   console.log('PASS: rotated customer sessions retain own-file signing and cross-customer Storage denial');
   console.log('PASS: unsigned, malformed, and signature-corrupted JWTs rejected by local Auth and Storage');
   console.log('PASS: claim_documents own-row HTTP RLS and cross-customer denial before and after token refresh');
+  console.log('PASS: anonymous and forged bearer tokens cannot read local private claims/documents');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
