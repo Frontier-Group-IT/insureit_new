@@ -21,11 +21,11 @@ function RecoverableArtwork(props:Props){
  useEffect(()=>()=>{if(timer.current!==null)clearTimeout(timer.current);},[]);
  const retryable=Boolean(props.recoverySrc);
  const limit=retryable?2:0;
- const src=attempt===0?props.src:props.recoverySrc!;
- if(waiting||attempt>limit||!src)return <>{props.fallback??<span role="img" aria-label="Vehicle image unavailable" className="text-xs text-slate-500">Image unavailable</span>}</>;
+ const src=attempt===0?props.src:props.recoverySrc!+(props.recoverySrc!.includes("?")?"&":"?")+"retry="+attempt;
+ if(waiting||attempt>limit||!src)return <>{props.fallback??(retryable?<span role="img" aria-label="Vehicle image unavailable" className="text-xs text-slate-500">Image unavailable</span>:null)}</>;
  return <Artwork key={attempt} {...props} src={src} onError={event=>{
   if(timer.current!==null)return;
-  if(attempt>=limit){setAttempt(limit+1);props.onError?.(event);return;}
+  if(attempt>=limit){if(retryable||props.fallback)setAttempt(limit+1);props.onError?.(event);return;}
   setWaiting(true);
   timer.current=setTimeout(()=>{timer.current=null;setAttempt(value=>value+1);setWaiting(false);},attempt===0?350:1000);
  }}/>;
