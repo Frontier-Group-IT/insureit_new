@@ -10,11 +10,13 @@ import {pathToFileURL} from 'node:url';
 export async function verifyNextHttpCustomerSessionPairing(base, anon, accounts, sessions) {
  const port=3093;
  const root=resolve(new URL('../../',import.meta.url).pathname);
- const local='http://127.0.0.1:'+port;
+ // Next.js dev canonicalizes middleware redirects to localhost; use the
+ // identical hostname for Chromium cookies and the server listener.
+ const local='http://localhost:'+port;
  // Omit privileged keys entirely. An empty string is NOT equivalent to an
  // absent key in middleware's nullish-coalescing fallback logic.
  const {SUPABASE_SERVICE_ROLE_KEY, SUPABASE_PROJECT_REF, DATABASE_URL, POSTGRES_URL, ...safeEnv}=process.env;
- const server=spawn('npm',['run','dev','--workspace','apps/web-portal','--','--hostname','127.0.0.1','--port',String(port)],{
+ const server=spawn('npm',['run','dev','--workspace','apps/web-portal','--','--hostname','localhost','--port',String(port)],{
   cwd:root,detached:true,env:{...safeEnv,
    NEXT_PUBLIC_SUPABASE_URL:base,
    NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,
