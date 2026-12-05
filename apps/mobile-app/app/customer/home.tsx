@@ -790,7 +790,7 @@ function VehicleMarquee({ vehicles, renderCard }: { vehicles: Vehicle[]; renderC
       const elapsed = previous ? Math.min(now - previous, 50) : 0;
       previous = now;
       if (initialized.current && !touching.current && !dragging.current && !momentum.current && Date.now() >= idleUntil.current) {
-        let next = position.current + elapsed * 28 / 1000;
+        let next = position.current + elapsed * (Platform.OS === 'ios' ? 65 : 28) / 1000;
         // Three identical cycles permit manual swipes in either direction from the middle.
         // Recenter only at idle, never while the native gesture or momentum is running.
         if (next >= cycleWidth * 2 || next < cycleWidth) next = cycleWidth + ((next % cycleWidth) + cycleWidth) % cycleWidth;
