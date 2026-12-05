@@ -308,6 +308,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — iOS Customer Home carousel startup hardening:** keep 28 logical pixels/s and Android unchanged; accept unknown initial AppState until native event, retry reduced-motion lookup (fail closed), use actual usable native scroll range instead of exact three-copy width, prevent programmatic momentum from renewing manual pause, recover lost touch release after inactivity, add bounded local eligibility/startup logs with commanded and observed offsets (no IDs/PII). Actual iPhone blocking gate remains unverified; CI and device QA pending. Branch only; no native/backend changes.
+
 - **2026-12-05 — Customer web Policy Register full-row navigation:** replace unreliable table-row pseudo-element overlay with scoped client row click handler, retaining native first-cell Link for keyboard and standard link behavior. Preserve account/source URL, text selection, interactive descendants, hover styling, responsive mobile cards and data scope. Add source regression to existing register segmentation script. Branch only; CI/browser QA and merge/deployment pending.
 
 - **2026-12-05 — Customer Home iOS carousel speed parity:** reduce iOS UI-thread auto-scroll velocity from 65 to 28 logical pixels/s to match existing Android reference; Android implementation, native iOS engine, manual gestures, three-second idle resume, looping, accessibility and card layout unchanged. Regression updated; CI, merge, OTA and physical iPhone visual parity verification pending. No backend/native changes.
