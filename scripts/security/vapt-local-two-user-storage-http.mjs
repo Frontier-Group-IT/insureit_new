@@ -157,6 +157,19 @@ async function main(){
     fail('SECURITY FAILURE: refreshed customer JWT accessed another customer claim');
    }
   }
+  // A rotated session must not expand signed-URL authority either.
+  for(const a of accounts)for(const target of accounts){
+   const sign=await req(storage+'/object/sign/'+bucket+'/'+target.path,{
+    method:'POST',headers:{apikey:anon,Authorization:'Bearer '+a.rotatedJwt,'Content-Type':'application/json'},
+    body:JSON.stringify({expiresIn:60})
+   });
+   if(a===target){
+    if(!sign.ok||!(sign.data?.signedURL??sign.data?.signedUrl))
+     fail('OWN claim file signing denied after customer refresh rotation HTTP '+sign.status);
+   }else if(sign.ok){
+    fail('SECURITY FAILURE: rotated customer JWT signed another customer claim PDF');
+   }
+  }
   const invalidRefresh=await req(base+'/auth/v1/token?grant_type=refresh_token',{
    method:'POST',headers:{apikey:anon,'Content-Type':'application/json'},
    body:JSON.stringify({refresh_token:'vapt-invalid-refresh-'+suffix})
@@ -185,6 +198,7 @@ async function main(){
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
   console.log('PASS: customer claim PostgREST own-row visibility and cross-customer denial with real local JWTs');
   console.log('PASS: customer refresh rotation preserves user identity and claim isolation; invalid refresh denied');
+  console.log('PASS: rotated customer sessions retain own-file signing and cross-customer Storage denial');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
