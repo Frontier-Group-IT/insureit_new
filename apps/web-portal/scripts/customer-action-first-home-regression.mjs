@@ -63,12 +63,16 @@ assert.ok(darkStyles.includes('.customer-compact[data-customer-theme="dark"] [da
 assert.ok(darkStyles.includes('var(--customer-dark-muted)')&&darkStyles.includes('var(--customer-dark-text)'),"Readable text");
 assert.ok(darkStyles.includes('background:#ffffff !important;'),"Logo chip stays white");
 
-// Fixed light artwork must use dark foregrounds even when the portal uses dark mode.
-assert.match(darkStyles, /\[data-customer-theme="dark"\] \[data-customer-home\] \.customer-motion-home-hero h1\s*\{\s*color:#09183f !important;/);
-assert.match(darkStyles, /\[data-customer-theme="dark"\] \[data-customer-home\] \.customer-motion-home-hero p\s*\{\s*color:#526783 !important;/);
+// Welcome hero adapts to dark mode; E-Challan retains its separate light artwork.
+assert.match(darkStyles, /\[data-customer-theme="dark"\] \[data-customer-home\] \.customer-motion-home-hero h1\s*\{\s*color:var\(--customer-dark-text\) !important;/);
+assert.match(darkStyles, /\[data-customer-theme="dark"\] \[data-customer-home\] \.customer-motion-home-hero p\s*\{\s*color:var\(--customer-dark-muted\) !important;/);
 const themeCss=fs.readFileSync("app/customer/(protected)/customer-theme.css","utf8");
 const challan=fs.readFileSync("app/customer/(protected)/e-challan/page.tsx","utf8");
 assert.ok(challan.includes("customer-echallan-hero"),"E-Challan fixed-artwork scope");
 for (const [selector,color] of [["h1","#1C244A"],["h1 span","#7540D9"],["p","#505777"]]) {
   assert.ok(themeCss.includes('.customer-compact[data-customer-theme="dark"] .customer-echallan-hero '+selector+' {\n  color:'+color+' !important;'),"E-Challan contrast: "+selector);
 }
+
+assert.match(darkStyles, /background-image:linear-gradient\(90deg,[^\n]+url\(\/assets\/customerdash\.jpeg\) !important;/, "Dark welcome artwork retains vehicles under navy gradient");
+assert.match(darkStyles, /\.customer-motion-home-hero > div\[aria-hidden="true"\]\s*\{\s*background:none !important;/, "Dark welcome disables white overlay");
+assert.ok(themeCss.includes('.customer-motion-home-hero h1 { color:var(--customer-dark-text) !important; }') && themeCss.includes('.customer-motion-home-hero p { color:var(--customer-dark-muted) !important; }'),"Global dark theme must agree with the welcome banner");
