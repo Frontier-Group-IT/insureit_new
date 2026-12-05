@@ -51,8 +51,9 @@ export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiag
    const uiicIssuerAt=currentUiic.indexOf("UNITED INDIA INSURANCE COMPANY LIMITED");
    const endorsementAt=currentUiic.indexOf("ENDORSEMENT SCHEDULE");
    const certificateAt=currentUiic.indexOf("CERTIFICATE OF INSURANCE");
-   if(uiicIssuerAt>=0 && uiicIssuerAt<850
+   if(uiicIssuerAt>=0 && uiicIssuerAt<190
       &&endorsementAt>=0&&endorsementAt<1500
+      &&(uiicIssuerAt<endorsementAt||(endorsementAt<120&&uiicIssuerAt-endorsementAt<110))
       &&(certificateAt<0||endorsementAt<certificateAt)
       &&/\bENDORSEMENT NO\.\s*[1-9]\d{0,5}\b/.test(currentUiic)
       &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(currentUiic)
