@@ -116,10 +116,11 @@ assert.match(vehiclesPage, /year: vehicle\.year/, "Model year comes from vehicle
 assert(page.includes('href={{ pathname: "/customer/vehicles", query: { account: account.id } }}'), "Close must return to the selected account Vehicle Register");
 assert(page.includes('aria-label="Close vehicle details and return to Vehicle Register"'), "Close must be accessible");
 assert(page.includes('<X aria-hidden="true"'), "Close must use an X icon");
-assert(page.includes('customer-vehicle-artwork') && page.includes('rounded-xl bg-white'), "Vehicle image area must have a white canvas");
+assert(page.includes('customer-vehicle-artwork') && page.includes('rounded-xl bg-white'), "Vehicle image area retains white canvas in light mode");
 assert(page.includes('FittedVehicleArtwork'), "Existing vehicle artwork mapping must remain unchanged");
 const themeCss = read("app/customer/(protected)/customer-theme.css");
-assert(themeCss.includes('.customer-vehicle-detail .customer-vehicle-artwork') && themeCss.includes('background-color: #ffffff !important'), "White artwork must remain white in dark theme");
+assert.match(themeCss, /\.customer-vehicle-detail \.customer-vehicle-artwork\s*\{\s*background-color: var\(--customer-dark-inset\) !important;/, "Dark vehicle artwork panel matches dark inset surface");
+assert.match(themeCss, /\.customer-vehicle-detail \.customer-vehicle-artwork \[role="img"\]:not\(canvas\)\s*\{\s*color: var\(--customer-dark-link\) !important;/, "Fallback icon stays readable");
 assert(themeCss.includes('.customer-vehicle-detail .customer-vehicle-close'), "Close contrast must work in dark theme");
 
 assert(page.includes('customer-vehicle-header relative isolate'), "Header needs a scoped white background");
