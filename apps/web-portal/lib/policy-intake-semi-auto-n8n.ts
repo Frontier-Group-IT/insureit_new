@@ -191,6 +191,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_uiic_motorcycle_liability",
       "n8n_layout_untrained_uiic_private_car_bundled",
       "n8n_layout_untrained_uiic_misc_special_package",
+      "n8n_uiic_misc_fire_source_verified_preflight_required",
       "held_uiic_replacement_endorsement_requires_review",
       "held_uiic_endorsement_requires_review",
       "held_iffco_commercial_vehicle_endorsement_requires_review",
@@ -269,6 +270,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "United India Motorcycle/Scooter Liability Only is not a GCV policy. Train the source-certified two-wheeler third-party/CPA parser before auto onboarding."
           : code==="n8n_layout_untrained_uiic_private_car_bundled"
           ? "United India Private Car 1-year Own Damage plus 3-year Liability bundle needs its dedicated OD/TP coverage parser; the GCV rules are not applicable."
+          : code==="n8n_uiic_misc_fire_source_verified_preflight_required"
+          ? "United India Fire Brigade original policy passed all 19 independent source checks, but canonical customer identity, duplicate, ownership and booking preflight are still required. This is not an ordinary GCV or a completed booking. Do not force-save or retry without the authorized admission path."
           : code==="n8n_layout_untrained_uiic_misc_special_package"
           ? "United India Miscellaneous and Special Type of Vehicles Package is a different motor product from GCV. A dedicated verified vehicle, own-damage, third-party, owner-driver PA and tax parser is required before automatic onboarding."
           : code==="held_uiic_replacement_endorsement_requires_review"

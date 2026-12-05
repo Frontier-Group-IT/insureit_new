@@ -183,7 +183,7 @@ export default function VehiclesScreen() {
   if (loading) return <Screen title="My Vehicles"><LoadingState /></Screen>;
 
   return (
-    <Screen title="My Vehicles" showLogout showTitleHeader={false}>
+    <Screen title="My Vehicles" showLogout showTitleHeader={false} topSpacing="customer-register">
       <View style={styles.pageHeader}>
         <View style={Platform.OS === 'ios' ? styles.iosHeaderCopy : undefined}>
           <View style={styles.titleRow}>

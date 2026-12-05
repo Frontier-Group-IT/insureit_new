@@ -62,15 +62,99 @@ export function assessUiicMiscSpecialSource(raw){
   product_body_consistent:isFire&&fireBody&&!mortuaryConflict,
  };
  const failed=Object.keys(checks).filter(key=>checks[key]!==true);
+ // Mapping is a candidate for the canonical booking validator, NOT an authorization.
+ // A fire brigade is a miscellaneous special vehicle, not ordinary GCV or agricultural tractor.
+ // Keep the conflicting mortuary document unclassified until insurer source is corrected.
+ const canonicalCandidate=failed.length===0&&isFire&&fireBody&&!mortuaryConflict
+   ? Object.freeze({
+       vehicle_type:'MISD',vehicle_class_code:'MISD',
+       body_type:'FIRE BRIGADE',vehicle_make:'Tata Motors',
+       vehicle_model:'FIRE FIGHTER LP 1613 7C42',
+       registration_status:'registration_pending',
+       policy_type:'Package',
+       premium_components:{od,tp,net,igst:gst,gross},
+       gst_accounting:'rounded_igst_18_percent',
+       stamp_accounting:'stamp_1_printed_not_added_to_gross',
+       requires_canonical_customer_identity:true,
+       requires_authorized_booking_validation:true,
+       booking_allowed:false,
+     }) : null;
  return {
    parser_id:'united_india_misc_special_source_candidate_v1',
    source_family:'United India Miscellaneous and Special Vehicles Package',
    review_required:true,auto_finalize_allowed:false,source_valid:failed.length===0,
    failed_checks:failed,checks,vehicle_type:isFire?'fire_brigade':isMortuary?'mortuary_van':null,
+   canonical_vehicle_candidate:canonicalCandidate,
    // Kept for reviewer display only. No code maps these into canonical GCV.
    fields:{policy_number:policy,insured_name:insured,vehicle_registration_status:'registration_pending',
     chassis,engine,vehicle_make:model?'Tata Motors':null,vehicle_model:model,
     fuel:model?'Diesel':null,year,capacity,rto,idv,start,end,issue,od,tp,net,gst,gross,stamp,
     owner_driver_cpa:0},
  };
+}
+
+/**
+ * A source-certified fire brigade must enter canonical customer/vehicle/policy
+ * preflight; this diagnostic NEVER authorizes a policy or creates OCR fields.
+ * Different miscellaneous layouts and partially verified files fail closed.
+ */
+export function classifyUiicMiscFireCanonicalHold(raw){
+ const result=assessUiicMiscSpecialSource(raw);
+ return result.source_valid===true
+   && result.vehicle_type==='fire_brigade'
+   && result.canonical_vehicle_candidate?.vehicle_type==='MISD'
+   && result.canonical_vehicle_candidate?.booking_allowed===false
+   ? 'n8n_uiic_misc_fire_source_verified_preflight_required'
+   : null;
+}
+
+/**
+ * Strict, immutable CURRENT-PDF fields for the regular canonical onboarding
+ * transaction. Never creates a customer/vehicle/policy, saves OCR, or permits
+ * a booking on its own. The caller separately verifies current document,
+ * reviewer permissions, duplicate status and canonical customer identity.
+ */
+export function extractUiicFireVerifiedSource(raw){
+ const proof=assessUiicMiscSpecialSource(raw);
+ if(!proof.source_valid||proof.vehicle_type!=='fire_brigade'
+   ||!proof.canonical_vehicle_candidate
+   ||proof.canonical_vehicle_candidate.booking_allowed!==false
+   ||Object.keys(proof.checks).length!==19
+   ||Object.values(proof.checks).some(x=>x!==true)
+   ||proof.failed_checks.length!==0)return null;
+ const f=proof.fields;
+ const expected={
+  policy_number:f.policy_number,insurer_name:'United India Insurance Company Limited',
+  insured_name:f.insured_name,policy_product:'Package',
+  policy_issuance_date:f.issue,policy_start_date:f.start,
+  policy_end_date:f.end,third_party_end_date:f.end,
+  vehicle_registration_status:'registration_pending',
+  vehicle_class:'MISD',vehicle_make:'Tata Motors',
+  vehicle_model:'FIRE FIGHTER LP 1613 7C42',vehicle_fuel_type:'Diesel',
+  vehicle_manufacturing_year:f.year,vehicle_capacity:f.capacity,
+  vehicle_chassis_number:f.chassis,vehicle_engine_number:f.engine,
+  vehicle_rto_name:f.rto,idv:f.idv,
+  od_premium:f.od,tp_premium:f.tp,cpa_premium:0,
+ };
+ // No inferred or unverified identity, dates or financial amounts.
+ if(Object.values(expected).some(v=>v===null||v===undefined||String(v).trim()===''))
+   return null;
+ const fields=Object.entries(expected).map(([key,value])=>({
+   key,label:key,value:String(value),confidence:null,page:null,
+   evidence:'United India original native PDF: independently verified source labels',
+ }));
+ const premium={od:f.od,tp:f.tp,net:f.net,gst:f.gst,gross:f.gross,cpa:0};
+ const money=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+ if(!Object.values(premium).every(money)
+   ||Math.abs(premium.od+premium.tp-premium.net)>0.015
+   ||Math.abs(premium.net+premium.gst-premium.gross)>0.015
+   ||premium.gst!==Math.round(premium.net*.18))
+   return null;
+ const canonical={
+   od:String(premium.od),tp:String(premium.tp),addOnPremium:'0',
+   cpa:'0',cpaOpted:'No'
+ };
+ return {parserId:'united_india_misc_fire_brigade_native_source_v1',
+   parserVersion:'source-candidate-1',fields,warnings:[],checksPassed:19,
+   premium,candidateCanonicalPremium:canonical};
 }
