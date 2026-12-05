@@ -182,18 +182,18 @@ export default function CustomerSettingsAppInfoScreen() {
             <InfoRow label="Runtime" value={runtimeVersion} />
             <InfoRow label="Updates" value="Automatic on launch" />
             <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Check for updates"
-          disabled={checkingUpdate}
-          onPress={() => void checkForUpdate()}
-          style={({ pressed }) => [styles.updateCard, pressed && styles.pressed, checkingUpdate && styles.disabled]}
-        >
-          <View style={styles.updateIcon}>
-            <MaterialCommunityIcons name="update" size={24} color={roleTheme.customer.accent} />
-          </View>
-          <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
-        </Pressable>
+              accessibilityRole="button"
+              accessibilityLabel="Check for updates"
+              disabled={checkingUpdate}
+              onPress={() => void checkForUpdate()}
+              style={({ pressed }) => [styles.updateCard, pressed && styles.pressed, checkingUpdate && styles.disabled]}
+            >
+              <View style={styles.updateIcon}>
+                <MaterialCommunityIcons name="update" size={24} color={roleTheme.customer.accent} />
+              </View>
+              <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
+            </Pressable>
           </View>
           {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
           <SectionLabel>ACCOUNT</SectionLabel>
