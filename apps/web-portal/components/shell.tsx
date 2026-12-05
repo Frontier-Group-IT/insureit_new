@@ -23,7 +23,7 @@ export async function AppShell({ children, title, backHref }: { children: ReactN
 
   return (
     <ClaimManagerShell title={resolvedTitle} activeNav={activeNav} backHref={backHref}>
-      <div className="ui-page-stage relative isolate space-y-4 pb-7">{children}</div>
+      <div className="ui-page-stage relative isolate space-y-4">{children}</div>
     </ClaimManagerShell>
   );
 }

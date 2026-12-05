@@ -16,7 +16,7 @@ export default async function ReportsWorkspaceLayout({ children }: { children: R
   return (
     <AppShell title="Reports">
       <ReportsNavigationPendingProvider>
-        <div className="reports-reference-shell report-page-shell mx-auto max-w-[1560px] pb-8">
+        <div className="reports-reference-shell report-page-shell w-full">
           <header className="reports-reference-header" aria-label="Reports">
             <div className="reports-reference-topbar">
               <div className="reports-reference-left">
