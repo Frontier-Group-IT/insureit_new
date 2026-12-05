@@ -154,6 +154,29 @@ async function main(){
     fail('SECURITY FAILURE: customer signed another customer claim document');
    }
   }
+  // Mismatched session-pair demonstration: A's access JWT and B's refresh
+  // token are independently valid but MUST NOT be considered one identity.
+  // The customer cookie endpoint currently validates only the access JWT.
+  // Consume B's refresh in this disposable fixture, then retain its newly
+  // rotated refresh token so the normal B session tests still work.
+  const mixedAccessVerified=await req(base+'/auth/v1/user',{
+   headers:{apikey:anon,Authorization:'Bearer '+accounts[0].jwt}
+  });
+  if(!mixedAccessVerified.ok||mixedAccessVerified.data?.id!==accounts[0].id)
+   fail('Synthetic mixed-pair access token was not A');
+  const mixedRefresh=await req(base+'/auth/v1/token?grant_type=refresh_token',{
+   method:'POST',headers:{apikey:anon,'Content-Type':'application/json'},
+   body:JSON.stringify({refresh_token:accounts[1].refresh})
+  });
+  if(!mixedRefresh.ok||!mixedRefresh.data?.access_token||!mixedRefresh.data?.refresh_token)
+   fail('Synthetic mixed-pair B refresh failed HTTP '+mixedRefresh.status);
+  const mixedRefreshVerified=await req(base+'/auth/v1/user',{
+   headers:{apikey:anon,Authorization:'Bearer '+mixedRefresh.data.access_token}
+  });
+  if(!mixedRefreshVerified.ok||mixedRefreshVerified.data?.id!==accounts[1].id||
+     mixedRefreshVerified.data?.id===mixedAccessVerified.data?.id)
+   fail('Expected distinct A access and B refreshed identities not reproduced');
+  accounts[1].refresh=mixedRefresh.data.refresh_token;
   // Real GoTrue refresh-token rotation: the refresh response must resolve to
   // the same authenticated subject, and the rotated token must retain own-row
   // visibility without granting cross-customer access. Never log JWT contents.
@@ -281,6 +304,7 @@ async function main(){
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
   console.log('PASS: customer claim PostgREST own-row visibility and cross-customer denial with real local JWTs');
   console.log('PASS: customer refresh rotation preserves user identity and claim isolation; invalid refresh denied');
+  console.log('FINDING: mixed A access/B refresh tokens resolve to different users; cookie bootstrap must validate pairing');
   console.log('PASS: rotated customer sessions retain own-file signing and cross-customer Storage denial');
   console.log('PASS: unsigned, malformed, and signature-corrupted JWTs rejected by local Auth and Storage');
   console.log('PASS: claim_documents own-row HTTP RLS and cross-customer denial before and after token refresh');
