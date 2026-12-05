@@ -17,6 +17,7 @@ on:
       - 'scripts/security/vapt-storage-claim-policy-parity.sql'
       - 'scripts/security/vapt-local-storage-http.mjs'
       - 'scripts/security/vapt-local-two-user-storage-http.mjs'
+      - 'scripts/security/vapt-customer-session-real-auth.mjs'
   workflow_dispatch:
 
 permissions:
