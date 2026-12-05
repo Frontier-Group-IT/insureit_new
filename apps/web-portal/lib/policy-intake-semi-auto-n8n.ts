@@ -191,6 +191,7 @@ export async function previewSemiAutoN8nExtraction(
       "n8n_layout_untrained_uiic_motorcycle_liability",
       "n8n_layout_untrained_uiic_private_car_bundled",
       "held_uiic_replacement_endorsement_requires_review",
+      "held_uiic_endorsement_requires_review",
       "held_iffco_commercial_vehicle_endorsement_requires_review",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
       "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
@@ -269,6 +270,8 @@ export async function previewSemiAutoN8nExtraction(
           ? "United India Private Car 1-year Own Damage plus 3-year Liability bundle needs its dedicated OD/TP coverage parser; the GCV rules are not applicable."
           : code==="held_uiic_replacement_endorsement_requires_review"
           ? "United India vehicle-replacement endorsement detected. Validate the existing policy, old/new vehicle ownership, and current certificate before any canonical booking; do not create a second fresh policy."
+          : code==="held_uiic_endorsement_requires_review"
+          ? "United India endorsement schedule detected before the original certificate. This is an amendment to an existing policy, not a second policy to auto-book. Reconcile the original policy, amended fields and effective date."
           : code==="held_iffco_commercial_vehicle_endorsement_requires_review"
           ? "IFFCO Tokio Commercial Vehicle endorsement detected. Match the amendment with the existing canonical policy, insured vehicle and ownership before any update; do not book a second standalone policy."
           : code==="n8n_uiic_printed_zero_cubic_capacity_review"
