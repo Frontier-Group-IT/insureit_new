@@ -153,29 +153,13 @@ jobs:
             -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             -F '|' -f "$GITHUB_WORKSPACE/scripts/security/vapt-priority-policy-definition-parity.sql")
           printf '%s\n' "$report" | sed 's/^/PRIORITY_POLICY_PARITY|/'
-          total=$(printf '%s\n' "$report" | grep -c '|MATCH
-      - name: Upload isolated fingerprint for restricted review
-        uses: actions/upload-artifact@v4
-        with:
-          name: vapt-disposable-schema-fingerprint
-          path: vapt-local-fingerprint.csv
-          retention-days: 1
-          if-no-files-found: error
-      - name: Stop and discard isolated local containers
-        if: always()
-        shell: bash
-        run: |
-          if test -f "$RUNNER_TEMP/insureit-vapt-replay/supabase/config.toml"; then
-            cd "$RUNNER_TEMP/insureit-vapt-replay"
-            supabase stop --no-backup || true
-          fi
- || true)
-          lines=$(printf '%s\n' "$report" | grep -c . || true)
-          if [ "$total" -ne 7 ] || [ "$lines" -ne 7 ]; then
-            echo "::error::Selected RLS definition metadata parity FAILED ($total/7 matched)."
+          matching=$(printf '%s\n' "$report" | grep -c 'MATCH' || true)
+          total=$(printf '%s\n' "$report" | wc -l)
+          if [ "$matching" -ne 7 ] || [ "$total" -ne 7 ]; then
+            echo "::error::Priority RLS definition parity failed: only $matching of $total rows match."
             exit 2
           fi
-          echo "::notice::All 7 selected production RLS definitions match. Full authorization parity remains NO-GO."
+          echo "::notice::Seven selected production RLS definitions match. Full parity remains NO-GO."
       - name: Upload isolated fingerprint for restricted review
         uses: actions/upload-artifact@v4
         with:
