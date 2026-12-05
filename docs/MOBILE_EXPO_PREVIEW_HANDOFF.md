@@ -845,3 +845,6 @@ Safety:
 - Added follow-up migration `20261006184500_customer_exchange_backend_hardening.sql`: one editable draft per vehicle is enforced at the database index/RPC layer, cross-customer listing/vehicle swaps are rejected, and draft saves reuse the existing editable listing after app restarts.
 - The hardening migration was executed against production inside `BEGIN … ROLLBACK` successfully; follow-up inspection confirmed migration version `20261006184500` remains unapplied and the live index/function stayed unchanged after rollback.
 - **IMPLEMENTED; PR/CI/merge/production OTA/installed-device verification pending.**
+
+
+- **2026-12-05 — Customer Vehicle Details white surface and scrolling:** branch `fix/customer-vehicle-detail-white-scroll-20261205` splits the registration/make/model/action identity row from model artwork so only the identity row stays fixed below the branded header; image, alerts and details scroll. Route-only white screen and white details card, preserve navigation, image resolution, data, authorization and existing actions. Source regression extended; CI and iOS/Android visual QA pending. No merge, OTA, native build or production changes authorized.

@@ -305,6 +305,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer Vehicle Details white surface and scrolling:** branch `fix/customer-vehicle-detail-white-scroll-20261205` splits the registration/make/model/action identity row from model artwork so only the identity row stays fixed below the branded header; image, alerts and details scroll. Route-only white screen and white details card, preserve navigation, image resolution, data, authorization and existing actions. Source regression extended; CI and iOS/Android visual QA pending. No merge, OTA, native build or production changes authorized.
+
 - **2026-12-04 — PR #5483 CI repair:** correct React Native NativeMethods-to-findNodeHandle TypeScript type boundary using explicit parameter type cast (runtime unchanged); run new keyboard regression under existing mobile CI Add Vehicle popup regression step. Original verification failed typecheck, fresh CI required before merge and production OTA.
 
 - **2026-12-04 — Customer native Add Vehicle keyboard visibility:** opt-in `Screen` keyboardLayout=aware moves focused input into visible scroll area after keyboardDidShow, uses native ScrollView keyboard insets on iOS and Android window resize, adds temporary bottom scroll space, allows on-drag dismissal; preserves fixed branded header. Other screens retain previous layout behavior. No changes to RC fetch, form validation, save, or fields. Native iPhone/Android manual QA, CI and merge pending.
