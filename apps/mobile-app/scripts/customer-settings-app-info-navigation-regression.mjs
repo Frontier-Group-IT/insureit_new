@@ -37,3 +37,11 @@ const supportMenu = readFileSync('apps/mobile-app/components/customer-help-safet
 assert.doesNotMatch(profileForSupport, /CustomerHelpSafetyMenu/, 'Profile must not duplicate Help & Support');
 assert.match(page, /<CustomerHelpSafetyMenu\s*\/>/, 'Settings must render the original Help & Support menu');
 for (const label of ['Customer Support', 'Help & FAQs', 'Report a Problem', 'Fraud Protection Centre']) assert.ok(supportMenu.includes(label), 'Preserve support action: ' + label);
+
+assert.match(page, /<SectionLabel>HELP &amp; SUPPORT<\/SectionLabel>\s*<CustomerHelpSafetyMenu\s*\/>/, 'Single section heading precedes the four direct support rows');
+assert.doesNotMatch(supportMenu, /setExpanded|styles\.heading|>Help & Support<|chevron-up/, 'No duplicate collapsible support heading');
+assert.match(supportMenu, /items\.map\(\(item,index\)=>/, 'All support actions are directly available');
+assert.match(supportMenu, /name=\{item.icon\} size=\{23\} color=\{roleTheme.customer.accent\}/, 'Support glyphs match account row size and color');
+assert.match(supportMenu, /icon:\{width:40,height:40,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:'#F1EDFF'\}/, 'Support icons reuse the account lavender tile dimensions and color');
+assert.match(page, /rowIcon: \{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' \}/, 'Account and device security tile reference remains unchanged');
+for (const route of ['/customer/support','/customer/help-faqs','/customer/raise-support-ticket','/customer/fraud-protection']) assert.ok(supportMenu.includes(route),'Preserve support destination: '+route);
