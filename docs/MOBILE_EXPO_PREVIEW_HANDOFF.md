@@ -872,3 +872,6 @@ Safety:
 
 
 - **2026-12-05 — Customer Home iOS carousel speed parity:** reduce iOS UI-thread auto-scroll velocity from 65 to 28 logical pixels/s to match existing Android reference; Android implementation, native iOS engine, manual gestures, three-second idle resume, looping, accessibility and card layout unchanged. Regression updated; CI, merge, OTA and physical iPhone visual parity verification pending. No backend/native changes.
+
+
+- **2026-12-05 — iOS Customer Home carousel startup hardening:** keep 28 logical pixels/s and Android unchanged; accept unknown initial AppState until native event, retry reduced-motion lookup (fail closed), use actual usable native scroll range instead of exact three-copy width, prevent programmatic momentum from renewing manual pause, recover lost touch release after inactivity, add bounded local eligibility/startup logs with commanded and observed offsets (no IDs/PII). Actual iPhone blocking gate remains unverified; CI and device QA pending. Branch only; no native/backend changes.
