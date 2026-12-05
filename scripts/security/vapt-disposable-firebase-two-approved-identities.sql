@@ -61,6 +61,14 @@ VALUES
  ('a8000000-0000-4000-8000-000000000001','a7000000-0000-4000-8000-000000000001','vapt-a.pdf','vapt/synthetic-pol-a.pdf'),
  ('b8000000-0000-4000-8000-000000000002','b7000000-0000-4000-8000-000000000002','vapt-b.pdf','vapt/synthetic-pol-b.pdf');
 
+-- Synthetic Storage *metadata* only: no byte uploads or signed URLs.
+-- Object names use the real customer/claim path format for claim-documents.
+-- This only evaluates actual storage.objects RLS, not the Storage HTTP API.
+INSERT INTO storage.objects(id,bucket_id,name)
+VALUES
+ ('a9000000-0000-4000-8000-000000000001','claim-documents','a2000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/vapt-syn-a.pdf'),
+ ('b9000000-0000-4000-8000-000000000002','claim-documents','b2000000-0000-4000-8000-000000000002/b3000000-0000-4000-8000-000000000002/vapt-syn-b.pdf');
+
 DO $fixture$
 BEGIN
  IF (SELECT count(*) FROM public.customer_firebase_identity_links)<>2 THEN
@@ -82,6 +90,7 @@ GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_claim_portal_user() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_manage_claim(uuid) TO authenticated;
+GRANT SELECT ON storage.objects TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_operations_role() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_view_customer_via_intermediary(uuid,uuid) TO authenticated;
 
@@ -103,7 +112,8 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"a5000000-0000-4000-8000-000000000001","phone_number":"+919876543201"}',true);
 DO $verify_a$
 BEGIN
- IF (SELECT count(*) FROM public.policy_documents WHERE id='a8000000-0000-4000-8000-000000000001')<>1
+ IF (SELECT count(*) FROM storage.objects WHERE id='b9000000-0000-4000-8000-000000000002')<>0
+ OR (SELECT count(*) FROM public.policy_documents WHERE id='a8000000-0000-4000-8000-000000000001')<>1
  OR (SELECT count(*) FROM public.policy_documents WHERE id='b8000000-0000-4000-8000-000000000002')<>0
  OR (SELECT count(*) FROM public.claim_documents WHERE id='a6000000-0000-4000-8000-000000000001')<>1
  OR (SELECT count(*) FROM public.claim_documents WHERE id IN ('b6000000-0000-4000-8000-000000000002','b6000000-0000-4000-8000-000000000003'))<>0
@@ -120,7 +130,8 @@ SELECT set_config('request.jwt.claims',
  '{"iss":"https://securetoken.google.com/insureit-customer-auth","aud":"insureit-customer-auth","role":"authenticated","sub":"b5000000-0000-4000-8000-000000000002","phone_number":"+919876543202"}',true);
 DO $verify_b$
 BEGIN
- IF (SELECT count(*) FROM public.policy_documents WHERE id='b8000000-0000-4000-8000-000000000002')<>1
+ IF (SELECT count(*) FROM storage.objects WHERE id='a9000000-0000-4000-8000-000000000001')<>0
+ OR (SELECT count(*) FROM public.policy_documents WHERE id='b8000000-0000-4000-8000-000000000002')<>1
  OR (SELECT count(*) FROM public.policy_documents WHERE id='a8000000-0000-4000-8000-000000000001')<>0
  OR (SELECT count(*) FROM public.claim_documents WHERE id='b6000000-0000-4000-8000-000000000002')<>1
  OR (SELECT count(*) FROM public.claim_documents WHERE id IN ('a6000000-0000-4000-8000-000000000001','b6000000-0000-4000-8000-000000000003'))<>0
