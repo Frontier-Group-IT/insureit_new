@@ -34,7 +34,7 @@ export async function ClaimManagerShell({ title, backHref = internalLaunchHome, 
   );
 
   const desktopShellFallback = (
-    <div className="min-h-screen lg:pl-[200px]">
+    <div className="operations-workspace-frame min-h-screen lg:pl-[200px]">
       <aside className="fixed inset-y-0 left-0 hidden w-[200px] bg-[#111A35] lg:block" />
       {children}
     </div>
@@ -64,9 +64,9 @@ export async function ClaimManagerShell({ title, backHref = internalLaunchHome, 
             </div>
           </header>
 
-          <main className="relative min-h-[calc(100vh-66px)] overflow-hidden px-2.5 pb-24 pt-3 sm:px-4 sm:py-4 lg:px-6 lg:py-5">
+          <main className="operations-workspace-main relative min-h-[calc(100vh-66px)] overflow-hidden px-2.5 pb-24 pt-3 sm:px-4 sm:py-4 lg:px-6 lg:py-5">
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true"><div className="absolute -right-28 top-8 h-72 w-72 rounded-full bg-[#6759ff]/7 blur-3xl" /><div className="absolute left-[12%] top-[38%] h-64 w-64 rounded-full bg-[#17c7c9]/6 blur-3xl" /></div>
-            <div className="relative animate-portal-enter">
+            <div className="operations-workspace-content relative animate-portal-enter">
               {children}
             </div>
           </main>
