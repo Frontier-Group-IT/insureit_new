@@ -699,7 +699,7 @@
 .customer-compact[data-customer-theme="dark"] :is([class~="bg-[#F3F6FC]"],[class~="bg-[#EDF4FF]"]) { background-color:var(--customer-dark-inset) !important; }
 
 
-/* Vehicle Details: dark-only legibility. Keep the light vehicle hero untouched. */
+/* Vehicle Details: dark-only legibility. */
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Specification"],
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"],
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section:has(> div > h2) {
@@ -745,52 +745,52 @@
   color: #eef4ff !important;
 }
 
-/* Vehicle artwork should remain white even when the surrounding portal is dark. */
-.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-artwork,
-.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close {
+/* Preserve a neutral artwork canvas for vehicle images with baked-in white pixels. */
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-artwork {
   background-color: #ffffff !important;
 }
+.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-artwork [role="img"]:not(canvas) {
+  color: #526988 !important;
+}
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close {
-  color: #17365f !important;
-  border-color: #c5d7ef !important;
+  background-color: var(--customer-dark-inset) !important;
+  color: var(--customer-dark-text) !important;
+  border-color: var(--customer-dark-border) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-close:hover {
-  background-color: #eff5ff !important;
-}
-
-
-/* Vehicle Details: the header and compliance inputs use clean white surfaces in both themes. */
-.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header,
-.customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-compliance-field {
-  background-color: #ffffff !important;
+  background-color: var(--customer-dark-tint) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header {
-  color: #142d51 !important;
+  background-color: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header h1,
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dd {
-  color: #153459 !important;
+  color: var(--customer-dark-text) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header p,
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dt {
-  color: #526988 !important;
+  color: var(--customer-dark-muted) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dl > div {
-  background-color: #f5f8fc !important;
-  border-color: #dce6f3 !important;
+  background-color: var(--customer-dark-inset) !important;
+  border-color: var(--customer-dark-border) !important;
+  box-shadow: none !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail .customer-vehicle-header dl svg {
-  color: #175dad !important;
+  color: var(--customer-dark-link) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field {
-  border-color: #dce6f3 !important;
+  background-color: var(--customer-dark-inset) !important;
+  border-color: var(--customer-dark-border) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field dt {
-  color: #526988 !important;
+  color: var(--customer-dark-muted) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field dd {
-  color: #17365f !important;
+  color: var(--customer-dark-text) !important;
 }
 .customer-compact[data-customer-theme="dark"] .customer-vehicle-detail section[aria-label="Compliance & Permit"] .customer-vehicle-compliance-field svg {
-  color: #496583 !important;
+  color: var(--customer-dark-link) !important;
 }
