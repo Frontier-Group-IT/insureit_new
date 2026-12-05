@@ -903,3 +903,95 @@
   outline: 2px solid var(--customer-dark-link);
   outline-offset: 1px;
 }
+
+/* Exchange Buy, Sell and Activity: retain the artwork and existing tab layout. */
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-sell-v2 article {
+  background-color: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-sell-v2 article h3 {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-sell-v2 article p {
+  color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-sell-v2 article [class~="text-[#6F829D]"] {
+  color: var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-sell-v2 article [class~="bg-[#E2F8EB]"] {
+  background-color: var(--customer-dark-success-bg) !important;
+  color: var(--customer-dark-success) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-sell-v2 article [class~="bg-[#FFF0D9]"] {
+  background-color: var(--customer-dark-warning-bg) !important;
+  color: var(--customer-dark-warning) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(.exchange-sell-search,.exchange-premium-search,.exchange-premium-activity form[role="search"]) {
+  background-color: var(--customer-dark-inset) !important;
+  border: 1px solid var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(.exchange-sell-search,.exchange-premium-search,.exchange-premium-activity form[role="search"]):focus-within {
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(.exchange-sell-search,.exchange-premium-search,.exchange-premium-activity form[role="search"]) input:not([type="hidden"]) {
+  background: transparent !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(.exchange-sell-search,.exchange-premium-search,.exchange-premium-activity form[role="search"]) span[aria-hidden="true"] {
+  color: var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(.exchange-reference-card,.exchange-sell-v2 article):hover {
+  border-color: var(--customer-dark-link) !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16);
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(#customer-exchange-vehicle-type-options,#customer-exchange-activity-filter-options) {
+  background-color: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(#customer-exchange-vehicle-type-options,#customer-exchange-activity-filter-options) :is(a,button) {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference :is(#customer-exchange-vehicle-type-options,#customer-exchange-activity-filter-options) :is(a,button):hover {
+  background-color: var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] .exchange-reference .exchange-premium-tab:not(.exchange-reference-active-tab):hover {
+  background-color: var(--customer-dark-tint) !important;
+  color: var(--customer-dark-text) !important;
+}
+/* Insurance quote only: improve controls and consent without changing the request workflow. */
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow [class~="border-b"] {
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow button[aria-pressed="false"] {
+  background-color: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow button[aria-pressed="false"]:hover {
+  background-color: var(--customer-dark-tint) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow button[aria-pressed="true"] {
+  background-color: var(--customer-dark-tint) !important;
+  border-color: var(--customer-dark-link) !important;
+  color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow :is(h3,strong,label) {
+  color: var(--customer-dark-text) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow :is(small,p:not([role="alert"])) {
+  color: var(--customer-dark-muted) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea) {
+  background-color: var(--customer-dark-inset) !important;
+  border-color: var(--customer-dark-border) !important;
+  color: var(--customer-dark-text) !important;
+  color-scheme: dark;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow input[type="checkbox"] {
+  color-scheme: dark;
+  accent-color: #267aff;
+}
+.customer-compact[data-customer-theme="dark"] .customer-insurance-quote-page .customer-workflow :is(input,select,textarea,button):focus-visible {
+  outline: 2px solid var(--customer-dark-link);
+  outline-offset: 2px;
+}
