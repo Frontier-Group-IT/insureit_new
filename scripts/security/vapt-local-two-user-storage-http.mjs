@@ -79,7 +79,7 @@ async function main(){
   ).join('\n');
   sql('BEGIN;\n'+profileSQL+'\n'+rows+'\n'+
    "GRANT SELECT ON public.profiles,public.customers,public.customer_memberships,public.claims,public.claim_documents,public.policy_documents,public.vehicles,public.policies,public.customer_onboarding_applications,public.customer_onboarding_documents,public.posp_misp_import_row_documents,public.support_tickets,storage.objects TO authenticated;\n"+
-   "GRANT EXECUTE ON FUNCTION public.can_access_customer(uuid),public.can_access_customer(uuid,uuid),public.is_claim_portal_user(),public.can_manage_claim(uuid),public.can_manage_posp_misp_onboarding(),public.partner_app_can_read_registration_document_object(text,text),public.exchange_can_read_listing_media(text),public.partner_app_policy_document_storage_in_scope(text,text),public.partner_app_claim_in_scope(uuid),public.can_access_full_business_data(),public.is_operations_role(),public.can_view_customer_via_intermediary(uuid,uuid) TO authenticated;\nCOMMIT;");
+   "GRANT EXECUTE ON FUNCTION public.can_access_profile(uuid,uuid),public.can_access_customer(uuid),public.can_access_customer(uuid,uuid),public.is_claim_portal_user(),public.can_manage_claim(uuid),public.can_manage_posp_misp_onboarding(),public.partner_app_can_read_registration_document_object(text,text),public.exchange_can_read_listing_media(text),public.partner_app_policy_document_storage_in_scope(text,text),public.partner_app_claim_in_scope(uuid),public.can_access_full_business_data(),public.is_operations_role(),public.can_view_customer_via_intermediary(uuid,uuid) TO authenticated;\nCOMMIT;");
   for(const a of accounts){
    a.path=a.customer+'/'+a.claim+'/vapt-'+suffix+'.pdf';
    a.bytes='%PDF-1.4\n% SYNTHETIC-'+a.letter+'-'+suffix+'\n%%EOF\n';
