@@ -47,7 +47,7 @@ export async function verifyRealCustomerSessionPairing(base,anon,accounts){
  function client(accessToken){
   return {
    auth:{
-    async getUser(token){return {data:await verifiedUser(token||accessToken).then(v=>({user:v.user})),error:(await verifiedUser(token||accessToken)).error}},
+    async getUser(token){const result=await verifiedUser(token||accessToken);return {data:{user:result.user},error:result.error}},
     async refreshSession({refresh_token}){
      const r=await json(base+'/auth/v1/token?grant_type=refresh_token',{
       method:'POST',headers:{apikey:anon,'Content-Type':'application/json'},
