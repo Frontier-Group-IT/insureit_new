@@ -11,6 +11,7 @@ export type PolicyLayoutDiagnostic =
   | "n8n_layout_untrained_uiic_motorcycle_liability"
   | "n8n_layout_untrained_uiic_private_car_bundled"
   | "held_uiic_replacement_endorsement_requires_review"
+  | "held_uiic_endorsement_requires_review"
   | "held_iffco_commercial_vehicle_endorsement_requires_review";
 export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiagnostic|null{
  const head=text.slice(0,16000).replace(/\s+/g," ").toUpperCase();
@@ -36,6 +37,15 @@ export function classifyKnownUntrainedPolicyLayout(text:string):PolicyLayoutDiag
       &&/\bREPLACEMENT OF VEHICLE\b/.test(head.slice(0,6000))
       &&/\bGCV PUBLIC CARRIER OTHER THAN 3 WHEELER\b/.test(head))
      return "held_uiic_replacement_endorsement_requires_review";
+   // Any original United India ENDORSEMENT SCHEDULE is an AMENDMENT, even
+   // when the PDF appends a full certificate and premium pages behind it.
+   // Do not run the GCV fresh-policy parser or reissue a second policy.
+   // Require issuer + endorsement title at the actual document start,
+   // numbered endorsement and independently printed effective-date label.
+   if(/^UNITED INDIA INSURANCE COMPANY LIMITED\s+ENDORSEMENT SCHEDULE\b/.test(head.slice(0,450))
+      &&/\bENDORSEMENT NO\.\s*[1-9]\d{0,5}\b/.test(head.slice(0,2400))
+      &&/\bENDORSEMENT EFFECTIVE\s+DATE\b/.test(head.slice(0,2400)))
+     return "held_uiic_endorsement_requires_review";
    if(/\bMOTORCYCLE\s*\/\s*SCOOTER\s*-\s*LIABILITY ONLY\b/.test(head.slice(0,4500)))
      return "n8n_layout_untrained_uiic_motorcycle_liability";
    if(/\bPRIVATE CAR\s*-\s*1 YEAR OWN DAMAGE COVER BUNDLED WITH 3 YEARS LIABILITY COVER\b/.test(head.slice(0,4500)))
