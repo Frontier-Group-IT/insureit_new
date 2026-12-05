@@ -306,6 +306,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer Home iOS carousel speed parity:** reduce iOS UI-thread auto-scroll velocity from 65 to 28 logical pixels/s to match existing Android reference; Android implementation, native iOS engine, manual gestures, three-second idle resume, looping, accessibility and card layout unchanged. Regression updated; CI, merge, OTA and physical iPhone visual parity verification pending. No backend/native changes.
+
 - **2026-12-05 — iOS Customer Home auto-scroll recovery:** iOS-only Reanimated UI-thread frame callback and synchronous native scrollTo at 65 logical pixels/s using existing dependencies, native gesture offset tracking and 3-second scroll-event-extended cooldown (no permanent momentum-end latch); preserve triple-cycle looping, reduced-motion and foreground/focus gating, manual scrolling, original cards and six-item limit. Legacy Android/non-iOS implementation unchanged at 28. Source regression added; CI, merge, OTA and physical iOS QA pending. Runtime trigger not independently confirmed; no native build or backend changes.
 
 - **2026-12-05 — Customer legal sticky document heading:** branch `fix/customer-legal-sticky-heading-20261205` renders the original authenticated legal title as the first native ScrollView sticky child, removes unused fixed-header gap, and pins only the title while document/support scroll. No duplicate heading, no content or auth legal screen changes; all six authenticated legal document routes use their own existing title. Merge and OTA authorized; CI and native visual verification pending.
