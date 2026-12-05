@@ -67,7 +67,7 @@ export function assessUiicMiscSpecialSource(raw){
  // Keep the conflicting mortuary document unclassified until insurer source is corrected.
  const canonicalCandidate=failed.length===0&&isFire&&fireBody&&!mortuaryConflict
    ? Object.freeze({
-       vehicle_type:'MISD',vehicle_class_code:'MISD',vehicle_category:'special_vehicle',
+       vehicle_type:'MISD',vehicle_class_code:'MISD',
        body_type:'FIRE BRIGADE',vehicle_make:'Tata Motors',
        vehicle_model:'FIRE FIGHTER LP 1613 7C42',
        registration_status:'registration_pending',
