@@ -62,11 +62,29 @@ export function assessUiicMiscSpecialSource(raw){
   product_body_consistent:isFire&&fireBody&&!mortuaryConflict,
  };
  const failed=Object.keys(checks).filter(key=>checks[key]!==true);
+ // Mapping is a candidate for the canonical booking validator, NOT an authorization.
+ // A fire brigade is a miscellaneous special vehicle, not ordinary GCV or agricultural tractor.
+ // Keep the conflicting mortuary document unclassified until insurer source is corrected.
+ const canonicalCandidate=failed.length===0&&isFire&&fireBody&&!mortuaryConflict
+   ? Object.freeze({
+       vehicle_type:'MISD',vehicle_class_code:'MISD',
+       body_type:'FIRE BRIGADE',vehicle_make:'Tata Motors',
+       vehicle_model:'FIRE FIGHTER LP 1613 7C42',
+       registration_status:'registration_pending',
+       policy_type:'Package',
+       premium_components:{od,tp,net,igst:gst,gross},
+       gst_accounting:'rounded_igst_18_percent',
+       stamp_accounting:'stamp_1_printed_not_added_to_gross',
+       requires_canonical_customer_identity:true,
+       requires_authorized_booking_validation:true,
+       booking_allowed:false,
+     }) : null;
  return {
    parser_id:'united_india_misc_special_source_candidate_v1',
    source_family:'United India Miscellaneous and Special Vehicles Package',
    review_required:true,auto_finalize_allowed:false,source_valid:failed.length===0,
    failed_checks:failed,checks,vehicle_type:isFire?'fire_brigade':isMortuary?'mortuary_van':null,
+   canonical_vehicle_candidate:canonicalCandidate,
    // Kept for reviewer display only. No code maps these into canonical GCV.
    fields:{policy_number:policy,insured_name:insured,vehicle_registration_status:'registration_pending',
     chassis,engine,vehicle_make:model?'Tata Motors':null,vehicle_model:model,

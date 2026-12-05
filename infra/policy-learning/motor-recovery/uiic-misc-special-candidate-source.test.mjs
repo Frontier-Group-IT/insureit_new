@@ -65,6 +65,17 @@ test('source-complete fire brigade certificate yields 19 source checks, but neve
  assert.equal(r.fields.gst,3416);
  assert.equal(r.fields.gross,22391);
  assert.equal(r.fields.owner_driver_cpa,0);
+ assert.deepEqual(r.canonical_vehicle_candidate,{
+   vehicle_type:'MISD',vehicle_class_code:'MISD',
+   body_type:'FIRE BRIGADE',vehicle_make:'Tata Motors',
+   vehicle_model:'FIRE FIGHTER LP 1613 7C42',
+   registration_status:'registration_pending',policy_type:'Package',
+   premium_components:{od:11658,tp:7317,net:18975,igst:3416,gross:22391},
+   gst_accounting:'rounded_igst_18_percent',
+   stamp_accounting:'stamp_1_printed_not_added_to_gross',
+   requires_canonical_customer_identity:true,
+   requires_authorized_booking_validation:true,booking_allowed:false
+ });
 });
 test('mortuary van printed as agricultural tractor is a source conflict, not GCV',()=>{
  const r=assessUiicMiscSpecialSource(source({fire:false}));
@@ -75,6 +86,7 @@ test('mortuary van printed as agricultural tractor is a source conflict, not GCV
  assert.equal(r.fields.gst,1702);
  assert.equal(r.fields.gross,11158);
  assert.equal(r.auto_finalize_allowed,false);
+ assert.equal(r.canonical_vehicle_candidate,null);
 });
 test('each independently tampered origin, vehicle, CPA or financial proof fails shut',()=>{
  const s=source();
@@ -96,5 +108,6 @@ test('each independently tampered origin, vehicle, CPA or financial proof fails 
   const r=assessUiicMiscSpecialSource(bad);
   assert.equal(r.source_valid,false,'source tamper accepted: '+JSON.stringify(r.checks));
   assert.equal(r.auto_finalize_allowed,false);
+  assert.equal(r.canonical_vehicle_candidate,null);
  }
 });
