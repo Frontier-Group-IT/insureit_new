@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const legal = readFileSync('apps/mobile-app/components/legal-page.tsx', 'utf8');
+const screen = readFileSync('apps/mobile-app/components/customer-aware-ui.tsx', 'utf8');
+const customer = legal.slice(legal.indexOf('    <Screen title={document.title}'));
+assert.match(customer, /<View style=\{styles.customerDocumentTitle\}>\s*<Text accessibilityRole="header" style=\{styles.customerDocumentTitleText\}>\{document.title\}<\/Text>\s*<\/View>\s*\{content\}/, 'Title is the first direct child followed by the document');
+assert.match(legal, /chrome === 'auth' \? <Text style=\{styles.pageName\}>\{document.title\}<\/Text> : null/, 'Auth title remains and customer title is not duplicated');
+assert.match(screen, /const legalDocumentPage = pathname.startsWith\('\/customer\/legal\/'\) && !showTitleHeader && !loadingOnly/, 'Only authenticated legal documents use sticky title');
+assert.match(screen, /stickyHeaderIndices=\{legalDocumentPage \? \[0\] : undefined\}/, 'Only title sticks on scroll');
+assert.match(screen, /connectedVehicleHero \|\| legalDocumentPage \? 58 : topPaddingFor\(topSpacing\)/, 'Legal page removes unused fixed header gap');
+assert.match(screen, /legalDocumentPage && localStyles.legalScrollBody/, 'Title sits immediately below header');
+assert.match(screen, /if \(showTitleHeader \|\| pathname.startsWith\('\/customer\/legal\/'\)\) return \{ floating, sticky: \[\], body: content \}/, 'Legal document stays inside ScrollView');
+assert.match(legal, /contentBlocks.map\(/, 'Document content preserved');
+assert.match(legal, /router.push\('\/customer\/support'\)/, 'Support action preserved');
+console.log('Customer legal sticky heading regression passed.');
