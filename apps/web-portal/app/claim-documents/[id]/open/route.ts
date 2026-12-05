@@ -50,6 +50,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Document not found." }, { status: 404 });
   }
 
+  // Signed URLs minted with an admin client bypass Storage RLS. A compromised
+  // document row must not redirect this endpoint to an unrelated private bucket.
+  // All three buckets are present in the current claim_documents records.
+  const allowedClaimBuckets = new Set(["claim-documents", "policy-documents", "customer-documents"]);
+  if (!allowedClaimBuckets.has(document.storage_bucket) || !document.storage_path) {
+    return NextResponse.json({ error: "Document not found." }, { status: 404 });
+  }
+
   const { data: signed, error: signedError } = await admin.storage
     .from(document.storage_bucket)
     .createSignedUrl(document.storage_path, FRESH_SIGNED_URL_SECONDS);
