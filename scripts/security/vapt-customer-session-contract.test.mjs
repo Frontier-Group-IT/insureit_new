@@ -8,6 +8,9 @@ const server = read('lib/auth-server.ts');
 const customer = read('lib/customer-web.ts');
 const scope = read('lib/customer-web-data.ts');
 const auth = read('lib/auth.ts');
+const login = read('app/customer/login/customer-login-form.tsx');
+const signup = read('app/customer/signup/customer-signup-form.tsx');
+const sessionRoute = read('app/api/customer/auth/session/route.ts');
 
 function ordered(source, gates) {
   let position = 0;
@@ -46,4 +49,30 @@ test('requested account must be in verified session account list', () => {
     ['selected account from allowed list', /session\.accounts\.find\(\(item\) => item\.id === requested\)/],
     ['deny nonmember account', /if \(!account\) notFound\(\)/],
   ]);
+});
+
+
+test('customer session bootstrap binds refresh identity before issuing cookies', () => {
+  ordered(sessionRoute, [
+    ['verified access identity', /await verifyCustomerSession\(body\.access_token\)/],
+    ['active customer profile gate', /if \(!profile\.is_active \|\| profile\.role !== "customer"\)/],
+    ['authoritative refresh validation', /await rotateCustomerRefreshToken\(body\.refresh_token, user\.id\)/],
+    ['reject invalid refresh pair', /if \(refresh\.error \|\| !refresh\.session\)/],
+    ['only rotated access cookie', /response\.cookies\.set\(customerAccessTokenCookie, refresh\.session\.access_token/],
+    ['only rotated refresh cookie', /response\.cookies\.set\(customerRefreshTokenCookie, refresh\.session\.refresh_token/],
+  ]);
+  assert.match(sessionRoute, /data\.user\.id !== expectedUserId/);
+  assert.match(sessionRoute, /verified\.user\?\.id !== expectedUserId/);
+  assert.doesNotMatch(sessionRoute, /response\.cookies\.set\(customerRefreshTokenCookie, body\.refresh_token/);
+});
+
+test('customer login and signup synchronize SDK session after server rotation', () => {
+  for (const [name, source] of [['login',login],['signup',signup]]) {
+    assert.match(source, /supabase\.auth\.setSession\(\{/,
+      name+' must synchronize the browser SDK with the rotated server token pair');
+    assert.match(source, /access_token: rotated\.session\.access_token/);
+    assert.match(source, /refresh_token: rotated\.session\.refresh_token/);
+    assert.match(source, /fetch\("\/api\/customer\/auth\/session", \{ method: "DELETE" \}\)/,
+      name+' must clear cookie state when SDK session synchronization cannot complete');
+  }
 });
