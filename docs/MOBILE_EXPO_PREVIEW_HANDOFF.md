@@ -848,3 +848,6 @@ Safety:
 
 
 - **2026-12-05 — Customer Vehicle Details white surface and scrolling:** branch `fix/customer-vehicle-detail-white-scroll-20261205` splits the registration/make/model/action identity row from model artwork so only the identity row stays fixed below the branded header; image, alerts and details scroll. Route-only white screen and white details card, preserve navigation, image resolution, data, authorization and existing actions. Source regression extended; CI and iOS/Android visual QA pending. No merge, OTA, native build or production changes authorized.
+
+
+- **2026-12-05 — Customer Vehicle Details policy action highlight:** branch `fix/customer-vehicle-policy-action-pulse-20261205` styles the existing Add policy action solid navy with white icon/text and subtle shadow; active policies show a green animated status ring with a static reduced-motion fallback. Preserve policy eligibility, routes, expired indicators, sticky row, scrollable artwork, white surfaces and all backend behavior. Regression extended; CI/device QA pending. No merge, OTA or native build without separate authorization.
