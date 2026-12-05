@@ -116,6 +116,7 @@ function CustomerFixedScreen({
   // Other customer pages keep their existing top-spacing behavior.
   const connectedVehicleHero = pathname === '/customer/vehicle-detail' && connectCustomerHeader && !showTitleHeader;
   const vehicleDetailPage = pathname === '/customer/vehicle-detail';
+  const profilePage = normalizeCustomerListPath(pathname) === '/customer/profile';
   const legalDocumentPage = pathname.startsWith('/customer/legal/') && !showTitleHeader && !loadingOnly;
   const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage ? 58 : topPaddingFor(topSpacing));
 
@@ -191,7 +192,7 @@ function CustomerFixedScreen({
     <>
       <StatusBar style="light" backgroundColor={palette.navy} />
       <SafeAreaView style={[baseStyles.safeArea, vehicleDetailPage && localStyles.whiteSurface]} edges={[]}>
-        {!vehicleDetailPage ? <>
+        {!vehicleDetailPage && !profilePage ? <>
           <View pointerEvents="none" style={baseStyles.backdropTop} />
           <View pointerEvents="none" style={baseStyles.backdropBand} />
         </> : null}
@@ -242,7 +243,7 @@ function CustomerFixedScreen({
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={baseStyles.keyboard}>
           <View
-            style={[localStyles.fixedPageArea, vehicleDetailPage && localStyles.whiteSurface, { paddingTop: fixedTopPadding }]}
+            style={[localStyles.fixedPageArea, vehicleDetailPage && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }]}
             onTouchStart={(event) => traceStartClaimTouch('fixed-page-content', event)}
           >
             {showTitleHeader && !loadingOnly ? (
@@ -266,6 +267,7 @@ function CustomerFixedScreen({
             contentContainerStyle={[
               baseStyles.screenContent,
               localStyles.scrollBody,
+              profilePage && localStyles.profileScrollBody,
               legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
             ]}
@@ -412,6 +414,8 @@ const localStyles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 156,
   },
+  profileFixedPageArea: { paddingBottom: 2 },
+  profileScrollBody: { paddingTop: 2 },
   legalScrollBody: { paddingTop: 0 },
   loadingBody: {
     justifyContent: 'center',
