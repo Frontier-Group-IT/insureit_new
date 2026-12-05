@@ -851,3 +851,6 @@ Safety:
 
 
 - **2026-12-05 — Customer Vehicle Details policy action highlight:** branch `fix/customer-vehicle-policy-action-pulse-20261205` styles the existing Add policy action solid navy with white icon/text and subtle shadow; active policies show a green animated status ring with a static reduced-motion fallback. Preserve policy eligibility, routes, expired indicators, sticky row, scrollable artwork, white surfaces and all backend behavior. Regression extended; CI/device QA pending. No merge, OTA or native build without separate authorization.
+
+
+- **2026-12-05 — Customer model artwork manufacturer resolution:** branch `fix/customer-vehicle-image-category-resolution-20261205` includes authorized vehicle_type in `/api/customer/vehicle-image` and uses the existing shared category-aware catalog resolver. Production-observed Tata Intra V10/V30/V50 mappings and storage objects exist; duplicated Tata brand across commercial/passenger masters caused type-less lookup failure. Covers Tata/Honda ambiguity, preserves verified family matching, year-specific exact lookup, customer/account authorization, storage and display fitting. Regression fixtures added; CI, merge, manual Vercel deploy and authenticated device QA pending. No database writes or native app changes.
