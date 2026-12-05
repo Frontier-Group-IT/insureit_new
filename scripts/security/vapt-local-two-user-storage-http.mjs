@@ -193,12 +193,36 @@ async function main(){
   if(forgedVerify.ok)fail('SECURITY FAILURE: tampered JWT accepted by customer Auth verification endpoint');
   const missingVerify=await req(base+'/auth/v1/user',{headers:{apikey:anon}});
   if(missingVerify.ok)fail('SECURITY FAILURE: missing customer JWT accepted by Auth verification endpoint');
+  // Negative JWT verification matrix: never accept an unsigned or forged
+  // token as an authenticated Supabase session or private Storage signer.
+  // These are synthetic local GoTrue tokens, not externally issued Firebase JWTs.
+  const originalJwt=accounts[0].rotatedJwt;
+  const [originalHeader,originalClaims,originalSignature]=originalJwt.split('.');
+  const unsignedHeader=Buffer.from(JSON.stringify({alg:'none',typ:'JWT'})).toString('base64url');
+  const badTokens=[
+   ['unsigned',unsignedHeader+'.'+originalClaims+'.'],
+   ['signature-corrupted',originalHeader+'.'+originalClaims+'.'+(originalSignature[0]==='a'?'b':'a')+originalSignature.slice(1)],
+   ['invalid-segments','not.a.jwt'],
+   ['empty-signature',originalHeader+'.'+originalClaims+'.']
+  ];
+  for(const [caseName,token] of badTokens){
+   const verified=await req(base+'/auth/v1/user',{
+    headers:{apikey:anon,Authorization:'Bearer '+token}
+   });
+   if(verified.ok)fail('SECURITY FAILURE: '+caseName+' JWT was accepted by /auth/v1/user');
+   const signed=await req(storage+'/object/sign/'+bucket+'/'+accounts[0].path,{
+    method:'POST',headers:{apikey:anon,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({expiresIn:60})
+   });
+   if(signed.ok)fail('SECURITY FAILURE: '+caseName+' JWT was accepted by private Storage signer');
+  }
   console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
   console.log('PASS: altered JWT sub rejected by local Storage token verification');
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
   console.log('PASS: customer claim PostgREST own-row visibility and cross-customer denial with real local JWTs');
   console.log('PASS: customer refresh rotation preserves user identity and claim isolation; invalid refresh denied');
   console.log('PASS: rotated customer sessions retain own-file signing and cross-customer Storage denial');
+  console.log('PASS: unsigned, malformed, and signature-corrupted JWTs rejected by local Auth and Storage');
   console.log('BOUNDARY: native GoTrue token, NOT Firebase JWT or app-server authorization test');
  }finally{
   for(const path of objects){
