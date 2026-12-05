@@ -34,3 +34,13 @@ assert.doesNotMatch(panel+rows, /format\.formatToParts/,
 assert.doesNotMatch(source, /\.insert\(|\.update\(|\.delete\(|\.upsert\(/,
   "Daily Report reads remain non-mutating");
 console.log("Daily Report Phase 5 policy/intake query separation and IST time accuracy passed.");
+
+const deletion = read("../app/master-record-delete-actions.ts");
+const history = read("../lib/reports/daily-self-activity.ts");
+assert.match(deletion, /if \(entity === "vehicle"\) \{[\s\S]*?\.select\("vehicle_no,customer_id,make,model,registration_status"\)/);
+assert.ok(deletion.indexOf("deletedVehicleIdentity={") < deletion.indexOf("await admin.from(config.table).delete()"), "Capture vehicle labels before delete");
+assert.ok(deletion.includes('...(entity === "vehicle" ? { ...deletedVehicleIdentity } : {})'), "Retain vehicle identity in audit");
+assert.match(history, /if\(row.table==="vehicles" && row.status==="Deleted"\)/);
+for(const field of ["vehicleNumber","vehicleCustomer","vehicleMakeModel","vehicleRegistration"]) assert.ok(history.includes("row."+field+" ||="), "Explicit missing history fallback: "+field);
+assert.match(history, /\.select\("id,old_data,new_data"\)\.in\("actor_id",actorIds\)\.in\("id",visibleAuditIds\)/, "Deletion history remains actor scoped");
+console.log("Vehicle deletion audit snapshot and missing history contracts passed.");
