@@ -32,7 +32,7 @@ export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = fal
   }, [key, vehicle.model]);
   const useRemote = remote?.key === key && failed !== key;
   const source = useRemote ? {
-    uri: PORTAL_ORIGIN + '/api/customer/vehicle-image?account=' + encodeURIComponent(vehicle.customer_id) + '&vehicle=' + encodeURIComponent(vehicle.id) + (fitHero ? '&fit=hero' : ''),
+    uri: PORTAL_ORIGIN + '/api/customer/vehicle-image?account=' + encodeURIComponent(vehicle.customer_id) + '&vehicle=' + encodeURIComponent(vehicle.id) + (fitHero ? '&fit=hero' : '&fit=thumb'),
     headers: { Authorization: 'Bearer ' + remote.token },
     cache: 'reload' as const,
   } : fallback ?? customerVehicleFallback(vehicle);
