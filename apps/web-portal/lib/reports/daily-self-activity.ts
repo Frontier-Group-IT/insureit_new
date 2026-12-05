@@ -1,4 +1,10 @@
 import "server-only";
+import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
+import { effectivePolicyIntakeBucket } from "@/lib/policy-intake-status-buckets";
+import { aiQueueEnabled, loadAiQueueDisplay } from "@/lib/ai-policy-onboarding-queue-server";
+import { autoBookingEnabled } from "@/lib/ai-policy-auto-booking-server";
+import { isN8nWorkbenchPrimary } from "@/lib/policy-intake-semi-auto-n8n";
+import type { PolicyIntakeOcrField } from "@/app/policy-intakes/ocr-actions";
 
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { readDailyHistoryPages } from "@/lib/reports/daily-history-source-pages";
@@ -10,7 +16,7 @@ export type SelfActivity = {
   id: string; category: string; activity: string; reference: string;
   occurredAt: string; status: string; source: "Audit" | "Record history"; detail?: string;
   table?: string; recordId?: string; href?: string|null;
-  customerVehicle?: string; insurer?: string;
+  customerVehicle?: string; insurer?: string; intakeCurrentStatus?: string;
   vehicleNumber?: string; vehicleCustomer?: string; vehicleMakeModel?: string; vehicleRegistration?: string;
   customerName?: string; customerType?: string; customerMobile?: string;
   customerFleetSize?: string; customerPolicyCount?: number;
@@ -592,7 +598,7 @@ export async function loadSelfActivityHistory(
   const [policyContext,caseContext,intakeContext]=await Promise.all([
     policyIds.length?admin.from("policies").select("id,customer_id,vehicle_id,insurance_company_id,policy_product,policy_type").in("id",policyIds):Promise.resolve({data:[],error:null}),
     caseIds.length?admin.from("life_health_cases").select("id,customer_id,insurance_company_id,product_name,final_policy_id").in("id",caseIds):Promise.resolve({data:[],error:null}),
-    intakeIds.length?admin.from("policy_intake_requests").select("id,matched_customer_id,final_policy_id,policy_type").in("id",intakeIds):Promise.resolve({data:[],error:null}),
+    intakeIds.length?admin.from("policy_intake_requests").select("id,intake_number,created_at,status,ocr_status,ocr_fields,customer_mobile,assigned_to_profile_id,matched_customer_id,final_policy_id,policy_type").in("id",intakeIds):Promise.resolve({data:[],error:null}),
   ]);
   if(policyContext.error||caseContext.error||intakeContext.error)
     console.error("[daily-report] activity context partially unavailable");
@@ -633,6 +639,35 @@ export async function loadSelfActivityHistory(
       (ctx.customerId&&customerNames.get(ctx.customerId))||"",
       (ctx.vehicleId&&vehicleNumbers.get(ctx.vehicleId))||ctx.product||"",
     ].filter(Boolean).join(" · ")||undefined;
+  }
+  // Current intake details supplement, never replace, the actor-attributed event.
+  const currentIntakes = (intakeContext.data ?? []).map(item => ({
+    ...item, ocr_fields: (Array.isArray(item.ocr_fields) ? item.ocr_fields : []) as PolicyIntakeOcrField[],
+  }));
+  if (currentIntakes.length) {
+    const duplicateCheck = await loadPolicyIntakeDuplicateMatches(admin, currentIntakes).catch(() => null);
+    const openIds = currentIntakes.filter(item => ["ready_for_review","in_review","needs_attention","processing"].includes(item.status)).map(item => item.id);
+    const queue = duplicateCheck?.ok && isN8nWorkbenchPrimary() && aiQueueEnabled()
+      ? await loadAiQueueDisplay(openIds).catch(() => null) : new Map();
+    const byId = new Map(currentIntakes.map(item => [item.id,item]));
+    for (const row of visible) {
+      if (row.table !== "policy_intake_requests" || !row.recordId || row.status === "Deleted") continue;
+      const item = byId.get(row.recordId);
+      if (!item) continue;
+      const field = (key:string) => item.ocr_fields.find(f => f.key === key)?.value?.trim() || "";
+      const ctx = contextByRecord.get("policy_intake_requests:" + item.id);
+      const customer = field("insured_name") || (ctx?.customerId && customerNames.get(ctx.customerId)) || item.customer_mobile || "Customer unavailable";
+      const vehicle = field("vehicle_registration_number") || (ctx?.vehicleId && vehicleNumbers.get(ctx.vehicleId)) || [field("vehicle_make"),field("vehicle_model")].filter(Boolean).join(" ") || (item.policy_type === "motor" ? (item.ocr_status === "completed" ? "Unregistered" : "Vehicle details pending") : "");
+      row.customerVehicle = [customer, vehicle].filter(Boolean).join(" · ");
+      row.insurer = field("insurer_name") || row.insurer;
+      if (!duplicateCheck?.ok || !queue) { row.intakeCurrentStatus = "Status unavailable"; continue; }
+      const bucket = effectivePolicyIntakeBucket(item, duplicateCheck.matches.has(item.id), queue.get(item.id), autoBookingEnabled());
+      row.intakeCurrentStatus = bucket === "duplicate" ? "Duplicate"
+        : bucket === "processing" && item.status !== "processing" ? "Automatic processing"
+        : bucket === "action_required" && item.status === "in_review" ? "Action required"
+        : item.status === "processing" && item.ocr_status === "failed" ? "AI extraction needs attention"
+        : ({processing:"Fetching details",ready_for_review:"Ready for review",in_review:"In review",needs_attention:"Needs attention",completed:"Completed",rejected:"Rejected"} as Record<string,string>)[item.status] || item.status;
+    }
   }
   // Vehicle activity columns mirror the Vehicle Register, but are read-only.
   // Enrich only visible actor-scoped history rows, never a general vehicle list.
