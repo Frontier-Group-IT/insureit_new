@@ -13,7 +13,7 @@ assert.match(screen, /profileTopPadding = insets.top \+ \(connectedVehicleHero \
 assert.match(babel, /customer-aware-ui/, 'Mobile bundler must route Screen through actual customer-aware implementation');
 assert.match(activeScreen, /connectCustomerHeader = false/, 'Shared customer screen must accept explicit opt-in');
 assert.match(activeScreen, /pathname === '\/customer\/vehicle-detail' && connectCustomerHeader && !showTitleHeader/, 'Only Vehicle Details may connect its hero directly to the header');
-assert.match(activeScreen, /fixedTopPadding = insets.top \+ \(connectedVehicleHero \? 58 : topPaddingFor\(topSpacing\)\)/, 'Actual iOS customer wrapper must eliminate the extra 32-point gap');
+assert.match(activeScreen, /fixedTopPadding = insets.top \+ \(connectedVehicleHero \|\| legalDocumentPage \? 58 : topPaddingFor\(topSpacing\)\)/, 'Actual iOS customer wrapper must eliminate the extra 32-point gap');
 assert.match(activeScreen, /customerFixedBrandRow/, 'Branded header remains unchanged');
 assert.match(activeScreen, /<BaseUniversalBottomTabs/, 'Bottom navigation remains unchanged');
 
