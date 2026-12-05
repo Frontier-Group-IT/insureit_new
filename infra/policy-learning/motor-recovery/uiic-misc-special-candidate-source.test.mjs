@@ -66,7 +66,7 @@ test('source-complete fire brigade certificate yields 19 source checks, but neve
  assert.equal(r.fields.gross,22391);
  assert.equal(r.fields.owner_driver_cpa,0);
  assert.deepEqual(r.canonical_vehicle_candidate,{
-   vehicle_type:'MISD',vehicle_class_code:'MISD',vehicle_category:'special_vehicle',
+   vehicle_type:'MISD',vehicle_class_code:'MISD',
    body_type:'FIRE BRIGADE',vehicle_make:'Tata Motors',
    vehicle_model:'FIRE FIGHTER LP 1613 7C42',
    registration_status:'registration_pending',policy_type:'Package',
