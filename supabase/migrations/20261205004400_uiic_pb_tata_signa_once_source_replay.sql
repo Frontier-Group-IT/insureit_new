@@ -89,5 +89,5 @@ BEGIN
  IF changed<>1 THEN
    RAISE EXCEPTION 'uiic_pb_tata_exact_replay_compare_and_swap_failed';
  END IF;
-END
+END;
 $replay$;
