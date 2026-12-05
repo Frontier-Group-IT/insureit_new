@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {verifyRealCustomerSessionPairing} from './vapt-customer-session-real-auth.mjs';
+import {verifyNextHttpCustomerSessionPairing} from './vapt-customer-session-next-http.mjs';
 function fail(msg){throw Error(msg)}
 function envFile(raw){const obj={};for(const l of raw.split(/\r?\n/)){const m=l.match(/^(?:export\s+)?([A-Z_][A-Z_0-9]*)=(.*)$/);if(m)obj[m[1]]=m[2].trim().replace(/^["']|["']$/g,'')}return obj}
 function headers(key){return {apikey:key,Authorization:'Bearer '+key}}
@@ -300,7 +301,8 @@ async function main(){
    });
    if(signed.ok)fail('SECURITY FAILURE: '+caseName+' JWT was accepted by private Storage signer');
   }
-  await verifyRealCustomerSessionPairing(base,anon,accounts,sql);
+  const httpSessions=await verifyRealCustomerSessionPairing(base,anon,accounts,sql);
+  await verifyNextHttpCustomerSessionPairing(base,anon,accounts,httpSessions);
   console.log('PASS: two real local GoTrue JWT sessions, own file signing/download works, cross-customer signing denied');
   console.log('PASS: altered JWT sub rejected by local Storage token verification');
   console.log('PASS: local /auth/v1/user verifies both customer sessions and rejects absent or tampered tokens');
