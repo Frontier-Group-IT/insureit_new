@@ -64,6 +64,7 @@ test('customer session bootstrap binds refresh identity before issuing cookies',
   assert.match(sessionRoute, /data\.user\.id !== expectedUserId/);
   assert.match(sessionRoute, /verified\.user\?\.id !== expectedUserId/);
   assert.doesNotMatch(sessionRoute, /response\.cookies\.set\(customerRefreshTokenCookie, body\.refresh_token/);
+  assert.match(sessionRoute, /"Cache-Control": "no-store"/, "Session token JSON must never be cacheable");
 });
 
 test('customer login and signup synchronize SDK session after server rotation', () => {
