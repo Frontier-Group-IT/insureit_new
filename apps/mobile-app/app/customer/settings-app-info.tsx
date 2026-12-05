@@ -249,25 +249,51 @@ export default function CustomerSettingsAppInfoScreen() {
       <Modal visible={feedback && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
         <View style={styles.modalBackdrop}>
           <View style={styles.feedbackCard}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close feedback" disabled={sending} onPress={() => setFeedback(false)} hitSlop={10} style={styles.feedbackClose}>
+              <MaterialCommunityIcons name="close" size={21} color="#243B5A" />
+            </Pressable>
             <View style={styles.feedbackHeader}>
-              <Text style={styles.feedbackHeading}>How are you liking INSUREIT?</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close feedback" disabled={sending} onPress={()=>setFeedback(false)} hitSlop={8} style={styles.feedbackClose}>
-                <MaterialCommunityIcons name="close" size={24} color="#FFFFFF" />
-              </Pressable>
+              <View style={styles.feedbackHeroIcon}>
+                <MaterialCommunityIcons name="message-text-outline" size={26} color="#1554A1" />
+              </View>
+              <Text style={styles.feedbackHeading}>How was your experience?</Text>
+              <Text style={styles.feedbackSubtitle}>Your feedback helps us improve INSUREIT.</Text>
             </View>
             <View style={styles.feedbackBody}>
-              {(['negative','positive'] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value==='positive'?'Love it!':'Needs improvement'} disabled={sending} onPress={()=>void submitFeedback(value)} style={({pressed})=>[styles.feedbackPill,pressed&&styles.pressed,sending&&styles.disabled]}>
-                <Text style={styles.feedbackEmoji}>{value==='positive'?'😍':'☹️'}</Text>
-                <View style={styles.feedbackSeparator}/>
-                <Text style={styles.feedbackPillText}>{value==='positive'?'Love it!':'Needs improvement'}</Text>
-              </Pressable>)}
+              <View style={styles.feedbackChoices}>
+                {(['negative', 'positive'] as const).map(value => (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityLabel={value === 'positive' ? 'Love it!' : 'Needs improvement'}
+                    disabled={sending}
+                    onPress={() => void submitFeedback(value)}
+                    style={({ pressed }) => [styles.feedbackChoice, pressed && styles.pressed, sending && styles.disabled]}
+                  >
+                    <View style={[styles.feedbackChoiceIcon, value === 'positive' ? styles.feedbackPositiveIcon : styles.feedbackNegativeIcon]}>
+                      <MaterialCommunityIcons
+                        name={value === 'positive' ? 'heart-outline' : 'emoticon-sad-outline'}
+                        size={26}
+                        color={value === 'positive' ? '#15966D' : '#C47439'}
+                      />
+                    </View>
+                    <Text style={styles.feedbackChoiceLabel} numberOfLines={2}>{value === 'positive' ? 'Love it!' : 'Needs improvement'}</Text>
+                  </Pressable>
+                ))}
+              </View>
               {sending ? <Text accessibilityLiveRegion="polite" style={styles.feedbackStatus}>Please wait…</Text> : null}
               {feedbackMessage ? <Text accessibilityLiveRegion="polite" style={styles.feedbackStatus}>{feedbackMessage}</Text> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Remind me after 7 days"
+                disabled={sending}
+                onPress={() => void remindLater()}
+                style={({ pressed }) => [styles.feedbackFooter, pressed && styles.pressed, sending && styles.disabled]}
+              >
+                <MaterialCommunityIcons name="bell-outline" size={17} color="#617086" />
+                <Text style={styles.feedbackFooterText}>Remind me after 7 days</Text>
+              </Pressable>
             </View>
-            <Pressable accessibilityRole="button" disabled={sending} onPress={()=>void remindLater()} style={({pressed})=>[styles.feedbackFooter,pressed&&styles.pressed,sending&&styles.disabled]}>
-              <MaterialCommunityIcons name="bell" size={24} color="#0755B5" />
-              <Text style={styles.feedbackFooterText}>Remind me after 7 days</Text>
-            </Pressable>
           </View>
         </View>
       </Modal>
@@ -306,17 +332,21 @@ const styles = StyleSheet.create({
   modalCard:{backgroundColor:'#FFFFFF',borderRadius:20,padding:18,gap:8},
   modalTitle:{fontSize:18,fontWeight:'700',color:palette.navy,textAlign:'center'},
   feedbackOption:{padding:12,borderRadius:12,backgroundColor:'#EEF5FF',alignItems:'center'},
-  feedbackCard:{width:'100%',maxWidth:440,alignSelf:'center',backgroundColor:'#FFFFFF',borderRadius:22,overflow:'hidden',elevation:10,shadowColor:'#000000',shadowOpacity:0.18,shadowRadius:16,shadowOffset:{width:0,height:8}},
-  feedbackHeader:{backgroundColor:'#0661DF',minHeight:58,paddingLeft:16,paddingRight:10,paddingVertical:12,flexDirection:'row',alignItems:'center',gap:8},
-  feedbackHeading:{flex:1,color:'#FFFFFF',fontSize:17,fontWeight:'700',textAlign:'center'},
-  feedbackClose:{width:30,height:32,alignItems:'center',justifyContent:'center'},
-  feedbackBody:{paddingVertical:20,paddingHorizontal:12,alignItems:'center',gap:12},
-  feedbackPill:{width:'86%',minHeight:57,borderRadius:40,borderWidth:1,borderColor:'#C7DCF5',backgroundColor:'#E5F0FC',flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:12},
-  feedbackEmoji:{fontSize:36,lineHeight:44,textAlign:'center'},
-  feedbackSeparator:{height:27,width:1.5,backgroundColor:'#9BB4D5'},
-  feedbackPillText:{flex:1,fontSize:16,fontWeight:'700',color:'#071D49'},
-  feedbackFooter:{backgroundColor:'#ECF6FF',borderTopWidth:1,borderTopColor:'#DFEBF8',minHeight:54,paddingHorizontal:10,paddingVertical:12,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},
-  feedbackFooterText:{fontSize:15,fontWeight:'600',color:'#12457E'},
+  feedbackCard:{width:'100%',maxWidth:360,alignSelf:'center',backgroundColor:'#FFFFFF',borderRadius:24,paddingHorizontal:18,paddingTop:20,paddingBottom:14,elevation:10,shadowColor:'#071D49',shadowOpacity:0.18,shadowRadius:18,shadowOffset:{width:0,height:10}},
+  feedbackClose:{position:'absolute',top:12,right:12,width:34,height:34,alignItems:'center',justifyContent:'center',zIndex:1},
+  feedbackHeader:{alignItems:'center',paddingHorizontal:18,paddingTop:2,paddingBottom:15},
+  feedbackHeroIcon:{width:54,height:54,borderRadius:27,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F1FF',marginBottom:10},
+  feedbackHeading:{color:'#081D49',fontSize:18,lineHeight:23,fontWeight:Platform.OS==='ios'?'600':'900',textAlign:'center'},
+  feedbackSubtitle:{color:'#667085',fontSize:12,lineHeight:17,fontWeight:Platform.OS==='ios'?'400':'600',textAlign:'center',marginTop:5},
+  feedbackBody:{gap:8},
+  feedbackChoices:{flexDirection:'row',gap:10},
+  feedbackChoice:{flex:1,minWidth:0,minHeight:104,borderRadius:17,borderWidth:1,borderColor:'#DCE5F0',backgroundColor:'#FAFCFF',alignItems:'center',justifyContent:'center',paddingHorizontal:8,paddingVertical:12,gap:8},
+  feedbackChoiceIcon:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center'},
+  feedbackNegativeIcon:{backgroundColor:'#FFF3E7'},
+  feedbackPositiveIcon:{backgroundColor:'#EAF8F1'},
+  feedbackChoiceLabel:{color:'#10294F',fontSize:12,lineHeight:16,fontWeight:Platform.OS==='ios'?'500':'800',textAlign:'center'},
+  feedbackFooter:{minHeight:38,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,marginTop:4},
+  feedbackFooterText:{fontSize:12,fontWeight:Platform.OS==='ios'?'400':'700',color:'#617086'},
   feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
   safeArea: { flex: 1, backgroundColor: '#F5F7FB' },
   scroll: { flex: 1 },
