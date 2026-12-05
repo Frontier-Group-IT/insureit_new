@@ -306,6 +306,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-05 — Customer legal sticky document heading:** branch `fix/customer-legal-sticky-heading-20261205` renders the original authenticated legal title as the first native ScrollView sticky child, removes unused fixed-header gap, and pins only the title while document/support scroll. No duplicate heading, no content or auth legal screen changes; all six authenticated legal document routes use their own existing title. Merge and OTA authorized; CI and native visual verification pending.
+
 - **2026-12-05 — Customer Policies/Vehicles/Claims compact header spacing (branch only):** Add an explicit `customer-register` Screen top-spacing option (66 dp including 58 dp fixed customer header, yielding 8 dp content gap plus safe-area offset). Opt in only on the three register screens, leaving loading states, all existing spacing presets, header, cards, actions, search, filters, bottom tabs, data and permissions unchanged. No backend/native/runtime change. CI and device verification pending; no merge or OTA without separate authorization.
 
 - **2026-12-05 — Customer Home carousel speed (iOS only):** PR #5599 increases idle auto-scroll speed to 65 logical pixels/s on iOS, keeps Android and other platforms at 28, preserves manual swipe, three-second resume, loop, accessibility and lifecycle. Reconciled against latest main; source regression updated; CI, merge, OTA and device QA pending. No backend/native changes.
