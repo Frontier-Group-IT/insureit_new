@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { getAuthenticatedProfile, getServerAccessToken } from "@/lib/auth-server";
+import { FullscreenToggle } from "@/components/claim-manager/fullscreen-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { getPartnerWebSession } from "@/lib/partner-web";
 import { createServerSupabaseClient } from "@/lib/auth-server";
@@ -44,7 +45,7 @@ export async function PartnerPortalShell({ title, children, headerVariant = "def
   return (
     <div className="min-h-screen bg-[#F6F8FB] text-[#10213D]">
       <PartnerPageCustomIconStyles />
-      <div className="lg:pl-[268px]">
+      <div className="partner-workspace-frame lg:pl-[268px]">
         <header
           data-partner-header-variant={headerVariant}
           className="sticky top-0 z-40 border-b border-[#BFCDE0]/65 bg-[linear-gradient(90deg,#C7D8EC_0%,#D6E3F2_48%,#E8EEF6_100%)]"
@@ -57,7 +58,8 @@ export async function PartnerPortalShell({ title, children, headerVariant = "def
                 <PartnerBreadcrumbs title={title} />
               </div>
             </div>
-            <div className="shrink-0 border-l border-[#71859E]/25 pl-2 sm:pl-4">
+            <div className="flex shrink-0 items-center gap-2 border-l border-[#71859E]/25 pl-2 sm:pl-4">
+              <FullscreenToggle />
               <UserMenu
                 profile={profile}
                 user={user ? { id: user.id, email: user.email } : null}
@@ -72,7 +74,7 @@ export async function PartnerPortalShell({ title, children, headerVariant = "def
         </header>
 
         <main className="partner-page-content min-h-[calc(100vh-66px)] px-3 pb-24 pt-4 sm:px-5 sm:pb-8 sm:pt-5 lg:px-7 lg:py-6">
-          <div className="mx-auto w-full max-w-[1480px] animate-portal-enter">{children}</div>
+          <div className="partner-workspace-content mx-auto w-full max-w-[1480px] animate-portal-enter">{children}</div>
         </main>
       </div>
 
