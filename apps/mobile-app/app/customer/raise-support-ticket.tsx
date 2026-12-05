@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,16 +18,19 @@ const categories: { key: SupportTicket['category']; label: string; icon: keyof t
 
 export default function RaiseSupportTicketScreen() {
   const router = useRouter();
-  const { category: initialCategory } = useLocalSearchParams<{ category?: SupportTicket['category'] }>();
+  const { category: initialCategory, reportMode } = useLocalSearchParams<{ category?: SupportTicket['category']; reportMode?: string }>();
+  const reportKind = reportMode === 'app' || reportMode === 'fraud' ? reportMode : null;
+  const reportTitle = reportKind === 'fraud' ? 'Report suspicious activity' : 'Report a Problem';
   const [claims, setClaims] = useState<Claim[]>([]); const [customerId, setCustomerId] = useState(''); const [userId, setUserId] = useState('');
   const [claimId, setClaimId] = useState(''); const [category, setCategory] = useState<SupportTicket['category']>(initialCategory && categories.some((item) => item.key === initialCategory) ? initialCategory : 'claim'); const [priority, setPriority] = useState<SupportTicket['priority']>('medium'); const [subject, setSubject] = useState(''); const [description, setDescription] = useState(''); const [file, setFile] = useState<PickedFile | null>(null); const [loading, setLoading] = useState(true); const [submitting, setSubmitting] = useState(false); const [message, setMessage] = useState('');
 
   useEffect(() => { async function load() { const session = await getCurrentSession(); if (!session?.user) return router.replace('/login'); const customer = await getCustomerForUser(session.user.id); if (!customer) return router.replace('/customer/home'); const { data } = await supabase.from('claims').select('*').eq('customer_id', customer.id).order('updated_at', { ascending: false }); setCustomerId(customer.id); setUserId(session.user.id); setClaims(data ?? []); if (data?.length === 1) setClaimId(data[0].id); setLoading(false); } void load(); }, [router]);
-  const selectedClaim = useMemo(() => claims.find((item) => item.id === claimId) ?? null, [claims, claimId]);
+  const selectedClaim = useMemo(() => reportKind ? null : claims.find((item) => item.id === claimId) ?? null, [claims, claimId, reportKind]);
 
   async function pickFile() { const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], copyToCacheDirectory: true }); if (!result.canceled && result.assets[0]) { const asset = result.assets[0]; if (asset.size && asset.size > 5 * 1024 * 1024) return setMessage('Please choose a file smaller than 5 MB.'); setFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size ?? null }); } }
   async function submit() {
-    setMessage(''); if (!subject.trim() || subject.trim().length < 3) return setMessage('Add a short subject for your request.'); if (description.trim().length < 10) return setMessage('Please add a little more detail so the claim manager can help.'); if ((category === 'claim' || category === 'documents') && !selectedClaim) return setMessage('Select the related claim first.'); setSubmitting(true);
+    if (submitting) return;
+    setMessage(''); if (!subject.trim() || subject.trim().length < 3) return setMessage('Add a short subject for your request.'); if (description.trim().length < 10) return setMessage('Please add a little more detail so our support team can help.'); if (!reportKind && (category === 'claim' || category === 'documents') && !selectedClaim) return setMessage('Select the related claim first.'); setSubmitting(true);
     const { data: ticket, error } = await (supabase as any)
       .from('service_enquiries')
       .insert({
@@ -42,11 +46,11 @@ export default function RaiseSupportTicketScreen() {
         vehicle_no: null,
         claim_id: selectedClaim?.id ?? null,
         assigned_to: selectedClaim?.assigned_to ?? null,
-        category,
+        category: reportKind ? 'other' : category,
         priority,
-        subject: subject.trim(),
+        subject: reportKind ? (reportKind === 'fraud' ? '[Fraud report] ' : '[App problem] ') + subject.trim().slice(0,100) : subject.trim(),
         description: description.trim(),
-        details: { supportCategory: category, priority, claimNo: selectedClaim?.claim_no ?? null },
+        details: { supportCategory: reportKind ? 'other' : category, priority, claimNo: selectedClaim?.claim_no ?? null, ...(reportKind ? { reportKind, platform: Platform.OS, appVersion: Constants.expoConfig?.version ?? 'unknown' } : {}) },
         consent_accepted: false,
         consent_accepted_at: null,
         consent_version: null,
@@ -83,13 +87,13 @@ export default function RaiseSupportTicketScreen() {
     router.replace({ pathname: '/customer/support-ticket-detail', params: { id: ticket.id, attachmentWarning: attachmentWarning ? '1' : undefined } });
   }
   if (loading) return <Screen title="Raise Ticket"><LoadingState label="Preparing your ticket" /></Screen>;
-  return <Screen title="Raise Ticket" showTitleHeader={false}><View style={styles.heading}><Text style={styles.title}>Raise a Support Ticket</Text><Text style={styles.sub}>Tell us what you need and we’ll route it to your claim manager.</Text></View>{message ? <Message type="error">{message}</Message> : null}
-    <View style={styles.claimCard}><Text style={styles.step}>1. RELATED CLAIM</Text>{claims.length ? <View style={styles.claimOptions}>{claims.map((claim) => <Pressable key={claim.id} accessibilityRole="button" onPress={() => setClaimId(claim.id)} style={[styles.claimOption, claimId === claim.id && styles.claimOptionActive]}><View><Text style={[styles.claimNo, claimId === claim.id && styles.claimNoActive]}>{claim.claim_no}</Text><Text style={styles.claimStatus}>{claim.current_status}</Text></View><MaterialCommunityIcons name={claimId === claim.id ? 'check-circle' : 'circle-outline'} size={20} color={claimId === claim.id ? roleTheme.customer.accent : palette.slate} /></Pressable>)}</View> : <Text style={styles.noClaims}>No claims are available yet. You can still raise a general support ticket.</Text>}</View>
-    <View style={styles.formCard}><Text style={styles.step}>2. SELECT CATEGORY</Text><View style={styles.categoryGrid}>{categories.map((item) => <Pressable key={item.key} accessibilityRole="button" onPress={() => setCategory(item.key)} style={[styles.category, category === item.key && styles.categoryActive]}><MaterialCommunityIcons name={item.icon} size={20} color={category === item.key ? roleTheme.customer.accent : palette.slate} /><Text style={[styles.categoryText, category === item.key && styles.categoryTextActive]}>{item.label}</Text></Pressable>)}</View>
-      <Text style={[styles.step, styles.fieldStep]}>3. PRIORITY</Text><View style={styles.priorityRow}>{(['low', 'medium', 'high'] as const).map((item) => <Pressable key={item} accessibilityRole="button" onPress={() => setPriority(item)} style={[styles.priority, priority === item && (item === 'low' ? styles.priorityLow : item === 'medium' ? styles.priorityMedium : styles.priorityHigh)]}><Text style={[styles.priorityText, priority === item && styles.priorityTextActive]}>{item}</Text></Pressable>)}</View>
-      <Text style={[styles.step, styles.fieldStep]}>4. SUBJECT</Text><TextInput value={subject} onChangeText={setSubject} placeholder="Briefly describe the issue" placeholderTextColor="#8090A6" maxLength={120} style={styles.input} /><Text style={styles.counter}>{subject.length}/120</Text>
-      <Text style={[styles.step, styles.fieldStep]}>5. DESCRIPTION</Text><TextInput value={description} onChangeText={setDescription} placeholder="Share the details your claim manager needs to investigate" placeholderTextColor="#8090A6" maxLength={2000} multiline textAlignVertical="top" style={[styles.input, styles.textArea]} /><Text style={styles.counter}>{description.length}/2000</Text>
-      <Text style={[styles.step, styles.fieldStep]}>6. ATTACH FILE (OPTIONAL)</Text><Pressable accessibilityRole="button" onPress={() => void pickFile()} style={styles.uploadBox}><MaterialCommunityIcons name="cloud-upload-outline" size={25} color={roleTheme.customer.accent} /><Text style={styles.uploadTitle}>{file ? file.name : 'Tap to attach a file'}</Text><Text style={styles.uploadSub}>{file ? 'Ready to upload' : 'PDF, JPG, PNG or WEBP · Max 5 MB'}</Text></Pressable>
+  return <Screen title="Raise Ticket" showTitleHeader={false}><View style={styles.heading}><Text style={styles.title}>{reportKind ? reportTitle : "Raise a Support Ticket"}</Text><Text style={styles.sub}>{reportKind ? "Describe the issue for INSUREIT support. Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information." : "Tell us what you need and we’ll route it to your claim manager."}</Text></View>{message ? <Message type="error">{message}</Message> : null}
+    {!reportKind ? <View style={styles.claimCard}><Text style={styles.step}>1. RELATED CLAIM</Text>{claims.length ? <View style={styles.claimOptions}>{claims.map((claim) => <Pressable key={claim.id} accessibilityRole="button" onPress={() => setClaimId(claim.id)} style={[styles.claimOption, claimId === claim.id && styles.claimOptionActive]}><View><Text style={[styles.claimNo, claimId === claim.id && styles.claimNoActive]}>{claim.claim_no}</Text><Text style={styles.claimStatus}>{claim.current_status}</Text></View><MaterialCommunityIcons name={claimId === claim.id ? 'check-circle' : 'circle-outline'} size={20} color={claimId === claim.id ? roleTheme.customer.accent : palette.slate} /></Pressable>)}</View> : <Text style={styles.noClaims}>No claims are available yet. You can still raise a general support ticket.</Text>}</View> : null}
+    <View style={styles.formCard}>{!reportKind ? <><Text style={styles.step}>2. SELECT CATEGORY</Text><View style={styles.categoryGrid}>{categories.map((item) => <Pressable key={item.key} accessibilityRole="button" onPress={() => setCategory(item.key)} style={[styles.category, category === item.key && styles.categoryActive]}><MaterialCommunityIcons name={item.icon} size={20} color={category === item.key ? roleTheme.customer.accent : palette.slate} /><Text style={[styles.categoryText, category === item.key && styles.categoryTextActive]}>{item.label}</Text></Pressable>)}</View></> : null}
+      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "1. PRIORITY" : "3. PRIORITY"}</Text><View style={styles.priorityRow}>{(['low', 'medium', 'high'] as const).map((item) => <Pressable key={item} accessibilityRole="button" onPress={() => setPriority(item)} style={[styles.priority, priority === item && (item === 'low' ? styles.priorityLow : item === 'medium' ? styles.priorityMedium : styles.priorityHigh)]}><Text style={[styles.priorityText, priority === item && styles.priorityTextActive]}>{item}</Text></Pressable>)}</View>
+      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "2. SUBJECT" : "4. SUBJECT"}</Text><TextInput value={subject} onChangeText={setSubject} placeholder="Briefly describe the issue" placeholderTextColor="#8090A6" maxLength={120} style={styles.input} /><Text style={styles.counter}>{subject.length}/120</Text>
+      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "3. DESCRIPTION" : "5. DESCRIPTION"}</Text><TextInput value={description} onChangeText={setDescription} placeholder={reportKind ? "Describe what happened and how to reproduce the issue" : "Share the details your claim manager needs to investigate"} placeholderTextColor="#8090A6" maxLength={2000} multiline textAlignVertical="top" style={[styles.input, styles.textArea]} /><Text style={styles.counter}>{description.length}/2000</Text>
+      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "4. ATTACH FILE (OPTIONAL)" : "6. ATTACH FILE (OPTIONAL)"}</Text><Pressable accessibilityRole="button" onPress={() => void pickFile()} style={styles.uploadBox}><MaterialCommunityIcons name="cloud-upload-outline" size={25} color={roleTheme.customer.accent} /><Text style={styles.uploadTitle}>{file ? file.name : 'Tap to attach a file'}</Text><Text style={styles.uploadSub}>{file ? 'Ready to upload' : 'PDF, JPG, PNG or WEBP · Max 5 MB'}</Text></Pressable>
       <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={[styles.submitButton, submitting && styles.disabled]}><Text style={styles.submitText}>{submitting ? 'Creating ticket…' : 'Submit Ticket'}</Text><MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" /></Pressable>
     </View></Screen>;
 }
