@@ -14,7 +14,7 @@ import type { Claim, SupportTicket } from '@/lib/types';
 type ServiceEnquiry = {
   id: string;
   enquiry_no: string;
-  service_type: 'insurance_quote' | 'challan_assistance';
+  service_type: 'insurance_quote' | 'challan_assistance' | 'support_ticket';
   subject: string;
   status: 'open' | 'in_progress' | 'resolved' | 'closed';
   created_at: string;
@@ -125,9 +125,9 @@ export default function SupportScreen() {
       </View>
 
       {filteredEnquiries.map((item) => (
-        <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/customer/service-enquiry-detail', params: { id: item.id } })} style={({ pressed }) => [styles.ticketCard, pressed && styles.cardPressed]}>
+        <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({ pathname: item.service_type === 'support_ticket' ? '/customer/support-ticket-detail' : '/customer/service-enquiry-detail', params: { id: item.id } })} style={({ pressed }) => [styles.ticketCard, pressed && styles.cardPressed]}>
           <View style={[styles.ticketIcon, { backgroundColor: item.service_type === 'insurance_quote' ? '#EEF5FF' : '#EAF9F7' }]}><MaterialCommunityIcons name={item.service_type === 'insurance_quote' ? 'file-document-edit-outline' : 'ticket-confirmation-outline'} size={20} color={item.service_type === 'insurance_quote' ? '#0B63CE' : '#0F9F9A'} /></View>
-          <View style={styles.ticketCopy}><View style={styles.ticketTitleRow}><Text style={styles.ticketNo}>{item.enquiry_no}</Text><View style={[styles.ticketStatus, { backgroundColor: ticketTone(item.status).soft }]}><Text style={[styles.ticketStatusText, { color: ticketTone(item.status).accent }]}>{statusLabel(item.status)}</Text></View></View><Text style={styles.ticketSubject} numberOfLines={1}>{item.service_type === 'insurance_quote' ? 'Insurance Quote' : 'Challan Assistance'}</Text><Text style={styles.ticketMeta}>{formatDate(item.updated_at ?? item.created_at)}</Text></View>
+          <View style={styles.ticketCopy}><View style={styles.ticketTitleRow}><Text style={styles.ticketNo}>{item.enquiry_no}</Text><View style={[styles.ticketStatus, { backgroundColor: ticketTone(item.status).soft }]}><Text style={[styles.ticketStatusText, { color: ticketTone(item.status).accent }]}>{statusLabel(item.status)}</Text></View></View><Text style={styles.ticketSubject} numberOfLines={1}>{item.service_type === 'support_ticket' ? item.subject : item.service_type === 'insurance_quote' ? 'Insurance Quote' : 'Challan Assistance'}</Text><Text style={styles.ticketMeta}>{formatDate(item.updated_at ?? item.created_at)}</Text></View>
           <MaterialCommunityIcons name="chevron-right" size={21} color={palette.slate} />
         </Pressable>
       ))}
