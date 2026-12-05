@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {Bike,CarFront,Truck,Bus} from "lucide-react";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
+import { customerExchangeVehicleArt } from "@/lib/customer-exchange-vehicle-art";
 type Entry={url:string|null;expires:number};
 const cache=new Map<string,Entry>();
 const pending=new Map<string,Set<(url:string|null)=>void>>();
@@ -40,7 +41,7 @@ function subscribe(id:string,cb:(url:string|null)=>void){
  const set=pending.get(id)??new Set();set.add(cb);pending.set(id,set);schedule();
  return ()=>{set.delete(cb);if(!set.size&&!inFlight.has(id))pending.delete(id);};
 }
-export function OperationsVehicleArtwork({id,type,scope="vehicle"}:{id:string;type:string|null;scope?:"vehicle"|"policy"|"external-policy"}){
+export function OperationsVehicleArtwork({id,type,scope="vehicle",categoryPlaceholder=false}:{id:string;type:string|null;scope?:"vehicle"|"policy"|"external-policy";categoryPlaceholder?:boolean}){
  const key=scope+":"+id;
  const ref=useRef<HTMLSpanElement>(null);
  const [image,setImage]=useState<{id:string;url:string|null}|null>(null);
@@ -56,8 +57,9 @@ export function OperationsVehicleArtwork({id,type,scope="vehicle"}:{id:string;ty
  },[key]);
  const url=image?.id===key?image.url:null;
  const kind=(type??"").toUpperCase();
+ const placeholder=categoryPlaceholder?(/\bTRACTOR\b/.test(kind)?"/assets/exchange-vehicles/tractor-placeholder.svg":customerExchangeVehicleArt(type)):null;
  const Icon=/TWP|2W|TWO|SCOOTER|MOTORCYCLE/.test(kind)?Bike:/BUS|PCV/.test(kind)?Bus:/GCV|TRUCK|COMMERCIAL|TRACTOR|MISC/.test(kind)?Truck:CarFront;
  return <span ref={ref} aria-hidden="true" className="inline-flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-transparent text-slate-400">
-  {url?<FittedVehicleArtwork src={url} alt="" className="h-full w-full object-contain" onError={()=>{cache.delete(key);setImage({id:key,url:null});}}/>:<Icon className="h-5 w-5" />}
+  {url?<FittedVehicleArtwork src={url} alt="" className="h-full w-full object-contain" onError={()=>{cache.delete(key);setImage({id:key,url:null});}}/>:placeholder?<img src={placeholder} alt="" title="Category placeholder — model artwork unavailable" className="h-full w-full object-contain" loading="lazy" decoding="async" />:<Icon className="h-5 w-5" />}
  </span>;
 }
