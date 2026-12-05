@@ -14,7 +14,7 @@ on:
       - 'apps/web-portal/app/customer/(protected)/claims/**/delete-document-action.ts'
       - 'apps/web-portal/lib/claim-workflow-access.ts'
       - 'scripts/security/audit-recovered-security-migrations.mjs'
-      - 'scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs'
+      - 'scripts/security/audit-recovered-security-migrations.test.mjs'
       - 'scripts/security/recovered-production-security-migrations.sha256.json'
   workflow_dispatch:
 
@@ -33,4 +33,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify strict hashed catalog identity comparison
-        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs
+        run: node --test scripts/security/compare-supabase-object-inventories.test.mjs scripts/security/vapt-critical-policy-contract.test.mjs scripts/security/audit-recovered-security-migrations.test.mjs scripts/security/vapt-claim-route-authorization.test.mjs
