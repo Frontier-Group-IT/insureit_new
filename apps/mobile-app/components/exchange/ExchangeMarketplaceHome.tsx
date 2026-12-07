@@ -129,6 +129,8 @@ export function ExchangeMarketplaceHome({
   onBrowseAll: () => void;
 }) {
   const [budget, setBudget] = useState<BudgetFilter>('All');
+  const [year, setYear] = useState<number | 'All'>('All');
+  const availableYears = useMemo(() => Array.from(new Set(vehicles.map(vehicle => vehicle.year).filter(value => Number.isInteger(value) && value > 0))).sort((a, b) => b - a), [vehicles]);
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
   const [filterVisible, setFilterVisible] = useState(false);
   const [locationVisible, setLocationVisible] = useState(false);
@@ -197,12 +199,12 @@ export function ExchangeMarketplaceHome({
   }, [carouselPaused, carouselWidth]);
 
   const visibleVehicles = useMemo(() => {
-    const filtered = vehicles.filter((vehicle) => budgetMatch(vehicle, budget));
+    const filtered = vehicles.filter((vehicle) => budgetMatch(vehicle, budget) && (year === 'All' || vehicle.year === year));
     if (sortMode === 'Price low') return [...filtered].sort((a, b) => a.askingPrice - b.askingPrice);
     if (sortMode === 'Price high') return [...filtered].sort((a, b) => b.askingPrice - a.askingPrice);
     if (sortMode === 'Newest') return [...filtered].sort((a, b) => b.year - a.year);
     return filtered;
-  }, [budget, sortMode, vehicles]);
+  }, [budget, year, sortMode, vehicles]);
 
   const featured = visibleVehicles.slice(0, 4);
   function closeLocationFlow() {
@@ -482,7 +484,7 @@ export function ExchangeMarketplaceHome({
           <Pressable onPress={() => setFilterVisible(true)} style={styles.filterButton}>
             <MaterialCommunityIcons name="tune-variant" size={16} color="#0F1D33" />
             <Text style={styles.filterButtonText}>Filters</Text>
-            {budget !== 'All' ? <View style={styles.filterDot} /> : null}
+            {budget !== 'All' || year !== 'All' ? <View style={styles.filterDot} /> : null}
           </Pressable>
         </View>
 
@@ -497,7 +499,7 @@ export function ExchangeMarketplaceHome({
             onPress={() => setFilterVisible(true)}
           />
           <QuickFilter label="Make & Model" onPress={() => setFilterVisible(true)} />
-          <QuickFilter label="Year" onPress={() => setFilterVisible(true)} />
+          <QuickFilter label={year === 'All' ? 'Year' : String(year)} active={year !== 'All'} onPress={() => setFilterVisible(true)} />
           <QuickFilter
             label={sortMode === 'Recommended' ? 'Sort' : sortMode}
             active={sortMode !== 'Recommended'}
@@ -523,10 +525,11 @@ export function ExchangeMarketplaceHome({
               <MaterialCommunityIcons name="car-search-outline" size={28} color="#164BB8" />
             </View>
             <Text style={styles.emptyTitle}>No matching vehicles</Text>
-            <Text style={styles.emptyCopy}>Try another category, budget or search term.</Text>
+            <Text style={styles.emptyCopy}>Try another category, budget, year or search term.</Text>
             <Pressable
               onPress={() => {
                 setBudget('All');
+                setYear('All');
                 onCategoryChange('All');
                 onQueryChange('');
               }}
@@ -548,10 +551,13 @@ export function ExchangeMarketplaceHome({
         visible={filterVisible}
         category={category}
         budget={budget}
+        year={year}
+        availableYears={availableYears}
         sortMode={sortMode}
         onClose={() => setFilterVisible(false)}
         onCategoryChange={onCategoryChange}
         onBudgetChange={setBudget}
+        onYearChange={setYear}
         onSortChange={setSortMode}
       />
     </>
@@ -738,19 +744,25 @@ function FilterSheet({
   visible,
   category,
   budget,
+  year,
+  availableYears,
   sortMode,
   onClose,
   onCategoryChange,
   onBudgetChange,
+  onYearChange,
   onSortChange,
 }: {
   visible: boolean;
   category: ExchangeHomeCategory;
   budget: BudgetFilter;
+  year: number | 'All';
+  availableYears: number[];
   sortMode: SortMode;
   onClose: () => void;
   onCategoryChange: (category: ExchangeHomeCategory) => void;
   onBudgetChange: (budget: BudgetFilter) => void;
+  onYearChange: (year: number | 'All') => void;
   onSortChange: (sort: SortMode) => void;
 }) {
   const sorts: SortMode[] = ['Recommended', 'Price low', 'Price high', 'Newest'];
@@ -767,6 +779,7 @@ function FilterSheet({
             </Pressable>
           </View>
 
+          <ScrollView style={styles.filterOptionsScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Text style={styles.filterLabel}>Vehicle category</Text>
           <View style={styles.optionGrid}>
             {categories.map((item) => (
@@ -794,6 +807,21 @@ function FilterSheet({
             ))}
           </View>
 
+          <Text style={styles.filterLabel}>Year</Text>
+          <View style={styles.optionGrid}>
+            {(['All', ...Array.from(new Set([...availableYears, ...(year === 'All' ? [] : [year])])).sort((a, b) => b - a)] as (number | 'All')[]).map((item) => (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityState={{ selected: year === item }}
+                onPress={() => onYearChange(item)}
+                style={[styles.optionChip, year === item && styles.optionChipActive]}
+              >
+                <Text style={[styles.optionText, year === item && styles.optionTextActive]}>{item === 'All' ? 'Any year' : String(item)}</Text>
+              </Pressable>
+            ))}
+          </View>
+
           <Text style={styles.filterLabel}>Sort by</Text>
           <View style={styles.optionGrid}>
             {sorts.map((item) => (
@@ -807,6 +835,7 @@ function FilterSheet({
             ))}
           </View>
 
+          </ScrollView>
           <Pressable onPress={onClose} style={styles.showButton}>
             <Text style={styles.showButtonText}>Show vehicles</Text>
           </Pressable>
@@ -954,7 +983,8 @@ const styles = StyleSheet.create({
   offerPillText: { color: '#2565B5', fontSize: 10, fontWeight: '800' },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,16,29,0.45)' },
   sheetDismiss: { flex: 1 },
-  sheet: { paddingHorizontal: 16, paddingTop: 9, paddingBottom: 24, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#FFFFFF' },
+  filterOptionsScroll: { flexShrink: 1 },
+  sheet: { maxHeight: '90%', paddingHorizontal: 16, paddingTop: 9, paddingBottom: 24, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#FFFFFF' },
   sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#CAD1DB', marginBottom: 12 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetTitle: { color: '#0F1D33', fontSize: 18, fontWeight: '900' },
