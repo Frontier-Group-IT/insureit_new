@@ -28,6 +28,7 @@ export function AnchoredSearchSelect({
   autoCapitalize = 'none',
   allowCustomValue = false,
   onCustomValue,
+  hideLeadingIcon = false,
 }: {
   label: string;
   selectedId?: string | null;
@@ -45,6 +46,7 @@ export function AnchoredSearchSelect({
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   allowCustomValue?: boolean;
   onCustomValue?: (value: string) => void;
+  hideLeadingIcon?: boolean;
 }) {
   const anchorRef = useRef<View>(null);
   const searchInputRef = useRef<TextInput>(null);
@@ -115,9 +117,9 @@ export function AnchoredSearchSelect({
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <View ref={anchorRef} collapsable={false} style={[styles.selectButton, open && styles.selectButtonHidden]}>
-        <View style={styles.selectIcon}>
+        {!hideLeadingIcon ? <View style={styles.selectIcon}>
           <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />
-        </View>
+        </View> : null}
         <Text style={[styles.selectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>
           {selectedLabel || placeholder}
         </Text>

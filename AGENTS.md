@@ -310,6 +310,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-07 — Customer Add Policy reference layout and vehicle hero:** branch `feat/customer-add-policy-reference-artwork-20261207` replaces large grouped panels with compact reference cards, blue illustrated header, dynamic authenticated `CustomerVehicleArtwork` fitHero from selected/route vehicle, bundled default car fallback, red selector icons, blue validity, green optional amounts with one rupee marker, compact copy upload and SVG red gradient Save Policy. Preserves original selection, validation, RPC, upload and date logic; shared insurer icon opt-out defaults unchanged for other screens. CI/device visual parity pending; no DB or native build.
+
 - **2026-12-07 — Customer Web My Claims dropdown removal:** remove the entire status dropdown and status-based register visibility, show all authorized claims by default (ignore legacy filter URLs), search all authorized claims, strip stale filter on search and omit on pagination. Keep existing action badge classification, claim cards, artwork, account scope, tracking, grid/list and start claim. Update active regression contracts. Branch only; CI and visual QA pending.
 
 - **2026-12-07 — Customer Exchange loading skeleton:** replace the initial Opening Exchange card with the shared animated CustomerPageSkeleton's Exchange-specific layout (heading/CTA, carousel, featured vehicle cards, category strip, location/search and list). Preserve header, data loading, refresh, errors, navigation and other skeleton variants. Extend existing loading regression; CI and Android/iOS visual QA pending. UI-only; no backend, schema, native build, merge or OTA without approval.

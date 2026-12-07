@@ -7,14 +7,16 @@ import { Platform, ActivityIndicator, Image, Keyboard, Modal, Pressable, ScrollV
 
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
-import { Button, Card, Message, Screen } from '@/components/ui';
+import { Message, Screen } from '@/components/ui';
+import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { getCurrentSession } from '@/lib/auth';
 import { getOperationalCustomerContexts, isPortfolioCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { supabase } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
 import type { InsuranceCompany, Vehicle } from '@/lib/types';
 
-const vehicleNumberIcon = require('../../assets/custom-icons/policy-detail/linked-vehicle.png');
+const defaultPolicyVehicle = require('../../assets/vehicles/pcp-car.webp');
 const MAX_POLICY_COPY_SIZE_BYTES = 5 * 1024 * 1024;
 type PickedPolicyCopy = { uri: string; name: string; mimeType: string | null; size: number | null };
 type PolicyDateRow = { vehicle_id: string; start_date: string; end_date: string };
@@ -179,43 +181,65 @@ export default function AddPolicyScreen() {
 
   return (
     <Screen title="Add Policy" showLogout showTitleHeader={false} topSpacing="compact">
-      <Text style={styles.compactTitle}>Add Policy</Text>
-      <Card style={styles.formCard}>
-        <View pointerEvents="none" style={styles.formAccentOne} />
-        <View pointerEvents="none" style={styles.formAccentTwo} />
+      <View style={styles.policyHero}>
+        <View pointerEvents="none" style={styles.heroGlow} />
+        <View pointerEvents="none" style={styles.heroWave} />
+        <View pointerEvents="none" style={styles.heroShield}><MaterialCommunityIcons name="shield-check-outline" size={64} color="#FFFFFF" /></View>
+        <View style={styles.heroCopy}>
+          <Text style={styles.compactTitle}>Add Policy</Text>
+          <Text style={styles.heroSubtitle}>Keep your vehicle insured and secure</Text>
+        </View>
+        <View pointerEvents="none" style={styles.heroArtworkWrap}>
+          {selectedVehicle ? <CustomerVehicleArtwork vehicle={selectedVehicle} fitHero style={styles.heroArtwork} /> : <Image source={defaultPolicyVehicle} style={styles.heroArtwork} resizeMode="contain" accessibilityLabel="Default vehicle illustration" />}
+        </View>
+      </View>
+      <View style={styles.formCard}>
         {message ? <Message type="error">{message}</Message> : null}
-
-        <FormSection title="Vehicle" icon="truck-outline" tone="vehicle">
+        <View style={styles.referenceCard}>
           {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => setVehicleOpen((value) => !value)} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
-        </FormSection>
-
-        <FormSection title="Policy details" icon="file-document-outline" tone="policy">
+        </View>
+        <View style={styles.referenceCard}>
+          <View style={styles.referenceFieldRow}>
+            <View pointerEvents="none" style={styles.redFieldIcon}><MaterialCommunityIcons name="domain" size={21} color="#CA2937" /></View>
+            <View style={styles.flex}>
           <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+            </View>
+          </View>
+        </View>
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><InputField icon="identifier" label="Policy no. *" value={policyNo} onChangeText={(value) => setPolicyNo(value.replace(/\s/g, '').toUpperCase())} autoCapitalize="characters" /></View>
             <View style={styles.column}><PolicyTypeDropdown value={policyType} options={policyProductOptions} open={policyTypeOpen} onToggle={() => setPolicyTypeOpen((value) => !value)} onSelect={(value) => { setPolicyType(value); setPolicyTypeOpen(false); }} /></View>
           </View>
-        </FormSection>
 
-        <FormSection title="Validity and value" icon="calendar-check-outline" tone="value">
+        <View style={styles.validityCard}>
+          <View style={styles.validityHeading}>
+            <View pointerEvents="none" style={styles.blueFieldIcon}><MaterialCommunityIcons name="calendar-check-outline" size={20} color="#174EA6" /></View>
+            <Text style={styles.sectionTitle}>Policy Validity</Text>
+          </View>
           <View style={styles.twoColumnRow}>
-            <View style={styles.column}><PremiumDateField label="Start date" value={startDate} onPress={() => setDateTarget({ label: 'Policy start date', value: startDate, onChange: chooseStartDate, autoEnd: true })} /></View>
+            <View style={styles.column}><PremiumDateField label="Start date *" value={startDate} onPress={() => setDateTarget({ label: 'Policy start date', value: startDate, onChange: chooseStartDate, autoEnd: true })} /></View>
             <View style={styles.column}><PremiumDateField label="End date *" value={endDate} onPress={() => setDateTarget({ label: 'Policy end date', value: endDate, onChange: setEndDate })} /></View>
           </View>
-          <View style={styles.twoColumnRow}>
-            <View style={styles.column}><MoneyField label="IDV" icon="car-info" value={idv} onChangeText={setIdv} /></View>
-            <View style={styles.column}><MoneyField label="Premium" icon="currency-inr" value={premium} onChangeText={setPremium} /></View>
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => void pickPolicyCopy()} style={styles.policyCopyButton}>
-            <MaterialCommunityIcons name="file-upload-outline" size={18} color="#0A43A3" />
-            <View style={styles.flex}><Text style={styles.policyCopyTitle}>{policyCopy ? 'Policy copy selected' : 'Upload policy copy'}</Text><Text style={styles.policyCopyText} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{policyCopy?.name ?? 'PDF or image, up to 5 MB'}</Text></View>
-            <MaterialCommunityIcons name="upload-outline" size={18} color="#0A43A3" />
-          </Pressable>
-        </FormSection>
 
-        <Button label={saving ? 'Saving policy...' : 'Save policy'} onPress={save} disabled={saving} />
-        {saving ? <ActivityIndicator color={palette.navy} /> : null}
-      </Card>
+        </View>
+          <View style={styles.twoColumnRow}>
+            <View style={styles.column}><MoneyField label="IDV" value={idv} onChangeText={setIdv} /></View>
+            <View style={styles.column}><MoneyField label="Premium" value={premium} onChangeText={setPremium} /></View>
+          </View>
+
+        <Pressable accessibilityRole="button" accessibilityLabel="Upload Policy Copy" onPress={() => void pickPolicyCopy()} style={styles.policyCopyButton}>
+          <View pointerEvents="none" style={styles.redFieldIcon}><MaterialCommunityIcons name="file-document-outline" size={21} color="#CA2937" /></View>
+          <View style={styles.flex}><Text style={styles.policyCopyTitle}>{policyCopy ? 'Policy copy selected' : 'Upload Policy Copy'}</Text><Text style={styles.policyCopyText} numberOfLines={1}>{policyCopy?.name ?? 'PDF or image, up to 5 MB'}</Text></View>
+          <MaterialCommunityIcons name="upload-outline" size={20} color="#0A43A3" />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Save Policy" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={save} style={({ pressed }) => [styles.savePolicyButton, (pressed || saving) && styles.savePolicyDim]}>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Svg width="100%" height="100%"><Defs><LinearGradient id="policySave" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#EF4444" /><Stop offset="1" stopColor="#BC1025" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#policySave)" /></Svg>
+          </View>
+          {saving ? <ActivityIndicator color="#FFFFFF" /> : null}
+          <Text style={styles.savePolicyText}>{saving ? 'Saving policy...' : 'Save Policy'}</Text>
+        </Pressable>
+      </View>
       <PremiumCalendarModal
         target={dateTarget}
         onClose={() => setDateTarget(null)}
@@ -225,18 +249,6 @@ export default function AddPolicyScreen() {
         }}
       />
     </Screen>
-  );
-}
-
-function FormSection({ title, icon, tone, children }: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; tone: 'vehicle' | 'policy' | 'value'; children: React.ReactNode }) {
-  return (
-    <View style={[styles.section, tone === 'vehicle' && styles.vehicleSection, tone === 'policy' && styles.policySection, tone === 'value' && styles.valueSection]}>
-      <View style={[styles.sectionHeader, tone === 'vehicle' && styles.vehicleSectionHeader, tone === 'policy' && styles.policySectionHeader, tone === 'value' && styles.valueSectionHeader]}>
-        <View style={styles.sectionIcon}><MaterialCommunityIcons name={icon} size={18} color="#0A43A3" /></View>
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
-      <View style={styles.sectionBody}>{children}</View>
-    </View>
   );
 }
 
@@ -289,10 +301,11 @@ function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, o
   }
 
   return (
-    <View style={styles.vehicleField}>
-      <Text style={styles.fieldLabel}>Vehicle number *</Text>
+    <View style={styles.referenceFieldRow}>
+      <View pointerEvents="none" style={styles.redFieldIcon}><MaterialCommunityIcons name="car-outline" size={21} color="#CA2937" /></View>
+      <View style={styles.vehicleField}>
+      <Text style={styles.fieldLabel}>Vehicle Number *</Text>
       <View ref={anchorRef} collapsable={false} style={[styles.vehicleSelectButton, open && styles.vehicleSelectButtonHidden]}>
-        <Image accessible={false} source={vehicleNumberIcon} style={styles.selectVehicleArtwork} resizeMode="contain" />
         <View pointerEvents="none" style={styles.vehicleSelectCopy}>
           <Text style={[styles.vehicleSelectValue, !selectedVehicle && styles.placeholder]} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>
             {selectedVehicle ? selectedVehicle.vehicle_no : 'Select vehicle'}
@@ -313,6 +326,7 @@ function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, o
         >
           <MaterialCommunityIcons name="format-list-bulleted" size={20} color={palette.navy} />
         </Pressable>
+      </View>
       </View>
 
       <Modal
@@ -405,6 +419,7 @@ function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, on
       open={open}
       options={companies.map((company) => ({ id: company.id, label: company.name }))}
       icon="domain"
+      hideLeadingIcon
       onToggle={onToggle}
       onQueryChange={onQueryChange}
       onSelect={(option) => {
@@ -432,7 +447,7 @@ function PolicyTypeDropdown({ value, options, open, onToggle, onSelect }: { valu
       <Text style={styles.fieldLabel}>Policy type *</Text>
       <Pressable accessibilityRole="button" onPress={onToggle} style={styles.selectButton}>
         <View style={styles.selectIcon}><MaterialCommunityIcons name="shield-car" size={18} color="#0A43A3" /></View>
-        <Text style={[styles.selectValue, !value && styles.placeholder]} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{value || 'Select product'}</Text>
+        <Text style={[styles.selectValue, !value && styles.placeholder]} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{value || 'Select'}</Text>
         <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} />
       </Pressable>
       {open ? <View style={styles.selectMenu}>{options.map((type) => {
@@ -444,11 +459,11 @@ function PolicyTypeDropdown({ value, options, open, onToggle, onSelect }: { valu
 }
 
 function PremiumDateField({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
-  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.dateButton}><View style={styles.dateIcon}><MaterialCommunityIcons name="calendar-month-outline" size={17} color="#0A43A3" /></View><Text style={[styles.dateValue, !value && styles.datePlaceholder]} numberOfLines={1}>{value ? formatDisplayDate(value) : 'Select date'}</Text></Pressable></View>;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.dateButton}><View style={styles.dateIcon}><MaterialCommunityIcons name="calendar-month-outline" size={17} color="#0A43A3" /></View><Text style={[styles.dateValue, !value && styles.datePlaceholder]} numberOfLines={1}>{value ? formatDisplayDate(value) : label.replace(' *', '')}</Text></Pressable></View>;
 }
 
-function MoneyField({ label, icon, value, onChangeText }: { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; value: string; onChangeText: (value: string) => void }) {
-  return <View style={styles.field}><Text style={styles.fieldLabel}>{label} optional</Text><View style={styles.inputShell}><MaterialCommunityIcons name={icon} size={17} color="#12805C" /><Text style={styles.moneyPrefix}>₹</Text><TextInput value={value} onChangeText={(next) => onChangeText(next.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#9AA7B8" style={styles.input} /></View></View>;
+function MoneyField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (value: string) => void }) {
+  return <View style={styles.moneyCard}><Text style={styles.fieldLabel}>{label} (Optional)</Text><View style={[styles.inputShell, styles.moneyInputShell]}><View pointerEvents="none" style={styles.moneyIcon}><Text style={styles.moneyPrefix}>₹</Text></View><TextInput value={value} onChangeText={(next) => onChangeText(next.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#9AA7B8" style={styles.input} /></View></View>;
 }
 
 function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean } | null; onClose: () => void; onSelect: (value: string) => void }) {
@@ -543,21 +558,29 @@ async function uploadPolicyCopy(customerId: string, externalPolicyId: string, fi
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  compactTitle: { color: palette.navy, fontSize: 16, fontWeight: Platform.OS === 'ios' ? '500' : '800', marginBottom: 6, marginTop: 0, letterSpacing: 0 },
-  formCard: { borderRadius: 18, padding: 12, gap: 12, backgroundColor: '#F8FBFF', borderColor: '#CFE0F8', overflow: 'hidden' },
-  formAccentOne: { position: 'absolute', right: -28, top: -18, width: 110, height: 58, borderRadius: 18, backgroundColor: 'rgba(10,67,163,0.08)', transform: [{ rotate: '-10deg' }] },
-  formAccentTwo: { position: 'absolute', left: -20, bottom: 80, width: 86, height: 48, borderRadius: 16, backgroundColor: 'rgba(18,128,92,0.08)', transform: [{ rotate: '12deg' }] },
-  section: { borderRadius: 16, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: 'rgba(255,255,255,0.94)', overflow: 'hidden', shadowColor: '#0A43A3', shadowOpacity: 0.035, shadowRadius: 8, elevation: 1 },
-  vehicleSection: { borderColor: '#B8D4F7', backgroundColor: '#EEF6FF' },
-  policySection: { borderColor: '#F1D1A6', backgroundColor: '#FFF7EC' },
-  valueSection: { borderColor: '#B9E6D0', backgroundColor: '#EFFAF5' },
-  sectionHeader: { minHeight: 42, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F1F7FF', borderBottomWidth: 1, borderBottomColor: '#E1ECF8' },
-  vehicleSectionHeader: { backgroundColor: '#DDEEFF', borderBottomColor: '#B8D4F7' },
-  policySectionHeader: { backgroundColor: '#FFECD0', borderBottomColor: '#F1D1A6' },
-  valueSectionHeader: { backgroundColor: '#DCF6EA', borderBottomColor: '#B9E6D0' },
-  sectionIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { color: palette.navy, fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800', letterSpacing: 0 },
-  sectionBody: { padding: 11, gap: 10 },
+  compactTitle: { color: palette.navy, fontSize: 24, lineHeight: 29, fontWeight: '800' },
+  policyHero: { minHeight: 150, backgroundColor: '#EAF4FF', borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 10, paddingTop: 14, marginBottom: 8 },
+  heroCopy: { flex: 1, minWidth: 0, zIndex: 1 },
+  heroSubtitle: { color: '#43566F', fontSize: 12, lineHeight: 17, marginTop: 4, maxWidth: 150 },
+  heroGlow: { position: 'absolute', top: -28, right: -10, width: 190, height: 190, borderRadius: 95, backgroundColor: '#D6E9FC' },
+  heroWave: { position: 'absolute', left: -30, right: -30, bottom: -25, height: 75, borderRadius: 70, backgroundColor: '#F2F8FF' },
+  heroShield: { position: 'absolute', top: 5, right: 20, opacity: 0.85 },
+  heroArtworkWrap: { width: '58%', height: 114, alignSelf: 'flex-end', justifyContent: 'flex-end', marginLeft: -8 },
+  heroArtwork: { width: '100%', height: '100%' },
+  formCard: { gap: 8 },
+  referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
+  referenceFieldRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  redFieldIcon: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDEBEC' },
+  blueFieldIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F7FF' },
+  validityCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#DAE8F8', backgroundColor: '#EAF3FD', gap: 6 },
+  validityHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionTitle: { color: palette.navy, fontSize: 13, fontWeight: '800' },
+  moneyCard: { padding: 8, gap: 5, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8E5', backgroundColor: '#F9FDFB' },
+  moneyInputShell: { backgroundColor: '#F3FCF7', borderColor: '#CDE9DA' },
+  moneyIcon: { width: 23, height: 23, borderRadius: 7, backgroundColor: '#E5F6EB', alignItems: 'center', justifyContent: 'center' },
+  savePolicyButton: { minHeight: 49, borderRadius: 15, overflow: 'hidden', backgroundColor: '#C51629', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 2 },
+  savePolicyDim: { opacity: 0.75 },
+  savePolicyText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   field: { gap: 5 },
   fieldLabel: { color: '#3F4D63', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', letterSpacing: 0 },
   inputShell: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -570,14 +593,14 @@ const styles = StyleSheet.create({
   lockedTitle: { color: palette.navy, fontSize: 16, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 0.3, marginTop: 1 },
   lockedStatusPill: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999 },
   lockedStatusText: { fontSize: 9, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  vehicleField: { gap: 6 },
+  vehicleField: { flex: 1, minWidth: 0, gap: 4 },
   vehicleSelectorTrigger: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginLeft: 'auto' },
   vehicleSelectorTriggerPressed: { backgroundColor: '#EEF5FF' },
-  vehicleSelectButton: { minHeight: 64, borderRadius: 16, borderWidth: 1.5, borderColor: '#AFC9EC', backgroundColor: '#FFFFFF', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  vehicleSelectButton: { minHeight: 45, borderRadius: 11, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FFFFFF', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   vehicleSelectButtonHidden: { opacity: 0 },
   selectVehicleArtwork: { width: 36, height: 36 },
   vehicleSelectCopy: { flex: 1, minWidth: 0 },
-  vehicleSelectValue: { color: palette.navy, fontSize: 14.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  vehicleSelectValue: { color: palette.navy, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   vehicleSelectMeta: { color: '#718198', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '600', marginTop: 2 },
   vehicleDropdownOverlay: { flex: 1, backgroundColor: 'transparent' },
   vehicleAnchoredMenu: { position: 'absolute', maxHeight: 330, borderRadius: 15, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
@@ -618,7 +641,7 @@ const styles = StyleSheet.create({
   dateValue: { flex: 1, color: palette.navy, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
   datePlaceholder: { color: '#7F8EA4', fontWeight: Platform.OS === 'ios' ? '400' : '600' },
   moneyPrefix: { color: '#12805C', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  policyCopyButton: { minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: '#B8D4F7', backgroundColor: '#F8FBFF', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  policyCopyButton: { minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 9 },
   policyCopyTitle: { color: palette.navy, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   policyCopyText: { color: '#607089', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
   calendarScreen: { flex: 1, backgroundColor: '#EEF7FF', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 18 },
