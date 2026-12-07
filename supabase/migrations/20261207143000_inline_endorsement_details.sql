@@ -167,6 +167,18 @@ begin
    -- The canonical transaction computes revised figures; immutable snapshots
    -- preserve the old and new amounts without creating payment or receipt rows.
  end if;
+ -- The staged PDF is an optional replacement for the endorsement attachment only.
+ if jsonb_typeof(p_payload #> '{endorsement,uploadedCopy}')='object' then
+   d.storage_path:=p_payload #>> '{endorsement,uploadedCopy,storagePath}';
+   d.storage_bucket:='policy-documents';
+   d.file_name:=p_payload #>> '{endorsement,uploadedCopy,fileName}';
+   d.file_size:=(p_payload #>> '{endorsement,uploadedCopy,size}')::bigint;
+   d.mime_type:='application/pdf';
+   if d.storage_path not like 'endorsement-staging/'||p.id::text||'/'||i.id::text||'/'||p_requester::text||'/%' or d.file_size not between 5 and 15728640 then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
+   perform 1 from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
+   if not found then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
+   if exists(select 1 from public.policy_documents pd where pd.storage_bucket=d.storage_bucket and pd.storage_path=d.storage_path) then raise exception 'ENDORSEMENT_COPY_ALREADY_LINKED'; end if;
+ end if;
  insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
  values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
  insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
