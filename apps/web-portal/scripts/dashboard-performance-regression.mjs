@@ -29,12 +29,12 @@ assert.doesNotMatch(accountsPage, /loadAccountsDashboard\(/, "Accounts page must
 assert.doesNotMatch(accountsPage, /loadBusinessMisRows\(/, "Accounts page must not run a duplicate Business MIS data pipeline.");
 assert.match(accountsBusinessMis, /payin_after_tds/, "Shared Accounts snapshot must preserve projected net pay-in semantics.");
 assert.match(accountsBusinessMis, /\.or\(businessDateFilter\(filters\.fromDate, filters\.toDate\)\)/, "Accounts policy filtering must be pushed into the database query.");
-assert.match(accountsBusinessMis, /if \\(filters\\.insurerId\\) query = query\\.eq\\("insurance_company_id", filters\\.insurerId\\)/, "Accounts insurer filtering must be pushed into every paginated database query.");
+assert.match(accountsBusinessMis, /if \(filters\.insurerId\) query = query\.eq\("insurance_company_id", filters\.insurerId\)/, "Accounts insurer filtering must be pushed into every paginated database query.");
 assert.match(accountsBusinessMis, /const ACCOUNTS_PAGE_SIZE = 500/, "Accounts must keep PostgREST pages below the 1,000-row project cap.");
-assert.match(accountsBusinessMis, /\\.order\\("id", \\{ ascending: true \\}\\)/, "Accounts pagination must use deterministic ordering.");
-assert.match(accountsBusinessMis, /\\.range\\(offset, offset \\+ ACCOUNTS_PAGE_SIZE - 1\\)/, "Accounts must fetch explicit consecutive pages.");
-assert.match(accountsBusinessMis, /if \\(page\\.length < ACCOUNTS_PAGE_SIZE\\) break/, "Accounts must fetch through the final page.");
-assert.match(accountsBusinessMis, /const policies = await fetchAllAccountsPolicies\\(filters, customerIds\\)/, "Business MIS exports must use the complete paginated policy loader.");
+assert.match(accountsBusinessMis, /\.order\("id", \{ ascending: true \}\)/, "Accounts pagination must use deterministic ordering.");
+assert.match(accountsBusinessMis, /\.range\(offset, offset \+ ACCOUNTS_PAGE_SIZE - 1\)/, "Accounts must fetch explicit consecutive pages.");
+assert.match(accountsBusinessMis, /if \(page\.length < ACCOUNTS_PAGE_SIZE\) break/, "Accounts must fetch through the final page.");
+assert.match(accountsBusinessMis, /const policies = await fetchAllAccountsPolicies\(filters, customerIds\)/, "Business MIS exports must use the complete paginated policy loader.");
 assert.match(accountsClient, /loadAccountsSnapshotAction\(/, "Accounts filters should refresh through the lightweight snapshot action.");
 assert.match(accountsClient, /window\.history\.replaceState\(window\.history\.state/, "Accounts filter changes should update the URL without a full route render.");
 assert.doesNotMatch(accountsClient, /router\.replace\(/, "Accounts filter changes must not trigger full App Router page replacement.");
