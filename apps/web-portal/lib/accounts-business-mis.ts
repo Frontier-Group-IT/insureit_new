@@ -378,4 +378,5 @@ function addDays(value: string, days: number) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 function excelDate(value: string | null | undefined): Date | "" { return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00+05:30`) : ""; }
-function monthLabel(value: string) { if (!value) return ""; return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(`${value}T00:00:00+05:30`)); }
+const BUSINESS_MONTH_FORMAT = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+function monthLabel(value: string) { if (!value) return ""; return BUSINESS_MONTH_FORMAT.format(new Date(`${value}T00:00:00+05:30`)); }
