@@ -18,4 +18,15 @@ assert.ok(s.includes(".eq('customer_id', customer.id).select('id').maybeSingle()
 assert.ok(s.includes('createSignedUrl(document.storage_path, 300)'));
 assert.ok(popup.includes('>Cancel</Text>') && popup.includes("'Delete' : 'Upload'"));
 assert.ok(s.includes('documentModalButton: { flex: 1, minHeight: 46'));
+// Keep the outside dismiss target behind the card, and absent during confirmation.
+assert.match(popup, /documentListOpen && !uploadDialog && !deleteDialog \? \(\s*<Pressable accessible=\{false\} importantForAccessibility="no" style=\{StyleSheet.absoluteFill\} onPress=\{\(\) => \{ if \(!documentBusy.current\) setDocumentListOpen\(false\); \}\} \/>/);
+assert.doesNotMatch(popup, /accessibilityLabel="Close documents"|documentListCloseIcon/);
+assert.match(s, /documentListCard: \{ height: 380, maxHeight: '82%', maxWidth: 380 \}/);
+assert.match(s, /documentListScroll: \{ alignSelf: 'stretch', flex: 1, minHeight: 0 \}/);
+assert.match(s, /emptyDocumentList: \{ flexGrow: 1, justifyContent: 'center' \}/);
+assert.match(s, /emptyDocsPanel: \{ flexGrow: 1, justifyContent: 'center'/);
+assert.match(popup, /!documents.length && !kycDocuments.length && styles.emptyDocumentList/);
+assert.match(s, /documentListCloseButton: \{[^\n]*flexShrink: 0/);
+// Nominal 380 dp card: three 58 dp rows, two 8 dp gaps, 20 dp list padding.
+assert.ok(380 - 40 - 40 - 46 - 12 >= 3 * 58 + 2 * 8 + 20);
 console.log('Customer Profile document list popup contracts passed.');

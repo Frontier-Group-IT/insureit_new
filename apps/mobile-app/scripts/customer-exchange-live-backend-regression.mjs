@@ -187,3 +187,30 @@ console.log('Customer Exchange live-backend regression contract passed.');
 const sellHeadingStyle = home.match(/sellHeadingAction:\s*\{([^}]+)\}/)?.[1] ?? '';
 if (!sellHeadingStyle.includes('flexGrow: 0') || !sellHeadingStyle.includes('flexShrink: 1') || /\bflex:\s*1\b/.test(sellHeadingStyle)) throw new Error('Exchange sell heading badge must fit its content without stretching');
 if (!/onPress=\{onSell\}[\s\S]*?name="truck-plus-outline"[\s\S]*?Planning to sell a commercial vehicle<\/Text>[\s\S]*?name="chevron-right"[\s\S]*?<\/Pressable>/.test(home)) throw new Error('Exchange sell badge must preserve icon, label, arrow and existing action');
+
+const yearFilterContracts = [
+  'useState<YearRange>(allYears)',
+  'Number.isInteger(vehicle.year) && vehicle.year > 0',
+  'vehicle.year >= range.from',
+  'vehicle.year <= range.to',
+  'budgetMatch(vehicle, budget) && yearMatch(vehicle, year)',
+  '[budget, year, sortMode, vehicles]',
+  "openFilters('Year')",
+  "openFilters('Budget')",
+  "openFilters('Sort by')",
+  'onApply(draft)',
+  'disabled={invalidRange}',
+  'draft.year.from > draft.year.to',
+  'setDraft(defaultFilters)',
+  'setYear(allYears)',
+  'From Year',
+  'To Year',
+  'All Years',
+  '[3, 5, 10]',
+  'Reset Filters',
+  'Apply Filter',
+  "maxHeight: '90%'",
+];
+for (const contract of yearFilterContracts) {
+  if (!home.includes(contract)) throw new Error('Exchange tabbed year filter contract missing: ' + contract);
+}

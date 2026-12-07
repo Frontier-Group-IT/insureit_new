@@ -489,13 +489,15 @@ export default function ProfileScreen() {
       }}>
         <View style={styles.documentModalBackdrop}>
           {documentListOpen && !uploadDialog && !deleteDialog ? (
+            <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={() => { if (!documentBusy.current) setDocumentListOpen(false); }} />
+          ) : null}
+          {documentListOpen && !uploadDialog && !deleteDialog ? (
           <View style={[styles.documentModalCard, styles.documentListCard]} accessibilityViewIsModal>
             <View style={styles.documentListHeader}>
               <Text style={styles.documentModalTitle}>Documents & KYC</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close documents" onPress={() => setDocumentListOpen(false)} style={styles.documentListCloseIcon}><MaterialCommunityIcons name="close" size={24} color={palette.navy} /></Pressable>
             </View>
             {message?.type === 'error' ? <Text accessibilityLiveRegion="polite" style={styles.documentModalError}>{message.text}</Text> : null}
-        <ScrollView style={styles.documentListScroll} contentContainerStyle={styles.customerDocList} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.documentListScroll} contentContainerStyle={[styles.customerDocList, !documents.length && !kycDocuments.length && styles.emptyDocumentList]} keyboardShouldPersistTaps="handled">
           {(documents.length || kycDocuments.length) ? <>
             {kycDocuments.map((document) => (
               <View key={`kyc-${document.id}`} style={styles.customerDocTile}>
@@ -665,13 +667,13 @@ const styles = StyleSheet.create({
   customerDocName: { alignSelf: 'flex-start', color: '#174E91', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '500' : '700', textDecorationLine: 'underline' },
   customerDocAction: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', alignItems: 'center', justifyContent: 'center' },
   customerDocDelete: { borderColor: '#F2C6C6', backgroundColor: '#FFF8F8' },
-  emptyDocsPanel: { alignItems: 'center', paddingHorizontal: 14, paddingVertical: 16, borderRadius: 14, backgroundColor: '#F8FBFF', borderWidth: 1, borderColor: '#E1EAF4' },
+  emptyDocsPanel: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 16, borderRadius: 14, backgroundColor: '#F8FBFF', borderWidth: 1, borderColor: '#E1EAF4' },
   emptyDocsTitle: { color: palette.ink, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 6 },
   emptyDocsText: { color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700', textAlign: 'center', marginTop: 4 },
-  documentListCard: { maxHeight: '82%', maxWidth: 380 },
-  documentListHeader: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E1EAF4', paddingBottom: 8 },
-  documentListCloseIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  documentListScroll: { alignSelf: 'stretch', flexGrow: 0, flexShrink: 1 },
+  documentListCard: { height: 380, maxHeight: '82%', maxWidth: 380 },
+  documentListHeader: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: '#E1EAF4', paddingBottom: 8, flexShrink: 0 },
+  documentListScroll: { alignSelf: 'stretch', flex: 1, minHeight: 0 },
+  emptyDocumentList: { flexGrow: 1, justifyContent: 'center' },
   documentListCloseButton: { alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginTop: 12 },
   documentModalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(7,24,50,0.48)', paddingHorizontal: 24 },
   documentModalCard: { width: '100%', maxWidth: 340, borderRadius: 24, backgroundColor: '#FFFFFF', padding: 20, alignItems: 'center' },
