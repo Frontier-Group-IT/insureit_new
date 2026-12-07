@@ -3,6 +3,7 @@
 import { isBundledMotorCover, motorBundledExpiry } from "@/lib/motor-bundled-validity";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 
+import { loadEndorsementContext } from "@/lib/policy-endorsement-server";
 import { revalidatePath } from "next/cache";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
@@ -12,6 +13,7 @@ import { POLICY_ACTIVITY_ACTIONS, recordPolicyActivity, capturePolicyEditSnapsho
 
 export type PolicyEditPayload = {
   vehicleClass: string;
+  endorsement?: {intakeId:string;documentId:string;revision:string};
   dateApprovalId?: string | null;
   policy: {
     issuanceDate: string;
@@ -163,7 +165,8 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
       payin: protectedPayin,
       payout: protectedPayout,
     };
-    const { data, error } = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
+    if(payload.endorsement){const context=await loadEndorsementContext(policyId,payload.endorsement.intakeId);if(context.documentId!==payload.endorsement.documentId||context.revision!==payload.endorsement.revision)return {ok:false,error:"Policy or intake changed. Reload before saving."};}
+    const { data, error } = payload.endorsement ? await admin.rpc("save_policy_endorsement_v1",{p_policy_id:policyId,p_intake_id:payload.endorsement.intakeId,p_document_id:payload.endorsement.documentId,p_expected_revision:payload.endorsement.revision,p_requester:profile.id,p_approval_id:payload.dateApprovalId??null,p_payload:normalizedPayload}) : await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
       p_operation: "edit",
       p_policy_id: policyId,
       p_payload: normalizedPayload,

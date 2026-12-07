@@ -1,0 +1,36 @@
+import "server-only";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { requirePolicyEditor } from "@/lib/policy-access-server";
+import { requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
+import { canAccessPolicy } from "@/lib/policy-access-scope";
+import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-read-access";
+import { normalizePolicyNumber } from "@/lib/policy-intake-duplicate";
+import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
+export async function loadEndorsementContext(policyId:string,intakeId:string){
+ if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true")throw Error("Endorsements are not enabled");
+ const profile=await requirePolicyEditor(policyId);
+ await requirePolicyIntakeFinalizer(intakeId);
+ if(!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies",true))throw Error("Endorsement access denied");
+ const admin=createSupabaseAdminClient();
+ const scope=await getPartnerEmployeeIntakeReadScope({actor_kind:"employee",profile_id:profile.id});
+ let scoped=admin.from("policy_intake_requests").select("id,status,policy_type,final_policy_id,assigned_to_profile_id,ocr_fields,storage_bucket,storage_path").eq("id",intakeId);
+ if(scope.mode==="none")throw Error("Intake access denied");
+ if(scope.mode==="or")scoped=scoped.or(scope.predicates);
+ if(scope.mode==="submitter")scoped=scoped.eq("submitted_by_profile_id",scope.profileId);
+ const [i,p,d]=await Promise.all([scoped.maybeSingle(),admin.from("policies").select("id,policy_no,business_line,updated_at,vehicle_id").eq("id",policyId).maybeSingle(),admin.from("policy_intake_documents").select("id,file_name,storage_bucket,storage_path").eq("intake_id",intakeId).eq("is_current",true).maybeSingle()]);
+ if(i.error||p.error||d.error||!i.data||!p.data||!d.data||i.data.final_policy_id||i.data.policy_type!=="motor"||p.data.business_line!=="Motor"||!["processing","ready_for_review","in_review","needs_attention"].includes(i.data.status)||i.data.assigned_to_profile_id&&i.data.assigned_to_profile_id!==profile.id||i.data.storage_bucket!==d.data.storage_bucket||i.data.storage_path!==d.data.storage_path)throw Error("Endorsement is not eligible");
+ const v=await admin.from("vehicles").select("vehicle_no,chassis_no").eq("id",p.data.vehicle_id).single();
+ const fields=Array.isArray(i.data.ocr_fields)?i.data.ocr_fields as Array<{key:string;value:string}>:[];
+ const field=(k:string)=>normalizePolicyNumber(fields.find(f=>f.key===k)?.value??"");
+ if(v.error||!field("policy_number")||!(field("policy_number")===normalizePolicyNumber(p.data.policy_no)||field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.data?.vehicle_no??"")||field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.data?.chassis_no??"")))throw Error("Original policy relationship requires verification");
+ return {intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name)};
+}
+export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
+export async function loadEndorsementHistory(policyId:string):Promise<EndorsementHistory[]>{
+ const profile=await requirePolicyEditor(policyId);
+ if(!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies"))return [];
+ const admin=createSupabaseAdminClient();
+ const {data,error}=await admin.from("policy_endorsements").select("id,created_at,before_details,file_name,document_id,original_document_id,original_file_name").eq("policy_id",policyId).order("created_at",{ascending:true}).returns<EndorsementHistory[]>();
+ if(error){if(error.code==="42P01"||error.code==="PGRST205")return [];throw Error("Endorsement history unavailable");}
+ return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,...safe}=r.before_details;void payin;void payout;return {...r,before_details:safe};});
+}
