@@ -4,6 +4,7 @@ import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
 import Image from "next/image";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
+import { OperationsArtworkCell } from "@/components/operations-artwork-cell";
 import { PolicyCategoryImage } from "@/components/policy-category-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -353,9 +354,9 @@ function ExternalVehicleCell({ policy, missing = "-" }: { policy: ExternalPolicy
   // Old external records do not store business_line. Only explicitly named
   // non-motor/life/health types may use insurance-category artwork.
   const categoryArtwork=externalPolicyCategoryArtwork(policy.policy_type);
-  if (categoryArtwork) return <span className="flex min-w-0 items-center gap-2"><PolicyCategoryImage src={categoryArtwork} label={`${policy.policy_type} insurance category`}/><span className="min-w-0 break-words leading-tight">{policy.policy_type}</span></span>;
-  if (!policy.vehicles) return <span>{missing}</span>;
-  return <span className="flex min-w-0 items-center gap-2"><OperationsVehicleArtwork scope="external-policy" id={policy.id} type={policy.vehicles.vehicle_type}/><span className="min-w-0 break-all leading-tight" title={policy.vehicles.vehicle_no}>{policy.vehicles.vehicle_no}</span></span>;
+  if (categoryArtwork) return <OperationsArtworkCell artwork={<PolicyCategoryImage src={categoryArtwork} label={`${policy.policy_type} insurance category`}/>}><span className="min-w-0 break-words leading-tight">{policy.policy_type}</span></OperationsArtworkCell>;
+  if (!policy.vehicles) return <OperationsArtworkCell artwork={null}><span>{missing}</span></OperationsArtworkCell>;
+  return <OperationsArtworkCell artwork={<OperationsVehicleArtwork scope="external-policy" id={policy.id} type={policy.vehicles.vehicle_type}/>}><span className="min-w-0 break-all leading-tight" title={policy.vehicles.vehicle_no}>{policy.vehicles.vehicle_no}</span></OperationsArtworkCell>;
 }
 
 function ExternalPolicyMobileCard({ policy, canEdit }: { policy: ExternalPolicyViewRow; canEdit: boolean }) {
@@ -386,7 +387,7 @@ function ExternalPolicyMobileCard({ policy, canEdit }: { policy: ExternalPolicyV
       <div className="mt-3 grid gap-2 text-[12px] text-[#53627A]">
         <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{policy.customers?.contact_name ?? "Customer not linked"}</span>
         <div className="grid grid-cols-2 gap-2">
-          <span className="min-w-0 rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold"><ExternalVehicleCell policy={policy} missing="Vehicle not linked" /></span>
+          <div className="min-w-0 rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold"><ExternalVehicleCell policy={policy} missing="Vehicle not linked" /></div>
           <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{validityHint(policy.end_date)}</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
