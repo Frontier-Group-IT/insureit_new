@@ -82,6 +82,7 @@ export default function AddVehicleScreen() {
   const normalizedRc = normalizeRc(vehicleNo);
   const rcReady = isValidIndianRegistrationNumber(normalizedRc);
   const showVehiclePreview = rcLookupState !== 'loading' && (!lastFetchedRc || lastFetchedRc === normalizedRc);
+  const modelOnlyPreview = Boolean(lastFetchedRc || (make.trim() && model.trim()) || rcLookupState === 'loading');
   const complianceKeys = useMemo(() => complianceKeysForVehicleType(vehicleType), [vehicleType]);
   const visibleDateFields = useMemo(() => {
     const all: Array<{ key: ComplianceKey; label: string; value: string; onChange: (value: string) => void }> = [
@@ -459,15 +460,14 @@ export default function AddVehicleScreen() {
   }
 
   return (
-    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="compact" keyboardLayout="aware">
+    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware">
       <View style={styles.vehicleHero}>
         <View style={styles.heroCopy}>
-          <Text style={styles.modalEyebrow}>MY VEHICLES</Text>
           <Text style={styles.compactTitle}>Add Vehicle</Text>
           <Text style={styles.modalSub}>Register your vehicle and manage its protection in one place.</Text>
         </View>
         <View pointerEvents="none" style={styles.heroArtwork}>
-          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} />
+          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} />
         </View>
       </View>
       <Card style={styles.formCard}>
@@ -624,11 +624,12 @@ function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onCh
       label="Insurer"
       selectedId={selectedInsurer?.id ?? null}
       selectedLabel={selectedInsurer?.name ?? null}
+      selectedLogo={getInsurerLogoSource(selectedInsurer?.name)}
       placeholder="Select insurer"
       searchPlaceholder="Search insurer"
       query={query}
       open={open}
-      options={companies.map((company) => ({ id: company.id, label: company.name }))}
+      options={companies.map((company) => ({ id: company.id, label: company.name, logo: getInsurerLogoSource(company.name) }))}
       icon="domain"
       onToggle={onToggle}
       onQueryChange={onChange}
@@ -669,11 +670,12 @@ function MakeDropdown({ manufacturers, selectedMake, query, open, onToggle, onQu
       label={`Manufacturer${required ? ' *' : ''}`}
       selectedId={selectedMake || null}
       selectedLabel={selectedMake || null}
+      selectedLogo={getVehicleBrandLogoSource(selectedMake)}
       placeholder="Select manufacturer"
       searchPlaceholder="Search manufacturer"
       query={query}
       open={open}
-      options={visibleManufacturers.map((manufacturer) => ({ id: manufacturer, label: manufacturer }))}
+      options={visibleManufacturers.map((manufacturer) => ({ id: manufacturer, label: manufacturer, logo: getVehicleBrandLogoSource(manufacturer) }))}
       icon="factory"
       onToggle={onToggle}
       onQueryChange={onQueryChange}
@@ -787,9 +789,9 @@ function formatDisplayDate(value: string) { const parsed = parseDate(value); ret
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  vehicleHero: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderRadius: 16, backgroundColor: '#EAF3FF', paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, marginBottom: 8 },
-  heroCopy: { flex: 1, paddingBottom: 2 },
-  heroArtwork: { width: '48%', height: 98 },
+  vehicleHero: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 16, backgroundColor: '#EAF3FF', paddingHorizontal: 12, paddingTop: 0, paddingBottom: 2, marginBottom: 4 },
+  heroCopy: { flex: 1, minWidth: 0, paddingBottom: 0 },
+  heroArtwork: { width: '54%', height: 116, alignItems: 'center', justifyContent: 'center' },
   heroImage: { width: '100%', height: '100%' },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   cancelButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -797,7 +799,6 @@ const styles = StyleSheet.create({
   cancelText: { color: '#475569', fontSize: 14, fontWeight: '600' },
   saveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   actionDim: { opacity: 0.65 },
-  modalEyebrow: { color: '#3767A1', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 0.7, marginBottom: 2 },
   modalSub: { color: palette.slate, fontSize: 11.2, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2, maxWidth: 290 },
   modalClose: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   compactTitle: { color: palette.navy, fontSize: 23, fontWeight: '800', marginBottom: 3, marginTop: 0, letterSpacing: 0 },
@@ -833,7 +834,7 @@ const styles = StyleSheet.create({
   identitySectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#D9CCF8' },
   operationalSectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#B9E6D0' },
   policySectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#F1D1A6' },
-  sectionLogo: { width: 23, height: 23 },
+  sectionLogo: { width: 25, height: 25 },
   sectionTitle: { color: palette.navy, fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800', letterSpacing: 0 },
   sectionBody: { padding: 10, gap: 8 },
   field: { gap: 5 },

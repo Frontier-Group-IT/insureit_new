@@ -41,3 +41,13 @@ assert.match(form,/prepareEndorsementCopy\(/);
 assert.match(form,/confirmed:endorsementConfirmed,uploadedCopy/);
 assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
 console.log("Inline endorsement upload and posted-premium source guards passed");
+
+const server=read("../lib/policy-endorsement-server.ts");
+assert.match(server,/\["42703","PGRST204"\]\.includes\(error\.code\)/);
+assert.match(server,/!strict&&isMissingEndorsementColumn\(error,"insured_phone"\)/);
+assert.match(server,/!strict&&isMissingEndorsementColumn\(error,"specification"\)/);
+assert.match(server,/legacy\.data\?\{\.\.\.legacy\.data,insured_phone:null\}:null/);
+assert.match(server,/legacy\.data\?\{\.\.\.legacy\.data,specification:\{\}\}:null/);
+assert.match(server,/loadEndorsedCustomerDetails\(admin,policyId,String\(p\.data\.customer_id\),true\)/);
+assert.match(server,/loadEndorsedVehicleDetails\(admin,policyId,String\(p\.data\.vehicle_id\),true\)/);
+console.log("Endorsement rolling-schema read compatibility and strict save guards passed");
