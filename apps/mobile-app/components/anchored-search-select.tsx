@@ -38,6 +38,7 @@ export function AnchoredSearchSelect({
   fixedInput = false,
   inlineInput = false,
   selectedMeta,
+  selectedLogo,
 }: {
   label: string;
   selectedId?: string | null;
@@ -59,6 +60,7 @@ export function AnchoredSearchSelect({
   fixedInput?: boolean;
   inlineInput?: boolean;
   selectedMeta?: string | null;
+  selectedLogo?: ImageSourcePropType | null;
 }) {
   const inline = inlineInput;
   const scrollOffset = useContext(InlineSelectorScrollContext);
@@ -219,7 +221,7 @@ export function AnchoredSearchSelect({
       <Text style={styles.fieldLabel}>{label}</Text>
       <View ref={anchorRef} collapsable={false} onLayout={inline && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && styles.selectButtonHidden]}>
         {!hideLeadingIcon ? <View style={styles.selectIcon}>
-          <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />
+          {selectedLogo ? <Image source={selectedLogo} resizeMode="contain" style={styles.selectedLogo} accessible={false} /> : <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />}
         </View> : null}
         {inline && open ? <TextInput
           ref={searchInputRef}
@@ -286,6 +288,7 @@ const styles = StyleSheet.create({
   selectButton: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   selectButtonHidden: { opacity: 0 },
   selectIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#EEF5FF', alignItems: 'center', justifyContent: 'center' },
+  selectedLogo: { width: 24, height: 24 },
   legacySelectValue: { flex: 1 },
   selectedCopy: { flex: 1, minWidth: 0 },
   selectValue: { color: palette.navy, fontSize: 12.1, fontWeight: '700' },
