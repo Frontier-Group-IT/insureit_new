@@ -1,3 +1,5 @@
+import { loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, CarFront, ChevronDown, FileCheck2, Info, ShieldCheck, Wallet } from "lucide-react";
@@ -61,7 +63,8 @@ export default async function CustomerPolicyDetailPage({
   const sourceName = policy.source === "external" ? "External policy" : "INSUREIT policy";
   const insurerLogo = getStaticInsurerLogo(policy.insurer_name);
   const makeModel = [policy.vehicle_make, policy.vehicle_model].filter(Boolean).join(" · ") || "Vehicle details unavailable";
-  const insuredName = account.customer_name || account.contact_name || "—";
+  const insuredCorrection = policy.source === "external" ? null : await loadEndorsedCustomerDetails(createSupabaseAdminClient(),policy.id,account.id);
+  const insuredName = insuredCorrection?.insured_name ?? (account.customer_name || account.contact_name || "—");
   const premium = policy.premium_amount == null ? "—" : formatCustomerMoney(policy.premium_amount);
   const idv = policy.insured_declared_value == null ? "—" : formatCustomerMoney(policy.insured_declared_value);
 
@@ -102,6 +105,7 @@ export default async function CustomerPolicyDetailPage({
               <dl className="grid grid-cols-2 gap-x-4 px-4 py-2 sm:px-5">
                 <Detail label="Registration no." value={policy.vehicle_no} />
                 <Detail label="Insured name" value={insuredName} />
+                {insuredCorrection ? <Detail label="Insured address" value={insuredCorrection.insured_address} /> : null}
                 <Detail label="Make & model" value={makeModel} />
                 <Detail label="Policy type" value={policy.policy_type} />
               </dl>
