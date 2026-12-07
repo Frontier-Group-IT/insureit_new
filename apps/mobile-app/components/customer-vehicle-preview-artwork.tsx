@@ -1,34 +1,75 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, type ImageStyle, type StyleProp } from 'react-native';
 import { getCurrentSession } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 import { customerVehicleFallback } from '@/components/customer-vehicle-artwork';
 
 const PORTAL_ORIGIN = (process.env.EXPO_PUBLIC_PORTAL_URL || 'https://portal.insureit.in').replace(/\/$/, '');
 const defaultVehicle = require('../assets/vehicles/pcp-car.webp');
-type PreviewProps = { account: string; make: string; model: string; year: string; vehicleType: string; style: StyleProp<ImageStyle> };
+type PreviewProps = { account: string; make: string; model: string; year: string; vehicleType: string; style: StyleProp<ImageStyle>; enabled?: boolean };
 
 export function CustomerVehiclePreviewArtwork(props: PreviewProps) {
-  const key = JSON.stringify([props.account, props.make.trim(), props.model.trim(), props.year, props.vehicleType]);
+  const key = JSON.stringify([props.account, props.make.trim(), props.model.trim(), props.year, props.vehicleType, props.enabled !== false]);
   return <PreviewRequest key={key} {...props} />;
 }
 
-function PreviewRequest({ account, make, model, year, vehicleType, style }: PreviewProps) {
+function PreviewRequest({ account, make, model, year, vehicleType, style, enabled = true }: PreviewProps) {
   const [token, setToken] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [waiting, setWaiting] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const ready = Boolean(account && make.trim() && model.trim() && make.length <= 120 && model.length <= 180 && (!year || /^\d{4}$/.test(year)));
+  const latestToken = useRef<string | null>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeAttempt = useRef(0);
+  const ready = Boolean(enabled && account && make.trim() && model.trim() && make.length <= 120 && model.length <= 180 && (!year || /^\d{4}$/.test(year)));
   useEffect(() => {
     if (!ready) return;
     let active = true;
+    let authEventSeen = false;
+    const update = (session: Awaited<ReturnType<typeof getCurrentSession>>) => {
+      if (!active) return;
+      const next = session?.access_token ?? null;
+      if (next === latestToken.current) return;
+      latestToken.current = next;
+      if (retryTimer.current !== null) { clearTimeout(retryTimer.current); retryTimer.current = null; }
+      activeAttempt.current = 0;
+      setToken(next);
+      setAttempt(0);
+      setWaiting(false);
+      setLoaded(false);
+    };
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      update(session);
+    });
     const timer = setTimeout(() => {
-      void getCurrentSession().then(session => { if (active) setToken(session?.access_token ?? null); }).catch(() => {});
+      void getCurrentSession().then(session => { if (!authEventSeen) update(session); }).catch(() => {});
     }, 400);
-    return () => { active = false; clearTimeout(timer); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      data.subscription.unsubscribe();
+      if (retryTimer.current !== null) { clearTimeout(retryTimer.current); retryTimer.current = null; }
+      latestToken.current = null;
+    };
   }, [ready]);
-  const fallback = vehicleType ? customerVehicleFallback({ id: '', customer_id: account, vehicle_type: vehicleType }) : defaultVehicle;
+  const fallback = enabled && vehicleType ? customerVehicleFallback({ id: '', customer_id: account, vehicle_type: vehicleType }) : defaultVehicle;
   const params = 'account=' + encodeURIComponent(account) + '&make=' + encodeURIComponent(make.trim()) + '&model=' + encodeURIComponent(model.trim()) + '&year=' + encodeURIComponent(year) + '&type=' + encodeURIComponent(vehicleType);
+  const useRemote = Boolean(ready && token && attempt <= 2 && !waiting);
+  const fail = () => {
+    if (!useRemote || latestToken.current !== token || activeAttempt.current !== attempt || retryTimer.current !== null) return;
+    setLoaded(false);
+    if (attempt >= 2) { activeAttempt.current = 3; setAttempt(3); return; }
+    setWaiting(true);
+    retryTimer.current = setTimeout(() => {
+      retryTimer.current = null;
+      activeAttempt.current = attempt + 1;
+      setAttempt(attempt + 1);
+      setWaiting(false);
+    }, attempt === 0 ? 500 : 1500);
+  };
   return <>
-    <Image source={fallback} resizeMode="contain" style={style} accessibilityLabel="Vehicle category illustration" />
-    {ready && token && !failed ? <Image source={{ uri: PORTAL_ORIGIN + '/api/customer/vehicle-image-preview?' + params, headers: { Authorization: 'Bearer ' + token }, cache: 'reload' }} style={[style, { position: 'absolute', top: 0, left: 0, opacity: loaded ? 1 : 0 }]} resizeMode="contain" accessibilityLabel="Vehicle model illustration" accessible={loaded} onLoad={() => setLoaded(true)} onError={() => { setFailed(true); setLoaded(false); }} /> : null}
+    {!loaded || !useRemote ? <Image source={fallback} resizeMode="contain" style={style} accessibilityLabel="Vehicle category illustration" /> : null}
+    {useRemote ? <Image key={attempt} source={{ uri: PORTAL_ORIGIN + '/api/customer/vehicle-image-preview?' + params + (attempt ? '&retry=' + attempt : ''), headers: { Authorization: 'Bearer ' + token }, cache: 'default' }} style={[style, { position: 'absolute', top: 0, left: 0, opacity: loaded ? 1 : 0 }]} resizeMode="contain" accessibilityLabel="Vehicle model illustration" accessible={loaded} onLoad={() => { if (latestToken.current === token && activeAttempt.current === attempt && retryTimer.current === null) setLoaded(true); }} onError={fail} /> : null}
   </>;
 }
