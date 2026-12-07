@@ -127,44 +127,64 @@ const POLICY_SELECT = [
   "partner_payables(id,partner_payment_allocations(allocated_amount,partner_payments(payment_date,payment_reference)))",
 ].join(",");
 
-export async function loadAccountsDashboardSnapshot(profile: ViewerProfile, filters: AccountsDashboardFilters, options: { includeInsurers?: boolean } = {}): Promise<AccountsDashboardSnapshot> {
+// PostgREST may enforce a 1,000-row maximum even when a higher .limit() is requested.
+// Fetch every page with deterministic ordering; never calculate financial totals from a partial result.
+const ACCOUNTS_PAGE_SIZE = 500;
+
+async function fetchAllAccountsPolicies(filters: AccountsDashboardFilters, customerIds: string[] | null): Promise<Policy[]> {
   const db = createSupabaseAdminClient();
+  const policies: Policy[] = [];
+  for (let offset = 0; ; offset += ACCOUNTS_PAGE_SIZE) {
+    let query = db.from("policies")
+      .select(POLICY_SELECT)
+      .or(businessDateFilter(filters.fromDate, filters.toDate))
+      .order("id", { ascending: true })
+      .range(offset, offset + ACCOUNTS_PAGE_SIZE - 1);
+    if (customerIds !== null) query = query.in("customer_id", customerIds);
+    if (filters.insurerId) query = query.eq("insurance_company_id", filters.insurerId);
+    const { data, error } = await query;
+    if (error) throw new Error("Unable to load complete Accounts policy data.", { cause: error });
+    const page = (data ?? []) as unknown as Policy[];
+    policies.push(...page);
+    if (page.length < ACCOUNTS_PAGE_SIZE) break;
+  }
+  return policies;
+}
+
+async function fetchAllAccountsInsurers(customerIds: string[] | null): Promise<Array<{ insurance_company_id: string | null; insurance_companies: Policy["insurance_companies"] }>> {
+  const db = createSupabaseAdminClient();
+  const insurers: Array<{ insurance_company_id: string | null; insurance_companies: Policy["insurance_companies"] }> = [];
+  for (let offset = 0; ; offset += ACCOUNTS_PAGE_SIZE) {
+    let query = db.from("policies")
+      .select("id,insurance_company_id,insurance_companies(name)")
+      .not("insurance_company_id", "is", null)
+      .order("id", { ascending: true })
+      .range(offset, offset + ACCOUNTS_PAGE_SIZE - 1);
+    if (customerIds !== null) query = query.in("customer_id", customerIds);
+    const { data, error } = await query;
+    if (error) throw new Error("Unable to load complete Accounts insurer options.", { cause: error });
+    const page = (data ?? []) as unknown as Array<{ insurance_company_id: string | null; insurance_companies: Policy["insurance_companies"] }>;
+    insurers.push(...page);
+    if (page.length < ACCOUNTS_PAGE_SIZE) break;
+  }
+  return insurers;
+}
+
+export async function loadAccountsDashboardSnapshot(profile: ViewerProfile, filters: AccountsDashboardFilters, options: { includeInsurers?: boolean } = {}): Promise<AccountsDashboardSnapshot> {
   const customerIds = await getAccessibleCustomerIds(profile.id, profile.role, "view_accounts");
   if (customerIds !== null && customerIds.length === 0) {
     return { rows: [], insurers: [], policyCount: 0, netPremium: 0, projectedNetPayin: 0, projectedNetPayout: 0, projectedRetention: 0, warnings: [] };
   }
 
-  let filteredPolicyQuery = db
-    .from("policies")
-    .select(POLICY_SELECT)
-    .or(businessDateFilter(filters.fromDate, filters.toDate))
-    .limit(15000);
   const includeInsurers = options.includeInsurers !== false;
-  const insurerOptionsQuery = includeInsurers
-    ? customerIds !== null
-      ? db
-          .from("policies")
-          .select("insurance_company_id,insurance_companies(name)")
-          .not("insurance_company_id", "is", null)
-          .in("customer_id", customerIds)
-          .limit(15000)
-      : db
-          .from("policies")
-          .select("insurance_company_id,insurance_companies(name)")
-          .not("insurance_company_id", "is", null)
-          .limit(15000)
-    : Promise.resolve({ data: [], error: null });
-
-  if (customerIds !== null) {
-    filteredPolicyQuery = filteredPolicyQuery.in("customer_id", customerIds);
-  }
-  if (filters.insurerId) filteredPolicyQuery = filteredPolicyQuery.eq("insurance_company_id", filters.insurerId);
-
-  const [policyResult, insurerOptionsResult] = await Promise.all([
-    filteredPolicyQuery,
-    insurerOptionsQuery,
-  ]);
-  if (policyResult.error) {
+  let filteredPolicies: Policy[];
+  let insurerOptions: Array<{ insurance_company_id: string | null; insurance_companies: Policy["insurance_companies"] }>;
+  try {
+    [filteredPolicies, insurerOptions] = await Promise.all([
+      fetchAllAccountsPolicies(filters, customerIds),
+      includeInsurers ? fetchAllAccountsInsurers(customerIds) : Promise.resolve([]),
+    ]);
+  } catch {
     return {
       rows: [],
       insurers: [],
@@ -173,13 +193,12 @@ export async function loadAccountsDashboardSnapshot(profile: ViewerProfile, filt
       projectedNetPayin: 0,
       projectedNetPayout: 0,
       projectedRetention: 0,
-      warnings: ["Accounts dashboard business data could not be refreshed."],
+      warnings: ["Accounts dashboard business data could not be refreshed. Check the policy query and retry."],
     };
   }
 
-  const filteredPolicies = (policyResult.data ?? []) as unknown as Policy[];
   const insurerMap = new Map<string, string>();
-  for (const policy of (insurerOptionsResult.data ?? []) as Array<{ insurance_company_id: string | null; insurance_companies: Policy["insurance_companies"] }>) {
+  for (const policy of insurerOptions) {
     if (!policy.insurance_company_id) continue;
     const insurer = one(policy.insurance_companies);
     insurerMap.set(policy.insurance_company_id, insurer?.name ?? "Unknown insurer");
@@ -223,22 +242,10 @@ export async function loadBusinessMisRows(profile: ViewerProfile, filters: Accou
 }
 
 export async function loadBusinessMisRecords(profile: ViewerProfile, filters: AccountsDashboardFilters): Promise<BusinessMisRecord[]> {
-  const db = createSupabaseAdminClient();
   const customerIds = await getAccessibleCustomerIds(profile.id, profile.role, "view_accounts");
   if (customerIds !== null && customerIds.length === 0) return [];
 
-  let policyQuery = db
-    .from("policies")
-    .select(POLICY_SELECT)
-    .or(businessDateFilter(filters.fromDate, filters.toDate))
-    .limit(15000);
-  if (customerIds !== null) policyQuery = policyQuery.in("customer_id", customerIds);
-  if (filters.insurerId) policyQuery = policyQuery.eq("insurance_company_id", filters.insurerId);
-
-  const { data: policyData, error: policyError } = await policyQuery;
-  if (policyError) throw new Error("Unable to load Business MIS data.");
-
-  const policies = (policyData ?? []) as unknown as Policy[];
+  const policies = await fetchAllAccountsPolicies(filters, customerIds);
   return (await buildBusinessMisSnapshot(policies)).records;
 }
 
