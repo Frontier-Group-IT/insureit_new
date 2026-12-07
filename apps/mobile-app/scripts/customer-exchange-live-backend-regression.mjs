@@ -226,7 +226,7 @@ const listHeaderStart = home.indexOf('<View style={styles.listHeader}>');
 const searchStart = home.indexOf('<View style={styles.searchFilterRow}>', listHeaderStart);
 if (listHeaderStart < 0 || searchStart < 0 || !home.slice(listHeaderStart, searchStart).includes(locationTrigger)) throw new Error('Location filter must be beside vehicle results heading');
 
-if (home.split('<View style={styles.searchFilterRow}>').length !== 2 || home.split('<CustomerAnimatedSearchInput').length !== 2) throw new Error('Exchange must have exactly one search box');
+if (home.split('<View style={styles.searchFilterRow}>').length !== 2 || home.split('accessibilityLabel="Search exchange vehicles"').length !== 2) throw new Error('Exchange must have exactly one search box');
 const vehicleListStart = home.indexOf('<View style={styles.vehicleList}>', listHeaderStart);
 if (searchStart < listHeaderStart || vehicleListStart <= searchStart) throw new Error('Search box must sit between results heading and vehicle cards');
 if (home.includes('<QuickFilter') || home.includes('styles.quickFilterRail')) throw new Error('Separate quick filter chips must be removed');
