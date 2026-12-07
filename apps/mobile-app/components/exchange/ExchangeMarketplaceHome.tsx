@@ -439,26 +439,6 @@ export function ExchangeMarketplaceHome({
           </View>
         ) : null}
 
-        <View style={styles.segmentedStrip}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentedContent} accessibilityLabel="Vehicle category filters">
-            {categories.map((item) => {
-              const count = item === 'All' ? totalVehicles : vehicles.filter((vehicle) => vehicle.category === item).length;
-              const selected = category === item;
-              return (
-                <Pressable
-                  key={item}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => onCategoryChange(item)}
-                  style={({ pressed }) => [styles.segmentTab, selected && styles.segmentTabActive, pressed && styles.pressed]}
-                >
-                  <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{item} ({count})</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-
         <View style={styles.listHeader}>
           <View>
             <Text style={styles.sectionTitle}>{category === 'All' ? 'Vehicles for you' : category}</Text>
@@ -489,7 +469,11 @@ export function ExchangeMarketplaceHome({
               <MaterialCommunityIcons name="close-circle" size={18} color="#9AA5B5" />
             </Pressable>
           ) : null}
-
+          <Pressable accessibilityRole="button" accessibilityLabel={category === 'All' ? 'Filter vehicles' : 'Filter vehicles, selected category: ' + category} onPress={() => openFilters('Category')} style={({ pressed }) => [styles.searchFilterAction, category !== 'All' && styles.searchFilterActionActive, pressed && styles.pressed]}>
+            <MaterialCommunityIcons name="filter-variant" size={21} color="#164B99" />
+            <Text style={styles.searchFilterActionText}>Filter</Text>
+            {category !== 'All' ? <View style={styles.searchFilterActiveDot} /> : null}
+          </Pressable>
         </View>
 
         <View style={styles.vehicleList}>
@@ -756,7 +740,7 @@ function FilterSheet({ visible, initialTab, category, budget, year, sortMode, on
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Sort by</Text>
+            <Text style={styles.sheetTitle}>{initialTab === 'Sort by' ? 'Sort by' : 'Filter'}</Text>
             <Pressable accessibilityLabel="Close filters" onPress={onClose} style={styles.sheetClose}>
               <MaterialCommunityIcons name="close" size={22} color="#596579" />
             </Pressable>
@@ -853,16 +837,14 @@ const styles = StyleSheet.create({
   locationModalOptionActive: { backgroundColor: '#EDF4FF' },
   locationModalOptionText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#203956' },
   noLocationText: { padding: 16, fontSize: 12, color: '#78869B' },
-  searchFilterRow: { marginTop: 14, minHeight: 48, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8F9FC', borderWidth: 1, borderColor: '#E2E7F0' },
+  searchFilterRow: { marginTop: 14, minHeight: 48, borderRadius: 13, paddingLeft: 12, paddingRight: 0, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E7F0', overflow: 'hidden' },
+  searchFilterAction: { alignSelf: 'stretch', minHeight: 46, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 12, borderLeftWidth: 1, borderLeftColor: '#E2E7F0' },
+  searchFilterActionActive: { backgroundColor: '#EDF4FF' },
+  searchFilterActionText: { fontSize: 12, fontWeight: '800', color: '#164B99' },
+  searchFilterActiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#164B99' },
   searchEntry: { flex: 1, height: 46, minWidth: 0, justifyContent: 'center' },
   searchInput: { width: '100%', height: 46, paddingVertical: 0, color: '#10213D', fontSize: 12, fontWeight: '600' },
   locationIndicator: { width: 30, height: 42, alignItems: 'center', justifyContent: 'center' },
-  segmentedStrip: { marginTop: 9, backgroundColor: '#FFFFFF', borderRadius: 13, borderWidth: 1, borderColor: '#DEE5F0', overflow: 'hidden' },
-  segmentedContent: { alignItems: 'stretch', minHeight: 47 },
-  segmentTab: { minHeight: 47, paddingHorizontal: 14, borderBottomWidth: 2, borderBottomColor: 'transparent', justifyContent: 'center', alignItems: 'center' },
-  segmentTabActive: { backgroundColor: '#EDF4FF', borderBottomColor: '#164B99' },
-  segmentLabel: { color: '#69758A', fontSize: 11, fontWeight: '700' },
-  segmentLabelActive: { color: '#163E79', fontWeight: '800' },
   sectionHeader: { marginTop: 26, marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: '#0A2146', fontSize: 18, fontWeight: '900' },
   sectionSubtitle: { marginTop: 2, color: '#8290A3', fontSize: 8.8, fontWeight: '700' },
