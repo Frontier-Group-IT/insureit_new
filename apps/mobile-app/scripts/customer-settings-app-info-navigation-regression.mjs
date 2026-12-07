@@ -1,22 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const page = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
+const page = readFileSync('apps/mobile-app/components/customer-profile-settings.tsx', 'utf8');
 const home = readFileSync('apps/mobile-app/app/customer/home.tsx', 'utf8');
 const tabs = readFileSync('apps/mobile-app/components/ui.tsx', 'utf8');
 
 assert.match(home, /<UniversalBottomTabs role="customer" pathname="\/customer\/home"/, 'Home provides the existing customer navigation');
-assert.match(page, /import \{ UniversalBottomTabs \} from '@\/components\/ui'/, 'Settings must reuse the existing bottom tabs');
-assert.match(page, /getSelectedCustomerContext\(\)/, 'Respect selected group/account context');
-assert.match(page, /<UniversalBottomTabs role="customer" pathname="\/customer\/settings-app-info" bottomInset=\{insets.bottom\} customerContext=\{selectedContext\} inFlow \/>/, 'Settings tabs must use actual pathname, account, safe area and in-flow layout');
-assert.match(page, /\{contextReady \? <UniversalBottomTabs/, 'Do not show wrong navigation during context loading');
-assert.match(page, /<SafeAreaView style=\{styles.safeArea\} edges=\{\['top'\]\}>\s*<View style=\{styles.header\}>/, 'Header stays fixed outside scrolling content');
-assert.match(page, /<ScrollView style=\{styles.scroll\}/, 'Content scrolls independently of header and tabs');
-assert.match(page, /backgroundColor: palette.navy/, 'Header uses the same navy token as Home');
-assert.match(page, /name="arrow-left" size=\{24\} color="#FFFFFF"/, 'Back button remains visible in navy header');
-assert.match(page, /name="cog-outline" size=\{24\} color="#FFFFFF"/, 'Settings icon is white');
-assert.match(page, /title: \{ marginTop: 0, color: '#FFFFFF'/, 'Title is white');
-assert.ok(page.includes("onPress={() => router.back()}"), 'Single-page Settings back exits to previous screen');
+const profile = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
+const legacy = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
+assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
+assert.doesNotMatch(profile, /router\.push\('\/customer\/settings-app-info'\)/, 'No separate settings menu');
+assert.match(legacy, /<Redirect href="\/customer\/profile"\s*\/>/, 'Old settings links redirect to Profile');
+assert.match(tabs, /<UniversalBottomTabs role=\{tabRole\} pathname=\{pathname\} bottomInset=\{insets.bottom\} customerContext=\{customerContext\}/, 'Profile uses shared account-aware navigation');
+assert.doesNotMatch(page, /<UniversalBottomTabs|<SafeAreaView|<ScrollView/, 'Inline settings do not duplicate page shell');
 const account = page.indexOf('<SectionLabel>ACCOUNT</SectionLabel>');
 const security = page.indexOf('<SectionLabel>DEVICE SECURITY</SectionLabel>');
 const help = page.indexOf('<SectionLabel>HELP &amp; SUPPORT</SectionLabel>');
@@ -30,7 +26,6 @@ assert.match(page, /onPress=\{\(\) => void checkForUpdate\(\)\}/, 'Manual OTA ch
 assert.match(tabs, /if \(keyboardVisible\) return null/, 'Shared tabs retain keyboard handling');
 console.log('Customer Settings navy header and account-aware bottom navigation regression passed.');
 
-assert.ok(!page.includes('styles.eyebrow') && page.includes('>Settings & app info</Text>'), 'Settings header contains only the title, without Account eyebrow');
 
 const profileForSupport = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
 const supportMenu = readFileSync('apps/mobile-app/components/customer-help-safety-menu.tsx', 'utf8');
