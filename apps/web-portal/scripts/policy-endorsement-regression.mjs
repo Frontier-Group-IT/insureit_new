@@ -38,7 +38,7 @@ assert.match(inline,/v_before #>> '\{premium,cpa_amount\}'/);
 assert.match(actions,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
 const form=read("../components/policy-unified-form.tsx");
 assert.match(form,/prepareEndorsementCopy\(/);
-assert.match(form,/confirmed:endorsementConfirmed,uploadedCopy/);
+assert.match(form,/confirmed:endorsementApproved,uploadedCopy/);
 assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
 console.log("Inline endorsement upload and posted-premium source guards passed");
 
@@ -51,3 +51,12 @@ assert.match(server,/legacy\.data\?\{\.\.\.legacy\.data,specification:\{\}\}:nul
 assert.match(server,/loadEndorsedCustomerDetails\(admin,policyId,String\(p\.data\.customer_id\),true\)/);
 assert.match(server,/loadEndorsedVehicleDetails\(admin,policyId,String\(p\.data\.vehicle_id\),true\)/);
 console.log("Endorsement rolling-schema read compatibility and strict save guards passed");
+
+assert.match(form,/setEndorsementConfirmOpen\(true\)/);
+assert.match(form,/submitPolicy\(dateApprovalRequired,true\)/);
+assert.match(form,/View Original Copy/);
+assert.match(form,/View Endorsement Copy/);
+assert.match(form,/endorsement\.financiallySettled&&commercialAccess&&!conversion/);
+assert.doesNotMatch(form,/Request separate settled-policy financial adjustment|checked=\{endorsementConfirmed\}/);
+assert.match(server,/financiallySettled=checks\.some/);
+console.log("Compact endorsement document and confirmation controls passed");
