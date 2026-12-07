@@ -164,6 +164,40 @@ end;$$;
 revoke all on function public.partner_endorsed_vehicle_details_v1(uuid) from public,anon;
 grant execute on function public.partner_endorsed_vehicle_details_v1(uuid) to authenticated;
 
+-- Settled endorsements use separate signed adjustments, never rewrite posted cash.
+create table public.policy_endorsement_financial_adjustments (
+ id uuid primary key default gen_random_uuid(),
+ endorsement_id uuid not null unique references public.policy_endorsements(id) on delete restrict,
+ policy_id uuid not null references public.policies(id) on delete restrict,
+ premium_delta numeric(14,2) not null,
+ payin_delta numeric(14,2) not null,
+ payout_delta numeric(14,2) not null,
+ reason text not null check(length(btrim(reason)) between 5 and 2000),
+ status text not null default 'Pending review' check(status in ('Pending review','Approved','Rejected')),
+ requested_by uuid not null references public.profiles(id),
+ requested_at timestamptz not null default now(),
+ reviewed_by uuid references public.profiles(id),
+ reviewed_at timestamptz,
+ review_note text,
+ check(premium_delta<>0 or payin_delta<>0 or payout_delta<>0)
+);
+alter table public.policy_endorsement_financial_adjustments enable row level security;
+revoke all on public.policy_endorsement_financial_adjustments from public,anon,authenticated,service_role;
+grant select,insert,update on public.policy_endorsement_financial_adjustments to service_role;
+create index policy_endorsement_financial_review_idx on public.policy_endorsement_financial_adjustments(status,requested_at);
+create function public.review_endorsement_financial_adjustment_v1(p_id uuid,p_actor uuid,p_approve boolean,p_note text)
+returns void language plpgsql security invoker set search_path='' as $$
+begin
+ if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ if p_approve is null or length(btrim(coalesce(p_note,''))) not between 5 and 2000 then raise exception 'ENDORSEMENT_ADJUSTMENT_REVIEW_NOTE_REQUIRED'; end if;
+ if not exists(select 1 from public.profiles where id=p_actor and role::text in ('accounts','admin','super_admin','it_super_user') and coalesce(is_active,true)) then raise exception 'ENDORSEMENT_ADJUSTMENT_REVIEW_FORBIDDEN'; end if;
+ update public.policy_endorsement_financial_adjustments set status=case when p_approve then 'Approved' else 'Rejected' end,reviewed_by=p_actor,reviewed_at=now(),review_note=btrim(p_note)
+ where id=p_id and status='Pending review' and requested_by<>p_actor;
+ if not found then raise exception 'ENDORSEMENT_ADJUSTMENT_REVIEW_UNAVAILABLE'; end if;
+end;$$;
+revoke all on function public.review_endorsement_financial_adjustment_v1(uuid,uuid,boolean,text) from public,anon,authenticated;
+grant execute on function public.review_endorsement_financial_adjustment_v1(uuid,uuid,boolean,text) to service_role;
+
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object(
@@ -226,6 +260,8 @@ declare
  v_before jsonb; v_after jsonb; v_result jsonb; v_copy uuid;
  v_number text; v_input_number text; v_registration text; v_chassis text;
  v_financial_changed boolean;
+ v_settled boolean; v_endorsement_id uuid; v_adjustment jsonb:=p_payload #> '{endorsement,adjustment}';
+ v_premium_delta numeric(14,2); v_payin_delta numeric(14,2); v_payout_delta numeric(14,2);
  v_vehicle public.vehicles%rowtype;
  v_customer public.customers%rowtype;
  v_master jsonb:=p_payload #> '{endorsement,master}';
@@ -283,9 +319,38 @@ begin
  perform 1 from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
  if not found then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
  v_before:=public.policy_endorsement_snapshot_v1(p.id);
+ -- Posted/settled policies never enter the canonical financial rewrite path.
+ v_settled := exists(select 1 from public.accounts_invoice_lines x where x.policy_id=p.id)
+ or exists(select 1 from public.partner_payables x where x.policy_id=p.id)
+ or exists(select 1 from public.policy_payin_bills x where x.policy_id=p.id)
+ or exists(select 1 from public.reconciliation_lines x where x.policy_id=p.id)
+ or exists(select 1 from public.accounting_periods x where x.status='Closed' and p.issuance_date between x.period_start and x.period_end)
+ or coalesce(v_before #>> '{payin,commercial_status}'='reviewed',false)
+ or exists(select 1 from jsonb_array_elements(v_before->'payout') x where coalesce(x->>'status','') not in ('Pending') or x->>'commercial_status'='reviewed' or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null);
+ if v_settled then
+   -- Settled mode permits policy number and remarks corrections only; source, cover and financial rows are preserved.
+   if p_payload #>> '{policy,intermediaryCode}' is distinct from p.intermediary_code
+   or p_payload #>> '{policy,rmName}' is distinct from p.rm_name
+   or p_payload #>> '{policy,policyType}' is distinct from p.policy_type
+   or coalesce(nullif(p_payload #>> '{policy,idv}','')::numeric,0) is distinct from coalesce(p.insured_declared_value,0)
+   then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+   if v_adjustment is not null and v_adjustment <> 'null'::jsonb then
+     if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+     if length(btrim(coalesce(v_adjustment->>'reason',''))) not between 5 and 2000 then raise exception 'ENDORSEMENT_ADJUSTMENT_REASON_REQUIRED'; end if;
+     if coalesce(v_adjustment->>'premiumDelta','') !~ '^-?[0-9]{1,10}([.][0-9]{1,2})?$' or coalesce(v_adjustment->>'payinDelta','') !~ '^-?[0-9]{1,10}([.][0-9]{1,2})?$' or coalesce(v_adjustment->>'payoutDelta','') !~ '^-?[0-9]{1,10}([.][0-9]{1,2})?$' then raise exception 'ENDORSEMENT_ADJUSTMENT_INVALID'; end if;
+     v_premium_delta:=(v_adjustment->>'premiumDelta')::numeric;
+     v_payin_delta:=(v_adjustment->>'payinDelta')::numeric;
+     v_payout_delta:=(v_adjustment->>'payoutDelta')::numeric;
+     if v_premium_delta=0 and v_payin_delta=0 and v_payout_delta=0 then raise exception 'ENDORSEMENT_ADJUSTMENT_INVALID'; end if;
+   end if;
+   update public.policies set policy_no=p_payload #>> '{policy,policyNumber}',policy_no_normalized=v_number,remarks=p_payload #>> '{policy,remarks}',updated_at=now() where id=p.id;
+   v_result:=jsonb_build_object('ok',true,'policyId',p.id,'policyCode',p.policy_code);
+ else
+   if v_adjustment is not null and v_adjustment <> 'null'::jsonb then raise exception 'ENDORSEMENT_ADJUSTMENT_UNSETTLED'; end if;
  -- Reuse canonical edit validation and date approval; never invoke create/intake booking.
  v_result:=public.save_motor_policy_with_date_approval_v1(p_operation=>'edit',p_payload=>p_payload,p_requester=>p_requester,p_approval_id=>p_approval_id,p_policy_id=>p.id);
  if coalesce((v_result->>'ok')::boolean,false) is not true or (v_result->>'policyId')::uuid is distinct from p.id then raise exception 'ENDORSEMENT_SAVE_NOT_CONFIRMED'; end if;
+ end if;
  -- Store insured corrections on this policy only, even if the master is shared.
  if btrim(v_master->>'name') is distinct from coalesce(v_before #>> '{customer,contact_name}','')
  or nullif(btrim(v_master->>'address'),'') is distinct from nullif(v_before #>> '{customer,address}','') then
@@ -320,7 +385,11 @@ begin
  insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
  values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
  insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
- values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester);
+ values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester) returning id into v_endorsement_id;
+ if v_settled and v_premium_delta is not null then
+   insert into public.policy_endorsement_financial_adjustments(endorsement_id,policy_id,premium_delta,payin_delta,payout_delta,reason,requested_by)
+   values(v_endorsement_id,p.id,v_premium_delta,v_payin_delta,v_payout_delta,btrim(v_adjustment->>'reason'),p_requester);
+ end if;
  insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(v_number,p.id) on conflict do nothing;
  if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_number and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  update public.policy_intake_requests set status='completed',final_policy_id=p.id,finalized_by_profile_id=p_requester,finalized_at=now(),attention_reason=null where id=i.id;
