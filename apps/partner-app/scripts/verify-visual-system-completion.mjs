@@ -1159,7 +1159,7 @@ requireText(customerDetail, 'getPartnerCustomerDetail(id)', 'Customer detail mus
 requireText(customerDetail, 'initials(data.customer.customer_name)', 'Customer detail must retain real-customer initials for identity.');
 for (const oldGlyph of ['document-text-outline', 'car-outline', 'shield-outline']) if (customerDetail.includes(`name="${oldGlyph}"`)) throw new Error(`Customer detail feature rows must not regress to ${oldGlyph}.`);
 
-for (const detailAsset of ['navigation.claims']) requireText(claimDetail, `PartnerAssets.${detailAsset}`, `Claim tracker is missing ${detailAsset} artwork.`);
+requireText(claimDetail, 'PartnerAssets.actions.quickClaims', 'Claim tracker retains header and insurer fallback artwork.');
 requireText(claimDetail, '<PartnerVehicleArtwork kind="claim"', 'Claim tracker retains linked vehicle artwork.');
 requireText(claimDetail, 'const [detailsOpen, setDetailsOpen] = useState(false)', 'Claim details must begin collapsed.');
 requireText(claimDetail, 'CLAIM_STAGES.map', 'Claim journey must render the nine milestone rows.');
