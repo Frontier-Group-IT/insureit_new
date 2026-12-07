@@ -12,7 +12,7 @@ import { resolvePolicyIntermediarySource } from "@/lib/policy-intermediary-sourc
 import { POLICY_ACTIVITY_ACTIONS, recordPolicyActivity, capturePolicyEditSnapshot, describePolicyEditChanges } from "@/lib/policy-activity";
 
 export type EndorsementConversion = {
-  target: "Non Motor" | "Life" | "Health"; insurerId:string; product:string; category:string;
+  target: "Motor" | "Non Motor" | "Life" | "Health"; insurerId:string; product:string; category:string;
   net:string; gst:string; gross:string; sumInsured:string; risk:Record<string,string>;
   proposal:string; sourcingDate:string; frequency:string; paymentMode:string; ppt:string; duration:string;
 };

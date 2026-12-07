@@ -276,6 +276,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
 
   if (isNonMotor) {
     const query=await searchParams;
+    const endorsement=query?.endorsement_intake?await loadEndorsementContext(id,query.endorsement_intake):null;
     const history=process.env.POLICY_ENDORSEMENT_ENABLED==="true"?await loadEndorsementHistory(id):[];
     const correction=await loadEndorsedCustomerDetails(admin,id,customer.id);
     if(query?.history&&history.length)return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={id} history={history} selected={query.history}/></AppShell>;
@@ -382,8 +383,8 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       leadSource: policy.lead_source ?? "",
       intermediaryCode: policy.intermediary_code ?? "",
       businessLine: "Non Motor",
-      insuredName: customer.company_name?.trim() || customer.contact_name,
-      phoneNo: customer.phone ?? "",
+      insuredName: correction?.insured_name ?? (customer.company_name?.trim() || customer.contact_name),
+      phoneNo: correction?.insured_phone ?? customer.phone ?? "",
       policyProduct: policy.policy_type,
       idv: stringValue(policy.insured_declared_value),
       policyNo: policy.policy_no,
@@ -408,7 +409,8 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
             customers={customerOptions}
             rms={rmOptions}
             sources={sourceOptions}
-            initialValues={initialValues}
+            initialValues={endorsement?{...initialValues,policyNo:endorsement.incomingNumber||initialValues.policyNo}:initialValues}
+            endorsement={endorsement}
             nonMotorInitialValues={nonMotorInitialValues}
             nonMotorExistingDocuments={existingDocuments}
             nonMotorActivityStatus={
@@ -421,12 +423,12 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
             }
             commercialAccess={commercialAccess}
           />
-          <PolicyLinkedMasterActions
+          {endorsement?<PolicyEditActionFooter protectedCopy={true}/>:<PolicyLinkedMasterActions
             customerId={policy.customer_id}
             vehicleId={null}
             canEditCustomer={Boolean(customerManager)}
             canEditVehicle={false}
-          />
+          />}
         </div>
       </AppShell>
     );
