@@ -214,3 +214,8 @@ const yearFilterContracts = [
 for (const contract of yearFilterContracts) {
   if (!home.includes(contract)) throw new Error('Exchange tabbed year filter contract missing: ' + contract);
 }
+
+if (home.includes('style={styles.filterButton}')) throw new Error('Exchange must not retain the old inline filter button');
+for (const contract of ['style={styles.floatingSortContainer}', 'accessibilityLabel="Sort by"', "onPress={() => openFilters('Sort by')}", "position: 'absolute', left: 0, right: 0, bottom: 14", 'paddingBottom: 92', '<Text style={styles.sheetTitle}>Sort by</Text>']) {
+  if (!home.includes(contract)) throw new Error('Exchange floating Sort by contract missing: ' + contract);
+}
