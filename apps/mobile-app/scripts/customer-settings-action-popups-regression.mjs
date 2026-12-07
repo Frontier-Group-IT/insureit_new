@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const screen = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
+const screen = readFileSync('apps/mobile-app/components/customer-profile-settings.tsx', 'utf8');
 const tabs = readFileSync('apps/mobile-app/components/ui.tsx', 'utf8');
 const popup = readFileSync('apps/mobile-app/components/customer-settings-action-popup.tsx', 'utf8');
 
@@ -21,7 +21,12 @@ assert.match(popup, /'feedback-success' \| 'language' \| 'sign-out' \| null/, 'O
 assert.match(popup, /isSuccess \? 'Done' : 'Got it'/, 'Single-action dialogs have clear button labels');
 assert.match(popup, /onPress=\{onClose\}/, 'Cancel dismisses dialog');
 assert.match(popup, /onPress=\{onConfirmSignOut\}/, 'Sign Out action is separately confirmed');
-assert.match(screen, /<UniversalBottomTabs role="customer"/, 'Settings navigation remains');
+const profile = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
+const legacy = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
+assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
+assert.doesNotMatch(profile, /router\.push\('\/customer\/settings-app-info'\)/, 'No separate settings menu');
+assert.match(legacy, /<Redirect href="\/customer\/profile"\s*\/>/, 'Old settings links redirect to Profile');
+
 assert.match(screen, /<CustomerPatternPad/, 'Pattern security remains');
 assert.match(popup, /paddingBottom: 20, alignItems: 'center'/, 'Card retains bottom padding');
 assert.match(popup, /fullButton: \{ alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, marginTop: 20 \}/, 'Single button uses intrinsic height');
@@ -30,14 +35,9 @@ assert.match(popup, /rowButton: \{ flex: 1 \}/, 'Sign-out row buttons remain equ
 assert.match(popup, /styles\.button, styles\.primaryButton, styles\.fullButton/, 'Single action uses full button style');
 assert.match(popup, /styles\.button, styles\.primaryButton, styles\.rowButton/, 'Sign-out primary action uses row sizing');
 assert.match(popup, /styles\.button, styles\.secondaryButton, styles\.rowButton/, 'Sign-out cancel uses row sizing');
-const scrollStart = screen.indexOf('<ScrollView style={styles.scroll}');
-const scrollEnd = screen.indexOf('</ScrollView>', scrollStart);
-assert.ok(scrollStart >= 0 && scrollEnd > scrollStart, 'Settings has a bounded scroll body');
-const scrollBody = screen.slice(scrollStart, scrollEnd);
-for (const label of ['ACCOUNT</SectionLabel>', 'DEVICE SECURITY', 'HELP &amp; SUPPORT', 'Check for updates', '{updateMessage ?']) assert.ok(scrollBody.includes(label), `${label} remains inside the scroll body`);
-assert.ok(screen.indexOf('<View style={styles.header}>') < scrollStart, 'Header stays outside scroll body');
-assert.match(screen, /scroll: \{ flex: 1, minHeight: 0 \}/, 'Scroll body may shrink to available viewport');
-assert.match(screen.slice(scrollEnd), /<UniversalBottomTabs role="customer"[^>]*bottomInset=\{insets.bottom\}[^>]*inFlow\s*\/>/, 'Settings opts into fixed sibling navigation with safe area');
+for (const label of ['ACCOUNT</SectionLabel>', 'DEVICE SECURITY', 'HELP &amp; SUPPORT', 'Check for updates', '{updateMessage ?']) assert.ok(screen.includes(label), label + ' stays inline');
+assert.match(tabs, /<ScrollView[\s\S]*?\{children\}[\s\S]*?<\/ScrollView>/, 'Shared Screen scrolls inline settings');
+assert.doesNotMatch(screen, /<ScrollView|<UniversalBottomTabs/, 'No nested screen or tabs');
 assert.match(tabs, /inFlow = false/, 'Other routes retain default overlay behavior');
 assert.match(tabs, /inFlow && styles\.bottomTabsInFlow/, 'Opt-in layout is applied');
 assert.match(tabs, /bottomTabsInFlow: \{ position: 'relative', flexShrink: 0 \}/, 'Tabs reserve their actual height');
