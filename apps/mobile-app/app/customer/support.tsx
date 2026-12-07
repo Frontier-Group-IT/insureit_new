@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
-import { Platform, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert,  Platform, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState, LoadingState, Message, Screen } from '@/components/ui';
 import { getCurrentSession, getCustomerForUser } from '@/lib/auth';
@@ -145,7 +145,10 @@ export default function SupportScreen() {
       <View style={styles.contactCard}>
         <View style={styles.contactIcon}><MaterialCommunityIcons name="phone-in-talk-outline" size={21} color={roleTheme.customer.accent} /></View>
         <View style={styles.contactCopy}><Text style={styles.contactTitle}>Need urgent help?</Text><Text style={styles.contactBody}>Our support desk is available for quick assistance.</Text></View>
-        <Pressable accessibilityRole="button" onPress={() => void callPhone(fallbackPhone)} style={styles.callButton}><MaterialCommunityIcons name="phone-outline" size={16} color="#FFFFFF" /><Text style={styles.callButtonText}>Call</Text></Pressable>
+        <View style={{ gap: 6 }}>
+          <Pressable accessibilityRole="button" onPress={() => void callPhone(fallbackPhone)} style={styles.callButton}><MaterialCommunityIcons name="phone-outline" size={16} color="#FFFFFF" /><Text style={styles.callButtonText}>Call</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="WhatsApp support" onPress={() => void Linking.openURL('https://wa.me/' + fallbackPhone.replace(/[^0-9]/g, '')).catch(() => Alert.alert('Unable to open WhatsApp', 'Please try again or use the Call button.'))} style={[styles.callButton, { backgroundColor: '#087E69' }]}><MaterialCommunityIcons name="whatsapp" size={16} color="#FFFFFF" /><Text style={styles.callButtonText}>WhatsApp</Text></Pressable>
+        </View>
       </View>
       {claims.length === 0 ? <Text style={styles.claimHint}>Add a claim first to route claim-specific support directly to its manager.</Text> : null}
     </Screen>
