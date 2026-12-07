@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
-import { Dimensions, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dimensions, Image, type ImageSourcePropType, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { palette } from '@/lib/theme';
 
@@ -9,6 +9,8 @@ export type AnchoredSearchOption = {
   id: string;
   label: string;
   meta?: string | null;
+  logo?: ImageSourcePropType | null;
+  disabled?: boolean;
 };
 
 export function AnchoredSearchSelect({
@@ -29,6 +31,8 @@ export function AnchoredSearchSelect({
   allowCustomValue = false,
   onCustomValue,
   hideLeadingIcon = false,
+  fixedInput = false,
+  selectedMeta,
 }: {
   label: string;
   selectedId?: string | null;
@@ -47,11 +51,14 @@ export function AnchoredSearchSelect({
   allowCustomValue?: boolean;
   onCustomValue?: (value: string) => void;
   hideLeadingIcon?: boolean;
+  fixedInput?: boolean;
+  selectedMeta?: string | null;
 }) {
   const anchorRef = useRef<View>(null);
   const searchInputRef = useRef<TextInput>(null);
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
   const windowSize = Dimensions.get('window');
 
 
@@ -64,13 +71,14 @@ export function AnchoredSearchSelect({
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || fixedInput) return;
     measureAnchor();
-  }, [open]);
+  }, [open, fixedInput]);
 
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (event) => setKeyboardHeight(event.endCoordinates.height));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    const update = (event: import('react-native').KeyboardEvent) => { setKeyboardHeight(event.endCoordinates.height); setKeyboardTop(event.endCoordinates.screenY); };
+    const show = Keyboard.addListener('keyboardDidShow', update);
+    const hide = Keyboard.addListener('keyboardDidHide', () => { setKeyboardHeight(0); setKeyboardTop(null); });
     return () => {
       show.remove();
       hide.remove();
@@ -103,11 +111,14 @@ export function AnchoredSearchSelect({
   const belowSpace = Math.max(0, visibleBottom - (anchor.y + anchor.height + 4));
   const aboveSpace = Math.max(0, anchor.y - 8);
   const openBelow = belowSpace >= 180 || belowSpace >= aboveSpace;
-  const menuMaxHeight = Math.max(120, Math.min(330, openBelow ? belowSpace : aboveSpace));
+  const fixedTop = Math.max(0, anchor.y);
+  const fixedBottom = keyboardTop ?? windowSize.height;
+  const fixedHeight = Math.max(48, Math.min(330, fixedBottom - fixedTop - 8));
+  const menuMaxHeight = fixedInput ? fixedHeight : Math.max(120, Math.min(330, openBelow ? belowSpace : aboveSpace));
   const fallbackWidth = Math.max(220, windowSize.width - 24);
   const menuWidth = anchor.width > 0 ? anchor.width : fallbackWidth;
   const menuLeft = anchor.width > 0 ? Math.min(anchor.x, Math.max(8, windowSize.width - menuWidth - 8)) : 12;
-  const menuTop = openBelow
+  const menuTop = fixedInput ? fixedTop : openBelow
     ? Math.min(anchor.y + anchor.height + 4, Math.max(8, visibleBottom - menuMaxHeight))
     : Math.max(8, anchor.y - menuMaxHeight - 4);
   const customValue = query.trim();
@@ -120,9 +131,10 @@ export function AnchoredSearchSelect({
         {!hideLeadingIcon ? <View style={styles.selectIcon}>
           <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />
         </View> : null}
-        <Text style={[styles.selectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>
-          {selectedLabel || placeholder}
-        </Text>
+        {fixedInput ? <View style={styles.selectedCopy}>
+          <Text style={[styles.selectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>
+          {selectedLabel && selectedMeta ? <Text style={styles.optionMeta} numberOfLines={1}>{selectedMeta}</Text> : null}
+        </View> : <Text style={[styles.selectValue, styles.legacySelectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open ${label.replace(/\s*\*$/, '').toLowerCase()} selector`}
@@ -135,7 +147,7 @@ export function AnchoredSearchSelect({
         </Pressable>
       </View>
 
-      <Modal
+      {(!fixedInput || open) ? <Modal
         visible={open}
         transparent
         animationType="none"
@@ -148,6 +160,7 @@ export function AnchoredSearchSelect({
             onPress={(event) => event.stopPropagation()}
             style={[
               styles.menu,
+              fixedInput && styles.fixedMenu,
               {
                 left: menuLeft,
                 top: menuTop,
@@ -156,7 +169,7 @@ export function AnchoredSearchSelect({
               },
             ]}
           >
-            <View style={styles.search}>
+            <View style={[styles.search, fixedInput && styles.fixedSearch, fixedInput && { minHeight: anchor.height } ]}>
               <MaterialCommunityIcons name="magnify" size={19} color="#145ED7" />
               <CustomerAnimatedSearchInput
                 ref={searchInputRef}
@@ -166,7 +179,7 @@ export function AnchoredSearchSelect({
                 returnKeyType="search"
                 placeholder={searchPlaceholder}
                 idleHints={[searchPlaceholder, "Search by name", "Type to filter options"]}
-                style={styles.searchInput}
+                style={fixedInput ? styles.fixedSearchInput : styles.searchInput}
               />
             </View>
 
@@ -193,13 +206,15 @@ export function AnchoredSearchSelect({
                   <Pressable
                     key={option.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    accessibilityState={{ selected: active, disabled: !!option.disabled }}
+                    disabled={option.disabled}
                     onPress={() => {
                       Keyboard.dismiss();
                       onSelect(option);
                     }}
-                    style={[styles.option, active && styles.optionActive]}
+                    style={[styles.option, active && styles.optionActive, option.disabled && styles.optionDisabled]}
                   >
+                    {option.logo ? <Image source={option.logo} resizeMode="contain" style={styles.optionLogo} accessible={false} /> : null}
                     <View style={styles.optionCopy}>
                       <Text style={[styles.optionText, active && styles.optionTextActive]} numberOfLines={1}>{option.label}</Text>
                       {option.meta ? <Text style={styles.optionMeta} numberOfLines={1}>{option.meta}</Text> : null}
@@ -211,7 +226,7 @@ export function AnchoredSearchSelect({
             </ScrollView>
           </Pressable>
         </Pressable>
-      </Modal>
+      </Modal> : null}
     </View>
   );
 }
@@ -222,7 +237,9 @@ const styles = StyleSheet.create({
   selectButton: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   selectButtonHidden: { opacity: 0 },
   selectIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#EEF5FF', alignItems: 'center', justifyContent: 'center' },
-  selectValue: { flex: 1, color: palette.navy, fontSize: 12.1, fontWeight: '700' },
+  legacySelectValue: { flex: 1 },
+  selectedCopy: { flex: 1, minWidth: 0 },
+  selectValue: { color: palette.navy, fontSize: 12.1, fontWeight: '700' },
   placeholder: { color: '#7A8798' },
   selectorTrigger: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   selectorTriggerPressed: { backgroundColor: '#EEF5FF', transform: [{ scale: 0.96 }] },
@@ -230,7 +247,12 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', maxHeight: 330, borderRadius: 15, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
   search: { minHeight: 50, margin: 7, borderRadius: 12, borderWidth: 2, borderColor: '#6FA1EA', backgroundColor: '#F0F6FF', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minHeight: 46, color: palette.navy, fontSize: 13, fontWeight: '700' },
-  options: { maxHeight: 270 },
+  fixedMenu: { borderWidth: 0, borderRadius: 11 },
+  fixedSearch: { margin: 0, borderRadius: 11, minHeight: 45, flexShrink: 0 },
+  fixedSearchInput: { flex: 1, minHeight: 40, color: palette.navy, fontSize: 12.5, fontWeight: '600' },
+  optionLogo: { width: 28, height: 28, marginRight: 8 },
+  optionDisabled: { opacity: 0.45 },
+  options: { maxHeight: 270, flexShrink: 1 },
   option: { minHeight: 54, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EEF2F6' },
   optionActive: { backgroundColor: '#EEF5FF' },
   customOption: { backgroundColor: '#F8FBFF' },

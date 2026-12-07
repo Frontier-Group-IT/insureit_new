@@ -19,3 +19,18 @@ assert.match(s, /uploadPolicyCopy\(target.customer_id, createdPolicy.id/);
 assert.match(s, /hideLeadingIcon/);
 assert.equal((s.match(/>₹<\/Text>/g)||[]).length, 1);
 console.log('Customer Add Policy reference and dynamic artwork contracts passed.');
+
+const selector = readFileSync(new URL('../components/anchored-search-select.tsx', import.meta.url), 'utf8');
+assert.match(s, /getVehicleBrandLogoSource\(selectedVehicle\?\.make\)/);
+assert.match(s, /getInsurerLogoSource\(selectedInsurer\?\.name\)/);
+assert.match(s, /selectedMeta=\{selectedInsurer\?\.branch_name/);
+assert.match(s, /disabled: protection.get\(vehicle.id\)\?\.blocking/);
+assert.match(s, /!protection.get\(vehicle.id\)\?\.blocking/);
+assert.match(s, /policyHero: \{[^\n]*alignItems: 'flex-end'/);
+assert.doesNotMatch(s, /policyHero: \{ minHeight: 150/);
+assert.equal((s.match(/\n\s+fixedInput\n/g)||[]).length, 2);
+assert.match(selector, /const menuTop = fixedInput \? fixedTop/);
+assert.match(selector, /fixedBottom - fixedTop - 8/);
+assert.match(selector, /if \(!open \|\| fixedInput\) return/);
+assert.match(selector, /disabled=\{option.disabled\}/);
+console.log('Add Policy compact header, catalog logos and fixed selector contracts passed.');
