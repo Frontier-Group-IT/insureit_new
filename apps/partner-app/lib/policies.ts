@@ -180,6 +180,7 @@ export async function listPartnerRenewals({
 }
 
 export type PartnerPolicyDetail = {
+  vehicleCorrection?: {registration:string;chassis:string;engine:string}|null;
   insuredCorrection?: {insured_name:string;insured_address:string|null}|null;
   policy: {
     id: string;
@@ -248,7 +249,9 @@ export async function getPartnerPolicyDetail(policyId: string) {
   if (!data) throw new Error('Policy detail is unavailable.');
   const correction = await supabase.rpc('partner_endorsed_insured_details_v1', {p_policy_id:policyId});
   if(correction.error && !['42883','PGRST202'].includes(correction.error.code)) throw correction.error;
-  return {...(data as PartnerPolicyDetail), insuredCorrection: correction.data as {insured_name:string;insured_address:string|null}|null};
+  const vehicle=await supabase.rpc('partner_endorsed_vehicle_details_v1',{p_policy_id:policyId});
+  if(vehicle.error && !['42883','PGRST202'].includes(vehicle.error.code))throw vehicle.error;
+  return {...(data as PartnerPolicyDetail), insuredCorrection: correction.data as {insured_name:string;insured_address:string|null}|null, vehicleCorrection:vehicle.data as {registration:string;chassis:string;engine:string}|null};
 }
 /** Returns the master intermediary name only when the policy is in the signed-in Partner's scope. */
 export async function getPartnerPolicyIntermediaryName(policyId: string): Promise<string | null> {
