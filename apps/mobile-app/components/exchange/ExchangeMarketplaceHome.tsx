@@ -1,3 +1,4 @@
+import { ExchangeListingActions } from '@/components/exchange/ExchangeListingActions';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -613,15 +614,7 @@ function FeaturedVehicleCard({
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.featureCard, pressed && styles.pressed]}>
       <View style={styles.featureImageWrap}>
         <Image source={vehicle.image} resizeMode="cover" style={styles.featureImage} />
-        <Pressable
-          onPress={(event) => {
-            event.stopPropagation();
-            onFavorite();
-          }}
-          style={styles.favoriteFloat}
-        >
-          <MaterialCommunityIcons name={favorite ? 'heart' : 'heart-outline'} size={18} color={favorite ? '#D7385E' : '#243349'} />
-        </Pressable>
+        <ExchangeListingActions title={vehicle.title} saved={favorite} onSave={onFavorite} />
       </View>
       <View style={styles.featureBody}>
         <Text numberOfLines={1} style={styles.featureTitle}>{vehicle.year ? `${vehicle.year} ` : ''}{vehicle.title}</Text>
@@ -658,6 +651,7 @@ function VehicleCard({
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.vehicleCard, pressed && styles.pressed]}>
       <View style={styles.vehicleImageWrap}>
         <Image source={vehicle.image} resizeMode="contain" style={styles.vehicleImage} />
+        <ExchangeListingActions title={vehicle.title} saved={favorite} onSave={onFavorite} />
         {vehicle.inspected ? (
           <View style={styles.inspectedPill}>
             <MaterialCommunityIcons name="shield-check" size={11} color="#0D7C58" />
@@ -671,15 +665,7 @@ function VehicleCard({
             <Text numberOfLines={1} style={styles.vehicleTitle}>{vehicle.year ? `${vehicle.year} ` : ''}{vehicle.title}</Text>
             <Text style={styles.vehicleMeta}>{formatKm(vehicle.km)} • {vehicle.fuel} • {vehicle.ownership}</Text>
           </View>
-          <Pressable
-            onPress={(event) => {
-              event.stopPropagation();
-              onFavorite();
-            }}
-            hitSlop={8}
-          >
-            <MaterialCommunityIcons name={favorite ? 'heart' : 'heart-outline'} size={20} color={favorite ? '#D7385E' : '#8B97A7'} />
-          </Pressable>
+
         </View>
         <View style={styles.locationLine}>
           <MaterialCommunityIcons name="map-marker-outline" size={13} color="#7B8797" />
@@ -889,7 +875,6 @@ const styles = StyleSheet.create({
   featureCard: { width: 330, overflow: 'hidden', borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE7F0' },
   featureImageWrap: { height: 180, margin: 9, borderRadius: 10, overflow: 'hidden', backgroundColor: '#EDF1F6' },
   featureImage: { width: '100%', height: '100%' },
-  favoriteFloat: { position: 'absolute', right: 9, top: 9, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   featureBody: { paddingHorizontal: 14, paddingBottom: 14, paddingTop: 4 },
   featureTitle: { color: '#0F1D33', fontSize: 14, fontWeight: '900' },
   featureMeta: { color: '#788598', fontSize: 10, fontWeight: '700' },
