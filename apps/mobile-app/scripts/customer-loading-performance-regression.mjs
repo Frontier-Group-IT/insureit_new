@@ -35,3 +35,14 @@ for (const page of ['vehicles', 'policies']) {
   assert.match(source, /useFocusEffect\(useCallback/);
   assert.match(source, /if \(revalidating\) return/);
 }
+
+const vehicleRegister = read('app/customer/vehicles.tsx');
+const policyRegister = read('app/customer/policies.tsx');
+for (const source of [vehicleRegister, policyRegister, home]) {
+  assert.doesNotMatch(source, /from\('(?:vehicles|policies|claims|claim_tasks|insurance_companies)'\)\.select\('\*'\)/);
+}
+assert.doesNotMatch(vehicleRegister, /from\('claims'\)/);
+assert.match(home, /select\('id,current_status'\)/);
+assert.match(home, /select\('claim_id,title'\)/);
+assert.match(vehicleRegister, /select\('[^']*chassis_no,engine_no'\)/);
+assert.match(policyRegister, /select\('id,name'\)/);

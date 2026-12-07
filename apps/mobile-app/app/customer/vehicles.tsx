@@ -16,7 +16,11 @@ import { customerInsurerDisplayName } from '@/lib/customer-insurer-display';
 import { getOperationalCustomerContexts, type CustomerAccountContext } from '@/lib/customer-context';
 import { supabase } from '@/lib/supabase';
 import { palette } from '@/lib/theme';
-import type { Claim, InsuranceCompany, Policy, Vehicle } from '@/lib/types';
+import type { InsuranceCompany, Policy, Vehicle } from '@/lib/types';
+
+type RegisterVehicle = Pick<Vehicle, 'id' | 'customer_id' | 'vehicle_no' | 'vehicle_type' | 'make' | 'model' | 'year' | 'permit_no' | 'national_permit_expiry_date' | 'local_permit_expiry_date' | 'road_tax_expiry_date' | 'puc_expiry_date' | 'fitness_expiry_date' | 'chassis_no' | 'engine_no'>;
+type RegisterPolicy = Pick<Policy, 'vehicle_id' | 'insurance_company_id' | 'policy_no' | 'start_date' | 'end_date'>;
+type RegisterInsurer = Pick<InsuranceCompany, 'id' | 'name'>;
 
 type PickedEndorsementFile = { name: string; mimeType?: string | null; size?: number | null; uri: string };
 
@@ -54,12 +58,11 @@ const insurerLogos = {
 
 export default function VehiclesScreen() {
   const router = useRouter();
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [vehicles, setVehicles] = useState<RegisterVehicle[]>([]);
     const vehiclePolicyActionLabel = 'Add Policy';
-  const [policies, setPolicies] = useState<Policy[]>([]);
+  const [policies, setPolicies] = useState<RegisterPolicy[]>([]);
   const [externalPolicies, setExternalPolicies] = useState<ExternalPolicy[]>([]);
-  const [insurers, setInsurers] = useState<InsuranceCompany[]>([]);
-  const [claims, setClaims] = useState<Claim[]>([]);
+  const [insurers, setInsurers] = useState<RegisterInsurer[]>([]);
   const [contexts, setContexts] = useState<CustomerAccountContext[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -85,10 +88,10 @@ export default function VehiclesScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     const started = Date.now();
-    type Snapshot = { vehicles: Vehicle[]; policies: Policy[]; externalPolicies: ExternalPolicy[]; claims: Claim[]; insurers: InsuranceCompany[] };
+    type Snapshot = { vehicles: RegisterVehicle[]; policies: RegisterPolicy[]; externalPolicies: ExternalPolicy[]; insurers: RegisterInsurer[] };
     const apply = (snapshot: Snapshot) => {
       setVehicles(snapshot.vehicles); setPolicies(snapshot.policies); setExternalPolicies(snapshot.externalPolicies);
-      setClaims(snapshot.claims); setInsurers(snapshot.insurers);
+      setInsurers(snapshot.insurers);
     };
     setLoading(true); setLoadError(false);
     async function load() {
@@ -100,7 +103,7 @@ export default function VehiclesScreen() {
       const ids = contexts.map((context) => context.customer_id);
       if (!active) return;
       setContexts(contexts);
-      if (!ids.length) { apply({ vehicles: [], policies: [], externalPolicies: [], claims: [], insurers: [] }); return; }
+      if (!ids.length) { apply({ vehicles: [], policies: [], externalPolicies: [], insurers: [] }); return; }
       const scope = await customerRegisterScope(session.access_token, contexts);
       if (!active) return;
       if (!scope) throw new Error('Account changed');
@@ -110,17 +113,16 @@ export default function VehiclesScreen() {
         console.info('[customer-performance]', { screen: 'vehicles', stage: 'cache-visible', elapsedMs: Date.now() - started });
       }
       if (ids.length) {
-        const [vehicleResult, policyResult, externalPolicyResult, claimResult, insurerResult] = await Promise.all([
-          supabase.from('vehicles').select('*').in('customer_id', ids).order('created_at', { ascending: false }),
-          supabase.from('policies').select('*').in('customer_id', ids),
+        const [vehicleResult, policyResult, externalPolicyResult, insurerResult] = await Promise.all([
+          supabase.from('vehicles').select('id,customer_id,vehicle_no,vehicle_type,make,model,year,permit_no,national_permit_expiry_date,local_permit_expiry_date,road_tax_expiry_date,puc_expiry_date,fitness_expiry_date,chassis_no,engine_no').in('customer_id', ids).order('created_at', { ascending: false }),
+          supabase.from('policies').select('vehicle_id,insurance_company_id,policy_no,start_date,end_date').in('customer_id', ids),
           (supabase as any).from('external_policies').select('id,customer_id,vehicle_id,insurance_company_id,policy_no,start_date,end_date').in('customer_id', ids),
-          supabase.from('claims').select('*').in('customer_id', ids),
-          supabase.from('insurance_companies').select('*'),
+          supabase.from('insurance_companies').select('id,name'),
         ]);
 
         if (!active || !isCustomerRegisterScopeCurrent(scope)) return;
-        if ([vehicleResult, policyResult, externalPolicyResult, claimResult, insurerResult].some(result => result.error)) throw new Error('Register refresh failed');
-        const snapshot: Snapshot = { vehicles: vehicleResult.data ?? [], policies: policyResult.data ?? [], externalPolicies: (externalPolicyResult.data ?? []) as ExternalPolicy[], claims: claimResult.data ?? [], insurers: insurerResult.data ?? [] };
+        if ([vehicleResult, policyResult, externalPolicyResult, insurerResult].some(result => result.error)) throw new Error('Register refresh failed');
+        const snapshot: Snapshot = { vehicles: vehicleResult.data ?? [], policies: policyResult.data ?? [], externalPolicies: (externalPolicyResult.data ?? []) as ExternalPolicy[], insurers: insurerResult.data ?? [] };
         writeCustomerRegister(scope, 'vehicles', snapshot);
         apply(snapshot);
         console.info('[customer-performance]', { screen: 'vehicles', stage: 'live-visible', elapsedMs: Date.now() - started });
@@ -949,7 +951,7 @@ function PulsingHealthDot({ tone }: { tone: 'red' | 'yellow' }) {
   return <Animated.View style={[styles.healthDot, tone === 'red' ? styles.healthDotRed : styles.healthDotYellow, { opacity, transform: [{ scale }] }]} />;
 }
 
-function vehicleComplianceHealth(vehicle: Vehicle, policy?: Pick<VehiclePolicyDisplay, 'end_date'>): ComplianceHealth {
+function vehicleComplianceHealth(vehicle: RegisterVehicle, policy?: Pick<VehiclePolicyDisplay, 'end_date'>): ComplianceHealth {
   const documents = [
     { key: 'policy', date: policy?.end_date ?? null },
     { key: 'puc', date: vehicle.puc_expiry_date },
@@ -1000,7 +1002,7 @@ function vehicleComplianceHealth(vehicle: Vehicle, policy?: Pick<VehiclePolicyDi
   };
 }
 
-function policyForVehicle(vehicleId: string, policies: Policy[], externalPolicies: ExternalPolicy[]): VehiclePolicyDisplay | undefined {
+function policyForVehicle(vehicleId: string, policies: RegisterPolicy[], externalPolicies: ExternalPolicy[]): VehiclePolicyDisplay | undefined {
   const candidates: VehiclePolicyDisplay[] = [
     ...policies.filter((policy) => policy.vehicle_id === vehicleId).map((policy) => ({ vehicle_id: policy.vehicle_id, insurance_company_id: policy.insurance_company_id, policy_no: policy.policy_no, start_date: policy.start_date, end_date: policy.end_date, source: 'sibl' as const })),
     ...externalPolicies.filter((policy) => policy.vehicle_id === vehicleId).map((policy) => ({ vehicle_id: policy.vehicle_id, insurance_company_id: policy.insurance_company_id, policy_no: policy.policy_no, start_date: policy.start_date, end_date: policy.end_date, source: 'external' as const })),
@@ -1024,7 +1026,7 @@ function isPolicyActive(policy: Pick<VehiclePolicyDisplay, 'start_date' | 'end_d
   return policy.start_date <= currentDate && policy.end_date >= currentDate;
 }
 
-function vehicleClassCode(vehicle: Vehicle) {
+function vehicleClassCode(vehicle: RegisterVehicle) {
   const normalized = (vehicle.vehicle_type ?? '').trim().toUpperCase();
   if (normalized === 'PCP' || normalized.startsWith('PCP ')) return 'PCP';
   if (
@@ -1046,7 +1048,7 @@ function vehicleClassCode(vehicle: Vehicle) {
   return normalized || 'GCV';
 }
 
-function vehicleSketchFor(vehicle: Vehicle) {
+function vehicleSketchFor(vehicle: RegisterVehicle) {
   switch (vehicleClassCode(vehicle)) {
     case 'GCV': return gcvTruckImage;
     case 'PCP': return carSketch;
@@ -1058,7 +1060,7 @@ function vehicleSketchFor(vehicle: Vehicle) {
   }
 }
 
-function isPrivateVehicle(vehicle: Vehicle) {
+function isPrivateVehicle(vehicle: RegisterVehicle) {
   return vehicleClassCode(vehicle) === 'PCP';
 }
 

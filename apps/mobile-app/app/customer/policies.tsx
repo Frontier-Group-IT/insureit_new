@@ -18,6 +18,9 @@ import { customerInsurerDisplayName } from '@/lib/customer-insurer-display';
 import { palette } from '@/lib/theme';
 import type { InsuranceCompany, Vehicle } from '@/lib/types';
 
+type RegisterVehicle = Pick<Vehicle, 'id' | 'customer_id' | 'vehicle_no' | 'vehicle_type' | 'make' | 'model' | 'year'>;
+type RegisterInsurer = Pick<InsuranceCompany, 'id' | 'name'>;
+
 type PolicyFilter = 'All' | 'Active' | 'Renewal Due' | 'Expired';
 type PolicyCategoryFilter = 'All' | 'Motor' | 'Non-Motor' | 'Health' | 'Life';
 type PolicyTone = 'active' | 'due' | 'expired';
@@ -72,8 +75,8 @@ function masterLogoUrl(kind: 'manufacturer' | 'insurer', name: string | null | u
 export default function PoliciesScreen() {
   const router = useRouter();
   const [policies, setPolicies] = useState<PolicyRow[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [companies, setCompanies] = useState<InsuranceCompany[]>([]);
+  const [vehicles, setVehicles] = useState<RegisterVehicle[]>([]);
+  const [companies, setCompanies] = useState<RegisterInsurer[]>([]);
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<PolicyCategoryFilter>('All');
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
@@ -92,7 +95,7 @@ export default function PoliciesScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     const started = Date.now();
-    type Snapshot = { policies: PolicyRow[]; vehicles: Vehicle[]; companies: InsuranceCompany[] };
+    type Snapshot = { policies: PolicyRow[]; vehicles: RegisterVehicle[]; companies: RegisterInsurer[] };
     const apply = (snapshot: Snapshot) => { setPolicies(snapshot.policies); setVehicles(snapshot.vehicles); setCompanies(snapshot.companies); };
     setLoading(true); setLoadError(false);
     async function load() {
@@ -130,8 +133,8 @@ export default function PoliciesScreen() {
             .in('customer_id', ids)
             .not('final_policy_id', 'is', null)
             .order('converted_at', { ascending: false }),
-          supabase.from('vehicles').select('*').in('customer_id', ids),
-          supabase.from('insurance_companies').select('*'),
+          supabase.from('vehicles').select('id,customer_id,vehicle_no,vehicle_type,make,model,year').in('customer_id', ids),
+          supabase.from('insurance_companies').select('id,name'),
         ]);
 
         if (!active || !isCustomerRegisterScopeCurrent(scope)) return;
@@ -520,7 +523,7 @@ function PolicySummaryColumn({
   tertiaryMuted = false,
   tertiaryDotColor,
 }: {
-  vehicle?: Vehicle;
+  vehicle?: RegisterVehicle;
   icon: ImageSourcePropType | null;
   remoteLogoUrl?: string | null;
   remoteSvgUrl?: string | null;

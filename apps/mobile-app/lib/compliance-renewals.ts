@@ -1,5 +1,8 @@
 import type { Policy, Vehicle } from './types';
 
+type RenewalVehicle = Pick<Vehicle, 'id' | 'customer_id' | 'vehicle_no' | 'permit_no' | 'national_permit_expiry_date' | 'local_permit_expiry_date' | 'road_tax_expiry_date' | 'puc_expiry_date' | 'fitness_expiry_date'>;
+type RenewalPolicy = Pick<Policy, 'vehicle_id' | 'policy_no' | 'end_date'>;
+
 export const RENEWAL_DUE_WINDOW_DAYS = 45;
 
 export type ComplianceDocumentKey =
@@ -39,8 +42,8 @@ type CustomerNameMap = Map<string, string>;
 const trackedDocuments: Array<{
   key: ComplianceDocumentKey;
   title: string;
-  getExpiry: (vehicle: Vehicle, latestPolicy?: Policy | null) => string | null | undefined;
-  getMeta?: (vehicle: Vehicle, latestPolicy?: Policy | null) => string | undefined;
+  getExpiry: (vehicle: RenewalVehicle, latestPolicy?: RenewalPolicy | null) => string | null | undefined;
+  getMeta?: (vehicle: RenewalVehicle, latestPolicy?: RenewalPolicy | null) => string | undefined;
 }> = [
   { key: 'insurance_policy', title: 'Insurance Policy', getExpiry: (_vehicle, policy) => policy?.end_date, getMeta: (_vehicle, policy) => policy?.policy_no ?? undefined },
   { key: 'national_permit', title: 'National permit', getExpiry: (vehicle) => vehicle.national_permit_expiry_date, getMeta: (vehicle) => vehicle.permit_no ?? undefined },
@@ -56,8 +59,8 @@ const allDocuments: Array<{ key: ComplianceDocumentKey; title: string; tracked: 
 ];
 
 export function buildComplianceRenewals(input: {
-  vehicles: Vehicle[];
-  policies: Policy[];
+  vehicles: RenewalVehicle[];
+  policies: RenewalPolicy[];
   customerNames?: CustomerNameMap;
   now?: Date;
 }) {
@@ -114,8 +117,8 @@ export function buildComplianceRenewals(input: {
   };
 }
 
-function latestPolicyByVehicle(policies: Policy[]) {
-  const result = new Map<string, Policy>();
+function latestPolicyByVehicle(policies: RenewalPolicy[]) {
+  const result = new Map<string, RenewalPolicy>();
   for (const policy of policies) {
     const current = result.get(policy.vehicle_id);
     if (!current || new Date(policy.end_date).getTime() > new Date(current.end_date).getTime()) {

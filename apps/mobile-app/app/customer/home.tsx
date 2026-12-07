@@ -24,24 +24,18 @@ const fleetSketch = require('../../assets/brand/dashboard/dashboard-fleet-hero.p
 const claimsDeskPhone = '+916264911014';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-type ExternalPolicyRow = {
-  id: string;
-  customer_id: string;
-  vehicle_id: string;
-  insurance_company_id: string | null;
-  policy_no: string;
-  policy_type: string;
-  start_date: string;
-  end_date: string;
-  premium_amount?: number | null;
-  insured_declared_value?: number | null;
-};
+type ExternalPolicyRow = Pick<Policy, 'vehicle_id' | 'policy_no' | 'end_date'>;
 
 type ClaimFinancialRow = {
   claim_id: string;
   estimate_amount: number | null;
   do_amount: number | null;
 };
+
+type DashboardVehicle = Pick<Vehicle, 'id' | 'customer_id' | 'vehicle_no' | 'vehicle_type' | 'make' | 'model' | 'year' | 'permit_no' | 'national_permit_expiry_date' | 'local_permit_expiry_date' | 'road_tax_expiry_date' | 'puc_expiry_date' | 'fitness_expiry_date'>;
+type DashboardPolicy = Pick<Policy, 'vehicle_id' | 'policy_no' | 'end_date'>;
+type DashboardClaim = Pick<Claim, 'id' | 'current_status'>;
+type DashboardTask = Pick<ClaimTask, 'claim_id' | 'title'>;
 
 const closedStatuses = new Set<Claim['current_status']>(['Settled', 'Closed', 'Rejected', 'Claim Complete']);
 
@@ -52,11 +46,11 @@ export default function CustomerMockupHomeScreen() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [selectedContext, setSelectedContext] = useState<CustomerAccountContext | null>(null);
   const [onboarding, setOnboarding] = useState<CustomerOnboardingApplication | null>(null);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [policies, setPolicies] = useState<Policy[]>([]);
-  const [claims, setClaims] = useState<Claim[]>([]);
+  const [vehicles, setVehicles] = useState<DashboardVehicle[]>([]);
+  const [policies, setPolicies] = useState<DashboardPolicy[]>([]);
+  const [claims, setClaims] = useState<DashboardClaim[]>([]);
   const [claimFinancials, setClaimFinancials] = useState<ClaimFinancialRow[]>([]);
-  const [tasks, setTasks] = useState<ClaimTask[]>([]);
+  const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [financialState, setFinancialState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [refreshing, setRefreshing] = useState(false);
@@ -110,11 +104,11 @@ export default function CustomerMockupHomeScreen() {
       if (current()) setKycPromptDismissed(Boolean(promptDismissed) || Boolean(nextCustomer) || nextOnboarding?.status === 'submitted' || nextOnboarding?.status === 'under_review');
       if (nextCustomer && !isPortfolioDashboardContext(selected)) {
         const [vehicleResult, policyResult, externalPolicyResult, claimResult, taskResult] = await Promise.all([
-          supabase.from('vehicles').select('*').eq('customer_id', nextCustomer.id),
-          supabase.from('policies').select('*').eq('customer_id', nextCustomer.id),
-          (supabase as any).from('external_policies').select('id,customer_id,vehicle_id,insurance_company_id,policy_no,policy_type,start_date,end_date,premium_amount,insured_declared_value').eq('customer_id', nextCustomer.id),
-          supabase.from('claims').select('*').eq('customer_id', nextCustomer.id),
-          supabase.from('claim_tasks').select('*').eq('status', 'open').order('created_at', { ascending: false }),
+          supabase.from('vehicles').select('id,customer_id,vehicle_no,vehicle_type,make,model,year,permit_no,national_permit_expiry_date,local_permit_expiry_date,road_tax_expiry_date,puc_expiry_date,fitness_expiry_date').eq('customer_id', nextCustomer.id),
+          supabase.from('policies').select('vehicle_id,policy_no,end_date').eq('customer_id', nextCustomer.id),
+          (supabase as any).from('external_policies').select('vehicle_id,policy_no,end_date').eq('customer_id', nextCustomer.id),
+          supabase.from('claims').select('id,current_status').eq('customer_id', nextCustomer.id),
+          supabase.from('claim_tasks').select('claim_id,title').eq('status', 'open').order('created_at', { ascending: false }),
         ]);
         if (!current()) return;
         timing('registers');
@@ -327,7 +321,7 @@ function DashboardIntro({ firstName, lastUpdated, attentionCount, groupName, onA
   );
 }
 
-function FleetSnapshot({ vehicles, protectedVehicles, protectionScore, onOpen }: { vehicles: Vehicle[]; protectedVehicles: number; protectionScore: number; onOpen: () => void }) {
+function FleetSnapshot({ vehicles, protectedVehicles, protectionScore, onOpen }: { vehicles: DashboardVehicle[]; protectedVehicles: number; protectionScore: number; onOpen: () => void }) {
   const unprotected = Math.max(vehicles.length - protectedVehicles, 0);
   return (
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.fleetCard, pressed && styles.cardPressed]}>
@@ -567,21 +561,8 @@ function formatClaimAmount(value: number) {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
-function externalToPolicy(policy: ExternalPolicyRow): Policy {
-  return {
-    id: policy.id,
-    created_at: undefined,
-    updated_at: undefined,
-    customer_id: policy.customer_id,
-    vehicle_id: policy.vehicle_id,
-    insurance_company_id: policy.insurance_company_id ?? '',
-    policy_no: policy.policy_no,
-    policy_type: policy.policy_type,
-    start_date: policy.start_date,
-    end_date: policy.end_date,
-    premium_amount: policy.premium_amount ?? null,
-    insured_declared_value: policy.insured_declared_value ?? null,
-  };
+function externalToPolicy(policy: ExternalPolicyRow): DashboardPolicy {
+  return { vehicle_id: policy.vehicle_id, policy_no: policy.policy_no, end_date: policy.end_date };
 }
 
 function timeGreeting() { const hour = new Date().getHours(); if (hour < 12) return 'Good Morning'; if (hour < 17) return 'Good Afternoon'; return 'Good Evening'; }
@@ -788,7 +769,7 @@ const styles = StyleSheet.create({
 });
 
 // Native horizontal scrolling owns touch gestures; idle scrolling uses the same offset.
-type VehicleMarqueeProps = { vehicles: Vehicle[]; renderCard: (vehicle: Vehicle, key: string) => React.ReactNode };
+type VehicleMarqueeProps = { vehicles: DashboardVehicle[]; renderCard: (vehicle: DashboardVehicle, key: string) => React.ReactNode };
 
 function VehicleMarquee(props: VehicleMarqueeProps) {
   return Platform.OS === 'ios' ? <IOSVehicleMarquee {...props} /> : <LegacyVehicleMarquee {...props} />;
