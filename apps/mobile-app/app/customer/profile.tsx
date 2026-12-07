@@ -687,5 +687,5 @@ const styles = StyleSheet.create({
   documentModalPrimary: { backgroundColor: palette.navy },
   documentModalSecondaryText: { color: palette.navy, fontSize: 13, fontWeight: '800' },
   documentModalPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  preferenceToggle: { minHeight: 52, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, preferenceLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 }, signOut: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF7F7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, marginBottom: 8 }, signOutText: { color: '#C43838', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
+  preferenceToggle: { minHeight: 52, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, preferenceLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
 });
