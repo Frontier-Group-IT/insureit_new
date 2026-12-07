@@ -1,3 +1,5 @@
+- **2026-12-07 — Customer Settings cleanup:** IMPLEMENTED on `fix/customer-settings-remove-support-info-20261207`: hide Customer Support only in Settings, remove App Information display, retain other support actions, manual/automatic updates, feedback version metadata, security and navigation. Updated existing Settings regression contracts. CI and installed-device QA UNVERIFIED; no merge or OTA authorized.
+
 ## 2026-12-07 — Customer Exchange banner artwork alignment
 
 - **2026-12-07 — Customer Exchange banner artwork alignment:** replace edge-only absolute cover image with explicit 100% width/height absolute image using contain in shared IntentCard. Preserve 16:9 card, original four local JPEGs, copy overlay, carousel gestures/cycling and all other UI. Regression added to existing Exchange contract. Native visual QA pending; no backend/native dependencies changed.
