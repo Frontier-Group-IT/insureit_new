@@ -50,6 +50,10 @@ type ReconciliationOverview = {
   notApplicable: number;
 };
 
+const MIS_PAGE_SIZE = 50;
+const MIS_DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const MIS_AMOUNT_FORMAT = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const MIS_PERCENT_FORMAT = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const PRESET_PERIODS: Array<{ value: Exclude<Period, "custom">; label: string }> = [
   { value: "last_month", label: "Last month" },
   { value: "mtd", label: "MTD" },
@@ -396,6 +400,8 @@ function StatusChip({ label, value, tone = "neutral" }: { label: string; value: 
 function BusinessMisTable({ rows, loadFailed, onOpenReconciliation }: { rows: BusinessMisClientCell[][]; loadFailed: boolean; onOpenReconciliation: (lookup: AccountsPolicyReconciliationLookup) => void }) {
   const [queue, setQueue] = useState<ReconciliationQueue>("all");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const indexed = useMemo(() => rows.map((row, index) => ({ row, index, state: rowReconciliationState(row) })), [rows]);
   const counts = useMemo(() => {
     const next: Record<ReconciliationQueue, number> = { all: indexed.length, pending: 0, partial: 0, variance: 0, reconciled: 0, not_applicable: 0 };
@@ -408,6 +414,12 @@ function BusinessMisTable({ rows, loadFailed, onOpenReconciliation }: { rows: Bu
     if (!normalizedQuery) return true;
     return normalizeSearch(item.row.map((cell) => String(cell ?? "")).join(" ")).includes(normalizedQuery);
   }), [indexed, normalizedQuery, queue]);
+  const pageCount = Math.max(1, Math.ceil(matches.length / MIS_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageStart = currentPage * MIS_PAGE_SIZE;
+  const visibleRows = matches.slice(pageStart, pageStart + MIS_PAGE_SIZE);
+  useEffect(() => { setPage(0); }, [rows, queue, normalizedQuery]);
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [currentPage, rows, queue, normalizedQuery]);
 
   return <section className="min-w-0 overflow-hidden rounded-2xl border border-[#dbe3ee] bg-white shadow-sm">
     <div className="border-b border-[#e8edf4] px-3 py-2">
@@ -424,23 +436,30 @@ function BusinessMisTable({ rows, loadFailed, onOpenReconciliation }: { rows: Bu
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-[#edf1f5] pt-2">
         {RECONCILIATION_QUEUES.map((item) => <button key={item.value} type="button" onClick={() => setQueue(item.value)} className={`rounded-full border px-2.5 py-1 text-[7.5px] font-bold tabular-nums transition ${queue === item.value ? "border-[#17365D] bg-[#17365D] text-white" : queueTone(item.value)}`}>{item.label} {integer(counts[item.value])}</button>)}
-        <span className="ml-auto text-[7.5px] font-semibold tabular-nums text-[#7c899b]">Showing {integer(matches.length)} of {integer(rows.length)}</span>
+        <span className="ml-auto text-[7.5px] font-semibold tabular-nums text-[#7c899b]">Showing {integer(matches.length ? pageStart + 1 : 0)}–{integer(pageStart + visibleRows.length)} of {integer(matches.length)} matches ({integer(rows.length)} total)</span>
       </div>
     </div>
     {loadFailed ? <div className="px-4 py-10 text-center text-[9px] font-semibold text-[#b42318]">Business MIS data could not be refreshed.</div> :
-      <div className="max-h-[calc(100vh-255px)] min-h-[420px] overflow-auto">
+      <div ref={scrollRef} className="max-h-[calc(100vh-255px)] min-h-[420px] overflow-auto">
         <table className="w-max min-w-full border-separate border-spacing-0 text-left">
           <thead className="sticky top-0 z-20">
             <tr><th className="sticky left-0 z-30 whitespace-nowrap border-b border-r border-[#dfe6ef] bg-[#eef2f7] px-3 py-2 text-left text-[7.25px] font-black uppercase tracking-[.04em] text-[#526174]">Recon status</th>{BUSINESS_MIS_HEADERS.map((header, index) => <th key={header} className={headerClass(index)}>{header}</th>)}</tr>
           </thead>
           <tbody>
-            {matches.length ? matches.map(({ row, index: rowIndex, state }) => <tr key={`${rowIndex}-${String(row[12] ?? "")}`} className="group hover:bg-[#f8fbff]">
+            {visibleRows.length ? visibleRows.map(({ row, index: rowIndex, state }) => <tr key={`${rowIndex}-${String(row[12] ?? "")}`} className="group hover:bg-[#f8fbff]">
               <td className="sticky left-0 z-10 min-w-[110px] border-b border-r border-[#edf1f5] bg-white px-3 py-2 group-hover:bg-[#f8fbff]"><ReconciliationStatePill state={state} /></td>
               {row.map((cell, columnIndex) => <td key={columnIndex} className={cellClass(columnIndex)}>{columnIndex === 12 && String(cell ?? "").trim() ? <button type="button" title="Open reconciliation" onClick={() => onOpenReconciliation({ policyNumber: String(row[12] ?? ""), registrationNumber: String(row[6] ?? ""), insuredName: String(row[7] ?? ""), insurerName: String(row[13] ?? "") })} className="group/policy inline-flex items-center gap-1.5 text-left font-semibold text-[#17365D] underline decoration-[#b8c8d9] decoration-dotted underline-offset-2 transition hover:text-[#0f766e] hover:decoration-[#0f766e]"><span>{formatMisCell(cell, columnIndex)}</span><span className="rounded border border-[#dce4ee] bg-white px-1 py-0 text-[6px] font-bold uppercase tracking-[.04em] text-[#7c899b] opacity-0 transition group-hover/policy:opacity-100 group-focus/policy:opacity-100">Reconcile</span></button> : formatMisCell(cell, columnIndex)}</td>)}
             </tr>) : <tr><td colSpan={BUSINESS_MIS_HEADERS.length + 1} className="px-4 py-12 text-center text-[9px] font-medium text-[#98a2b3]">No Business MIS records match the selected reconciliation status and search.</td></tr>}
           </tbody>
         </table>
       </div>}
+    {!loadFailed && matches.length > MIS_PAGE_SIZE ? <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#e8edf4] px-3 py-2 text-[9px] font-semibold text-[#526174]" aria-label="Business MIS pagination">
+      <button type="button" disabled={currentPage === 0} onClick={() => setPage(0)} className="rounded border border-[#dce4ee] px-2 py-1 disabled:opacity-40">First</button>
+      <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} className="rounded border border-[#dce4ee] px-2 py-1 disabled:opacity-40">Previous</button>
+      <span>Page {integer(currentPage + 1)} of {integer(pageCount)}</span>
+      <button type="button" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)} className="rounded border border-[#dce4ee] px-2 py-1 disabled:opacity-40">Next</button>
+      <button type="button" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(pageCount - 1)} className="rounded border border-[#dce4ee] px-2 py-1 disabled:opacity-40">Last</button>
+    </div> : null}
   </section>;
 }
 
@@ -477,13 +496,13 @@ function formatMisCell(value: BusinessMisClientCell, index: number) {
   if (value === "" || value === null || value === undefined) return "—";
   if (BUSINESS_MIS_DATE_COLUMNS.has(index) && typeof value === "string") {
     const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) return new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(parsed);
+    if (!Number.isNaN(parsed.getTime())) return MIS_DATE_FORMAT.format(parsed);
   }
   if (BUSINESS_MIS_AMOUNT_COLUMNS.has(index) && typeof value === "number") {
-    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
+    return MIS_AMOUNT_FORMAT.format(value);
   }
   if (BUSINESS_MIS_PERCENT_COLUMNS.has(index) && typeof value === "number") {
-    return new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    return MIS_PERCENT_FORMAT.format(value);
   }
   return String(value);
 }
