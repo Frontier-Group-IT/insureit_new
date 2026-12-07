@@ -6,6 +6,12 @@ import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-read-access";
 import { normalizePolicyNumber } from "@/lib/policy-intake-duplicate";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
+// Server-only lookup: callers must have already authorized this exact policy.
+export async function loadEndorsedCustomerDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,customerId:string){
+ const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<{insured_name:string;insured_address:string|null}>();
+ if(error){if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;throw Error("Endorsed insured details unavailable");}
+ return data;
+}
 export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true")throw Error("Endorsements are not enabled");
  const profile=await requirePolicyEditor(policyId);
@@ -21,6 +27,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(i.error||p.error||d.error||!i.data||!p.data||!d.data||i.data.final_policy_id||i.data.policy_type!=="motor"||p.data.business_line!=="Motor"||!["processing","ready_for_review","in_review","needs_attention"].includes(i.data.status)||i.data.assigned_to_profile_id&&i.data.assigned_to_profile_id!==profile.id||i.data.storage_bucket!==d.data.storage_bucket||i.data.storage_path!==d.data.storage_path)throw Error("Endorsement is not eligible");
  const [v,customer]=await Promise.all([admin.from("vehicles").select("vehicle_no,chassis_no,engine_no,updated_at").eq("id",p.data.vehicle_id).single(),admin.from("customers").select("contact_name,address,updated_at").eq("id",p.data.customer_id).single()]);
  if(customer.error||!customer.data||v.error||!v.data)throw Error("Master details unavailable");
+ const correctedCustomer=await loadEndorsedCustomerDetails(admin,policyId,String(p.data.customer_id));
  const fields=Array.isArray(i.data.ocr_fields)?i.data.ocr_fields as Array<{key:string;value:string}>:[];
  const field=(k:string)=>normalizePolicyNumber(fields.find(f=>f.key===k)?.value??"");
  const incoming=field("policy_number");
@@ -28,7 +35,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(alias?.error)throw Error("Policy number verification unavailable");
  if(alias?.data&&alias.data.policy_id!==policyId)throw Error("Policy number belongs to another policy");
  if(v.error||!incoming||!(incoming===normalizePolicyNumber(p.data.policy_no)||alias?.data?.policy_id===policyId||field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.data?.vehicle_no??"")||field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.data?.chassis_no??"")))throw Error("Original policy relationship requires verification");
- return {intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(customer.data.contact_name??""),address:String(customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data.updated_at),registration:String(v.data.vehicle_no??""),chassis:String(v.data.chassis_no??""),engine:String(v.data.engine_no??"")};
+ return {intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data.updated_at),registration:String(v.data.vehicle_no??""),chassis:String(v.data.chassis_no??""),engine:String(v.data.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
 export async function loadEndorsementHistory(policyId:string):Promise<EndorsementHistory[]>{
