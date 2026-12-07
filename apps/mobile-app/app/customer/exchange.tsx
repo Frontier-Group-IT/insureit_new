@@ -20,6 +20,7 @@ import { Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CustomerPageSkeleton } from '@/components/customer-page-skeleton';
 import { BrandLogo } from '@/components/first-look';
 import { NotificationBell } from '@/components/realtime-notifications';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
@@ -723,11 +724,9 @@ export default function ExchangeMarketplaceScreen() {
       <StatusBar style="light" backgroundColor="#081F48" />
         <View style={styles.shell}>
           <PremiumHeader onBack={() => router.replace('/customer/home')} />
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}><MaterialCommunityIcons name="truck-fast-outline" size={28} color="#5B5FF9" /></View>
-            <Text style={styles.emptyTitle}>Opening Exchange</Text>
-            <Text style={styles.emptyCopy}>Loading live marketplace inventory and your activity.</Text>
-          </View>
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            <CustomerPageSkeleton pathname="/customer/exchange" label="Loading Exchange" />
+          </ScrollView>
         </View>
       </SafeAreaView>
     );
