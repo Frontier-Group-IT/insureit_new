@@ -310,6 +310,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-07 — Customer Exchange loading skeleton:** replace the initial Opening Exchange card with the shared animated CustomerPageSkeleton's Exchange-specific layout (heading/CTA, carousel, featured vehicle cards, category strip, location/search and list). Preserve header, data loading, refresh, errors, navigation and other skeleton variants. Extend existing loading regression; CI and Android/iOS visual QA pending. UI-only; no backend, schema, native build, merge or OTA without approval.
+
 - **2026-12-07 — Partner vehicle artwork logo cleanup:** remove separate manufacturer badge and stacked gap from Customer Details vehicle identity, Policy Details motor identity and Claim Details hero. Keep model/category artwork, make/model text, insurer logos, non-motor icon, existing navigation and permissions. Shared Android/iOS Partner App only; regression updated. CI and device visual QA pending; no native/backend changes or production publish before approval.
 
 - **2026-12-07 — Customer Home iOS touch isolation:** branch `fix/customer-home-ios-touch-isolation-20261207` removes iOS per-frame programmatic carousel scrolling as a conservative mitigation for reported unresponsive Home actions. Keeps manual native swipe and vehicle cards, Android legacy carousel and 28px/s unchanged; iOS automatic motion temporarily suspended pending real-device UAT. Quick Action icons/badge do not capture taps, noninteractive badge animation, closed KYC modal unmounted; all destination handlers unchanged. Static regression added. Root cause not proven without device traces. No native build or DB change.
