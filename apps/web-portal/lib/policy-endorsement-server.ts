@@ -7,15 +7,34 @@ import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-r
 import { normalizePolicyNumber } from "@/lib/policy-intake-duplicate";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 // Server-only lookup: callers must have already authorized this exact policy.
-export async function loadEndorsedCustomerDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,customerId:string){
- const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<{insured_name:string;insured_address:string|null;insured_phone:string|null}>();
- if(error){if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;throw Error("Endorsed insured details unavailable");}
- return data;
+function isMissingEndorsementColumn(error:{code:string;message:string},column:string){
+ return ["42703","PGRST204"].includes(error.code)&&error.message.toLowerCase().includes(column);
 }
-export async function loadEndorsedVehicleDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,vehicleId:string){
- const {data,error}=await admin.from("policy_endorsed_vehicle_details").select("registration,chassis,engine,specification").eq("policy_id",policyId).eq("vehicle_id",vehicleId).maybeSingle<{registration:string;chassis:string;engine:string;specification:Record<string,string>}>();
- if(error){if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;throw Error("Endorsed vehicle details unavailable");}
- return data;
+type InsuredDetails={insured_name:string;insured_address:string|null;insured_phone:string|null};
+type VehicleDetails={registration:string;chassis:string;engine:string;specification:Record<string,string>};
+export async function loadEndorsedCustomerDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,customerId:string,strict=false){
+ const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
+ if(!error)return data;
+ // A rolling deployment can encounter the old schema. Keep old endorsed values,
+ // never replace them with master data; an endorsement write still fails closed.
+ if(!strict&&isMissingEndorsementColumn(error,"insured_phone")){
+   const legacy=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<Omit<InsuredDetails,"insured_phone">>();
+   if(!legacy.error)return legacy.data?{...legacy.data,insured_phone:null}:null;
+ }
+ if(!strict&&process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;
+ console.error("Endorsed insured details lookup failed",{code:error.code});
+ throw Error("Endorsed insured details unavailable");
+}
+export async function loadEndorsedVehicleDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,vehicleId:string,strict=false){
+ const {data,error}=await admin.from("policy_endorsed_vehicle_details").select("registration,chassis,engine,specification").eq("policy_id",policyId).eq("vehicle_id",vehicleId).maybeSingle<VehicleDetails>();
+ if(!error)return data;
+ if(!strict&&isMissingEndorsementColumn(error,"specification")){
+   const legacy=await admin.from("policy_endorsed_vehicle_details").select("registration,chassis,engine").eq("policy_id",policyId).eq("vehicle_id",vehicleId).maybeSingle<Omit<VehicleDetails,"specification">>();
+   if(!legacy.error)return legacy.data?{...legacy.data,specification:{}}:null;
+ }
+ if(!strict&&process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;
+ console.error("Endorsed vehicle details lookup failed",{code:error.code});
+ throw Error("Endorsed vehicle details unavailable");
 }
 export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true")throw Error("Endorsements are not enabled");
@@ -32,8 +51,8 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(i.error||p.error||d.error||!i.data||!p.data||!d.data||i.data.final_policy_id||!["motor","non_motor","life","health"].includes(i.data.policy_type)||!["Motor","Non Motor"].includes(p.data.business_line)||!["processing","ready_for_review","in_review","needs_attention"].includes(i.data.status)||i.data.assigned_to_profile_id&&i.data.assigned_to_profile_id!==profile.id||i.data.storage_bucket!==d.data.storage_bucket||i.data.storage_path!==d.data.storage_path)throw Error("Endorsement is not eligible");
  const [v,customer]=await Promise.all([p.data.vehicle_id?admin.from("vehicles").select("vehicle_no,chassis_no,engine_no,updated_at").eq("id",p.data.vehicle_id).single():Promise.resolve({data:null,error:null}),admin.from("customers").select("contact_name,address,updated_at").eq("id",p.data.customer_id).single()]);
  if(customer.error||!customer.data||v.error||(p.data.business_line==="Motor"&&!v.data))throw Error("Master details unavailable");
- const correctedCustomer=await loadEndorsedCustomerDetails(admin,policyId,String(p.data.customer_id));
- const correctedVehicle=p.data.vehicle_id?await loadEndorsedVehicleDetails(admin,policyId,String(p.data.vehicle_id)):null;
+ const correctedCustomer=await loadEndorsedCustomerDetails(admin,policyId,String(p.data.customer_id),true);
+ const correctedVehicle=p.data.vehicle_id?await loadEndorsedVehicleDetails(admin,policyId,String(p.data.vehicle_id),true):null;
  const fields=Array.isArray(i.data.ocr_fields)?i.data.ocr_fields as Array<{key:string;value:string}>:[];
  const field=(k:string)=>normalizePolicyNumber(fields.find(f=>f.key===k)?.value??"");
  const incoming=field("policy_number");
