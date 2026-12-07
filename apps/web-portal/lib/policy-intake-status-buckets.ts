@@ -9,12 +9,12 @@ export function policyIntakeBucket(
   row: { status: string; ocr_status: string | null },
   duplicate: boolean,
 ): Exclude<IntakeStatusBucket, "all"> {
+  if (row.status === "completed") return "completed";
   if (duplicate || row.status.toLowerCase() === "duplicate") return "duplicate";
   if (row.status === "ready_for_review" || row.status === "needs_attention" ||
       (row.status === "processing" && row.ocr_status === "failed")) return "action_required";
   if (row.status === "in_review") return "in_review";
   if (row.status === "processing") return "processing";
-  if (row.status === "completed") return "completed";
   if (row.status === "rejected") return "rejected";
   // Unknown in-progress state remains visible under Processing.
   return "processing";

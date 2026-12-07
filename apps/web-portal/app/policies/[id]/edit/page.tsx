@@ -20,7 +20,7 @@ type DocumentRow = { id:string; document_type:string; file_name:string; storage_
 type PayinRow = { commercial_status:string|null; commercial_basis:string|null; projected_commission_percent:number|null; projected_commission_amount:number|null; insurer_scheme_amount:number|null; total_projected_payin:number|null; payin_after_tds:number|null };
 type PayoutRow = { commercial_status:string|null; payout_basis:string|null; partner_payout_percent:number|null; partner_payout_amount:number|null; gross_payout:number|null; retention_amount:number|null };
 
-export default async function EditPolicyPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string }> }) {
   const resolvedParams = await params;
   const policyEditor = await requirePolicyEditor(resolvedParams.id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
@@ -98,5 +98,5 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
       policyId:policy.id, caseId:lifeHealthCase.id, businessLine:lifeHealthCase.business_line, sourcingDate:policy.issuance_date || lifeHealthCase.sourcing_date || "", proposalDate:lifeHealthCase.sourcing_date || "", customerAddress:customer.address || "", pptEndDate:String(issuedSchedule.ppt_end_date || ""), nextInstallmentDate:String(issuedSchedule.next_installment_date || ""), sourceId:lifeHealthCase.intermediary_id || sources[0]?.id || "", customerName:customer.company_name?.trim() || customer.contact_name, customerPhone:customer.phone, customerEmail:customer.email || "", insurerId:lifeHealthCase.insurance_company_id || policy.insurance_company_id || "", productName:lifeHealthCase.product_name, policyNumber:policy.policy_no || "", proposalNumber:lifeHealthCase.proposal_number, ppt:lifeHealthCase.premium_paying_term || "", pd:lifeHealthCase.policy_duration || "", paymentFrequency:lifeHealthCase.payment_frequency, premiumAmount:String(lifeHealthCase.premium_amount ?? ""), paymentMode:lifeHealthCase.payment_mode, remarks:policy.remarks || lifeHealthCase.remarks || "", startDate:policy.start_date || "", endDate:policy.end_date || "", finalPremium:String(policy.premium_amount ?? lifeHealthCase.premium_amount ?? ""), sumInsured:policy.insured_declared_value == null ? "" : String(policy.insured_declared_value),
     }} insurers={insurers} sources={sources} activityItems={activityItems} documents={documents} commercialAccess={commercialAccess} commercialSummary={commercialSummary} /></AppShell>;
   }
-  return <StandardPolicyEditPage params={Promise.resolve(resolvedParams)} />;
+  return <StandardPolicyEditPage params={Promise.resolve(resolvedParams)} searchParams={searchParams} />;
 }

@@ -1,3 +1,5 @@
+import { loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
+import { EndorsementHistoryPanel } from "@/components/policy-endorsement-history";
 import { notFound } from "next/navigation";
 import { PolicyActivityStatus } from "@/components/policy-activity-status";
 import { PolicyCommercialShell } from "@/components/policy-commercial-shell";
@@ -92,7 +94,7 @@ function vehicleCapacity(vehicle: VehicleRow, vehicleClass: string) {
   return stringValue(vehicle.engine_capacity_cc || vehicle.gvw_kg || vehicle.seating_capacity);
 }
 
-export default async function EditPolicyPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string }> }) {
   const { id } = await params;
   const policyEditor = await requirePolicyEditor(id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
@@ -428,6 +430,8 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
   const vehicle = vehicleResult.data!;
   const vehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
 
+  const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,policy.customer_id);
+  const vehicleCorrection = await loadEndorsedVehicleDetails(admin,id,vehicleId!);
   const initialValues: PolicyUnifiedInitialValues = {
     policyId: policy.id,
     policyCode: policy.policy_code ?? "",
@@ -437,8 +441,8 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
     leadSource: policy.lead_source ?? "",
     intermediaryCode: policy.intermediary_code ?? "",
     businessLine: policy.business_line ?? "Motor",
-    registrationNo: vehicle.vehicle_no,
-    insuredName: customer.contact_name,
+    registrationNo: vehicleCorrection?.registration ?? vehicle.vehicle_no,
+    insuredName: insuredCorrection?.insured_name ?? customer.contact_name,
     phoneNo: customer.phone ?? "",
     vehicleClass,
     make: vehicle.make ?? "",
@@ -446,8 +450,8 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
     fuelType: vehicle.fuel_type ?? "",
     capacity: vehicleCapacity(vehicle, vehicleClass),
     manufacturingYear: stringValue(vehicle.year),
-    chassisNo: vehicle.chassis_no ?? "",
-    engineNo: vehicle.engine_no ?? "",
+    chassisNo: vehicleCorrection?.chassis ?? vehicle.chassis_no ?? "",
+    engineNo: vehicleCorrection?.engine ?? vehicle.engine_no ?? "",
     rtoState: vehicle.rto_state ?? "",
     rtoName: vehicle.rto_name ?? "",
     policyProduct: policy.policy_type,
@@ -487,27 +491,34 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
     remarks: policy.remarks ?? "",
   };
 
+  const query = await searchParams;
+  const endorsement = query?.endorsement_intake ? await loadEndorsementContext(id,query.endorsement_intake) : null;
+  const history = process.env.POLICY_ENDORSEMENT_ENABLED === "true" ? await loadEndorsementHistory(id) : [];
+  if(query?.history && history.length){return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={id} history={history} selected={query.history}/></AppShell>;}
   const masterRevisionKey = `${customer.updated_at ?? "customer"}:${vehicle.updated_at ?? "vehicle"}`;
 
   return (
-    <AppShell title="Edit Policy">
+    <AppShell title={endorsement?"Process as Endorsement":"Edit Policy"}>
+      {insuredCorrection && !endorsement ? <div className="mx-auto mb-3 max-w-[1480px] rounded-xl border bg-white p-3 text-sm"><strong>Endorsed insured address:</strong> {insuredCorrection.insured_address || "—"}</div>:null}
+      {history.length?<EndorsementHistoryPanel policyId={id} history={history}/>:null}
       <PolicyRemarksActionStyle />
       <div data-policy-edit-form>
         <PolicyCommercialShell
           key={masterRevisionKey}
+          endorsement={endorsement}
           mode="edit"
           insurers={insurerOptions}
           rms={rmOptions}
           sources={sourceOptions}
-          initialValues={initialValues}
+          initialValues={endorsement?{...initialValues,policyNo:endorsement.incomingNumber||initialValues.policyNo}:initialValues}
           commercialAccess={commercialAccess}
         />
-        <PolicyLinkedMasterActions
+        {!endorsement?<PolicyLinkedMasterActions
           customerId={policy.customer_id}
           vehicleId={vehicleId}
           canEditCustomer={Boolean(customerManager)}
           canEditVehicle={canEditVehicle}
-        />
+        />:null}
       </div>
       <div className="mx-auto mt-4 max-w-[1480px]">
         <PolicyActivityStatus
@@ -516,7 +527,7 @@ export default async function EditPolicyPage({ params }: { params: Promise<{ id:
           createdAt={policy.created_at}
           updatedAt={policy.updated_at}
         />
-        <PolicyEditActionFooter />
+        <PolicyEditActionFooter protectedCopy={Boolean(endorsement)||history.length>0} />
       </div>
     </AppShell>
   );

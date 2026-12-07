@@ -177,7 +177,7 @@ export default async function NewPolicyPage({ searchParams }: { searchParams: Pr
       ) : null}
       <PolicyRemarksActionStyle />
       <PolicyOnboardingProductGuard insurers={insurerOptions} />
-      <PolicyCommercialShell mode="create" insurers={insurerOptions} customers={customerOptions} rms={rmOptions} sources={sourceOptions} manufacturers={manufacturerOptions} commercialAccess={commercialAccess} initialValues={workflowInitialValues} printedPremiumReference={printedPremiumReference} initialRegistrationMode={workflowRegistrationMode} authoritativeInitialValues={vehicleHandoff} preselectedCustomerId={preselectedCustomerId} preselectedVehicleId={vehicleHandoff ? params.vehicle_id ?? null : null} sourceIntakeId={sourceIntakeId} returnToAiStudio={Boolean(sourceIntakeId && params.origin==="ai_studio")} initialDraftRevision={initialDraftRevision} />
+      <PolicyCommercialShell endorsementEnabled={process.env.POLICY_ENDORSEMENT_ENABLED === "true"} mode="create" insurers={insurerOptions} customers={customerOptions} rms={rmOptions} sources={sourceOptions} manufacturers={manufacturerOptions} commercialAccess={commercialAccess} initialValues={workflowInitialValues} printedPremiumReference={printedPremiumReference} initialRegistrationMode={workflowRegistrationMode} authoritativeInitialValues={vehicleHandoff} preselectedCustomerId={preselectedCustomerId} preselectedVehicleId={vehicleHandoff ? params.vehicle_id ?? null : null} sourceIntakeId={sourceIntakeId} returnToAiStudio={Boolean(sourceIntakeId && params.origin==="ai_studio")} initialDraftRevision={initialDraftRevision} />
     </AppShell>
   );
 }

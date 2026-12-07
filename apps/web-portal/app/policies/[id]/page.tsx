@@ -1,3 +1,4 @@
+import { loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Eye, FileText, ShieldCheck } from "lucide-react";
@@ -11,6 +12,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 type PolicyDetail = {
   id: string;
   customer_id: string;
+  vehicle_id: string | null;
   policy_no: string;
   policy_type: string;
   business_line: string | null;
@@ -51,7 +53,7 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin
     .from("policies")
-    .select("id,customer_id,policy_no,policy_type,business_line,start_date,end_date,od_valid_from,od_valid_upto,tp_valid_from,tp_valid_upto,cpa_valid_from,cpa_valid_upto,issuance_date,insured_declared_value,premium_amount,intermediary_type,intermediary_code,customers(customer_code,contact_name),vehicles(vehicle_no),insurance_companies(name)")
+    .select("id,customer_id,vehicle_id,policy_no,policy_type,business_line,start_date,end_date,od_valid_from,od_valid_upto,tp_valid_from,tp_valid_upto,cpa_valid_from,cpa_valid_upto,issuance_date,insured_declared_value,premium_amount,intermediary_type,intermediary_code,customers(customer_code,contact_name),vehicles(vehicle_no),insurance_companies(name)")
     .eq("id", id)
     .maybeSingle<PolicyDetail>();
   if (error || !data) notFound();
@@ -59,6 +61,8 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
   // Reuse the existing full view/edit page only for an authorized editor.
   if (policyEditAuthorized) redirect(`/policies/${id}/edit`);
 
+  const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,data.customer_id);
+  const vehicleCorrection = data.vehicle_id ? await loadEndorsedVehicleDetails(admin,id,data.vehicle_id) : null;
   const { data: sourceIntake } = await admin
     .from("policy_intake_requests")
     .select("id,intake_number")
@@ -87,9 +91,11 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
           <Info label="Insurer" value={data.insurance_companies?.name} />
           <Info label="Policy type" value={pretty(data.policy_type)} />
           <Info label="Business line" value={pretty(data.business_line)} />
-          <Info label="Customer" value={data.customers?.contact_name} />
+          <Info label="Insured name" value={insuredCorrection?.insured_name ?? data.customers?.contact_name} />
+          {insuredCorrection ? <Info label="Insured address" value={insuredCorrection.insured_address} /> : null}
           <Info label="Customer code" value={data.customers?.customer_code} />
-          <Info label="Vehicle" value={data.vehicles?.vehicle_no} />
+          <Info label="Vehicle" value={vehicleCorrection?.registration ?? data.vehicles?.vehicle_no} />
+          {vehicleCorrection ? <><Info label="Chassis number" value={vehicleCorrection.chassis} /><Info label="Engine number" value={vehicleCorrection.engine} /></> : null}
           <Info label="Issuance date" value={formatDate(data.issuance_date)} />
           <Info label="OD Valid from" value={formatDate(data.od_valid_from ?? data.start_date)} />
           <Info label="OD Valid upto" value={formatDate(data.od_valid_upto ?? data.end_date)} />

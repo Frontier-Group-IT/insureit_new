@@ -29,14 +29,15 @@ for (const target of ["policy-vehicle", "policy-coverage", "policy-premium", "po
 }
 assert.match(page, /<details id="policy-source"/, "Secondary technical information is collapsible");
 const data = read("../lib/customer-web-data.ts");
+assert.match(page, /policy\.source === "external" \|\| !policy\.vehicle_id \? null : await loadEndorsedVehicleDetails\(createSupabaseAdminClient\(\),policy\.id,policy\.vehicle_id\)/, "Only scoped internal policy vehicle corrections are loaded");
 assert.match(page, /loadCustomerWebVehicles\(account\.id\)/, "Read linked vehicle through authorized customer account scope");
 assert.match(page, /vehicle\.id === policy\.vehicle_id/, "Do not use a vehicle other than the policy-linked vehicle");
 assert.match(data, /\.eq\("customer_id", customerId\)/, "Vehicle query remains customer-scoped");
 assert.match(page, /<Detail label="Vehicle class" value=\{linkedVehicle\?\.vehicle_type\}/, "Display recorded vehicle class");
 assert.match(page, /<Detail label="Manufacturing year" value=\{linkedVehicle\?\.year == null \? null : String\(linkedVehicle\.year\)\}/, "Display recorded manufacturing year");
 assert.match(page, /<Detail label="Registration date" value=\{linkedVehicle\?\.registration_date \? formatCustomerDate\(linkedVehicle\.registration_date\) : null\}/, "Display recorded vehicle registration date without conflating policy issuance");
-assert.match(page, /<Detail label="Chassis number" value=\{linkedVehicle\?\.chassis_no\}/, "Display recorded chassis number");
-assert.match(page, /<Detail label="Engine number" value=\{linkedVehicle\?\.engine_no\}/, "Display recorded engine number");
+assert.match(page, /<Detail label="Chassis number" value=\{vehicleCorrection\?\.chassis \?\? linkedVehicle\?\.chassis_no\}/, "Display recorded chassis number");
+assert.match(page, /<Detail label="Engine number" value=\{vehicleCorrection\?\.engine \?\? linkedVehicle\?\.engine_no\}/, "Display recorded engine number");
 for (const label of ["Vehicle class", "Manufacturing year", "Chassis number", "Engine number"]) {
   assert.doesNotMatch(page, new RegExp('<Detail label="' + label + '" value="—"'), "Remove hardcoded missing value for " + label);
 }

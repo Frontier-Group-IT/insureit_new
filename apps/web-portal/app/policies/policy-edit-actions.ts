@@ -3,6 +3,7 @@
 import { isBundledMotorCover, motorBundledExpiry } from "@/lib/motor-bundled-validity";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 
+import { loadEndorsementContext } from "@/lib/policy-endorsement-server";
 import { revalidatePath } from "next/cache";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
@@ -12,6 +13,7 @@ import { POLICY_ACTIVITY_ACTIONS, recordPolicyActivity, capturePolicyEditSnapsho
 
 export type PolicyEditPayload = {
   vehicleClass: string;
+  endorsement?: {intakeId:string;documentId:string;revision:string;customerRevision:string;vehicleRevision:string;master:{name:string;address:string;registration:string;chassis:string;engine:string};confirmed:boolean;adjustment?:{premiumDelta:string;payinDelta:string;payoutDelta:string;reason:string}|null};
   dateApprovalId?: string | null;
   policy: {
     issuanceDate: string;
@@ -163,12 +165,17 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
       payin: protectedPayin,
       payout: protectedPayout,
     };
-    const { data, error } = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
+    if(payload.endorsement){const context=await loadEndorsementContext(policyId,payload.endorsement.intakeId);if(!payload.endorsement.confirmed||context.documentId!==payload.endorsement.documentId||context.revision!==payload.endorsement.revision||context.customerRevision!==payload.endorsement.customerRevision||context.vehicleRevision!==payload.endorsement.vehicleRevision)return {ok:false,error:"Policy or intake changed. Reload before saving."};}
+    const { data, error } = payload.endorsement ? await admin.rpc("save_policy_endorsement_v1",{p_policy_id:policyId,p_intake_id:payload.endorsement.intakeId,p_document_id:payload.endorsement.documentId,p_expected_revision:payload.endorsement.revision,p_requester:profile.id,p_approval_id:payload.dateApprovalId??null,p_payload:{...normalizedPayload,endorsement:{...payload.endorsement,financialAuthorized:canAccessPolicyCommercials(profile,profile.role === "operations_head_life")}}}) : await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
       p_operation: "edit",
       p_policy_id: policyId,
       p_payload: normalizedPayload,
     });
     if (error) {
+      if(payload.endorsement){
+        const messages:Record<string,string>={ENDORSEMENT_SHARED_CUSTOMER_REVIEW_REQUIRED:"Customer is shared by other policies. Resolve the shared customer record before saving.",ENDORSEMENT_SHARED_VEHICLE_REVIEW_REQUIRED:"Vehicle is shared by other policies. Resolve the shared vehicle record before saving.",ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED:"This financial change requires an authorized adjustment.",ENDORSEMENT_ADJUSTMENT_REASON_REQUIRED:"Enter a clear financial adjustment reason.",ENDORSEMENT_ADJUSTMENT_INVALID:"Enter signed adjustment amounts with up to two decimal places and at least one nonzero amount.",ENDORSEMENT_ADJUSTMENT_UNSETTLED:"Use normal premium and commercial fields for an unsettled policy.",ENDORSEMENT_NUMBER_ALREADY_USED:"This policy number is already linked to another policy.",ENDORSEMENT_STORAGE_IMMUTABLE:"The historical document cannot be replaced.",ENDORSEMENT_VEHICLE_IDENTITY_CONFLICT:"The corrected vehicle identity conflicts with another vehicle.",ENDORSEMENT_AI_RECONCILIATION_REQUIRED:"The intake has an unresolved AI booking attempt.",ENDORSEMENT_RELATIONSHIP_UNVERIFIED:"The uploaded document cannot be linked to this policy with the available evidence.",ENDORSEMENT_ORIGINAL_COPY_REQUIRED:"The original policy copy is missing.",ENDORSEMENT_MASTER_CHANGED:"Customer or vehicle details changed. Reload before saving."};
+        if(messages[error.message])return {ok:false,error:messages[error.message]};
+      }
       // Keep raw SQL/constraint details server-side. Give finance reconciliation
       // failures an actionable but non-sensitive message rather than generic retry.
       if (error.code === "23514" && error.message?.includes("policy_payin_details_after_tds_consistency_check")) {
@@ -187,6 +194,7 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
     // Unknown snapshots still retain the audit event, without inventing field values.
     if (activityChanges === null || activityChanges.length > 0)
       await recordPolicyActivity(admin, result.policyId, profile.id, POLICY_ACTIVITY_ACTIONS.POLICY_EDITED, activityChanges);
+    if(payload.endorsement){revalidatePath("/policy-intakes");revalidatePath(`/policy-intakes/${payload.endorsement.intakeId}`);}
     revalidatePath("/policies");
     revalidatePath(`/policies/${policyId}/edit`);
     return { ok: true, policyId: result.policyId, policyCode: result.policyCode ?? "" };
