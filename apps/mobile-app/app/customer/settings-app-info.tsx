@@ -196,14 +196,7 @@ export default function CustomerSettingsAppInfoScreen() {
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
         <SectionLabel>HELP &amp; SUPPORT</SectionLabel>
-        <CustomerHelpSafetyMenu />
-        <SectionLabel>APP INFORMATION</SectionLabel>
-        <View style={styles.card}>
-          <InfoRow label="App" value="INSUREIT" />
-          <InfoRow label="Version" value={appVersion} />
-          <InfoRow label="Runtime" value={runtimeVersion} />
-          <InfoRow label="Updates" value="Automatic on launch" last />
-        </View>
+        <CustomerHelpSafetyMenu showCustomerSupport={false} />
 
         <Pressable
           accessibilityRole="button"
@@ -300,15 +293,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   return <Text style={styles.sectionLabel}>{children}</Text>;
 }
 
-function InfoRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
-  return (
-    <View style={[styles.infoRow, !last && styles.divider]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:12},
   modalCard:{backgroundColor:'#FFFFFF',borderRadius:20,padding:18,gap:8},
@@ -345,9 +329,6 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   rowSubtitle: { marginTop: 4, color: palette.slate, fontSize: 11.5, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
-  infoRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  infoLabel: { color: palette.slate, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
-  infoValue: { flex: 1, color: palette.ink, textAlign: 'right', fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8EDF3' },
   updateCard: { minHeight: 58, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
   updateIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF' },

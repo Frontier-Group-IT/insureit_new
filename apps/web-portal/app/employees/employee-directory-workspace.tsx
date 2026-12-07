@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { employeeManagePlacement } from "./employee-manage-placement";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import Link from "next/link";
-import { Plus, Search, Network, List } from "lucide-react";
+import { Plus, Search, Network, List, X } from "lucide-react";
 import { EmployeeOrganizationTree, type DirectoryPartner } from "./employee-organization-tree";
 import { EmployeeExplorerCommand } from "./employee-explorer-command";
 import { setEmployeeStatus } from "./actions";
@@ -74,7 +76,76 @@ function EmployeeTable({ employees, managers, portalRoles, canManage, canManageP
     const statusAction = setEmployeeStatus.bind(null, employee.id, nextStatus);
     const accessClass = employee.portal_status === "active" ? "bg-[#EAF8F2] text-[#087A55]" : employee.portal_status === "invited" ? "bg-[#FFF6E5] text-[#9A6700]" : "bg-[#F1F4F8] text-[#667085]";
     const accessLabel = employee.portal_status === "active" ? "Portal active" : employee.portal_status === "invited" ? "Invite pending" : "Directory only";
-    return <tr key={employee.id} className="align-top text-[11px] text-[#344054]"><td className="px-3 py-3"><p className="font-semibold text-[#071D49]">{employee.full_name}</p><p className="mt-0.5 text-[10px] text-[#667085]">{employee.employee_code} - {employee.email ?? employee.phone ?? "No contact"}</p></td><td className="px-3 py-3"><p>{employee.designation}</p><p className="mt-0.5 text-[10px] text-[#667085]">{employee.department}{employee.vertical ? ` - ${employee.vertical}` : ""}</p></td><td className="px-3 py-3">{employee.location ?? "-"}</td><td className="px-3 py-3">{manager?.full_name ?? employee.reporting_manager_employee_code ?? "-"}</td><td className="px-3 py-3"><span data-register-status={employee.portal_status === "active" ? "green" : employee.portal_status === "invited" ? "amber" : "slate"} className={`rounded-full px-2 py-1 text-[9px] font-semibold ${accessClass}`}>{accessLabel}</span>{employee.portal_role ? <p className="mt-1 text-[9px] text-[#667085]">{employee.portal_role.replaceAll("_", " ")}</p> : null}</td>{showActions ? <td className="px-3 py-3 text-right"><details className="relative inline-block text-left"><summary className="cursor-pointer list-none rounded-md border border-[#CBD8E8] px-3 py-1.5 text-[10px] font-semibold text-[#071D49]">Manage</summary><div className="absolute right-0 z-20 mt-2 w-[680px] max-w-[calc(100vw-300px)] rounded-lg border border-[#CBD8E8] bg-white p-4 text-left shadow-[0_18px_45px_rgba(7,29,73,0.16)]">{canManage ? <EmployeeEditForm employee={employee} managers={managers} /> : null}{canManagePortalAccess && employee.profile_id ? <div className={canManage ? "mt-3 border-t border-[#E7EEF6] pt-3" : ""}><EmployeePortalRoleForm employee={employee} portalRoles={portalRoles} /></div> : null}{canManagePortalAccess && !employee.profile_id ? <div className={canManage ? "mt-3 border-t border-[#E7EEF6] pt-3" : ""}><EmployeePortalInviteForm employee={employee} portalRoles={portalRoles} /></div> : null}{canManage ? <form action={statusAction} className="mt-3 border-t border-[#E7EEF6] pt-3"><FormSubmitButton label={nextStatus === "inactive" ? "Deactivate employee" : "Reactivate employee"} pendingLabel={nextStatus === "inactive" ? "Deactivating" : "Reactivating"} className="inline-flex h-9 items-center justify-center rounded-md border border-[#CBD8E8] px-4 text-[10px] font-semibold text-[#344054]" /></form> : null}</div></details></td> : null}</tr>;
+    return <tr key={employee.id} className="align-top text-[11px] text-[#344054]"><td className="px-3 py-3"><p className="font-semibold text-[#071D49]">{employee.full_name}</p><p className="mt-0.5 text-[10px] text-[#667085]">{employee.employee_code} - {employee.email ?? employee.phone ?? "No contact"}</p></td><td className="px-3 py-3"><p>{employee.designation}</p><p className="mt-0.5 text-[10px] text-[#667085]">{employee.department}{employee.vertical ? ` - ${employee.vertical}` : ""}</p></td><td className="px-3 py-3">{employee.location ?? "-"}</td><td className="px-3 py-3">{manager?.full_name ?? employee.reporting_manager_employee_code ?? "-"}</td><td className="px-3 py-3"><span data-register-status={employee.portal_status === "active" ? "green" : employee.portal_status === "invited" ? "amber" : "slate"} className={`rounded-full px-2 py-1 text-[9px] font-semibold ${accessClass}`}>{accessLabel}</span>{employee.portal_role ? <p className="mt-1 text-[9px] text-[#667085]">{employee.portal_role.replaceAll("_", " ")}</p> : null}</td>{showActions ? <td className="px-3 py-3 text-right"><EmployeeManageDropdown employeeName={employee.full_name}>{canManage ? <EmployeeEditForm employee={employee} managers={managers} /> : null}{canManagePortalAccess && employee.profile_id ? <div className={canManage ? "mt-3 border-t border-[#E7EEF6] pt-3" : ""}><EmployeePortalRoleForm employee={employee} portalRoles={portalRoles} /></div> : null}{canManagePortalAccess && !employee.profile_id ? <div className={canManage ? "mt-3 border-t border-[#E7EEF6] pt-3" : ""}><EmployeePortalInviteForm employee={employee} portalRoles={portalRoles} /></div> : null}{canManage ? <form action={statusAction} className="mt-3 border-t border-[#E7EEF6] pt-3"><FormSubmitButton label={nextStatus === "inactive" ? "Deactivate employee" : "Reactivate employee"} pendingLabel={nextStatus === "inactive" ? "Deactivating" : "Reactivating"} className="inline-flex h-9 items-center justify-center rounded-md border border-[#CBD8E8] px-4 text-[10px] font-semibold text-[#344054]" /></form> : null}</EmployeeManageDropdown></td> : null}</tr>;
   })}</tbody></table></div>;
 }
 
+
+function EmployeeManageDropdown({ employeeName, children }: { employeeName: string; children: ReactNode }) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<ReturnType<typeof employeeManagePlacement> | null>(null);
+
+  function toggle() {
+    if (open) { setOpen(false); return; }
+    if (!trigger.current) return;
+    setPlacement(employeeManagePlacement(trigger.current.getBoundingClientRect(), window.innerWidth, window.innerHeight));
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const anchor = trigger.current;
+    const popup = panel.current;
+    if (!anchor || !popup) return;
+    popup.focus({ preventScroll: true });
+    const reposition = () => {
+      if (!anchor.isConnected) { setOpen(false); return; }
+      const rect = anchor.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) {
+        setOpen(false);
+        return;
+      }
+      setPlacement(employeeManagePlacement(rect, window.innerWidth, window.innerHeight, popup.scrollHeight));
+    };
+    reposition();
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !anchor.contains(event.target) && !popup.contains(event.target)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        anchor.focus({ preventScroll: true });
+      }
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reposition);
+    observer?.observe(anchor);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return <>
+    <button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle} className="cursor-pointer rounded-md border border-[#CBD8E8] px-3 py-1.5 text-[10px] font-semibold text-[#071D49]">Manage</button>
+    {open && placement ? createPortal(
+      <div ref={panel} id={id} role="dialog" aria-label={`Manage ${employeeName}`} tabIndex={-1} style={placement} className="fixed z-[120] overflow-y-auto overscroll-contain rounded-lg border border-[#CBD8E8] bg-white p-4 text-left shadow-[0_18px_45px_rgba(7,29,73,0.16)] outline-none">
+        <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#E7EEF6] pb-2">
+          <p className="text-[11px] font-semibold text-[#071D49]">Manage {employeeName}</p>
+          <button type="button" aria-label="Close manage panel" onClick={() => { setOpen(false); trigger.current?.focus({ preventScroll: true }); }} className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[#CBD8E8] text-[#344054]"><X className="h-3.5 w-3.5" /></button>
+        </div>
+        {children}
+      </div>, document.fullscreenElement instanceof HTMLElement ? document.fullscreenElement : document.body
+    ) : null}
+  </>;
+}

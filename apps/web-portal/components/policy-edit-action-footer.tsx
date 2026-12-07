@@ -8,7 +8,7 @@ function findOriginalSaveButton() {
   if (!root) return null;
   return Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find((button) => {
     const label = button.textContent?.trim() ?? "";
-    return label === "Save Policy Changes" || label === "Save Endorsement" || label === "Saving changes…";
+    return label === "Save Policy Changes" || label === "Save Changes" || label === "Save Endorsement" || label === "Saving changes…";
   }) ?? null;
 }
 
