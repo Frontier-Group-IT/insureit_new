@@ -63,15 +63,10 @@ for (const file of requiredFiles) {
 }
 
 const renewalCards = read("app/customer/(protected)/renewals/customer-renewals-register.tsx");
-assert(renewalCards.includes('grid min-h-[76px] min-w-0 grid-cols-2'), "Renewals summary cards must split into equal icon/name and badge columns");
-assert(renewalCards.includes('flex min-w-0 flex-col items-start gap-1'), "Renewals category title remains beneath its icon in the left 50%");
-assert(renewalCards.includes('flex min-w-0 flex-col items-end gap-1'), "Renewals count badges must stack in the right 50%");
-assert(renewalCards.includes('h-5 w-full max-w-[56px]'), "Renewals count badges must stay legible within their half-card column");
-assert(renewalCards.includes('>{cat.due}</span>'), "Due badge retains dynamic number only");
-assert(renewalCards.includes('>{cat.expired}</span>'), "Expired badge retains dynamic number only");
-assert(renewalCards.includes('onClick={() => setActiveCategory(selected ? null : cat.key)}'), "Category selection must remain interactive");
-assert(renewalCards.includes('grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6'), "Category cards must remain responsive");
-assert(!renewalCards.includes('absolute right-2 top-2'), "Renewals status badges must not overlap top-right title area");
+assert(renewalCards.includes('aria-label="Renewal categories"'), "Renewals retains accessible category selection");
+assert(renewalCards.includes('onClick={() => setActiveCategory(cat.key)}'), "Category selection remains interactive");
+assert(renewalCards.includes('counts.get(cat.key) ?? 0'), "Categories display dynamic counts including zero");
+assert(renewalCards.includes('aria-label="Renewal timeline"'), "Renewals use the approved timeline layout");
 
 const guard = read("lib/customer-web.ts");
 assert(guard.includes('profile.role !== "customer"'), "Customer Web guard must explicitly require the customer role");
