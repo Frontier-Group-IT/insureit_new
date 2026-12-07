@@ -136,6 +136,8 @@ jobs:
       - name: Customer catalog logo regression
         run: node apps/mobile-app/scripts/customer-catalog-logo-regression.mjs
 
+      - name: Customer Add Policy reference artwork regression
+        run: node apps/mobile-app/scripts/customer-add-policy-reference-regression.mjs
       - name: Customer policy copy section regression
         run: node apps/mobile-app/scripts/customer-policy-copy-section-regression.mjs
 
