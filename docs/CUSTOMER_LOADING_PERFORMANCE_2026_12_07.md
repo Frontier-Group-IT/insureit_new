@@ -13,3 +13,6 @@ Narrow typed database projections for Home, My Vehicles and My Policies. Retain 
 
 ## Phase 5
 Shared bounded server-memory cache of immutable Vehicle Image Master bytes, keyed by active resolved storage path and fit mode, 120s TTL, 64 entries/24 MiB, at most 16 tracked in-flight loads. Authorization, vehicle ownership, active master matching and ambiguous-match failure remain live on every request. No customer records, access decisions, tokens or storage URLs cached. Failed downloads are not cached. Native/HTTP no-store behavior retained; this phase saves repeat storage downloads and Sharp processing on warm server instances, not the mobile HTTP request itself. Cross-instance and device timings pending.
+
+## Phase 6
+Vehicle and Policy register artwork starts remote loading only within the measured ScrollView viewport plus 200 logical pixels; outside rows show bundled category art and unmount remote requests. Existing Home carousel and full detail hero remain unchanged. Thumb endpoint uses separate 384px maximum WebP cache variant, no upscale, keeps original if smaller or encoding fails. Existing access checks remain live. Register text/cards still render normally; this is artwork lazy loading, not full list virtualization. Native scroll/layout QA and measured performance pending.

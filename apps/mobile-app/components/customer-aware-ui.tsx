@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CustomerArtworkViewport } from '@/components/customer-lazy-artwork';
 import { InlineSelectorScrollContext } from '@/components/anchored-search-select';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
 import { BrandLogo } from '@/components/first-look';
@@ -111,6 +112,8 @@ function CustomerFixedScreen({
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [selectorScrollOffset, setSelectorScrollOffset] = useState(0);
   const addPolicyPage = pathname === '/customer/add-policy';
+  const artworkRegister = ['/customer/vehicles', '/customer/policies'].includes(normalizeCustomerListPath(pathname));
+  const [artworkViewport, setArtworkViewport] = useState({ top: 0, height: 0 });
   const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable';
   const showBackButton = showBackNavigation && pathname !== '/customer/home';
   const loadingOnly = isValidElement(children) && children.type === CustomerPageSkeleton;
@@ -282,10 +285,11 @@ function CustomerFixedScreen({
             showsVerticalScrollIndicator={showVerticalScrollIndicator}
             stickyHeaderIndices={legalDocumentPage ? [0] : undefined}
             automaticallyAdjustKeyboardInsets
-            onScroll={addPolicyPage ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : undefined}
-            scrollEventThrottle={addPolicyPage ? 16 : undefined}
+            onLayout={artworkRegister ? event => { const height = event.nativeEvent.layout.height; setArtworkViewport(previous => previous.height === height ? previous : { ...previous, height }); } : undefined}
+            onScroll={addPolicyPage ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : artworkRegister ? event => { const top = event.nativeEvent.contentOffset.y; setArtworkViewport(previous => Math.abs(previous.top - top) < 32 ? previous : { ...previous, top }); } : undefined}
+            scrollEventThrottle={addPolicyPage ? 16 : artworkRegister ? 100 : undefined}
           >
-            {addPolicyPage ? <InlineSelectorScrollContext.Provider value={selectorScrollOffset}>{split.body}</InlineSelectorScrollContext.Provider> : split.body}
+            {addPolicyPage ? <InlineSelectorScrollContext.Provider value={selectorScrollOffset}>{split.body}</InlineSelectorScrollContext.Provider> : artworkRegister ? <CustomerArtworkViewport.Provider value={artworkViewport}>{split.body}</CustomerArtworkViewport.Provider> : split.body}
           </ScrollView>
 
           {!keyboardVisible && customerContext !== undefined ? (

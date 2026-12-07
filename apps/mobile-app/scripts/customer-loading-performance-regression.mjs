@@ -46,3 +46,12 @@ assert.match(home, /select\('id,current_status'\)/);
 assert.match(home, /select\('claim_id,title'\)/);
 assert.match(vehicleRegister, /select\('[^']*chassis_no,engine_no'\)/);
 assert.match(policyRegister, /select\('id,name'\)/);
+
+const lazy = read('components/customer-lazy-artwork.tsx');
+const artwork = read('components/customer-vehicle-artwork.tsx');
+const shell = read('components/customer-aware-ui.tsx');
+assert.match(lazy, /layout\.y <= viewport\.top \+ viewport\.height \+ 200/);
+assert.match(artwork, /if \(!enabled && !fitHero\) return <Image/);
+assert.match(shell, /CustomerArtworkViewport\.Provider/);
+assert.match(vehicleRegister, /<CustomerLazyArtworkRow key=/);
+assert.match(policyRegister, /<CustomerLazyArtworkRow key=/);

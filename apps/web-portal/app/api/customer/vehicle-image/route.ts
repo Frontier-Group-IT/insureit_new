@@ -43,7 +43,7 @@ export async function GET(request:Request){
  const familyPath=family?resolveFamilyArtwork(vehicle.model,(data??[]).map(r=>({model:r.model_key,variant:r.variant_key,year:r.model_year,active:r.is_active,path:r.storage_path})),family.make):null;
  const path=family?familyPath:resolveVehicleImage({manufacturerId:id,model:vehicle.model,year:vehicle.year},(data??[]).map(r=>({manufacturerId:r.manufacturer_id,model:r.model_key,variant:r.variant_key,year:r.model_year,active:r.is_active,path:r.storage_path})));
  if(!path)return missing();
- const fit=params.get("fit")==="hero"||params.get("fit")==="thumb"?"fitted":"original";
+ const fit=params.get("fit")==="thumb"?"thumb-384-v1":params.get("fit")==="hero"?"fitted":"original";
  const cachedOutput=await customerArtworkByteCache.get(path,fit,async()=>{
  const object=await admin.storage.from("vehicle-images").download(path);if(object.error||!object.data)return null;
  const original=await object.data.arrayBuffer();
@@ -65,6 +65,12 @@ export async function GET(request:Request){
     }
    }
   }catch{ /* Keep the original if safe boundary fitting is unavailable. */ }
+ }
+ if(fit==="thumb-384-v1"){
+  try{
+   const thumbnail=await sharp(Buffer.from(output),{limitInputPixels:1080000,failOn:"error"}).resize({width:384,height:384,fit:"inside",withoutEnlargement:true}).webp({quality:82}).toBuffer();
+   if(thumbnail.byteLength<output.byteLength)output=Uint8Array.from(thumbnail).buffer;
+  }catch{ /* Preserve original artwork when thumbnail encoding fails. */ }
  }
  return output;
  });

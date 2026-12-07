@@ -28,3 +28,9 @@ for(const route of ['vehicle-image','vehicle-image-preview']){
  assert.match(source,/\.eq\("is_active",true\)/);
 }
 console.log('Artwork byte cache reuse, expiry, eviction and access ordering passed.');
+
+const thumbnailRoute=readFileSync(new URL('../app/api/customer/vehicle-image/route.ts',import.meta.url),'utf8');
+assert.match(thumbnailRoute,/thumb-384-v1/);
+assert.match(thumbnailRoute,/width:384,height:384,fit:"inside",withoutEnlargement:true/);
+assert.match(thumbnailRoute,/thumbnail.byteLength<output.byteLength/);
+assert.match(thumbnailRoute,/params.get\("fit"\)==="hero"\?"fitted"/);

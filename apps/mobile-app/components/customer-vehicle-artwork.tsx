@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, type ImageSourcePropType, type ImageStyle, type StyleProp } from 'react-native';
+import { useCustomerArtworkEnabled } from '@/components/customer-lazy-artwork';
 import { getCurrentSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -16,6 +17,8 @@ export function customerVehicleFallback(vehicle: VehicleIdentity): ImageSourcePr
 }
 
 export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean }) {
+  const enabled = useCustomerArtworkEnabled();
+  if (!enabled && !fitHero) return <Image source={fallback ?? customerVehicleFallback(vehicle)} style={style} resizeMode="contain" accessibilityLabel="Vehicle category illustration" />;
   const key = JSON.stringify([vehicle.customer_id, vehicle.id, vehicle.make, vehicle.model, vehicle.year, fitHero]);
   return <VehicleArtworkRequest key={key} vehicle={vehicle} fallback={fallback} style={style} fitHero={fitHero} />;
 }

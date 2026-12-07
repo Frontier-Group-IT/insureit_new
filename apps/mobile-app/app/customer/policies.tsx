@@ -1,3 +1,4 @@
+import { CustomerLazyArtworkRow } from '@/components/customer-lazy-artwork';
 import { customerRegisterScope, isCustomerRegisterScopeCurrent, readCustomerRegister, writeCustomerRegister, clearCustomerRegisterCache } from '@/lib/customer-register-cache';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
@@ -330,6 +331,7 @@ export default function PoliciesScreen() {
         const lifeHealthKind = getLifeHealthKind(policy);
 
         return (
+          <CustomerLazyArtworkRow key={`${policy.source}-${policy.id}`}>
           <Pressable
             key={`${policy.source}-${policy.id}`}
             accessibilityRole="button"
@@ -395,6 +397,7 @@ export default function PoliciesScreen() {
               </View>
             )}
           </Pressable>
+          </CustomerLazyArtworkRow>
         );
       })}
 

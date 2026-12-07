@@ -1,3 +1,4 @@
+import { CustomerLazyArtworkRow } from '@/components/customer-lazy-artwork';
 import { customerRegisterScope, isCustomerRegisterScopeCurrent, readCustomerRegister, writeCustomerRegister, clearCustomerRegisterCache } from '@/lib/customer-register-cache';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
@@ -270,6 +271,7 @@ export default function VehiclesScreen() {
         const health = vehicleComplianceHealth(vehicle, policy);
 
         return (
+          <CustomerLazyArtworkRow key={vehicle.id}>
           <Pressable key={vehicle.id} onPress={() => router.push({ pathname: '/customer/vehicle-detail', params: { id: vehicle.id } })} style={({ pressed }) => [styles.vehicleCard, pressed && styles.vehicleCardPressed]}>
             <View style={styles.accentBar} />
             <View style={styles.cardMain}>
@@ -355,6 +357,7 @@ export default function VehiclesScreen() {
 
             <ComplianceHealthRow health={health} />
           </Pressable>
+          </CustomerLazyArtworkRow>
         );
       })}
 
