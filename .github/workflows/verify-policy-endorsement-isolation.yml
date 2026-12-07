@@ -31,10 +31,16 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           migration = Path('supabase/migrations/20261207133000_policy_endorsement_history.sql').read_text()
-          fragment = migration.split('create table public.policy_endorsed_customer_details (', 1)[1].split('create function public.policy_endorsement_snapshot_v1', 1)[0]
+          fragment = migration.split('create table public.policy_endorsed_customer_details (', 1)[1].split('-- Settled endorsements use separate signed adjustments', 1)[0]
           Path('supabase/tests/policy_endorsed_customer_fragment.sql').write_text('create table public.policy_endorsed_customer_details (' + fragment)
+          financial = migration.split('-- Settled endorsements use separate signed adjustments', 1)[1].split('create function public.policy_endorsement_snapshot_v1', 1)[0]
+          Path('supabase/tests/policy_endorsement_financial_fragment.sql').write_text('-- Settled endorsements use separate signed adjustments' + financial)
           PY
       - name: Execute isolation and access assertions
         env:
           PGPASSWORD: synthetic-test-only
         run: psql -h localhost -U postgres -d endorsement_test -v ON_ERROR_STOP=1 -f supabase/tests/policy_endorsed_customer_isolation.sql
+      - name: Execute financial adjustment regression
+        env:
+          PGPASSWORD: synthetic-test-only
+        run: psql -h localhost -U postgres -d endorsement_test -v ON_ERROR_STOP=1 -f supabase/tests/policy_endorsement_financial_isolation.sql
