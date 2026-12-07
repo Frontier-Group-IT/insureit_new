@@ -52,7 +52,8 @@ assert.match(customerPolicies, /suggestions=\{policies\.filter/, "Use already au
 assert.match(customerPolicySearch, /CustomerSearchAutocomplete/, "Policy register uses suggestions.");
 assert.match(customerVehicles, /CustomerSearchAutocomplete/, "Vehicle register uses suggestions.");
 assert.match(customerRenewals, /CustomerSearchAutocomplete/, "Renewal register uses suggestions.");
-assert.match(customerClaims, /suggestions=\{enriched\.filter/, "Claim suggestions retain status-scope filtering.");
+assert.match(customerClaims, /suggestions=\{enriched\.flatMap/, "Claim suggestions cover all authorized claim statuses.");
+assert.match(customerClaimSearch, /next\.delete\("filter"\)/, "Search removes obsolete status filter URL parameter.");
 assert.match(customerClaimSearch, /CustomerSearchAutocomplete/, "Claim register uses suggestions.");
 
 

@@ -1,6 +1,6 @@
 import "./customer-claims-motion.css";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CarFront, Truck, Bike, ChevronDown, ClipboardList, Plus, Shield, CheckCircle2, Clock3, XCircle, AlertCircle } from "lucide-react";
+import { ArrowRight, CalendarDays, CarFront, Truck, Bike, ClipboardList, Plus, Shield, CheckCircle2, Clock3, XCircle, AlertCircle } from "lucide-react";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
 import { CustomerClaimLogo } from "@/components/customer-portal/customer-claim-logo";
 import { getRegisterClaimAmount } from "./claim-register-amount";
@@ -21,7 +21,7 @@ import {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type Params = { account?: string; q?: string; filter?: string; page?: string };
+type Params = { account?: string; q?: string; page?: string };
 const PAGE_SIZE = 15;
 
 export default async function CustomerClaimsPage({ searchParams }: { searchParams?: Promise<Params> }) {
@@ -33,7 +33,6 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
   const { data: customerContact } = await db.from("customers").select("id,phone").eq("id", account.id).maybeSingle();
   const customerName = account.customer_name || account.contact_name || "Account holder";
   const customerMobile = typeof customerContact?.phone === "string" ? customerContact.phone : null;
-  const statusFilter = (["all", "open", "action", "completed"].includes(params.filter ?? "") ? params.filter : "all") as "all" | "open" | "action" | "completed";
   const query = (params.q ?? "").trim().toLowerCase();
   const enriched = claims.map((claim) => {
     const external = isExternalCustomerClaim(claim);
@@ -49,20 +48,13 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
     const stageHref = `/customer/claims/${encodeURIComponent(claim.id)}/stage/${targetStage}?account=${encodeURIComponent(account.id)}&mode=edit`;
     return { claim, external, stage, completed, stageHref };
   });
-  const matchesStatus = (item: (typeof enriched)[number], filter: "all" | "open" | "action" | "completed") => {
-    if (filter === "all") return true;
-    if (filter === "completed") return item.completed;
-    if (filter === "open") return !item.completed && item.claim.current_status !== "Rejected";
-    return customerClaimFilter(item.claim, "action", {
-      milestones: milestones_by_claim.get(item.claim.id) ?? [],
-      internal_projection: item.external ? null : projectInternalClaim(item.claim.current_status),
-    } as Parameters<typeof customerClaimFilter>[2]);
-  };
-  const filterOptions = ([["all", "All"], ["open", "Open"], ["action", "Action Required"], ["completed", "Completed"]] as const)
-    .map(([key, label]) => ({ key, label, count: enriched.filter((item) => matchesStatus(item, key)).length }));
+  // Status remains a card presentation concern, not a register visibility filter.
+  const needsAction = (item: (typeof enriched)[number]) => customerClaimFilter(item.claim, "action", {
+    milestones: milestones_by_claim.get(item.claim.id) ?? [],
+    internal_projection: item.external ? null : projectInternalClaim(item.claim.current_status),
+  } as Parameters<typeof customerClaimFilter>[2]);
   const filtered = enriched.filter((item) => {
     const { claim, stage } = item;
-    if (!matchesStatus(item, statusFilter)) return false;
     if (!query) return true;
     return [customerName, customerMobile, claim.vehicle_no, claim.claim_no, claim.insurer_claim_no, claim.policy_no, claim.insurer_name, claim.vehicle_make, claim.vehicle_model, stage]
       .some((value) => value?.toLowerCase().includes(query));
@@ -78,7 +70,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
   const artwork = await loadCustomerHomeArtwork(visibleVehicles);
   const href = (changes: Partial<Params>) => ({
     pathname: "/customer/claims",
-    query: { account: account.id, ...(params.q ? { q: params.q } : {}), ...(statusFilter !== "all" ? { filter: statusFilter } : {}), ...changes },
+    query: { account: account.id, ...(params.q ? { q: params.q } : {}), ...changes },
   });
   return (
     <div className="customer-claims-motion customer-claims-page space-y-4">
@@ -90,23 +82,9 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
             <img src="/assets/Custom-Icons/optimized-128/claim-documents.png" alt="" aria-hidden="true" width={34} height={34} className="h-[34px] w-[34px] object-contain" />My Claims
           </h2>
           <div className="min-w-[190px] flex-1 lg:ml-2 lg:max-w-[390px]">
-            <CustomerClaimsSearch initialQuery={params.q ?? ""} accountId={account.id} suggestions={enriched.filter(item => matchesStatus(item, statusFilter)).flatMap(({claim,stage}) => [customerName, customerMobile, claim.vehicle_no, claim.claim_no, claim.insurer_claim_no, claim.policy_no, claim.insurer_name, claim.vehicle_make, claim.vehicle_model, stage].filter((v): v is string => Boolean(v)))} />
+            <CustomerClaimsSearch initialQuery={params.q ?? ""} accountId={account.id} suggestions={enriched.flatMap(({claim,stage}) => [customerName, customerMobile, claim.vehicle_no, claim.claim_no, claim.insurer_claim_no, claim.policy_no, claim.insurer_name, claim.vehicle_make, claim.vehicle_model, stage].filter((v): v is string => Boolean(v)))} />
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <details className="group relative">
-              <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-[#DCE4EE] bg-white px-3 py-2.5 text-[12px] font-semibold text-[#344767] [&::-webkit-details-marker]:hidden">
-                <span>{filterOptions.find((option) => option.key === statusFilter)?.label ?? "All"}</span>
-                <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 self-center" />
-              </summary>
-              <nav aria-label="Claim status" className="absolute right-0 z-30 mt-2 min-w-[180px] overflow-hidden rounded-xl border border-[#DCE4EE] bg-white p-1 shadow-lg">
-                {filterOptions.map(({key,label,count}) => (
-                  <Link key={key} href={href({filter:key,page:"1"})} aria-current={statusFilter === key ? "page" : undefined}
-                    className={`block rounded-lg px-3 py-2 text-[12px] hover:bg-[#F0F6FF] ${statusFilter === key ? "bg-[#E7F0FD] font-semibold text-[#1769DC]" : "text-[#344767]"}`}>
-                    {label} ({count})
-                  </Link>
-                ))}
-              </nav>
-            </details>
             <CustomerClaimsViewToggle />
             <Link href={{ pathname: "/customer/start-claim", query: { account: account.id } }} className="claims-motion-new-claim inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1769DC] px-3 py-2.5 text-[12px] font-semibold text-white hover:bg-[#1058BD]">
               <Plus className="h-4 w-4"/>Start a New Claim
@@ -115,14 +93,14 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
         </div>
 
         {rows.length ? (
-          <div key={statusFilter + ":" + query + ":" + page} className="claims-motion-results claims-reference-results px-3 py-3 sm:px-4">
+          <div key={query + ":" + page} className="claims-motion-results claims-reference-results px-3 py-3 sm:px-4">
             <div className="claims-reference-grid">
               {rows.map((item) => {
                 const {claim, stage, stageHref, completed} = item;
                 const lossDate = claim.accident_at ? new Date(claim.accident_at) : null;
                 const rejected = claim.current_status.trim().toLowerCase()==="rejected";
                 const settled = claim.current_status.trim().toLowerCase()==="settled";
-                const action = !rejected && !completed && matchesStatus(item,"action");
+                const action = !rejected && !completed && needsAction(item);
                 const tone = rejected?"rejected":settled||completed?"complete":action?"action":"progress";
                 const status = rejected?"Rejected":settled?"Settled":completed?"Completed":action?"Action Required":"In Progress";
                 const StatusIcon = rejected?XCircle:settled||completed?CheckCircle2:action?AlertCircle:Clock3;
@@ -169,7 +147,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
             />
             <h3 className="mt-1 text-[15px] font-bold text-[#15315B]">{claims.length === 0 ? "No claims yet" : "No matching claims"}</h3>
             <p className="mt-1 max-w-sm text-[12px] leading-5 text-[#71839E]">
-              {claims.length === 0 ? "Your claims will appear here once you start one." : "Try another search or status filter."}
+              {claims.length === 0 ? "Your claims will appear here once you start one." : "Try another search."}
             </p>
           </div>
         )}

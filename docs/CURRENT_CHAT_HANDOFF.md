@@ -1,3 +1,7 @@
+## 2026-12-07 — Customer Web Claims dropdown removal
+
+- **2026-12-07 — Customer Web My Claims dropdown removal:** remove the entire status dropdown and status-based register visibility, show all authorized claims by default (ignore legacy filter URLs), search all authorized claims, strip stale filter on search and omit on pagination. Keep existing action badge classification, claim cards, artwork, account scope, tracking, grid/list and start claim. Update active regression contracts. Branch only; CI and visual QA pending.
+
 ## 2026-12-07 — Customer Documents & KYC popup
 
 - **2026-12-07 — Customer Documents & KYC popup layout:** set a 380 dp list card capped at 82% screen height, flexible scrolling body sized for three standard rows on normal displays, centered full empty state, remove header cross, retain bottom Close, add sibling outside-tap dismiss target only for list state with busy guard. Keep upload/delete confirmation and document access unchanged. Extend existing CI regression. Branch only; native visual QA and release pending.
