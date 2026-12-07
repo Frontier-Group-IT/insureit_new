@@ -439,26 +439,6 @@ export function ExchangeMarketplaceHome({
           </View>
         ) : null}
 
-        <View style={styles.segmentedStrip}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentedContent} accessibilityLabel="Vehicle category filters">
-            {categories.map((item) => {
-              const count = item === 'All' ? totalVehicles : vehicles.filter((vehicle) => vehicle.category === item).length;
-              const selected = category === item;
-              return (
-                <Pressable
-                  key={item}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => onCategoryChange(item)}
-                  style={({ pressed }) => [styles.segmentTab, selected && styles.segmentTabActive, pressed && styles.pressed]}
-                >
-                  <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{item} ({count})</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-
         <View style={styles.listHeader}>
           <View>
             <Text style={styles.sectionTitle}>{category === 'All' ? 'Vehicles for you' : category}</Text>
@@ -490,6 +470,26 @@ export function ExchangeMarketplaceHome({
             </Pressable>
           ) : null}
 
+        </View>
+
+        <View style={styles.segmentedStrip}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentedContent} accessibilityLabel="Vehicle category filters">
+            {categories.map((item) => {
+              const count = item === 'All' ? totalVehicles : vehicles.filter((vehicle) => vehicle.category === item).length;
+              const selected = category === item;
+              return (
+                <Pressable
+                  key={item}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => onCategoryChange(item)}
+                  style={({ pressed }) => [styles.segmentTab, selected && styles.segmentTabActive, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.segmentLabel, selected && styles.segmentLabelActive]}>{item} ({count})</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
         <View style={styles.vehicleList}>
@@ -857,12 +857,12 @@ const styles = StyleSheet.create({
   searchEntry: { flex: 1, height: 46, minWidth: 0, justifyContent: 'center' },
   searchInput: { width: '100%', height: 46, paddingVertical: 0, color: '#10213D', fontSize: 12, fontWeight: '600' },
   locationIndicator: { width: 30, height: 42, alignItems: 'center', justifyContent: 'center' },
-  segmentedStrip: { marginTop: 9, backgroundColor: '#FFFFFF', borderRadius: 13, borderWidth: 1, borderColor: '#DEE5F0', overflow: 'hidden' },
-  segmentedContent: { alignItems: 'stretch', minHeight: 47 },
-  segmentTab: { minHeight: 47, paddingHorizontal: 14, borderBottomWidth: 2, borderBottomColor: 'transparent', justifyContent: 'center', alignItems: 'center' },
-  segmentTabActive: { backgroundColor: '#EDF4FF', borderBottomColor: '#164B99' },
-  segmentLabel: { color: '#69758A', fontSize: 11, fontWeight: '700' },
-  segmentLabelActive: { color: '#163E79', fontWeight: '800' },
+  segmentedStrip: { marginTop: 10 },
+  segmentedContent: { alignItems: 'center', gap: 8, paddingRight: 2 },
+  segmentTab: { minHeight: 38, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE3EE', justifyContent: 'center', alignItems: 'center' },
+  segmentTabActive: { backgroundColor: '#071D49', borderColor: '#071D49' },
+  segmentLabel: { color: '#5E687B', fontSize: 12, fontWeight: '800' },
+  segmentLabelActive: { color: '#FFFFFF', fontWeight: '800' },
   sectionHeader: { marginTop: 26, marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: '#0A2146', fontSize: 18, fontWeight: '900' },
   sectionSubtitle: { marginTop: 2, color: '#8290A3', fontSize: 8.8, fontWeight: '700' },
