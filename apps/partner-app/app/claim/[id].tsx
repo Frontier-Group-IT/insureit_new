@@ -1,4 +1,3 @@
-import { getPartnerManufacturerLogoSource } from '@/lib/catalog-logos';
 import { PartnerVehicleArtwork } from '@/components/partner-vehicle-artwork';
 import { partnerAlert } from '@/components/ui/partner-alert-provider';
 import { formatAppDate } from '@/lib/indian-date';
@@ -183,7 +182,7 @@ export default function ClaimTrackerScreen() {
           : <>
             <View style={styles.hero}>
               <View style={styles.heroTop}>
-                <View style={{ alignItems: 'center', gap: 4 }}><View style={[styles.logo, { width: 76, height: 52 }]}><PartnerVehicleArtwork kind="claim" recordId={data.claim.id} vehicleId={data.vehicle.id} vehicleType={data.vehicle.vehicle_type} style={{ width: 70, height: 46 }} /></View><Image source={getPartnerManufacturerLogoSource(data.vehicle.make) ?? PartnerAssets.navigation.claims} style={{ width: 24, height: 24, backgroundColor: '#FFFFFF', borderRadius: 5 }} resizeMode="contain" accessibilityLabel={data.vehicle.make || 'Vehicle manufacturer'} /></View>
+                <View style={[styles.logo, { width: 76, height: 52 }]}><PartnerVehicleArtwork kind="claim" recordId={data.claim.id} vehicleId={data.vehicle.id} vehicleType={data.vehicle.vehicle_type} style={{ width: 70, height: 46 }} /></View>
                 <View style={styles.heroMain}><Text style={styles.stageEyebrow}>{tracker.progress === 100 ? 'CLAIM COMPLETE' : tracker.current.label}</Text><Text numberOfLines={1} style={styles.vehicle}>{data.vehicle.vehicle_no || 'Vehicle not recorded'}</Text><Text style={styles.heroControl}>{data.claim.claim_no || 'Control number pending'}</Text></View>
                 <View style={styles.ring}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ringText}>{tracker.progress}%</Text></View>
               </View>
