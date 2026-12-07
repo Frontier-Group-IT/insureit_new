@@ -13,7 +13,7 @@ import { POLICY_ACTIVITY_ACTIONS, recordPolicyActivity, capturePolicyEditSnapsho
 
 export type PolicyEditPayload = {
   vehicleClass: string;
-  endorsement?: {intakeId:string;documentId:string;revision:string;customerRevision:string;vehicleRevision:string;master:{name:string;address:string;registration:string;chassis:string;engine:string;phone?:string;specification?:Record<string,string>};confirmed:boolean;adjustment?:{premiumDelta:string;payinDelta:string;payoutDelta:string;reason:string}|null};
+  endorsement?: {intakeId:string;documentId:string;revision:string;customerRevision:string;vehicleRevision:string;master:{name:string;address:string;registration:string;chassis:string;engine:string;phone?:string;specification?:Record<string,string>};confirmed:boolean;uploadedCopy?:{storagePath:string;fileName:string}|null;adjustment?:{premiumDelta:string;payinDelta:string;payoutDelta:string;reason:string}|null};
   dateApprovalId?: string | null;
   policy: {
     issuanceDate: string;
@@ -166,7 +166,16 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
       payout: protectedPayout,
     };
     if(payload.endorsement){const context=await loadEndorsementContext(policyId,payload.endorsement.intakeId);if(!payload.endorsement.confirmed||context.documentId!==payload.endorsement.documentId||context.revision!==payload.endorsement.revision||context.customerRevision!==payload.endorsement.customerRevision||context.vehicleRevision!==payload.endorsement.vehicleRevision)return {ok:false,error:"Policy or intake changed. Reload before saving."};}
-    const { data, error } = payload.endorsement ? await admin.rpc("save_policy_endorsement_v1",{p_policy_id:policyId,p_intake_id:payload.endorsement.intakeId,p_document_id:payload.endorsement.documentId,p_expected_revision:payload.endorsement.revision,p_requester:profile.id,p_approval_id:payload.dateApprovalId??null,p_payload:{...normalizedPayload,endorsement:{...payload.endorsement,financialAuthorized:canAccessPolicyCommercials(profile,profile.role === "operations_head_life")}}}) : await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
+    let verifiedCopy: {storagePath:string;fileName:string;size:number}|null=null;
+    if(payload.endorsement?.uploadedCopy){
+      const copy=payload.endorsement.uploadedCopy;
+      const prefix=`endorsement-staging/${policyId}/${payload.endorsement.intakeId}/${profile.id}/`;
+      if(!copy.storagePath.startsWith(prefix)||! /^[0-9a-f-]{36}\.pdf$/i.test(copy.storagePath.slice(prefix.length))||!copy.fileName.toLowerCase().endsWith(".pdf")||copy.fileName.length>250)return {ok:false,error:"Invalid endorsement upload reference."};
+      const {data:blob,error:downloadError}=await admin.storage.from("policy-documents").download(copy.storagePath);
+      if(downloadError||!blob||blob.size>15*1024*1024||blob.size<5||await blob.slice(0,5).text()!=="%PDF-")return {ok:false,error:"The uploaded endorsement PDF could not be verified."};
+      verifiedCopy={storagePath:copy.storagePath,fileName:copy.fileName,size:blob.size};
+    }
+    const { data, error } = payload.endorsement ? await admin.rpc("save_policy_endorsement_v1",{p_policy_id:policyId,p_intake_id:payload.endorsement.intakeId,p_document_id:payload.endorsement.documentId,p_expected_revision:payload.endorsement.revision,p_requester:profile.id,p_approval_id:payload.dateApprovalId??null,p_payload:{...normalizedPayload,endorsement:{...payload.endorsement,uploadedCopy:verifiedCopy,financialAuthorized:canAccessPolicyCommercials(profile,profile.role === "operations_head_life")}}}) : await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
       p_operation: "edit",
       p_policy_id: policyId,
       p_payload: normalizedPayload,
