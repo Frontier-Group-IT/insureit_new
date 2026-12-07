@@ -1,7 +1,7 @@
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import {
   Image,
   Linking,
@@ -41,6 +41,20 @@ export type ExchangeHomeVehicle = {
 
 type BudgetFilter = 'All' | 'Under 15L' | '15-25L' | '25-40L' | '40L+';
 type SortMode = 'Recommended' | 'Price low' | 'Price high' | 'Newest';
+type FilterTab = 'Category' | 'Budget' | 'Year' | 'Sort by';
+type YearRange = { from: number | null; to: number | null };
+const allYears: YearRange = { from: null, to: null };
+function yearMatch(vehicle: ExchangeHomeVehicle, range: YearRange) {
+  if (range.from === null && range.to === null) return true;
+  return Number.isInteger(vehicle.year) && vehicle.year > 0 &&
+    (range.from === null || vehicle.year >= range.from) &&
+    (range.to === null || vehicle.year <= range.to);
+}
+function yearLabel(range: YearRange) {
+  if (range.from === null && range.to === null) return 'Year';
+  if (range.from === range.to) return String(range.from);
+  return range.from === null ? 'Up to ' + range.to : range.to === null ? range.from + '+' : range.from + '–' + range.to;
+}
 
 const categories: ExchangeHomeCategory[] = ['All', 'Truck', 'Tipper', 'Pickup', 'Bus', 'Construction'];
 const budgets: BudgetFilter[] = ['All', 'Under 15L', '15-25L', '25-40L', '40L+'];
@@ -129,8 +143,9 @@ export function ExchangeMarketplaceHome({
   onBrowseAll: () => void;
 }) {
   const [budget, setBudget] = useState<BudgetFilter>('All');
-  const [year, setYear] = useState<number | 'All'>('All');
-  const availableYears = useMemo(() => Array.from(new Set(vehicles.map(vehicle => vehicle.year).filter(value => Number.isInteger(value) && value > 0))).sort((a, b) => b - a), [vehicles]);
+  const [year, setYear] = useState<YearRange>(allYears);
+  const [filterTab, setFilterTab] = useState<FilterTab>('Category');
+  const openFilters = (tab: FilterTab = 'Category') => { setFilterTab(tab); setFilterVisible(true); };
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
   const [filterVisible, setFilterVisible] = useState(false);
   const [locationVisible, setLocationVisible] = useState(false);
@@ -199,7 +214,7 @@ export function ExchangeMarketplaceHome({
   }, [carouselPaused, carouselWidth]);
 
   const visibleVehicles = useMemo(() => {
-    const filtered = vehicles.filter((vehicle) => budgetMatch(vehicle, budget) && (year === 'All' || vehicle.year === year));
+    const filtered = vehicles.filter((vehicle) => budgetMatch(vehicle, budget) && yearMatch(vehicle, year));
     if (sortMode === 'Price low') return [...filtered].sort((a, b) => a.askingPrice - b.askingPrice);
     if (sortMode === 'Price high') return [...filtered].sort((a, b) => b.askingPrice - a.askingPrice);
     if (sortMode === 'Newest') return [...filtered].sort((a, b) => b.year - a.year);
@@ -481,10 +496,10 @@ export function ExchangeMarketplaceHome({
             <Text style={styles.sectionTitle}>{category === 'All' ? 'Vehicles for you' : category}</Text>
             <Text style={styles.sectionSubtitle}>{visibleVehicles.length} matching vehicles</Text>
           </View>
-          <Pressable onPress={() => setFilterVisible(true)} style={styles.filterButton}>
+          <Pressable onPress={() => openFilters()} style={styles.filterButton}>
             <MaterialCommunityIcons name="tune-variant" size={16} color="#0F1D33" />
             <Text style={styles.filterButtonText}>Filters</Text>
-            {budget !== 'All' || year !== 'All' ? <View style={styles.filterDot} /> : null}
+            {category !== 'All' || budget !== 'All' || yearLabel(year) !== 'Year' || sortMode !== 'Recommended' ? <View style={styles.filterDot} /> : null}
           </Pressable>
         </View>
 
@@ -496,14 +511,14 @@ export function ExchangeMarketplaceHome({
           <QuickFilter
             label={budget === 'All' ? 'Budget' : budget}
             active={budget !== 'All'}
-            onPress={() => setFilterVisible(true)}
+            onPress={() => openFilters('Budget')}
           />
-          <QuickFilter label="Make & Model" onPress={() => setFilterVisible(true)} />
-          <QuickFilter label={year === 'All' ? 'Year' : String(year)} active={year !== 'All'} onPress={() => setFilterVisible(true)} />
+          <QuickFilter label="Make & Model" onPress={() => openFilters()} />
+          <QuickFilter label={yearLabel(year)} active={yearLabel(year) !== 'Year'} onPress={() => openFilters('Year')} />
           <QuickFilter
             label={sortMode === 'Recommended' ? 'Sort' : sortMode}
             active={sortMode !== 'Recommended'}
-            onPress={() => setFilterVisible(true)}
+            onPress={() => openFilters('Sort by')}
           />
         </ScrollView>
 
@@ -529,7 +544,8 @@ export function ExchangeMarketplaceHome({
             <Pressable
               onPress={() => {
                 setBudget('All');
-                setYear('All');
+                setYear(allYears);
+                setSortMode('Recommended');
                 onCategoryChange('All');
                 onQueryChange('');
               }}
@@ -552,13 +568,10 @@ export function ExchangeMarketplaceHome({
         category={category}
         budget={budget}
         year={year}
-        availableYears={availableYears}
+        initialTab={filterTab}
         sortMode={sortMode}
         onClose={() => setFilterVisible(false)}
-        onCategoryChange={onCategoryChange}
-        onBudgetChange={setBudget}
-        onYearChange={setYear}
-        onSortChange={setSortMode}
+        onApply={(next) => { onCategoryChange(next.category); setBudget(next.budget); setYear(next.year); setSortMode(next.sortMode); setFilterVisible(false); }}
       />
     </>
   );
@@ -740,105 +753,103 @@ function QuickFilter({
   );
 }
 
-function FilterSheet({
-  visible,
-  category,
-  budget,
-  year,
-  availableYears,
-  sortMode,
-  onClose,
-  onCategoryChange,
-  onBudgetChange,
-  onYearChange,
-  onSortChange,
-}: {
+type FilterSelection = { category: ExchangeHomeCategory; budget: BudgetFilter; year: YearRange; sortMode: SortMode };
+const defaultFilters: FilterSelection = { category: 'All', budget: 'All', year: allYears, sortMode: 'Recommended' };
+const filterTabs = [
+  { label: 'Category', icon: 'truck-outline' },
+  { label: 'Budget', icon: 'wallet-outline' },
+  { label: 'Year', icon: 'calendar' },
+  { label: 'Sort by', icon: 'sort' },
+] as const;
+const sorts: SortMode[] = ['Recommended', 'Price low', 'Price high', 'Newest'];
+
+function FilterSheet({ visible, initialTab, category, budget, year, sortMode, onClose, onApply }: FilterSelection & {
   visible: boolean;
-  category: ExchangeHomeCategory;
-  budget: BudgetFilter;
-  year: number | 'All';
-  availableYears: number[];
-  sortMode: SortMode;
+  initialTab: FilterTab;
   onClose: () => void;
-  onCategoryChange: (category: ExchangeHomeCategory) => void;
-  onBudgetChange: (budget: BudgetFilter) => void;
-  onYearChange: (year: number | 'All') => void;
-  onSortChange: (sort: SortMode) => void;
+  onApply: (filters: FilterSelection) => void;
 }) {
-  const sorts: SortMode[] = ['Recommended', 'Price low', 'Price high', 'Newest'];
+  const [tab, setTab] = useState<FilterTab>(initialTab);
+  const [draft, setDraft] = useState<FilterSelection>({ category, budget, year, sortMode });
+  const [yearPicker, setYearPicker] = useState<'from' | 'to' | null>(null);
+  const currentYear = new Date().getFullYear();
+  const yearOptions = useMemo(() => Array.from({ length: currentYear - 1899 }, (_, index) => currentYear - index), [currentYear]);
+  const invalidRange = draft.year.from !== null && draft.year.to !== null && draft.year.from > draft.year.to;
+  useEffect(() => {
+    if (visible) { setTab(initialTab); setDraft({ category, budget, year, sortMode }); setYearPicker(null); }
+  }, [visible, initialTab, category, budget, year, sortMode]);
+  const presets = [{ label: 'All Years', range: allYears }, ...[3, 5, 10].map(count => ({ label: 'Last ' + count + ' Years', range: { from: currentYear - count + 1, to: currentYear } }))];
+  function option(label: string, selected: boolean, onPress: () => void, icon?: ComponentProps<typeof MaterialCommunityIcons>['name']) {
+    return (
+      <Pressable key={label} accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={[styles.filterRadioRow, selected && styles.filterRadioRowActive]}>
+        <MaterialCommunityIcons name={selected ? 'radiobox-marked' : 'radiobox-blank'} size={23} color={selected ? '#164BB8' : '#9CA5B2'} />
+        {icon ? <MaterialCommunityIcons name={icon} size={19} color={selected ? '#164BB8' : '#667387'} /> : null}
+        <Text style={[styles.filterRadioText, selected && styles.optionTextActive]}>{label}</Text>
+      </Pressable>
+    );
+  }
+  const section = filterTabs.find(item => item.label === tab)!;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={yearPicker ? () => setYearPicker(null) : onClose}>
       <View style={styles.sheetBackdrop}>
-        <Pressable style={styles.sheetDismiss} onPress={onClose} />
+        <Pressable style={styles.sheetDismiss} onPress={onClose} accessibilityLabel="Close filters" />
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>Filters</Text>
-            <Pressable onPress={onClose} style={styles.sheetClose}>
-              <MaterialCommunityIcons name="close" size={20} color="#0F1D33" />
+            <Pressable accessibilityLabel="Close filters" onPress={onClose} style={styles.sheetClose}>
+              <MaterialCommunityIcons name="close" size={22} color="#596579" />
             </Pressable>
           </View>
-
-          <ScrollView style={styles.filterOptionsScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <Text style={styles.filterLabel}>Vehicle category</Text>
-          <View style={styles.optionGrid}>
-            {categories.map((item) => (
-              <Pressable
-                key={item}
-                onPress={() => onCategoryChange(item)}
-                style={[styles.optionChip, category === item && styles.optionChipActive]}
-              >
-                <MaterialCommunityIcons name={categoryIcon(item)} size={17} color={category === item ? '#164BB8' : '#6D798B'} />
-                <Text style={[styles.optionText, category === item && styles.optionTextActive]}>{item}</Text>
+          <View style={styles.filterTabRow}>
+            {filterTabs.map(item => (
+              <Pressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: tab === item.label }} onPress={() => { setTab(item.label); setYearPicker(null); }} style={[styles.filterTab, tab === item.label && styles.optionChipActive]}>
+                <MaterialCommunityIcons name={item.icon} size={19} color={tab === item.label ? '#164BB8' : '#536176'} />
+                <Text numberOfLines={1} style={[styles.filterTabText, tab === item.label && styles.optionTextActive]}>{item.label}</Text>
               </Pressable>
             ))}
           </View>
-
-          <Text style={styles.filterLabel}>Budget</Text>
-          <View style={styles.optionGrid}>
-            {budgets.map((item) => (
-              <Pressable
-                key={item}
-                onPress={() => onBudgetChange(item)}
-                style={[styles.optionChip, budget === item && styles.optionChipActive]}
-              >
-                <Text style={[styles.optionText, budget === item && styles.optionTextActive]}>{item === 'All' ? 'Any budget' : item}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.filterLabel}>Year</Text>
-          <View style={styles.optionGrid}>
-            {(['All', ...Array.from(new Set([...availableYears, ...(year === 'All' ? [] : [year])])).sort((a, b) => b - a)] as (number | 'All')[]).map((item) => (
-              <Pressable
-                key={item}
-                accessibilityRole="button"
-                accessibilityState={{ selected: year === item }}
-                onPress={() => onYearChange(item)}
-                style={[styles.optionChip, year === item && styles.optionChipActive]}
-              >
-                <Text style={[styles.optionText, year === item && styles.optionTextActive]}>{item === 'All' ? 'Any year' : String(item)}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.filterLabel}>Sort by</Text>
-          <View style={styles.optionGrid}>
-            {sorts.map((item) => (
-              <Pressable
-                key={item}
-                onPress={() => onSortChange(item)}
-                style={[styles.optionChip, sortMode === item && styles.optionChipActive]}
-              >
-                <Text style={[styles.optionText, sortMode === item && styles.optionTextActive]}>{item}</Text>
-              </Pressable>
-            ))}
-          </View>
-
+          <ScrollView style={styles.filterOptionsScroll} contentContainerStyle={styles.filterOptionsContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={styles.filterSectionHeading}>
+              <MaterialCommunityIcons name={section.icon} size={23} color="#142441" />
+              <Text style={styles.filterSectionTitle}>{tab === 'Category' ? 'Vehicle Category' : tab === 'Budget' ? 'Vehicle Budget' : tab === 'Year' ? 'Manufacturing Year' : 'Sort Vehicles'}</Text>
+            </View>
+            {tab === 'Category' && categories.map(item => option(item === 'All' ? 'All Vehicles' : item, draft.category === item, () => setDraft(previous => ({ ...previous, category: item })), categoryIcon(item)))}
+            {tab === 'Budget' && budgets.map(item => option(item === 'All' ? 'Any budget' : item, draft.budget === item, () => setDraft(previous => ({ ...previous, budget: item }))))}
+            {tab === 'Sort by' && sorts.map(item => option(item, draft.sortMode === item, () => setDraft(previous => ({ ...previous, sortMode: item }))))}
+            {tab === 'Year' && <>
+              <View style={styles.yearPresetGrid}>
+                {presets.map(item => {
+                  const selected = draft.year.from === item.range.from && draft.year.to === item.range.to;
+                  return <Pressable key={item.label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { setDraft(previous => ({ ...previous, year: item.range })); setYearPicker(null); }} style={[styles.yearPreset, selected && styles.optionChipActive]}><Text style={[styles.filterTabText, selected && styles.optionTextActive]}>{item.label}</Text></Pressable>;
+                })}
+              </View>
+              <View style={styles.yearFields}>
+                {(['from', 'to'] as const).map(bound => <View key={bound} style={styles.yearField}>
+                  <Text style={styles.yearFieldLabel}>{bound === 'from' ? 'From Year' : 'To Year'}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={bound === 'from' ? 'Select from year' : 'Select to year'} accessibilityState={{ expanded: yearPicker === bound }} onPress={() => setYearPicker(previous => previous === bound ? null : bound)} style={styles.yearSelect}>
+                    <Text style={styles.filterRadioText}>{draft.year[bound] ?? 'Select year'}</Text>
+                    <MaterialCommunityIcons name="calendar" size={19} color="#164BB8" />
+                  </Pressable>
+                </View>)}
+              </View>
+              {yearPicker && <View style={styles.yearPickerPanel}>
+                <View style={styles.yearPickerHeader}><Text style={styles.filterSectionTitle}>{yearPicker === 'from' ? 'From Year' : 'To Year'}</Text><Pressable accessibilityLabel="Close year selector" onPress={() => setYearPicker(null)}><MaterialCommunityIcons name="close" size={22} color="#596579" /></Pressable></View>
+                <ScrollView nestedScrollEnabled style={styles.yearPickerScroll} keyboardShouldPersistTaps="handled">
+                  {[null, ...yearOptions].map(value => option(value === null ? 'Any year' : String(value), draft.year[yearPicker] === value, () => { const bound = yearPicker; setDraft(previous => ({ ...previous, year: { ...previous.year, [bound]: value } })); setYearPicker(null); }))}
+                </ScrollView>
+              </View>}
+              {invalidRange && <Text accessibilityRole="alert" style={styles.yearError}>To Year must not be earlier than From Year.</Text>}
+            </>}
           </ScrollView>
-          <Pressable onPress={onClose} style={styles.showButton}>
-            <Text style={styles.showButtonText}>Show vehicles</Text>
-          </Pressable>
+          <View style={styles.filterFooter}>
+            <Pressable accessibilityRole="button" onPress={() => { setDraft(defaultFilters); setYearPicker(null); }} style={styles.filterReset}>
+              <MaterialCommunityIcons name="restore" size={21} color="#142441" /><Text style={styles.filterResetText}>Reset Filters</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: invalidRange }} disabled={invalidRange} onPress={() => onApply(draft)} style={[styles.filterApply, invalidRange && { opacity: 0.5 }]}>
+              <MaterialCommunityIcons name="filter-outline" size={21} color="#FFFFFF" /><Text style={styles.showButtonText}>Apply Filter</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -983,7 +994,30 @@ const styles = StyleSheet.create({
   offerPillText: { color: '#2565B5', fontSize: 10, fontWeight: '800' },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,16,29,0.45)' },
   sheetDismiss: { flex: 1 },
-  filterOptionsScroll: { flexShrink: 1 },
+  filterOptionsScroll: { flexGrow: 0, flexShrink: 1 },
+  filterOptionsContent: { paddingTop: 18, paddingBottom: 12, gap: 8 },
+  filterTabRow: { flexDirection: 'row', gap: 5, borderTopWidth: 1, borderTopColor: '#E1E6ED', paddingTop: 12, marginTop: 12 },
+  filterTab: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: '#D7DCE5', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
+  filterTabText: { color: '#34435A', fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  filterSectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 8 },
+  filterSectionTitle: { fontSize: 15, color: '#142441', fontWeight: '900' },
+  filterRadioRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 13, borderWidth: 1, borderColor: '#E2E6EC', paddingHorizontal: 12, backgroundColor: '#FFFFFF' },
+  filterRadioRowActive: { backgroundColor: '#E7F0FF', borderColor: '#A5BFE9' },
+  filterRadioText: { flexShrink: 1, color: '#142441', fontSize: 13, fontWeight: '700' },
+  yearPresetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  yearPreset: { width: '48%', flexGrow: 1, minHeight: 40, borderRadius: 11, borderWidth: 1, borderColor: '#D7DCE5', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  yearFields: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  yearField: { flex: 1, minWidth: 0, gap: 7 },
+  yearFieldLabel: { color: '#667387', fontSize: 12, fontWeight: '700' },
+  yearSelect: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, gap: 4, borderRadius: 12, borderWidth: 1, borderColor: '#D7DCE5' },
+  yearPickerPanel: { borderWidth: 1, borderColor: '#D7DCE5', borderRadius: 12, padding: 9, gap: 8 },
+  yearPickerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  yearPickerScroll: { maxHeight: 180 },
+  yearError: { fontSize: 11, color: '#A43B49', fontWeight: '700' },
+  filterFooter: { flexDirection: 'row', gap: 9, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E1E6ED' },
+  filterReset: { flex: 1, minHeight: 49, borderRadius: 25, borderWidth: 1, borderColor: '#CAD1DB', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 },
+  filterResetText: { color: '#142441', fontSize: 11, fontWeight: '900' },
+  filterApply: { flex: 1.5, minHeight: 49, borderRadius: 25, backgroundColor: '#164BB8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   sheet: { maxHeight: '90%', paddingHorizontal: 16, paddingTop: 9, paddingBottom: 24, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#FFFFFF' },
   sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#CAD1DB', marginBottom: 12 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
