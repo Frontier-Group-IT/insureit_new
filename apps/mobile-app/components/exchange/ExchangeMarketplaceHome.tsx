@@ -376,12 +376,12 @@ export function ExchangeMarketplaceHome({
           <Text style={styles.pageTitle}>Exchange</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Planning to sell a commercial vehicle?"
+            accessibilityLabel="Sell Commercial Vehicle"
             onPress={onSell}
             style={({ pressed }) => [styles.sellHeadingAction, pressed && styles.pressed]}
           >
             <MaterialCommunityIcons name="truck-plus-outline" size={17} color="#164BB8" />
-            <Text numberOfLines={1} ellipsizeMode="clip" style={styles.sellHeadingText}>Planning to sell a commercial vehicle</Text>
+            <Text numberOfLines={1} ellipsizeMode="clip" style={styles.sellHeadingText}>Sell Commercial Vehicle</Text>
             <MaterialCommunityIcons name="chevron-right" size={16} color="#164BB8" />
           </Pressable>
         </View>
