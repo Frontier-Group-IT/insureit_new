@@ -132,7 +132,7 @@ type Props = {
   preselectedVehicleId?: string | null;
   sourceIntakeId?: string | null;
   endorsementEnabled?: boolean;
-  endorsement?: { financiallySettled:boolean; originalCopyUrl:string|null; incomingCopyUrl:string|null; sourceBusinessLine?:string; targetVehicles?:Array<{id:string;label:string;revision:string;vehicleClass:string}>; intakeId:string; documentId:string; revision:string; fileName:string; incomingNumber:string; name:string; address:string; customerRevision:string; vehicleRevision:string; registration:string; chassis:string; engine:string } | null;
+  endorsement?: { financiallySettled:boolean; originalCopyUrl:string|null; sourceBusinessLine?:string; targetVehicles?:Array<{id:string;label:string;revision:string;vehicleClass:string}>; intakeId:string; documentId:string; revision:string; fileName:string; incomingNumber:string; name:string; address:string; customerRevision:string; vehicleRevision:string; registration:string; chassis:string; engine:string } | null;
   returnToAiStudio?: boolean;
   initialDraftRevision?: number | null;
   initialRegistrationMode?: VehicleRegistrationMode;
@@ -646,7 +646,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
       {endorsement?(()=>{
         const documentActions=<div className="order-first mr-auto flex min-w-0 flex-wrap items-center gap-2 text-[10px]">
           {endorsement.originalCopyUrl?<a href={endorsement.originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Original Copy</a>:<span className="text-slate-500">Original copy unavailable</span>}
-          {endorsement.incomingCopyUrl?<a href={endorsement.incomingCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Endorsement Copy</a>:<a href={`/policy-intakes/${endorsement.intakeId}`} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">Open Endorsement Intake</a>}
+          <a href={`/policy-intakes/${encodeURIComponent(endorsement.intakeId)}/document`} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Endorsement Copy</a>
           <label className="inline-flex max-w-[220px] cursor-pointer items-center gap-1 rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]" title="Optional endorsement PDF, max 15 MB"><span className="truncate">{endorsementPdf?.name??"Upload Endorsement Copy"}</span><input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={isSubmitting} onChange={e=>{const file=e.target.files?.[0]??null;if(file&&(!file.name.toLowerCase().endsWith(".pdf")||file.size<5||file.size>15*1024*1024)){setEndorsementPdf(null);e.target.value="";setSubmitError("Select a PDF up to 15 MB.");return;}setSubmitError(null);setEndorsementPdf(file);}}/></label>
         </div>;
         return endorsementFooter?createPortal(documentActions,endorsementFooter):documentActions;

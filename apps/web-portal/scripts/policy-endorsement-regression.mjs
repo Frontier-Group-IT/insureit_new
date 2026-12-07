@@ -60,3 +60,12 @@ assert.match(form,/endorsement\.financiallySettled&&commercialAccess&&!conversio
 assert.doesNotMatch(form,/Request separate settled-policy financial adjustment|checked=\{endorsementConfirmed\}/);
 assert.match(server,/financiallySettled=checks\.some/);
 console.log("Compact endorsement document and confirmation controls passed");
+
+const directIntakeDocument=read("../app/policy-intakes/[id]/document/route.ts");
+assert.match(form,/href=\{\x60\/policy-intakes\/\$\{encodeURIComponent\(endorsement\.intakeId\)\}\/document\x60\}/);
+assert.doesNotMatch(form,/Open Endorsement Intake|endorsement\.incomingCopyUrl/);
+assert.match(directIntakeDocument,/await openPolicyIntakeDocument\(id\)/);
+assert.match(directIntakeDocument,/NextResponse\.redirect\(result\.url/);
+assert.match(directIntakeDocument,/Cache-Control.*private, no-store/);
+assert.doesNotMatch(directIntakeDocument,/redirect\(\x60\/policy-intakes/);
+console.log("Endorsement direct document route contract passed");

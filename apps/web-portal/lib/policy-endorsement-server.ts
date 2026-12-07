@@ -66,10 +66,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  // Document actions use the same already-authorized policy and current intake.
  const original=await admin.from("policy_documents").select("storage_bucket,storage_path").eq("policy_id",policyId).eq("document_type","policy_copy").order("created_at",{ascending:true}).order("id",{ascending:true}).limit(1).maybeSingle();
  if(original.error)throw Error("Original policy copy unavailable");
- const [originalLink,intakeLink]=await Promise.all([
-   original.data?admin.storage.from(original.data.storage_bucket).createSignedUrl(original.data.storage_path,3600):Promise.resolve({data:null,error:null}),
-   admin.storage.from(d.data.storage_bucket).createSignedUrl(d.data.storage_path,3600)
- ]);
+ const originalLink=original.data?await admin.storage.from(original.data.storage_bucket).createSignedUrl(original.data.storage_path,3600):{data:null,error:null};
  const commercialAccess=canAccessPolicyCommercials(profile,profile.role==="operations_head_life");
  let financiallySettled=false;
  if(commercialAccess){
@@ -88,7 +85,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
    if(checks.some(x=>x.error))throw Error("Endorsement financial status unavailable");
    financiallySettled=checks.some(x=>Boolean(x.data?.length));
  }
- return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,incomingCopyUrl:intakeLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
+ return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
 export async function loadEndorsementHistory(policyId:string):Promise<EndorsementHistory[]>{
