@@ -274,7 +274,7 @@ function lockedStatusTone(tone: 'red' | 'orange' | 'green') {
 }
 
 function CatalogFieldIcon({ source, fallback }: { source: ReturnType<typeof getVehicleBrandLogoSource>; fallback: keyof typeof MaterialCommunityIcons.glyphMap }) {
-  return <View pointerEvents="none" style={[styles.redFieldIcon, source && styles.catalogLogoWrap]}>
+  return <View pointerEvents="none" style={[styles.redFieldIcon, source ? styles.catalogLogoWrap : undefined]}>
     {source ? <Image source={source} style={styles.catalogLogo} resizeMode="contain" accessible={false} /> : <MaterialCommunityIcons name={fallback} size={21} color="#CA2937" />}
   </View>;
 }
