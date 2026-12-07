@@ -180,7 +180,7 @@ if ((policyDetail.match(/<Card highlighted>/g) || []).length !== 1) throw new Er
 for(const heading of ['<CardHeader title="Customer Details" />', "'Vehicle Details' : 'Insured Risk Details'"]) {
   if(policyDetail.includes(heading))throw new Error('Separate customer/vehicle headings must not return');
 }
-requireText(policyDetail, 'manufacturerLogo || PartnerAssets.products.motorInsurance', 'Manufacturer logo retains a safe motor fallback');
+requireText(policyDetail, '<PartnerVehicleArtwork kind="policy"', 'Motor identity retains model/category vehicle artwork');
 requireText(policyDetail, 'styles.customerVehicleTitleRow', 'Customer and registration share the first line');
 requireText(policyDetail, 'data.customer.name || "Customer"', 'Customer name comes from the authorized policy detail');
 requireText(policyDetail, 'data.vehicle.vehicle_no', 'Registration comes from the same vehicle record');
@@ -1021,7 +1021,7 @@ if (policyIntakeDetail.includes('git-network-outline')) throw new Error('Policy 
 requireText(policyIntakeDetail, '<Ionicons name="alert-circle-outline"', 'Duplicate policy warning must use a clear attention icon.');
 
 for (const detailAsset of ['products.motorInsurance', 'products.healthInsurance', 'products.familyInsurance', 'products.commercialInsurance']) requireText(policyDetail, `PartnerAssets.${detailAsset}`, `Policy detail is missing ${detailAsset} artwork.`);
-requireText(policyDetail, 'source={data.vehicle ? (manufacturerLogo || PartnerAssets.products.motorInsurance) : PartnerAssets.products.commercialInsurance}', 'Combined customer vehicle row uses the manufacturer icon or insured-risk fallback.');
+requireText(policyDetail, 'source={PartnerAssets.products.commercialInsurance}', 'Combined customer vehicle row retains non-motor insured-risk fallback.');
 requireText(policyDetail, '<InsurerMiniInfo name={data.insurer.name} />', 'Policy overview must pass the actual insurer identity into the compact tile.');
 requireText(policyDetail, "<PartnerInsurerLogo name={name || ''}", 'Compact insurer tile must preserve insurer identity for logo artwork.');
 requireText(policyDetail, 'INSURER_SHORT_LABELS.find(([pattern]) => pattern.test(fullName))', 'Known insurers are shortened through a shared display-only matcher.');
@@ -1150,7 +1150,7 @@ requireText(customerDetail, "profile: { backgroundColor: '#FFFFFF', flexDirectio
 requireText(customerDetail, 'numberOfLines={1} ellipsizeMode="tail"', 'Long customer names must truncate to one line.');
 requireText(customerDetail, "name=\"checkmark-circle\" size={19} color=\"#0CB76B\"", 'Verified customer icon remains alongside name.');
 requireText(customerDetail, 'getPartnerInsurerLogoSource', 'Customer detail must resolve insurer logos for policy and claim rows.');
-requireText(customerDetail, 'getPartnerManufacturerLogoSource', 'Customer detail must resolve manufacturer logos for vehicle rows.');
+requireText(customerDetail, '<PartnerVehicleArtwork kind="customer"', 'Customer detail retains linked vehicle artwork.');
 requireText(customerDetail, 'policy.insurer_name', 'Customer detail policy rows must bind insurer identity from real policy data.');
 requireText(customerDetail, 'claim.insurer_name', 'Customer detail claim rows must bind insurer identity from real claim data.');
 requireText(customerDetail, 'vehicle.make', 'Customer detail vehicle rows must bind manufacturer identity from real vehicle data.');
@@ -1160,7 +1160,7 @@ requireText(customerDetail, 'initials(data.customer.customer_name)', 'Customer d
 for (const oldGlyph of ['document-text-outline', 'car-outline', 'shield-outline']) if (customerDetail.includes(`name="${oldGlyph}"`)) throw new Error(`Customer detail feature rows must not regress to ${oldGlyph}.`);
 
 for (const detailAsset of ['navigation.claims']) requireText(claimDetail, `PartnerAssets.${detailAsset}`, `Claim tracker is missing ${detailAsset} artwork.`);
-requireText(claimDetail, 'getPartnerManufacturerLogoSource', 'Claim tracker must resolve linked manufacturer artwork.');
+requireText(claimDetail, '<PartnerVehicleArtwork kind="claim"', 'Claim tracker retains linked vehicle artwork.');
 requireText(claimDetail, 'const [detailsOpen, setDetailsOpen] = useState(false)', 'Claim details must begin collapsed.');
 requireText(claimDetail, 'CLAIM_STAGES.map', 'Claim journey must render the nine milestone rows.');
 requireText(claimDetail, 'setDetailsOpen', 'Claim details accordion must remain interactive.');
