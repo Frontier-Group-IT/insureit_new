@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
+import { customerArtworkByteCache } from "@/lib/customer-artwork-byte-cache";
 import { vehicleArtworkBounds } from "@/lib/vehicle-artwork-bounds";
 import { createSupabaseWithAccessToken } from "@/lib/auth";
 import { getAuthenticatedProfile } from "@/lib/auth-server";
@@ -39,7 +40,9 @@ export async function GET(request: Request) {
  const familyPath=family?resolveFamilyArtwork(vehicle.model,(data??[]).map(r=>({model:r.model_key,variant:r.variant_key,year:r.model_year,active:r.is_active,path:r.storage_path})),family.make):null;
  const path=family?familyPath:resolveVehicleImage({manufacturerId:id,model:vehicle.model,year:vehicle.year},(data??[]).map(r=>({manufacturerId:r.manufacturer_id,model:r.model_key,variant:r.variant_key,year:r.model_year,active:r.is_active,path:r.storage_path})));
  if(!path)return missing();
- const object=await admin.storage.from("vehicle-images").download(path);if(object.error||!object.data)return missing();
+ const fit="fitted";
+ const cachedOutput=await customerArtworkByteCache.get(path,fit,async()=>{
+ const object=await admin.storage.from("vehicle-images").download(path);if(object.error||!object.data)return null;
  const original=await object.data.arrayBuffer();
  let output: ArrayBuffer=original;
  if(true){
@@ -60,6 +63,9 @@ export async function GET(request: Request) {
    }
   }catch{ /* Keep the original if safe boundary fitting is unavailable. */ }
  }
- return new NextResponse(output,{headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ return output;
+ });
+ if(!cachedOutput)return missing();
+ return new NextResponse(cachedOutput,{headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }catch{return missing();}
 }

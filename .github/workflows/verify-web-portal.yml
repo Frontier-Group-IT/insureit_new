@@ -653,6 +653,10 @@ jobs:
         run: node scripts/policy-register-sales-hierarchy-access-regression.mjs
       - name: Vehicle image background cleanup preview and safety regression
         run: node --experimental-strip-types scripts/vehicle-image-background-regression.mjs
+      - name: Customer artwork byte cache regression
+        working-directory: apps/web-portal
+        run: node --experimental-strip-types scripts/customer-artwork-byte-cache-regression.mjs
+
       - name: Vehicle image matching and access contract regression
         run: node --experimental-strip-types scripts/vehicle-image-match-regression.mjs
       - name: Typecheck

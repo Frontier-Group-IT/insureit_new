@@ -10,3 +10,6 @@ Bounded in-memory register snapshots for My Vehicles and My Policies, 15-second 
 
 ## Phase 4
 Narrow typed database projections for Home, My Vehicles and My Policies. Retain fields used by artwork, vehicle search, compliance, policy status and claim metrics. Remove unused claims query from My Vehicles (five register requests become four). No RLS, query scope, ordering, policy logic or schema changes. Pagination and query-plan/index analysis deferred pending real workload measurements; no arbitrary row caps added. CI and device timing pending.
+
+## Phase 5
+Shared bounded server-memory cache of immutable Vehicle Image Master bytes, keyed by active resolved storage path and fit mode, 120s TTL, 64 entries/24 MiB, at most 16 tracked in-flight loads. Authorization, vehicle ownership, active master matching and ambiguous-match failure remain live on every request. No customer records, access decisions, tokens or storage URLs cached. Failed downloads are not cached. Native/HTTP no-store behavior retained; this phase saves repeat storage downloads and Sharp processing on warm server instances, not the mobile HTTP request itself. Cross-instance and device timings pending.
