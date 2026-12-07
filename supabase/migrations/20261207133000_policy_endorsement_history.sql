@@ -1,0 +1,126 @@
+-- Additive, service-only endorsement history. No production data backfill.
+begin;
+create table public.policy_endorsements (
+ id uuid primary key default gen_random_uuid(),
+ policy_id uuid not null references public.policies(id) on delete restrict,
+ intake_id uuid not null unique references public.policy_intake_requests(id) on delete restrict,
+ source_document_id uuid not null unique references public.policy_intake_documents(id) on delete restrict,
+ document_id uuid not null unique references public.policy_documents(id) on delete restrict,
+ original_document_id uuid not null references public.policy_documents(id) on delete restrict,
+ original_file_name text not null,
+ file_name text not null,
+ before_details jsonb not null,
+ after_details jsonb not null,
+ processed_by uuid not null references public.profiles(id) on delete restrict,
+ created_at timestamptz not null default now()
+);
+create index policy_endorsements_policy_idx on public.policy_endorsements(policy_id,created_at,id);
+alter table public.policy_endorsements enable row level security;
+revoke all on public.policy_endorsements from public,anon,authenticated,service_role;
+grant select,insert on public.policy_endorsements to service_role;
+
+create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object(
+ 'policy',to_jsonb(p),
+ 'customer',jsonb_build_object('contact_name',c.contact_name,'company_name',c.company_name,'phone',c.phone,'email',c.email,'address',c.address,'customer_type',c.customer_type),
+ 'vehicle',to_jsonb(v),
+ 'premium',(select to_jsonb(x) from public.policy_premium_details x where x.policy_id=p.id),
+ 'payin',(select to_jsonb(x) from public.policy_payin_details x where x.policy_id=p.id),
+ 'payout',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at,x.id),'[]'::jsonb) from public.policy_intermediary_payouts x where x.policy_id=p.id))
+ from public.policies p join public.customers c on c.id=p.customer_id
+ left join public.vehicles v on v.id=p.vehicle_id where p.id=p_policy_id;
+$$;
+revoke all on function public.policy_endorsement_snapshot_v1(uuid) from public,anon,authenticated;
+grant execute on function public.policy_endorsement_snapshot_v1(uuid) to service_role;
+
+-- Block legacy copy replacement/removal once a document is part of the history.
+create function public.protect_endorsed_policy_document_v1()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if exists(select 1 from public.policy_endorsements e where e.original_document_id=old.id or e.document_id=old.id) then
+   raise exception 'ENDORSEMENT_DOCUMENT_IMMUTABLE';
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end;$$;
+revoke all on function public.protect_endorsed_policy_document_v1() from public,anon,authenticated;
+grant execute on function public.protect_endorsed_policy_document_v1() to service_role;
+create trigger protect_endorsed_policy_document before update or delete on public.policy_documents
+for each row execute function public.protect_endorsed_policy_document_v1();
+
+-- Service-side authorization precedes this RPC. Lock policy, source and original
+-- document, then preserve the before/after states in the same transaction.
+create function public.save_policy_endorsement_v1(
+ p_policy_id uuid,p_intake_id uuid,p_document_id uuid,p_expected_revision timestamptz,
+ p_requester uuid,p_payload jsonb,p_approval_id uuid default null
+) returns jsonb language plpgsql security invoker set search_path='' as $$
+declare
+ p public.policies%rowtype;
+ i public.policy_intake_requests%rowtype;
+ d public.policy_intake_documents%rowtype;
+ original public.policy_documents%rowtype;
+ v_before jsonb; v_after jsonb; v_result jsonb; v_copy uuid;
+ v_number text; v_input_number text; v_registration text; v_chassis text;
+ v_vehicle public.vehicles%rowtype;
+begin
+ if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ if p_requester is null or p_payload is null then raise exception 'ENDORSEMENT_INPUT_REQUIRED'; end if;
+ select * into p from public.policies where id=p_policy_id for update;
+ if not found or p.business_line is distinct from 'Motor' or p.updated_at is distinct from p_expected_revision then raise exception 'ENDORSEMENT_POLICY_CHANGED'; end if;
+ select * into i from public.policy_intake_requests where id=p_intake_id for update;
+ if not found or i.policy_type is distinct from 'motor' or i.final_policy_id is not null
+ or i.status not in ('processing','ready_for_review','in_review','needs_attention')
+ or (i.assigned_to_profile_id is not null and i.assigned_to_profile_id<>p_requester) then raise exception 'ENDORSEMENT_INTAKE_UNAVAILABLE'; end if;
+ select * into d from public.policy_intake_documents where id=p_document_id and intake_id=i.id and is_current for update;
+ if not found or d.storage_path is distinct from i.storage_path or d.storage_bucket is distinct from i.storage_bucket then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
+ -- Only already-held AI duplicates/review cases; never compete with an active
+ -- automatic booking claim or a verified queue candidate.
+ if exists(select 1 from public.policy_intake_ai_auto_booking_attempts a where a.intake_id=i.id)
+ or exists(select 1 from public.policy_intake_ai_processing_queue q where q.intake_id=i.id and q.state not in ('duplicate','exception','unsupported','failed')) then raise exception 'ENDORSEMENT_AI_RECONCILIATION_REQUIRED'; end if;
+ select * into v_vehicle from public.vehicles where id=p.vehicle_id for update;
+ if not found then raise exception 'ENDORSEMENT_VEHICLE_REQUIRED'; end if;
+ select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_input_number
+ from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='policy_number' limit 1;
+ select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_registration
+ from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='vehicle_registration_number' limit 1;
+ select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_chassis
+ from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='vehicle_chassis_number' limit 1;
+ v_number:=upper(regexp_replace(coalesce(p_payload #>> '{policy,policyNumber}',''),'[^A-Za-z0-9]','','g'));
+ if coalesce(v_input_number,'')='' or v_number<>v_input_number
+ or (v_input_number is distinct from p.policy_no_normalized and not (
+ (coalesce(v_registration,'')<>'' and v_registration=upper(regexp_replace(coalesce(v_vehicle.vehicle_no,''),'[^A-Za-z0-9]','','g')))
+ or (coalesce(v_chassis,'')<>'' and v_chassis=upper(regexp_replace(coalesce(v_vehicle.chassis_no,''),'[^A-Za-z0-9]','','g'))))) then raise exception 'ENDORSEMENT_RELATIONSHIP_UNVERIFIED'; end if;
+ -- Preserve issuer, original coverage dates and financial attribution in this
+ -- initial release. Financial, ownership and shared-master changes require
+ -- dedicated accounting/identity reconciliation rather than a silent override.
+ if p_payload #>> '{policy,insuranceCompanyId}' is distinct from p.insurance_company_id::text
+ or p_payload #>> '{policy,validFrom}' is distinct from p.start_date::text
+ or p_payload #>> '{policy,validUpto}' is distinct from p.end_date::text
+ or p_payload #>> '{policy,issuanceDate}' is distinct from p.issuance_date::text then raise exception 'ENDORSEMENT_COVERAGE_REVIEW_REQUIRED'; end if;
+ if exists(select 1 from public.policies x where x.id<>p.id and x.policy_no_normalized=v_number)
+ or exists(select 1 from public.policy_endorsements e where e.policy_id<>p.id and upper(regexp_replace(coalesce(e.before_details #>> '{policy,policy_no}',''),'[^A-Za-z0-9]','','g'))=v_number) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
+ select pd.* into original from public.policy_documents pd where pd.policy_id=p.id and pd.document_type='policy_copy' order by pd.created_at,pd.id limit 1 for update;
+ if not found then raise exception 'ENDORSEMENT_ORIGINAL_COPY_REQUIRED'; end if;
+ if exists(select 1 from public.policy_documents pd where pd.storage_bucket=d.storage_bucket and pd.storage_path=d.storage_path) then raise exception 'ENDORSEMENT_COPY_ALREADY_LINKED'; end if;
+ v_before:=public.policy_endorsement_snapshot_v1(p.id);
+ -- Reuse canonical edit validation and date approval; never invoke create/intake booking.
+ v_result:=public.save_motor_policy_with_date_approval_v1(p_operation=>'edit',p_payload=>p_payload,p_requester=>p_requester,p_approval_id=>p_approval_id,p_policy_id=>p.id);
+ if coalesce((v_result->>'ok')::boolean,false) is not true or (v_result->>'policyId')::uuid is distinct from p.id then raise exception 'ENDORSEMENT_SAVE_NOT_CONFIRMED'; end if;
+ v_after:=public.policy_endorsement_snapshot_v1(p.id);
+ -- No financial or source changes through this initial workflow. Compare
+ -- semantic fields, ignoring timestamps updated by canonical edit.
+ if (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
+ or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
+ or v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
+ or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+ insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
+ values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
+ insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
+ values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester);
+ update public.policy_intake_requests set status='completed',final_policy_id=p.id,finalized_by_profile_id=p_requester,finalized_at=now(),attention_reason=null where id=i.id;
+ return v_result;
+end;$$;
+revoke all on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) from public,anon,authenticated;
+grant execute on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) to service_role;
+commit;
