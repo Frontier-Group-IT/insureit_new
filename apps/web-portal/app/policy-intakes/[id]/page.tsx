@@ -181,7 +181,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           <p className="text-[8px] font-bold uppercase tracking-[.08em] text-[#64748B]">Review status</p>
           <div className="mt-2 space-y-2 text-[9px]"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} /><SideMeta label="Detail fetch" value={ocrLabel(data.ocr_status)} /><SideMeta label="Reviewer" value={reviewerName} /></div>
         </section>
-        {duplicateMatch ? <section className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-rose-900 shadow-sm">
+        {duplicateMatch ? <section className="rounded-2xl border border-[#DCE5EF] bg-white p-3 text-rose-900 shadow-sm">
           <p className="text-[8px] font-bold uppercase tracking-[.08em]">Duplicate policy intake</p>
           <p className="mt-1.5 text-[9px] leading-4">{duplicateMatch.kind === "registered_policy" ? `Policy ${duplicateMatch.policyNumber} already exists in the Policy Register.` : `Policy ${duplicateMatch.normalizedPolicyNumber} was already submitted under ${duplicateMatch.intakeNumber}.`}</p>
           <p className="mt-1 text-[8px] leading-4 text-rose-700">Review and Policy Onboarding actions are disabled for this intake.</p>
