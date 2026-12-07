@@ -60,7 +60,7 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
   const intermediary = [humanize(data.commercial.intermediary_type, ""), data.commercial.intermediary_code]
     .filter(Boolean)
     .join(" / ") || "Not recorded";
-  const customerName = valueOrFallback(data.customer.name, "Customer not recorded");
+  const customerName = valueOrFallback(data.insuredCorrection?.insured_name ?? data.customer.name, "Customer not recorded");
   const grossPremium = data.premium.gross_premium ?? data.premium.net_premium;
   const statusComplete = data.policy.status || data.policy.lifecycle_status;
 
@@ -95,6 +95,7 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
                 <div className="grid gap-x-3 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
                   <Field label="Registration no." required value={valueOrFallback(data.vehicle.vehicle_no)} verified />
                   <Field label="Insured name" required value={customerName} />
+                  {data.insuredCorrection ? <Field label="Insured address" value={valueOrFallback(data.insuredCorrection.insured_address)} /> : null}
                   <Field label="Phone number" required value="Not recorded" />
                   <Field label="Class" required value={valueOrFallback(data.vehicle.vehicle_type)} helper={data.vehicle.vehicle_type || undefined} />
                   <Field label="Make" value={valueOrFallback(data.vehicle.make)} />
