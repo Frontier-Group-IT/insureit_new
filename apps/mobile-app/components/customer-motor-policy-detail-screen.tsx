@@ -65,6 +65,7 @@ export default function CustomerMotorPolicyDetailScreen() {
   const [policy, setPolicy] = useState<MotorPolicyRow | null>(null);
   const [company, setCompany] = useState<InsuranceCompany | null>(null);
   const [customer, setCustomer] = useState<CustomerSummary | null>(null);
+  const [vehicleCorrection,setVehicleCorrection]=useState<{registration:string;chassis:string;engine:string}|null>(null);
   const [insuredCorrection,setInsuredCorrection] = useState<{insured_name:string;insured_address:string|null}|null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [premiumDetails, setPremiumDetails] = useState<PremiumDetails | null>(null);
@@ -164,18 +165,21 @@ export default function CustomerMotorPolicyDetailScreen() {
               .maybeSingle();
 
       const correctionQuery = nextSource === 'sibl' ? (supabase as any).rpc('customer_endorsed_insured_details_v1',{p_policy_id:next.id}) : Promise.resolve({data:null,error:null});
-      const [companyResult, customerResult, vehicleResult, premiumResult, documentResult, correctionResult] = await Promise.all([
+      const vehicleCorrectionQuery=nextSource==='sibl'?(supabase as any).rpc('customer_endorsed_vehicle_details_v1',{p_policy_id:next.id}):Promise.resolve({data:null,error:null});
+      const [companyResult, customerResult, vehicleResult, premiumResult, documentResult, correctionResult,vehicleCorrectionResult] = await Promise.all([
         companyQuery,
         customerQuery,
         vehicleQuery,
         premiumQuery,
         documentQuery,
         correctionQuery,
+        vehicleCorrectionQuery,
       ]);
       if (!active) return;
       setCompany(companyResult.data as InsuranceCompany | null);
       setCustomer(customerResult.data as CustomerSummary | null);
       setInsuredCorrection(correctionResult.data ?? null);
+      setVehicleCorrection(vehicleCorrectionResult.data ?? null);
       setVehicle(vehicleResult.data as Vehicle | null);
       setPremiumDetails((premiumResult.data ?? null) as PremiumDetails | null);
       setPolicyCopy((documentResult.data ?? null) as PolicyCopyDocument | null);
@@ -325,6 +329,7 @@ export default function CustomerMotorPolicyDetailScreen() {
           <DetailCell icon="cash-lock" label="IDV" value={formatCurrency(policy.insured_declared_value)} />
           <DetailCell icon="account-outline" label="Insured name" value={insuredName} />
           {insuredCorrection ? <DetailCell icon="map-marker-outline" label="Insured address" value={insuredCorrection.insured_address || "-"} /> : null}
+          {vehicleCorrection ? <><DetailCell icon="car-outline" label="Registration" value={vehicleCorrection.registration}/><DetailCell icon="car-outline" label="Chassis" value={vehicleCorrection.chassis}/><DetailCell icon="car-outline" label="Engine" value={vehicleCorrection.engine}/></> : null}
           <DetailCell icon="phone-outline" label="Phone number" value={customer?.phone || '-'} />
         </View>
 
@@ -389,7 +394,7 @@ export default function CustomerMotorPolicyDetailScreen() {
           </View>
           <View style={styles.vehicleCopy}>
             <Text style={styles.vehicleLabel}>Linked vehicle</Text>
-            <Text style={styles.vehicleValue}>{vehicle.vehicle_no || '-'}</Text>
+            <Text style={styles.vehicleValue}>{vehicleCorrection?.registration || vehicle.vehicle_no || '-'}</Text>
           </View>
           <MaterialCommunityIcons name="arrow-right" size={20} color={palette.navy} />
         </Pressable>
