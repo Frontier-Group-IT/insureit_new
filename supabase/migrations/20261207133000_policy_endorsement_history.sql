@@ -96,6 +96,7 @@ declare
  original public.policy_documents%rowtype;
  v_before jsonb; v_after jsonb; v_result jsonb; v_copy uuid;
  v_number text; v_input_number text; v_registration text; v_chassis text;
+ v_financial_changed boolean;
  v_vehicle public.vehicles%rowtype;
  v_customer public.customers%rowtype;
  v_master jsonb:=p_payload #> '{endorsement,master}';
@@ -169,13 +170,28 @@ begin
    update public.vehicles set vehicle_no=upper(trim(v_master->>'registration')),vehicle_no_normalized=upper(regexp_replace(v_master->>'registration','[^A-Za-z0-9]','','g')),chassis_no=upper(trim(v_master->>'chassis')),engine_no=upper(trim(v_master->>'engine')),updated_at=now() where id=p.vehicle_id;
  end if;
  v_after:=public.policy_endorsement_snapshot_v1(p.id);
- -- No financial or source changes through this initial workflow. Compare
- -- semantic fields, ignoring timestamps updated by canonical edit.
- if (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
- or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
- or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x)
- or v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
+ -- Financial adjustments may update unposted projections only; preserve all posted
+ -- accounting, commercial review, payout settlement and original attribution.
+ if v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
  or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+ v_financial_changed :=
+ (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
+ or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
+ or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x);
+ if v_financial_changed then
+   if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true'
+   or exists(select 1 from public.accounts_invoice_lines x where x.policy_id=p.id)
+   or exists(select 1 from public.partner_payables x where x.policy_id=p.id)
+   or exists(select 1 from public.policy_payin_bills x where x.policy_id=p.id)
+   or exists(select 1 from public.reconciliation_lines x where x.policy_id=p.id)
+   or exists(select 1 from public.accounting_periods x where x.status='Closed' and p.issuance_date between x.period_start and x.period_end)
+   or v_before #>> '{payin,commercial_status}'='reviewed'
+   or exists(select 1 from jsonb_array_elements(v_before->'payout') x where coalesce(x->>'status','') not in ('Pending') or x->>'commercial_status'='reviewed' or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
+   or exists(select 1 from jsonb_array_elements(v_after->'payout') x where coalesce(x->>'status','') not in ('Pending') or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
+   then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+   -- The canonical transaction computes revised figures; immutable snapshots
+   -- preserve the old and new amounts without creating payment or receipt rows.
+ end if;
  insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
  values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
  insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
