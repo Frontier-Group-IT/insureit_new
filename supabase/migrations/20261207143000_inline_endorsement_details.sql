@@ -25,17 +25,17 @@ grant execute on function public.policy_endorsement_snapshot_v1(uuid) to service
 
 -- Reclassification is deliberately separate from ordinary Motor edits. The caller
 -- holds the policy/intake locks; the original policy ID and financial history survive.
-create function public.convert_motor_endorsement_business_line_v1(p_id uuid,p_actor uuid,p_conversion jsonb)
+create function public.convert_motor_endorsement_business_line_v1(p_id uuid,p_actor uuid,p_conversion jsonb,p_payload jsonb,p_registration text,p_chassis text)
 returns void language plpgsql security invoker set search_path='' as $$
 declare p public.policies%rowtype; t text:=p_conversion->>'target'; product text:=btrim(coalesce(p_conversion->>'product',''));
  category text:=p_conversion->>'category'; risk jsonb:=p_conversion->'risk'; insurer uuid; v_case uuid;
  net numeric; gst numeric; gross numeric; sum_insured numeric; proposal text; sourcing date; field text;
- v_version text; v_premium public.policy_premium_details%rowtype;
+ v_version text; v_premium public.policy_premium_details%rowtype; v_target public.vehicles%rowtype; v_class text; v_motor_payload jsonb; v_motor_result jsonb; v_cpa numeric;
 begin
  if current_user <> 'service_role' or p_actor is null then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
  select * into p from public.policies where id=p_id for update;
- if not found or p.business_line<>'Motor' or t is null or t not in ('Non Motor','Life','Health') or length(product) not between 1 and 250 then raise exception 'ENDORSEMENT_CONVERSION_INVALID'; end if;
- if exists(select 1 from public.claims where policy_id=p_id) or exists(select 1 from public.non_motor_policy_details where policy_id=p_id) or exists(select 1 from public.life_health_policy_details where policy_id=p_id) or exists(select 1 from public.life_health_cases where final_policy_id=p_id) then raise exception 'ENDORSEMENT_CONVERSION_DEPENDENCIES'; end if;
+ if not found or p.business_line not in ('Motor','Non Motor') or t is null or t=p.business_line or t not in ('Motor','Non Motor','Life','Health') or length(product) not between 1 and 250 then raise exception 'ENDORSEMENT_CONVERSION_INVALID'; end if;
+ if exists(select 1 from public.claims where policy_id=p_id) or (p.business_line='Motor' and exists(select 1 from public.non_motor_policy_details where policy_id=p_id)) or exists(select 1 from public.life_health_policy_details where policy_id=p_id) or exists(select 1 from public.life_health_cases where final_policy_id=p_id) then raise exception 'ENDORSEMENT_CONVERSION_DEPENDENCIES'; end if;
  if exists(select 1 from public.accounts_invoice_lines where policy_id=p_id) or exists(select 1 from public.partner_payables where policy_id=p_id) or exists(select 1 from public.policy_payin_bills where policy_id=p_id) or exists(select 1 from public.reconciliation_lines where policy_id=p_id) or exists(select 1 from public.accounting_periods where status='Closed' and p.issuance_date between period_start and period_end) then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
  -- Posted or reviewed amounts cannot be reclassified. Preserve unposted money;
  -- require a separate correction when any commercial projection has been entered.
@@ -44,14 +44,53 @@ begin
  then raise exception 'ENDORSEMENT_CONVERSION_COMMERCIAL_REVIEW'; end if;
  if coalesce(p_conversion->>'insurerId','') !~ '^[0-9a-fA-F-]{36}$' then raise exception 'ENDORSEMENT_CONVERSION_INVALID'; end if;
  insurer:=(p_conversion->>'insurerId')::uuid;
- if not exists(select 1 from public.insurance_companies where id=insurer and is_active and (case when t='Non Motor' then segment::text='general' when t='Life' then segment::text='life' else segment::text in ('general','health') end)) then raise exception 'ENDORSEMENT_CONVERSION_INSURER'; end if;
+ if not exists(select 1 from public.insurance_companies where id=insurer and is_active and (case when t in ('Motor','Non Motor') then segment::text='general' when t='Life' then segment::text='life' else segment::text in ('general','health') end)) then raise exception 'ENDORSEMENT_CONVERSION_INSURER'; end if;
  foreach field in array array['net','gst','gross','sumInsured'] loop
    if coalesce(p_conversion->>field,'') !~ '^[0-9]{1,10}([.][0-9]{1,2})?$' then raise exception 'ENDORSEMENT_CONVERSION_INVALID'; end if;
  end loop;
  net:=(p_conversion->>'net')::numeric;gst:=(p_conversion->>'gst')::numeric;gross:=(p_conversion->>'gross')::numeric;sum_insured:=(p_conversion->>'sumInsured')::numeric;
- if net+gst<>gross or gross<=0 or sum_insured<=0 then raise exception 'ENDORSEMENT_CONVERSION_PREMIUM'; end if;
+ if net+gst<>gross or gross<=0 or (sum_insured<=0 and not (t='Motor' and product='Third Party')) then raise exception 'ENDORSEMENT_CONVERSION_PREMIUM'; end if;
  select * into v_premium from public.policy_premium_details where policy_id=p_id for update;
  if not found then raise exception 'ENDORSEMENT_CONVERSION_PREMIUM'; end if;
+ -- Keep the source risk record in the immutable before snapshot. Delete only
+ -- the now-inapplicable active detail row, within the same transaction.
+ if p.business_line='Non Motor' then
+   delete from public.non_motor_policy_details where policy_id=p_id;
+   if not found then raise exception 'ENDORSEMENT_CONVERSION_DEPENDENCIES'; end if;
+ end if;
+ if t='Motor' then
+   if jsonb_typeof(risk) is distinct from 'object' or coalesce(risk->>'vehicleId','') !~ '^[0-9a-fA-F-]{36}$' then raise exception 'ENDORSEMENT_CONVERSION_RISK'; end if;
+   select * into v_target from public.vehicles where id=(risk->>'vehicleId')::uuid and customer_id=p.customer_id for update;
+   if not found or v_target.updated_at is distinct from nullif(risk->>'vehicleRevision','')::timestamptz or not (
+     (coalesce(p_registration,'')<>'' and p_registration=upper(regexp_replace(coalesce(v_target.vehicle_no,''),'[^A-Za-z0-9]','','g'))) or
+     (coalesce(p_chassis,'')<>'' and p_chassis=upper(regexp_replace(coalesce(v_target.chassis_no,''),'[^A-Za-z0-9]','','g')))
+   ) then raise exception 'ENDORSEMENT_RELATIONSHIP_UNVERIFIED'; end if;
+   v_class:=coalesce(v_target.vehicle_class_code,v_target.vehicle_type);
+   if coalesce(v_class,'') not in ('PCP','TWP','GCV','PCV','CPM','MISD') or product not in ('Package','Third Party','SAOD','Bundled') or (product='Bundled' and v_class not in ('PCP','TWP')) then raise exception 'ENDORSEMENT_CONVERSION_RISK'; end if;
+   foreach field in array array['od','tp','addOn','cpa'] loop
+     if coalesce(risk->>field,'') !~ '^[0-9]{1,10}([.][0-9]{1,2})?$' then raise exception 'ENDORSEMENT_CONVERSION_PREMIUM'; end if;
+   end loop;
+   v_cpa:=(risk->>'cpa')::numeric;
+   if (v_class='GCV' and v_cpa<=0) or (v_class='CPM' and ((risk->>'tp')::numeric<>0 or v_cpa<>0)) or (product='Third Party' and ((risk->>'od')::numeric<>0 or (risk->>'addOn')::numeric<>0)) or (product='SAOD' and (risk->>'tp')::numeric<>0) then raise exception 'ENDORSEMENT_CONVERSION_PREMIUM'; end if;
+   if product='Bundled' and (coalesce(risk->>'tpValidUpto','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or coalesce(risk->>'cpaValidUpto','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then raise exception 'ENDORSEMENT_CONVERSION_RISK'; end if;
+   -- Canonical Motor edit validates and calculates coverage/premium; no new policy is booked.
+   update public.policies set business_line='Motor',vehicle_id=v_target.id,policy_type=product,policy_product=product,insurance_company_id=insurer,updated_at=now() where id=p_id;
+   v_motor_payload:=jsonb_build_object('vehicleClass',v_class,
+      'policy',(p_payload->'policy')||jsonb_build_object('businessLine','Motor','policyType',product,'insuranceCompanyId',insurer::text,'idv',sum_insured::text,'odValidUpto',p.end_date::text,'tpValidUpto',coalesce(risk->>'tpValidUpto',p.end_date::text),'cpaValidUpto',coalesce(risk->>'cpaValidUpto',p.end_date::text)),
+      'premium',jsonb_build_object('od',risk->>'od','tp',risk->>'tp','addOnPremium',risk->>'addOn','cpaOpted',v_cpa>0,'cpa',risk->>'cpa'),
+      'payin',jsonb_build_object('basis','NET','odPercent','0','tpPercent','0','scheme','0','provided',false),
+      'payout',jsonb_build_object('retention','0','odPercent','0','tpPercent','0','flatAmount','0','status','Pending','date','','voucherNumber','','provided',false));
+   v_motor_result:=public.save_motor_policy_with_date_approval_v1(p_operation=>'edit',p_payload=>v_motor_payload,p_requester=>p_actor,p_approval_id=>null,p_policy_id=>p_id);
+   if coalesce((v_motor_result->>'ok')::boolean,false) is not true or (v_motor_result->>'policyId')::uuid is distinct from p_id then raise exception 'ENDORSEMENT_SAVE_NOT_CONFIRMED'; end if;
+   select * into v_premium from public.policy_premium_details where policy_id=p_id;
+   if not found or v_premium.net_premium is distinct from net or v_premium.gst_amount is distinct from gst or v_premium.gross_premium is distinct from gross then raise exception 'ENDORSEMENT_CONVERSION_PREMIUM'; end if;
+   update public.policies set premium_amount=gross where id=p_id;
+   if exists(select 1 from public.policy_endorsed_vehicle_details where policy_id=p_id) then
+     perform public.save_endorsed_vehicle_details_v1(p_id,v_target.id,v_target.vehicle_no,v_target.chassis_no,v_target.engine_no,p_actor);
+     update public.policy_endorsed_vehicle_details set specification='{}'::jsonb where policy_id=p_id;
+   end if;
+   return;
+ end if;
  -- Target values must be explicit; never derive target coverage from vehicle IDV.
  if t='Non Motor' then
    if category is null or category not in ('Fire & Property','Burglary','Package Policy','Marine','Engineering','Liability','Employee Compensation','Cyber','Contractor Plant & Machinery','Travel','Personal Accident','Other') or jsonb_typeof(risk) is distinct from 'object' then raise exception 'ENDORSEMENT_CONVERSION_INVALID'; end if;
@@ -95,8 +134,8 @@ begin
  update public.policy_payin_details set payout_basis=null,projected_od_percent=0,projected_od_amount=0,projected_tp_percent=0,projected_tp_amount=0,commercial_basis=null,projected_commission_percent=null,projected_commission_amount=null,calculation_version=v_version,commercial_status='needs_review' where policy_id=p_id;
  update public.policy_intermediary_payouts set payout_basis=null,od_payout_percent=0,od_payout_amount=0,tp_payout_percent=0,tp_payout_amount=0,partner_payout_percent=null,partner_payout_amount=null,calculation_version=v_version,commercial_status='needs_review' where policy_id=p_id;
 end;$$;
-revoke all on function public.convert_motor_endorsement_business_line_v1(uuid,uuid,jsonb) from public,anon,authenticated;
-grant execute on function public.convert_motor_endorsement_business_line_v1(uuid,uuid,jsonb) to service_role;
+revoke all on function public.convert_motor_endorsement_business_line_v1(uuid,uuid,jsonb,jsonb,text,text) from public,anon,authenticated;
+grant execute on function public.convert_motor_endorsement_business_line_v1(uuid,uuid,jsonb,jsonb,text,text) to service_role;
 
 create or replace function public.save_policy_endorsement_v1(
  p_policy_id uuid,p_intake_id uuid,p_document_id uuid,p_expected_revision timestamptz,
@@ -120,9 +159,9 @@ begin
  if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
  if p_requester is null or p_payload is null then raise exception 'ENDORSEMENT_INPUT_REQUIRED'; end if;
  select * into p from public.policies where id=p_policy_id for update;
- if not found or p.business_line is distinct from 'Motor' or p.updated_at is distinct from p_expected_revision then raise exception 'ENDORSEMENT_POLICY_CHANGED'; end if;
+ if not found or p.business_line not in ('Motor','Non Motor') or p.updated_at is distinct from p_expected_revision then raise exception 'ENDORSEMENT_POLICY_CHANGED'; end if;
  select * into i from public.policy_intake_requests where id=p_intake_id for update;
- if not found or i.policy_type is distinct from 'motor' or i.final_policy_id is not null
+ if not found or i.policy_type not in ('motor','non_motor','life','health') or i.final_policy_id is not null
  or i.status not in ('processing','ready_for_review','in_review','needs_attention')
  or (i.assigned_to_profile_id is not null and i.assigned_to_profile_id<>p_requester) then raise exception 'ENDORSEMENT_INTAKE_UNAVAILABLE'; end if;
  select * into d from public.policy_intake_documents where id=p_document_id and intake_id=i.id and is_current for update;
@@ -131,10 +170,12 @@ begin
  -- automatic booking claim or a verified queue candidate.
  if exists(select 1 from public.policy_intake_ai_auto_booking_attempts a where a.intake_id=i.id)
  or exists(select 1 from public.policy_intake_ai_processing_queue q where q.intake_id=i.id and q.state not in ('duplicate','exception','unsupported','failed')) then raise exception 'ENDORSEMENT_AI_RECONCILIATION_REQUIRED'; end if;
- select * into v_vehicle from public.vehicles where id=p.vehicle_id for update;
- if not found then raise exception 'ENDORSEMENT_VEHICLE_REQUIRED'; end if;
+ if p.business_line='Motor' then
+   select * into v_vehicle from public.vehicles where id=p.vehicle_id for update;
+   if not found then raise exception 'ENDORSEMENT_VEHICLE_REQUIRED'; end if;
+ elsif jsonb_typeof(v_conversion) is distinct from 'object' then raise exception 'ENDORSEMENT_BUSINESS_LINE_REVIEW_REQUIRED'; end if;
  select * into v_customer from public.customers where id=p.customer_id for update;
- if not found or v_customer.updated_at is distinct from (p_payload #>> '{endorsement,customerRevision}')::timestamptz or v_vehicle.updated_at is distinct from (p_payload #>> '{endorsement,vehicleRevision}')::timestamptz or p_payload #>> '{endorsement,confirmed}' is distinct from 'true' then raise exception 'ENDORSEMENT_MASTER_CHANGED'; end if;
+ if not found or v_customer.updated_at is distinct from (p_payload #>> '{endorsement,customerRevision}')::timestamptz or (p.business_line='Motor' and v_vehicle.updated_at is distinct from nullif(p_payload #>> '{endorsement,vehicleRevision}','')::timestamptz) or p_payload #>> '{endorsement,confirmed}' is distinct from 'true' then raise exception 'ENDORSEMENT_MASTER_CHANGED'; end if;
  if v_master is null or length(coalesce(v_master->>'name','')) not between 1 and 250 or length(coalesce(v_master->>'address',''))>2000 or length(coalesce(v_master->>'registration',''))>30 or length(coalesce(v_master->>'chassis',''))>80 or length(coalesce(v_master->>'engine',''))>80 then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
  select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_input_number
  from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='policy_number' limit 1;
@@ -221,7 +262,7 @@ begin
  or nullif(btrim(v_master->>'address'),'') is distinct from nullif(v_before #>> '{customer,address}','') then
    perform public.save_endorsed_customer_details_v1(p.id,p.customer_id,v_master->>'name',v_master->>'address',p_requester);
  end if;
- if (v_master->>'registration' is distinct from coalesce(v_before #>> '{vehicle,vehicle_no}','') or v_master->>'chassis' is distinct from coalesce(v_before #>> '{vehicle,chassis_no}','') or v_master->>'engine' is distinct from coalesce(v_before #>> '{vehicle,engine_no}','')) then
+ if p.business_line='Motor' and jsonb_typeof(v_conversion) is distinct from 'object' and (v_master->>'registration' is distinct from coalesce(v_before #>> '{vehicle,vehicle_no}','') or v_master->>'chassis' is distinct from coalesce(v_before #>> '{vehicle,chassis_no}','') or v_master->>'engine' is distinct from coalesce(v_before #>> '{vehicle,engine_no}','')) then
    perform public.save_endorsed_vehicle_details_v1(p.id,p.vehicle_id,v_master->>'registration',v_master->>'chassis',v_master->>'engine',p_requester);
  end if;
  if v_master ? 'phone' then
@@ -229,7 +270,7 @@ begin
    perform public.save_endorsed_customer_details_v1(p.id,p.customer_id,v_master->>'name',v_master->>'address',p_requester);
    update public.policy_endorsed_customer_details set insured_phone=v_master->>'phone' where policy_id=p.id;
  end if;
- if v_master ? 'specification' then
+ if p.business_line='Motor' and jsonb_typeof(v_conversion) is distinct from 'object' and v_master ? 'specification' then
    if jsonb_typeof(v_master->'specification') <> 'object' or (v_master->'specification' - array['vehicle_class_code','make','model','fuel_type','year','rto_state','rto_name','capacity']) <> '{}'::jsonb then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
    if exists(select 1 from jsonb_each(v_master->'specification') x where jsonb_typeof(x.value)<>'string' or length(x.value #>> '{}')>250) then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
    if coalesce(v_master #>> '{specification,vehicle_class_code}','') not in ('PCP','TWP','GCV','PCV','CPM','MISD') or coalesce(v_master #>> '{specification,year}','') !~ '^([0-9]{4})?$' or coalesce(v_master #>> '{specification,capacity}','') !~ '^([0-9]+([.][0-9]+)?)?$' then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
@@ -237,7 +278,7 @@ begin
    update public.policy_endorsed_vehicle_details set specification=v_master->'specification' where policy_id=p.id;
  end if;
  if jsonb_typeof(v_conversion)='object' then
-   perform public.convert_motor_endorsement_business_line_v1(p.id,p_requester,v_conversion);
+   perform public.convert_motor_endorsement_business_line_v1(p.id,p_requester,v_conversion,p_payload,v_registration,v_chassis);
  end if;
  v_after:=public.policy_endorsement_snapshot_v1(p.id);
  -- Financial adjustments may update unposted projections only; preserve all posted
