@@ -1,9 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
-import { Dimensions, Image, type ImageSourcePropType, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dimensions, Image, type ImageSourcePropType, Keyboard, Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette } from '@/lib/theme';
+
+// The Add Policy form supplies its scroll offset so inline results follow the visible field.
+export const InlineSelectorScrollContext = createContext(0);
 
 export type AnchoredSearchOption = {
   id: string;
@@ -32,6 +36,7 @@ export function AnchoredSearchSelect({
   onCustomValue,
   hideLeadingIcon = false,
   fixedInput = false,
+  inlineInput = false,
   selectedMeta,
 }: {
   label: string;
@@ -52,8 +57,13 @@ export function AnchoredSearchSelect({
   onCustomValue?: (value: string) => void;
   hideLeadingIcon?: boolean;
   fixedInput?: boolean;
+  inlineInput?: boolean;
   selectedMeta?: string | null;
 }) {
+  const inline = inlineInput;
+  const scrollOffset = useContext(InlineSelectorScrollContext);
+  const insets = useSafeAreaInsets();
+  const viewport = useWindowDimensions();
   const anchorRef = useRef<View>(null);
   const searchInputRef = useRef<TextInput>(null);
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
@@ -62,28 +72,43 @@ export function AnchoredSearchSelect({
   const windowSize = Dimensions.get('window');
 
 
-  function measureAnchor() {
-    requestAnimationFrame(() => {
+  const measureAnchor = useCallback(() => {
+    return requestAnimationFrame(() => {
       anchorRef.current?.measureInWindow((x, y, width, height) => {
-        if (width > 0 && height > 0) setAnchor({ x, y, width, height });
+        if (width > 0 && height > 0) setAnchor(previous => previous.x === x && previous.y === y && previous.width === width && previous.height === height ? previous : { x, y, width, height });
       });
     });
-  }
+  }, []);
 
   useEffect(() => {
-    if (!open || fixedInput) return;
-    measureAnchor();
-  }, [open, fixedInput]);
+    if (!open || fixedInput || inline) return;
+    const frame = measureAnchor();
+    return () => cancelAnimationFrame(frame);
+  }, [open, fixedInput, inline, measureAnchor]);
+
+  useEffect(() => {
+    if (!inline || !open) return;
+    const frame = measureAnchor();
+    return () => cancelAnimationFrame(frame);
+  }, [inline, open, keyboardTop, keyboardHeight, scrollOffset, viewport.height, viewport.width, measureAnchor]);
+
+  useEffect(() => {
+    if (!inline || !open) return;
+    const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [inline, open]);
 
   useEffect(() => {
     const update = (event: import('react-native').KeyboardEvent) => { setKeyboardHeight(event.endCoordinates.height); setKeyboardTop(event.endCoordinates.screenY); };
     const show = Keyboard.addListener('keyboardDidShow', update);
     const hide = Keyboard.addListener('keyboardDidHide', () => { setKeyboardHeight(0); setKeyboardTop(null); });
+    const change = inline && Platform.OS === 'ios' ? Keyboard.addListener('keyboardWillChangeFrame', update) : null;
     return () => {
       show.remove();
       hide.remove();
+      change?.remove();
     };
-  }, []);
+  }, [inline]);
 
   function focusSearchInput() {
     requestAnimationFrame(() => {
@@ -101,6 +126,7 @@ export function AnchoredSearchSelect({
       closeSelector();
       return;
     }
+    if (inline) { measureAnchor(); onToggle(); return; }
     anchorRef.current?.measureInWindow((x, y, width, height) => {
       if (width > 0 && height > 0) setAnchor({ x, y, width, height });
       onToggle();
@@ -121,55 +147,16 @@ export function AnchoredSearchSelect({
   const menuTop = fixedInput ? fixedTop : openBelow
     ? Math.min(anchor.y + anchor.height + 4, Math.max(8, visibleBottom - menuMaxHeight))
     : Math.max(8, anchor.y - menuMaxHeight - 4);
+  // measureInWindow may exclude the Android status bar; conservatively reserve it
+  // when translating the keyboard's screen coordinate. Never force a minimum menu height.
+  const inlineKeyboardBoundary = keyboardTop == null ? viewport.height - insets.bottom : keyboardTop - (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0);
+  const inlineVisibleBottom = Math.min(viewport.height - (keyboardTop == null ? insets.bottom : 0), inlineKeyboardBoundary);
+  const inlineResultsHeight = anchor.height > 0 ? Math.max(0, Math.min(270, Math.floor(inlineVisibleBottom - anchor.y - anchor.height - 10))) : 0;
   const customValue = query.trim();
   const hasExactOption = options.some((option) => option.label.trim().toLowerCase() === customValue.toLowerCase());
 
-  return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <View ref={anchorRef} collapsable={false} style={[styles.selectButton, open && styles.selectButtonHidden]}>
-        {!hideLeadingIcon ? <View style={styles.selectIcon}>
-          <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />
-        </View> : null}
-        {fixedInput ? <View style={styles.selectedCopy}>
-          <Text style={[styles.selectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>
-          {selectedLabel && selectedMeta ? <Text style={styles.optionMeta} numberOfLines={1}>{selectedMeta}</Text> : null}
-        </View> : <Text style={[styles.selectValue, styles.legacySelectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open ${label.replace(/\s*\*$/, '').toLowerCase()} selector`}
-          accessibilityState={{ expanded: open }}
-          hitSlop={8}
-          onPress={toggleSelector}
-          style={({ pressed }) => [styles.selectorTrigger, pressed && styles.selectorTriggerPressed]}
-        >
-          <MaterialCommunityIcons name="format-list-bulleted" size={20} color={palette.navy} />
-        </Pressable>
-      </View>
-
-      {(!fixedInput || open) ? <Modal
-        visible={open}
-        transparent
-        animationType="none"
-        statusBarTranslucent
-        onRequestClose={closeSelector}
-        onShow={focusSearchInput}
-      >
-        <Pressable accessibilityRole="button" accessibilityLabel={`Close ${label.replace(/\s*\*$/, '').toLowerCase()} selector`} onPress={closeSelector} style={styles.overlay}>
-          <Pressable
-            onPress={(event) => event.stopPropagation()}
-            style={[
-              styles.menu,
-              fixedInput && styles.fixedMenu,
-              {
-                left: menuLeft,
-                top: menuTop,
-                width: menuWidth,
-                maxHeight: menuMaxHeight,
-              },
-            ]}
-          >
-            <View style={[styles.search, fixedInput && styles.fixedSearch, fixedInput && { minHeight: anchor.height } ]}>
+  const searchField = (
+    <View style={[styles.search, fixedInput && styles.fixedSearch, fixedInput && { minHeight: anchor.height } ]}>
               <MaterialCommunityIcons name="magnify" size={19} color="#145ED7" />
               <CustomerAnimatedSearchInput
                 ref={searchInputRef}
@@ -182,8 +169,9 @@ export function AnchoredSearchSelect({
                 style={fixedInput ? styles.fixedSearchInput : styles.searchInput}
               />
             </View>
-
-            <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false} style={styles.options}>
+  );
+  const optionList = (
+    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline} nestedScrollEnabled={inline} style={[styles.options, inline && { maxHeight: inlineResultsHeight }]}>
               {allowCustomValue && customValue && !hasExactOption && onCustomValue ? (
                 <Pressable
                   accessibilityRole="button"
@@ -224,6 +212,67 @@ export function AnchoredSearchSelect({
                 );
               }) : (!allowCustomValue || !customValue ? <Text style={styles.emptyText}>{emptyText}</Text> : null)}
             </ScrollView>
+  );
+
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View ref={anchorRef} collapsable={false} onLayout={inline && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && styles.selectButtonHidden]}>
+        {!hideLeadingIcon ? <View style={styles.selectIcon}>
+          <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />
+        </View> : null}
+        {inline && open ? <TextInput
+          ref={searchInputRef}
+          value={query}
+          onChangeText={onQueryChange}
+          autoCapitalize={autoCapitalize}
+          returnKeyType="search"
+          accessibilityLabel={searchPlaceholder}
+          placeholder={searchPlaceholder}
+          placeholderTextColor="#7A8798"
+          style={styles.stableSearchText}
+        /> : fixedInput ? <View style={styles.selectedCopy}>
+          <Text style={[styles.selectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>
+          {selectedLabel && selectedMeta ? <Text style={styles.optionMeta} numberOfLines={1}>{selectedMeta}</Text> : null}
+        </View> : <Text style={[styles.selectValue, styles.legacySelectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${inline && open ? 'Close' : 'Open'} ${label.replace(/\s*\*$/, '').toLowerCase()} selector`}
+          accessibilityState={{ expanded: open }}
+          hitSlop={8}
+          onPress={toggleSelector}
+          style={({ pressed }) => [styles.selectorTrigger, pressed && styles.selectorTriggerPressed]}
+        >
+          <MaterialCommunityIcons name={inline && open ? 'close' : 'format-list-bulleted'} size={20} color={palette.navy} />
+        </Pressable>
+      </View>
+      {inline && open && inlineResultsHeight >= 24 ? <View style={styles.inlineResults}>{optionList}</View> : null}
+      {inline && open && inlineResultsHeight < 24 ? <Text style={styles.inlineHint}>Scroll the form or hide the keyboard to see results.</Text> : null}
+
+      {!inline && (!fixedInput || open) ? <Modal
+        visible={open}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={closeSelector}
+        onShow={focusSearchInput}
+      >
+        <Pressable accessibilityRole="button" accessibilityLabel={`Close ${label.replace(/\s*\*$/, '').toLowerCase()} selector`} onPress={closeSelector} style={styles.overlay}>
+          <Pressable
+            onPress={(event) => event.stopPropagation()}
+            style={[
+              styles.menu,
+              fixedInput && styles.fixedMenu,
+              {
+                left: menuLeft,
+                top: menuTop,
+                width: menuWidth,
+                maxHeight: menuMaxHeight,
+              },
+            ]}
+          >
+            {searchField}
+            {optionList}
           </Pressable>
         </Pressable>
       </Modal> : null}
@@ -247,6 +296,10 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', maxHeight: 330, borderRadius: 15, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
   search: { minHeight: 50, margin: 7, borderRadius: 12, borderWidth: 2, borderColor: '#6FA1EA', backgroundColor: '#F0F6FF', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minHeight: 46, color: palette.navy, fontSize: 13, fontWeight: '700' },
+  stableInputShell: { height: 48, minHeight: 48, flexShrink: 0 },
+  stableSearchText: { flex: 1, minWidth: 0, height: 44, paddingVertical: 0, paddingHorizontal: 0, color: palette.navy, fontSize: 12.1, fontWeight: '700' },
+  inlineResults: { borderRadius: 12, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  inlineHint: { color: '#607089', fontSize: 11, paddingHorizontal: 4 },
   fixedMenu: { borderWidth: 0, borderRadius: 11 },
   fixedSearch: { margin: 0, borderRadius: 11, minHeight: 45, flexShrink: 0 },
   fixedSearchInput: { flex: 1, minHeight: 40, color: palette.navy, fontSize: 12.5, fontWeight: '600' },
