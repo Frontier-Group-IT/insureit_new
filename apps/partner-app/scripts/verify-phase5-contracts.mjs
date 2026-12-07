@@ -154,7 +154,8 @@ expectAll('app/(tabs)/index.tsx', [
 
 // Partner claim tracker presentation contract (nine-stage reference design).
 expectAll('app/claim/[id].tsx', [
-  [/getPartnerManufacturerLogoSource\(data\.vehicle\.make\)/, 'claim hero must retain the linked manufacturer logo'],
+  [/<PartnerVehicleArtwork kind="claim"/, 'claim hero must retain linked vehicle artwork'],
+  [/<Field label="Manufacturer" value=\{data\.vehicle\.make\}/, 'claim details retain manufacturer text'],
   [/useState\(false\)/, 'claim details must be collapsed by default'],
   [/setDetailsOpen\(v => !v\)/, 'claim details must expand and collapse'],
   [/setJourneyOpen\(v => !v\)/, 'claim journey must expand and collapse'],
