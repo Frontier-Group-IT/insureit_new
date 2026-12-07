@@ -4,3 +4,6 @@ Concurrent account-context reads are coalesced by exact authenticated session to
 
 ## Phase 2
 Render verified fleet, coverage, claims counts and action counts immediately after the primary register batch, before awaiting independent financial rows. Financial amounts show Loading… / Unavailable, never a fabricated zero while pending or failed. Primary query failures fail closed with retry rather than false counts. Group dashboard unchanged. Refresh temporarily uses the existing skeleton after account resolution to prevent cleared data being shown. Added primary-visible timing. Native measurements and later caching/pagination/image phases remain pending.
+
+## Phase 3
+Bounded in-memory register snapshots for My Vehicles and My Policies, 15-second expiry, six entries maximum. Cache read requires freshly resolved operational contexts plus matching exact session; scope changes and auth events invalidate snapshots. On cache hit show previously loaded count with refresh indication; do not enable cached record actions until live query completes. Every focus revalidates and failures clear cache and offer retry. No persistent storage, no permission cache, no write-path changes. Full stale-while-revalidate row rendering intentionally deferred until action isolation is verified. Native QA pending.

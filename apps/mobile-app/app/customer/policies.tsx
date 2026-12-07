@@ -1,3 +1,4 @@
+import { customerRegisterScope, isCustomerRegisterScopeCurrent, readCustomerRegister, writeCustomerRegister, clearCustomerRegisterCache } from '@/lib/customer-register-cache';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -78,6 +79,9 @@ export default function PoliciesScreen() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [filter, setFilter] = useState<PolicyFilter>('All');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryRevision, setRetryRevision] = useState(0);
+  const [revalidating, setRevalidating] = useState(false);
   const [logoRevision, setLogoRevision] = useState(() => Date.now());
 
   // Re-check latest website logos whenever users return to Policies, without an app update.
@@ -85,15 +89,29 @@ export default function PoliciesScreen() {
     setLogoRevision(Date.now());
   }, []));
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
-
+    const started = Date.now();
+    type Snapshot = { policies: PolicyRow[]; vehicles: Vehicle[]; companies: InsuranceCompany[] };
+    const apply = (snapshot: Snapshot) => { setPolicies(snapshot.policies); setVehicles(snapshot.vehicles); setCompanies(snapshot.companies); };
+    setLoading(true); setLoadError(false);
     async function load() {
       const session = await getCurrentSession();
+      if (!active) return;
       if (!session?.user) return router.replace('/login');
 
       const contexts = await getOperationalCustomerContexts();
       const ids = contexts.map((context) => context.customer_id);
+      if (!active) return;
+      if (!ids.length) { apply({ policies: [], vehicles: [], companies: [] }); return; }
+      const scope = await customerRegisterScope(session.access_token, contexts);
+      if (!active) return;
+      if (!scope) throw new Error('Account changed');
+      const cached = readCustomerRegister<Snapshot>(scope, 'policies');
+      if (cached) {
+        apply(cached); setLoading(false); setRevalidating(true);
+        console.info('[customer-performance]', { screen: 'policies', stage: 'cache-visible', elapsedMs: Date.now() - started });
+      }
       if (ids.length) {
         const [policyResult, externalPolicyResult, lifeHealthCaseResult, vehicleResult, companyResult] = await Promise.all([
           (supabase as any)
@@ -116,7 +134,8 @@ export default function PoliciesScreen() {
           supabase.from('insurance_companies').select('*'),
         ]);
 
-        if (!active) return;
+        if (!active || !isCustomerRegisterScopeCurrent(scope)) return;
+        if ([policyResult, externalPolicyResult, lifeHealthCaseResult, vehicleResult, companyResult].some(result => result.error)) throw new Error('Register refresh failed');
 
         const latestCaseByPolicy = new Map<string, LifeHealthCaseSnapshot>();
         for (const row of (lifeHealthCaseResult.data ?? []) as (LifeHealthCaseSnapshot & { converted_at?: string | null })[]) {
@@ -156,19 +175,23 @@ export default function PoliciesScreen() {
           life_health_policy_details: null,
         }));
 
-        setPolicies(currentPoliciesByVehicle([...internalPolicies, ...externalPolicies]));
-        setVehicles(vehicleResult.data ?? []);
-        setCompanies(companyResult.data ?? []);
+        const snapshot: Snapshot = { policies: currentPoliciesByVehicle([...internalPolicies, ...externalPolicies]), vehicles: vehicleResult.data ?? [], companies: companyResult.data ?? [] };
+        writeCustomerRegister(scope, 'policies', snapshot);
+        apply(snapshot);
+        console.info('[customer-performance]', { screen: 'policies', stage: 'live-visible', elapsedMs: Date.now() - started });
       }
-
-      if (active) setLoading(false);
     }
-
-    void load();
-    return () => { active = false; };
-  }, [router]);
+    void load().catch(() => { if (active) { clearCustomerRegisterCache(); setLoadError(true); } }).finally(() => { if (active) { setLoading(false); setRevalidating(false); } });
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') { if (active) { setLoading(true); setRetryRevision(n => n + 1); } }
+    });
+    return () => { active = false; data.subscription.unsubscribe(); };
+  }, [router, retryRevision]));
 
   if (loading) return <Screen title="My Policies"><LoadingState /></Screen>;
+  if (loadError) return <Screen title="My Policies"><Text>Could not refresh your records.</Text><Pressable accessibilityRole="button" onPress={() => { setLoading(true); setRetryRevision(n => n + 1); }}><Text>Try again</Text></Pressable></Screen>;
+  // Cached records are display-only until the fresh request finishes.
+  if (revalidating) return <Screen title="My Policies"><Text accessibilityLiveRegion="polite">Refreshing your records…</Text><Text>{policies.length} records last loaded</Text><LoadingState /></Screen>;
 
   const categoryPolicies = policies.filter((policy) => categoryFilter === 'All' || getPolicyCategory(policy) === categoryFilter);
   const filteredPolicies = policies.filter((policy) => {

@@ -105,6 +105,7 @@ const vehicleBrandLogos: Record<string, ImageSourcePropType> = {
   kawasaki: require('../assets/catalog/vehicle-brands/kawasaki.png'),
   kobelco: require('../assets/catalog/vehicle-brands/kobelco.png'),
   kubota: require('../assets/catalog/vehicle-brands/kubota.png'),
+  mahindra: require('../assets/catalog/vehicle-brands/mahindra.png'),
   mercedesbenz: require('../assets/catalog/vehicle-brands/mercedes-benz.png'),
   nissan: require('../assets/catalog/vehicle-brands/nissan.png'),
   olectra: require('../assets/catalog/vehicle-brands/olectra.png'),

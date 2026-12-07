@@ -21,3 +21,17 @@ assert.match(home, /financialState === 'ready' \? formatClaimAmount\(amount\) : 
 assert.match(home, /if \(vehicleResult.error \|\| policyResult.error \|\| externalPolicyResult.error \|\| claimResult.error \|\| taskResult.error\)/);
 assert.match(home, /setFinancialState\('unavailable'\)/);
 assert.match(home, /claimIdSet.has\(task.claim_id\)/);
+
+const cache = read('lib/customer-register-cache.ts');
+assert.match(cache, /TTL_MS = 15000/);
+assert.match(cache, /MAX_ENTRIES = 6/);
+assert.match(cache, /data.session\?\.access_token !== token/);
+assert.match(cache, /generation === scope.generation/);
+assert.match(cache, /entries.clear\(\)/);
+for (const page of ['vehicles', 'policies']) {
+  const source = read('app/customer/' + page + '.tsx');
+  assert.match(source, /getOperationalCustomerContexts\(\)[\s\S]*?customerRegisterScope\(session.access_token, contexts\)[\s\S]*?readCustomerRegister/);
+  assert.match(source, /writeCustomerRegister/);
+  assert.match(source, /useFocusEffect\(useCallback/);
+  assert.match(source, /if \(revalidating\) return/);
+}

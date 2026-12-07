@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from './supabase';
+import { clearCustomerRegisterCache } from './customer-register-cache';
 import type { PartnerType } from './types';
 
 const selectedCustomerKeyPrefix = 'insureit:selected-customer-id';
@@ -152,6 +153,7 @@ async function resolveSelectedCustomerContext(contexts: CustomerAccountContext[]
 }
 
 export async function selectCustomerContext(customerId: string): Promise<CustomerAccountContext> {
+  clearCustomerRegisterCache();
   const contexts = await getAccessibleCustomerContexts();
   const selected = contexts.find((context) => context.customer_id === customerId);
   if (!selected) throw new Error('This customer account is not available to the signed-in user.');
@@ -161,10 +163,12 @@ export async function selectCustomerContext(customerId: string): Promise<Custome
 }
 
 export async function clearSelectedCustomerContextForUser(userId: string) {
+  clearCustomerRegisterCache();
   await AsyncStorage.removeItem(`${selectedCustomerKeyPrefix}:${userId}`);
 }
 
 export async function clearSelectedCustomerContext() {
+  clearCustomerRegisterCache();
   const keys = await AsyncStorage.getAllKeys();
   const selectedKeys = keys.filter((key) => key === selectedCustomerKeyPrefix || key.startsWith(`${selectedCustomerKeyPrefix}:`));
   if (selectedKeys.length) await AsyncStorage.multiRemove(selectedKeys);

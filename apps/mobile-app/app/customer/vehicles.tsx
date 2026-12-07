@@ -1,9 +1,10 @@
+import { customerRegisterScope, isCustomerRegisterScopeCurrent, readCustomerRegister, writeCustomerRegister, clearCustomerRegisterCache } from '@/lib/customer-register-cache';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CustomerAnimatedSearchInput, CustomerSearchSuggestionList } from '@/components/customer-animated-search-input';
 import { Animated, Image, Keyboard, Modal, NativeModules, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
@@ -62,6 +63,9 @@ export default function VehiclesScreen() {
   const [contexts, setContexts] = useState<CustomerAccountContext[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryRevision, setRetryRevision] = useState(0);
+  const [revalidating, setRevalidating] = useState(false);
   const [renewalVehicleId, setRenewalVehicleId] = useState<string | null>(null);
   const [ownerChange, setOwnerChange] = useState<'yes' | 'no' | ''>('');
   const [claimInLastYear, setClaimInLastYear] = useState<'yes' | 'no' | ''>('');
@@ -78,14 +82,33 @@ export default function VehiclesScreen() {
   const [endorsementDetails, setEndorsementDetails] = useState('');
   const [endorsementSuccess, setEndorsementSuccess] = useState(false);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    const started = Date.now();
+    type Snapshot = { vehicles: Vehicle[]; policies: Policy[]; externalPolicies: ExternalPolicy[]; claims: Claim[]; insurers: InsuranceCompany[] };
+    const apply = (snapshot: Snapshot) => {
+      setVehicles(snapshot.vehicles); setPolicies(snapshot.policies); setExternalPolicies(snapshot.externalPolicies);
+      setClaims(snapshot.claims); setInsurers(snapshot.insurers);
+    };
+    setLoading(true); setLoadError(false);
     async function load() {
       const session = await getCurrentSession();
+      if (!active) return;
       if (!session?.user) return router.replace('/login');
 
       const contexts = await getOperationalCustomerContexts();
       const ids = contexts.map((context) => context.customer_id);
+      if (!active) return;
       setContexts(contexts);
+      if (!ids.length) { apply({ vehicles: [], policies: [], externalPolicies: [], claims: [], insurers: [] }); return; }
+      const scope = await customerRegisterScope(session.access_token, contexts);
+      if (!active) return;
+      if (!scope) throw new Error('Account changed');
+      const cached = readCustomerRegister<Snapshot>(scope, 'vehicles');
+      if (cached) {
+        apply(cached); setLoading(false); setRevalidating(true);
+        console.info('[customer-performance]', { screen: 'vehicles', stage: 'cache-visible', elapsedMs: Date.now() - started });
+      }
       if (ids.length) {
         const [vehicleResult, policyResult, externalPolicyResult, claimResult, insurerResult] = await Promise.all([
           supabase.from('vehicles').select('*').in('customer_id', ids).order('created_at', { ascending: false }),
@@ -95,18 +118,20 @@ export default function VehiclesScreen() {
           supabase.from('insurance_companies').select('*'),
         ]);
 
-        setVehicles(vehicleResult.data ?? []);
-        setPolicies(policyResult.data ?? []);
-        setExternalPolicies((externalPolicyResult.data ?? []) as ExternalPolicy[]);
-        setClaims(claimResult.data ?? []);
-        setInsurers(insurerResult.data ?? []);
+        if (!active || !isCustomerRegisterScopeCurrent(scope)) return;
+        if ([vehicleResult, policyResult, externalPolicyResult, claimResult, insurerResult].some(result => result.error)) throw new Error('Register refresh failed');
+        const snapshot: Snapshot = { vehicles: vehicleResult.data ?? [], policies: policyResult.data ?? [], externalPolicies: (externalPolicyResult.data ?? []) as ExternalPolicy[], claims: claimResult.data ?? [], insurers: insurerResult.data ?? [] };
+        writeCustomerRegister(scope, 'vehicles', snapshot);
+        apply(snapshot);
+        console.info('[customer-performance]', { screen: 'vehicles', stage: 'live-visible', elapsedMs: Date.now() - started });
       }
-
-      setLoading(false);
     }
-
-    void load();
-  }, [router]);
+    void load().catch(() => { if (active) { clearCustomerRegisterCache(); setLoadError(true); } }).finally(() => { if (active) { setLoading(false); setRevalidating(false); } });
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') { if (active) { setLoading(true); setRetryRevision(n => n + 1); } }
+    });
+    return () => { active = false; data.subscription.unsubscribe(); };
+  }, [router, retryRevision]));
 
   const filteredVehicles = useMemo(() => vehicles.filter((vehicle) => {
     const policy = policyForVehicle(vehicle.id, policies, externalPolicies);
@@ -181,6 +206,9 @@ export default function VehiclesScreen() {
   }
 
   if (loading) return <Screen title="My Vehicles"><LoadingState /></Screen>;
+  if (loadError) return <Screen title="My Vehicles"><Text>Could not refresh your records.</Text><Pressable accessibilityRole="button" onPress={() => { setLoading(true); setRetryRevision(n => n + 1); }}><Text>Try again</Text></Pressable></Screen>;
+  // Cached records are display-only until the fresh request finishes.
+  if (revalidating) return <Screen title="My Vehicles"><Text accessibilityLiveRegion="polite">Refreshing your records…</Text><Text>{vehicles.length} records last loaded</Text><LoadingState /></Screen>;
 
   return (
     <Screen title="My Vehicles" showLogout showTitleHeader={false} topSpacing="customer-register">
