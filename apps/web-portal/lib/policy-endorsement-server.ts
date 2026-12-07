@@ -23,7 +23,11 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(customer.error||!customer.data||v.error||!v.data)throw Error("Master details unavailable");
  const fields=Array.isArray(i.data.ocr_fields)?i.data.ocr_fields as Array<{key:string;value:string}>:[];
  const field=(k:string)=>normalizePolicyNumber(fields.find(f=>f.key===k)?.value??"");
- if(v.error||!field("policy_number")||!(field("policy_number")===normalizePolicyNumber(p.data.policy_no)||field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.data?.vehicle_no??"")||field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.data?.chassis_no??"")))throw Error("Original policy relationship requires verification");
+ const incoming=field("policy_number");
+ const alias=incoming?await admin.from("policy_endorsement_numbers").select("policy_id").eq("normalized_number",incoming).maybeSingle():null;
+ if(alias?.error)throw Error("Policy number verification unavailable");
+ if(alias?.data&&alias.data.policy_id!==policyId)throw Error("Policy number belongs to another policy");
+ if(v.error||!incoming||!(incoming===normalizePolicyNumber(p.data.policy_no)||alias?.data?.policy_id===policyId||field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.data?.vehicle_no??"")||field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.data?.chassis_no??"")))throw Error("Original policy relationship requires verification");
  return {intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(customer.data.contact_name??""),address:String(customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data.updated_at),registration:String(v.data.vehicle_no??""),chassis:String(v.data.chassis_no??""),engine:String(v.data.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
@@ -33,5 +37,9 @@ export async function loadEndorsementHistory(policyId:string):Promise<Endorsemen
  const admin=createSupabaseAdminClient();
  const {data,error}=await admin.from("policy_endorsements").select("id,created_at,before_details,file_name,document_id,original_document_id,original_file_name").eq("policy_id",policyId).order("created_at",{ascending:true}).returns<EndorsementHistory[]>();
  if(error){if(error.code==="42P01"||error.code==="PGRST205")return [];throw Error("Endorsement history unavailable");}
- return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,...safe}=r.before_details;void payin;void payout;return {...r,before_details:safe};});
+ return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,...safe}=r.before_details;void payin;void payout;
+ const policy=safe.policy as Record<string,unknown>|null;
+ // Policy-level history is an explicit public-to-editor allowlist, not a raw database row.
+ const keys=["policy_no","policy_code","business_line","policy_type","insurance_company_id","start_date","end_date","issuance_date","idv","remarks","rm_name","intermediary_code"];
+ return {...r,before_details:{...safe,policy:policy?Object.fromEntries(keys.filter(k=>k in policy).map(k=>[k,policy[k]])):null}};});
 }
