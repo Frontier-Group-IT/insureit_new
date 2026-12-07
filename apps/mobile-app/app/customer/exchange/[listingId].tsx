@@ -1,3 +1,4 @@
+import { ExchangeListingActions } from '@/components/exchange/ExchangeListingActions';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -307,9 +308,7 @@ export default function ExchangeVehicleDetailScreen() {
           <MaterialCommunityIcons name="arrow-left" size={21} color="#0F1D33" />
         </Pressable>
         <Text style={styles.topBarTitle}>Vehicle details</Text>
-        <Pressable disabled={busy} onPress={() => void toggleFavorite()} style={styles.circleButton}>
-          <MaterialCommunityIcons name={vehicle.is_favorite ? 'heart' : 'heart-outline'} size={20} color={vehicle.is_favorite ? '#D7385E' : '#0F1D33'} />
-        </Pressable>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -327,6 +326,7 @@ export default function ExchangeVehicleDetailScreen() {
               <Text style={styles.heroFallbackText}>Vehicle photos pending</Text>
             </View>
           )}
+          <ExchangeListingActions title={vehicle.title} saved={Boolean(vehicle.is_favorite)} onSave={() => void toggleFavorite()} disabled={busy} canShare={healthDetail?.status === 'live'} />
           <View style={styles.photoCount}>
             <MaterialCommunityIcons name="image-multiple-outline" size={13} color="#FFFFFF" />
             <Text style={styles.photoCountText}>{galleryPhotos.length ? `${Math.min(activeMediaIndex + 1, galleryPhotos.length)} / ${galleryPhotos.length}` : 'Photos'}</Text>

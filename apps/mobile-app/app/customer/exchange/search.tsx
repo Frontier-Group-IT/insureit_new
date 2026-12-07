@@ -1,3 +1,4 @@
+import { ExchangeListingActions } from '@/components/exchange/ExchangeListingActions';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -207,9 +208,7 @@ export default function ExchangeSearchScreen() {
                 ) : (
                   <MaterialCommunityIcons name={categoryIcon(row.category)} size={62} color="#607087" />
                 )}
-                <Pressable onPress={(event) => { event.stopPropagation(); void toggleFavorite(row); }} style={styles.favorite}>
-                  <MaterialCommunityIcons name={row.is_favorite ? 'heart' : 'heart-outline'} size={19} color={row.is_favorite ? '#D7385E' : '#243349'} />
-                </Pressable>
+                <ExchangeListingActions title={row.title} saved={Boolean(row.is_favorite)} onSave={() => void toggleFavorite(row)} />
                 {row.inspected ? <View style={styles.inspected}><MaterialCommunityIcons name="shield-check" size={11} color="#0D7C58" /><Text style={styles.inspectedText}>INSPECTED</Text></View> : null}
               </View>
               <View style={styles.cardBody}>
@@ -447,7 +446,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.995 }] },
   imageWrap: { height: 174, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F4F7' },
   image: { width: '90%', height: '86%' },
-  favorite: { position: 'absolute', right: 10, top: 10, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   inspected: { position: 'absolute', left: 10, top: 10, height: 24, borderRadius: 12, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#E6F6EE' },
   inspectedText: { color: '#0D7C58', fontSize: 6.9, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   cardBody: { padding: 13 },
