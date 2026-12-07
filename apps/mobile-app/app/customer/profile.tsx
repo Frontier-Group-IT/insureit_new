@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
 import { CustomerProfileSettings } from '@/components/customer-profile-settings';
-import { ensureCustomerForUser, getCurrentSession, getOnboardingApplicationForUser, getProfile, signOut } from '@/lib/auth';
+import { ensureCustomerForUser, getCurrentSession, getOnboardingApplicationForUser, getProfile } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { publishCustomerProfilePhoto } from '@/lib/customer-profile-photo';
 import { palette, roleTheme } from '@/lib/theme';
@@ -478,7 +478,6 @@ export default function ProfileScreen() {
       </Section>
 
       <CustomerProfileSettings />
-      <Pressable accessibilityRole="button" onPress={() => void signOut(router)} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
       </Screen>
 
       <Modal visible={documentListOpen || uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
