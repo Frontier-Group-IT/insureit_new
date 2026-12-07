@@ -428,10 +428,11 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   }
 
   const vehicle = vehicleResult.data!;
-  const vehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
+  const masterVehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
 
   const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,policy.customer_id);
   const vehicleCorrection = await loadEndorsedVehicleDetails(admin,id,vehicleId!);
+  const vehicleClass = vehicleCorrection?.specification?.vehicle_class_code || masterVehicleClass;
   const initialValues: PolicyUnifiedInitialValues = {
     policyId: policy.id,
     policyCode: policy.policy_code ?? "",
@@ -443,17 +444,17 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     businessLine: policy.business_line ?? "Motor",
     registrationNo: vehicleCorrection?.registration ?? vehicle.vehicle_no,
     insuredName: insuredCorrection?.insured_name ?? customer.contact_name,
-    phoneNo: customer.phone ?? "",
+    phoneNo: insuredCorrection?.insured_phone ?? customer.phone ?? "",
     vehicleClass,
-    make: vehicle.make ?? "",
-    model: vehicle.model ?? "",
-    fuelType: vehicle.fuel_type ?? "",
-    capacity: vehicleCapacity(vehicle, vehicleClass),
-    manufacturingYear: stringValue(vehicle.year),
+    make: vehicleCorrection?.specification?.make ?? vehicle.make ?? "",
+    model: vehicleCorrection?.specification?.model ?? vehicle.model ?? "",
+    fuelType: vehicleCorrection?.specification?.fuel_type ?? vehicle.fuel_type ?? "",
+    capacity: vehicleCorrection?.specification?.capacity ?? vehicleCapacity(vehicle, vehicleClass),
+    manufacturingYear: vehicleCorrection?.specification?.year ?? stringValue(vehicle.year),
     chassisNo: vehicleCorrection?.chassis ?? vehicle.chassis_no ?? "",
     engineNo: vehicleCorrection?.engine ?? vehicle.engine_no ?? "",
-    rtoState: vehicle.rto_state ?? "",
-    rtoName: vehicle.rto_name ?? "",
+    rtoState: vehicleCorrection?.specification?.rto_state ?? vehicle.rto_state ?? "",
+    rtoName: vehicleCorrection?.specification?.rto_name ?? vehicle.rto_name ?? "",
     policyProduct: policy.policy_type,
     idv: stringValue(policy.insured_declared_value),
     od: stringValue(premium?.od_premium),
