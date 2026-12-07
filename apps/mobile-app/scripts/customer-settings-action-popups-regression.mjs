@@ -9,7 +9,7 @@ assert.match(screen, /<CustomerSettingsActionPopup/, 'Settings must render unifi
 assert.doesNotMatch(screen, /title="Language"|setActionDialog\('language'\)/, 'Language setting and action are absent');
 assert.match(screen, /onPress=\{\(\) => setActionDialog\('sign-out'\)\}/, 'Logout requests confirmation');
 assert.match(screen, /<SettingsRow icon="message-text-outline" title="Feedback"/, 'Feedback is the first Account row');
-assert.match(screen, /<SettingsRow icon="logout" title="Logout"[^>]*last/, 'Logout remains the final Account row');
+assert.ok(screen.includes('<SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog(\'sign-out\')} last />'), 'Logout remains the final Account row');
 assert.match(screen, /onClose=\{\(\) => setActionDialog\(null\)\}/, 'Cancel and dismiss do not sign out');
 assert.match(screen, /onConfirmSignOut=\{\(\) => \{ setActionDialog\(null\); void signOut\(router\); \}\}/, 'Sign out occurs only after confirmation');
 assert.match(screen, /if \(error\) throw error;[\s\S]*?setFeedback\(false\);\s*setActionDialog\('feedback-success'\)/, 'Feedback success appears only after successful DB insert');
