@@ -101,7 +101,6 @@ export function ExchangeMarketplaceHome({
   query,
   category,
   vehicles,
-  totalVehicles,
   favorites,
   refreshing,
   onRefresh,
