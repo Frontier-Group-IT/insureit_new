@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-type CustomerSkeletonVariant = 'dashboard' | 'list' | 'detail' | 'form';
+type CustomerSkeletonVariant = 'dashboard' | 'list' | 'detail' | 'form' | 'exchange';
 
 export function CustomerPageSkeleton({ pathname, label = 'Loading page' }: { pathname: string; label?: string }) {
   const pulse = useRef(new Animated.Value(0)).current;
@@ -46,12 +46,14 @@ export function CustomerPageSkeleton({ pathname, label = 'Loading page' }: { pat
         {variant === 'list' ? <ListSkeleton /> : null}
         {variant === 'detail' ? <DetailSkeleton /> : null}
         {variant === 'form' ? <FormSkeleton /> : null}
+        {variant === 'exchange' ? <ExchangeSkeleton /> : null}
       </Animated.View>
     </View>
   );
 }
 
 function skeletonVariantFor(pathname: string): CustomerSkeletonVariant {
+  if (pathname === '/customer/exchange') return 'exchange';
   if (pathname === '/customer/home' || pathname === '/customer/group') return 'dashboard';
 
   if (
@@ -214,10 +216,98 @@ function FormSkeleton() {
   );
 }
 
+function ExchangeSkeleton() {
+  return (
+    <View style={styles.exchangeContent}>
+      <View style={styles.exchangeHeading}>
+        <View style={styles.exchangeTitle} />
+        <View style={styles.exchangeSell} />
+      </View>
+      <View style={styles.exchangeIntent}>
+        <View style={styles.exchangeIcon} />
+        <View style={styles.exchangeIntentTitle} />
+        <View style={styles.lineMedium} />
+      </View>
+      <View style={styles.exchangeDots}>
+        {[0, 1, 2, 3].map((index) => (
+          <View key={index} style={[styles.exchangeDot, index === 0 && styles.exchangeDotActive]} />
+        ))}
+      </View>
+      <View style={styles.exchangeFeatured}>
+        <View style={styles.exchangeFeaturedHeading}>
+          <View style={styles.exchangeTitle} />
+          <View style={styles.exchangeViewAll} />
+        </View>
+        <View style={styles.exchangeRail}>
+          {[0, 1].map((index) => (
+            <View key={index} style={styles.exchangeCard}>
+              <View style={styles.exchangeImage} />
+              <View style={styles.exchangeCardBody}>
+                <View style={styles.lineWide} />
+                <View style={styles.lineMedium} />
+                <View style={styles.exchangePrice} />
+                <View style={styles.exchangeBadges}>
+                  <View style={styles.exchangeBadge} />
+                  <View style={styles.exchangeBadge} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={styles.exchangeCategories}>
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <View key={index} style={styles.exchangeCategory} />
+        ))}
+      </View>
+      <View style={styles.exchangeListHeading}>
+        <View style={styles.exchangeListCopy}>
+          <View style={styles.exchangeTitle} />
+          <View style={styles.lineShort} />
+        </View>
+        <View style={styles.exchangeLocation} />
+      </View>
+      <View style={styles.searchBar} />
+      <View style={styles.listCard}>
+        <View style={styles.rowIcon} />
+        <View style={styles.rowCopy}>
+          <View style={styles.lineWide} />
+          <View style={styles.lineMedium} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const skeleton = { backgroundColor: '#DCE7F2' };
 const surface = { backgroundColor: '#F6F9FC', borderColor: '#E0E8F1', borderWidth: 1 };
 
 const styles = StyleSheet.create({
+  exchangeContent: { paddingHorizontal: 18, paddingTop: 16 },
+  exchangeHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  exchangeTitle: { ...skeleton, width: 108, height: 18, borderRadius: 6 },
+  exchangeSell: { ...skeleton, width: '46%', height: 35, borderRadius: 22 },
+  exchangeIntent: { ...surface, marginTop: 18, borderRadius: 15, padding: 14, minHeight: 112 },
+  exchangeIcon: { ...skeleton, width: 44, height: 44, borderRadius: 13 },
+  exchangeIntentTitle: { ...skeleton, width: '43%', height: 12, borderRadius: 5, marginTop: 11 },
+  exchangeDots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 },
+  exchangeDot: { ...skeleton, width: 7, height: 5, borderRadius: 4 },
+  exchangeDotActive: { width: 22 },
+  exchangeFeatured: { ...surface, marginTop: 24, marginHorizontal: -18, borderRadius: 16, paddingVertical: 14, overflow: 'hidden' },
+  exchangeFeaturedHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, marginBottom: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E0E8F1' },
+  exchangeViewAll: { ...skeleton, width: 54, height: 12, borderRadius: 5 },
+  exchangeRail: { flexDirection: 'row', gap: 12, paddingHorizontal: 12 },
+  exchangeCard: { ...surface, backgroundColor: '#FFFFFF', width: 330, maxWidth: '86%', borderRadius: 16, overflow: 'hidden' },
+  exchangeImage: { ...skeleton, height: 180, margin: 9, borderRadius: 10 },
+  exchangeCardBody: { paddingHorizontal: 14, paddingBottom: 14 },
+  exchangePrice: { ...skeleton, width: '35%', height: 23, borderRadius: 6, marginTop: 12 },
+  exchangeBadges: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  exchangeBadge: { ...skeleton, width: 76, height: 25, borderRadius: 999 },
+  exchangeCategories: { ...surface, marginTop: 9, height: 47, borderRadius: 13, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8, overflow: 'hidden' },
+  exchangeCategory: { ...skeleton, flex: 1, height: 12, borderRadius: 5 },
+  exchangeListHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 14 },
+  exchangeListCopy: { flex: 1 },
+  exchangeLocation: { ...skeleton, width: 118, height: 34, borderRadius: 20 },
   stage: { width: '100%', alignSelf: 'stretch', paddingTop: 2, paddingBottom: 26 },
   canvas: { width: '100%', alignSelf: 'stretch' },
   headingWide: { ...skeleton, width: '48%', height: 20, borderRadius: 7 },
