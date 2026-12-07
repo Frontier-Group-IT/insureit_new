@@ -1,5 +1,6 @@
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
-import { resolveCustomerWebScope } from "@/lib/customer-web-data";
+import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
+import { loadCustomerWebVehicles, resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { formatRenewalExpiry, loadCustomerRenewals } from "@/lib/customer-web-phase2-data";
 import { CustomerRenewalsRegister } from "./customer-renewals-register";
 
@@ -13,13 +14,22 @@ export default async function CustomerRenewalsPage({
 }) {
   const params = searchParams ? await searchParams : {};
   const { account, accounts } = await resolveCustomerWebScope(params.account);
-  const renewals = await loadCustomerRenewals(account.id, true);
+  const [renewals, vehicles] = await Promise.all([
+    loadCustomerRenewals(account.id, true),
+    loadCustomerWebVehicles(account.id),
+  ]);
+  const renewalVehicleIds = new Set(renewals.items.map(item => item.vehicle_id));
+  const renewalVehicles = vehicles.filter(vehicle => renewalVehicleIds.has(vehicle.id));
+  const artworkById = await loadCustomerHomeArtwork(renewalVehicles);
+  const vehicleTypes = new Map(renewalVehicles.map(vehicle => [vehicle.id, vehicle.vehicle_type]));
   const items = renewals.items.map(item => ({
     id: item.id,
     title: item.title,
     key: item.key,
     vehicleId: item.vehicle_id,
     vehicleNo: item.vehicle_no,
+    vehicleImageUrl: artworkById[item.vehicle_id] ?? null,
+    vehicleType: vehicleTypes.get(item.vehicle_id) ?? null,
     reference: item.meta || "",
     insurerName: item.insurer_name,
     expiry: formatRenewalExpiry(item.expiry_date),

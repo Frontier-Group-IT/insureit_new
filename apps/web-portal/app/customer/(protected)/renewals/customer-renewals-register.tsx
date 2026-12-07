@@ -2,14 +2,16 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { CalendarDays, CarFront, FileText, Search, Clock3, ChevronLeft, ChevronRight, ShieldCheck, Leaf, Route, ClipboardCheck, Layers, Hourglass } from "lucide-react";
+import { CalendarDays, CarFront, Bike, FileText, Search, Clock3, ChevronLeft, ChevronRight, ShieldCheck, Leaf, Route, ClipboardCheck, Layers, Hourglass } from "lucide-react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { CustomerSearchAutocomplete } from "@/components/customer-portal/customer-search-autocomplete";
+import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 import styles from "./renewals-motion.module.css";
 import { renewalGroup, monthKey, shiftMonth, inRenewalRange } from "./renewal-timeline";
 
 export type RenewalRegisterItem = {
   id: string; title: string; key: string; vehicleId: string; vehicleNo: string;
+  vehicleImageUrl?: string | null; vehicleType?: string | null;
   reference: string; insurerName?: string | null; expiry: string; expiryDate: string; daysUntil: number; status: string;
 };
 export type RenewalCategory = { key: string; title: string; count: number; due: number; expired: number };
@@ -54,10 +56,11 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
   const options = items.flatMap(item => [item.vehicleNo, item.title, item.reference, item.insurerName || ""]);
   const groups = timelineGroups.map(group => ({ ...group, records: records.filter(item => renewalGroup(item.daysUntil) === group.key) })).filter(group => group.records.length);
 
-  return <div className={`customer-renewals-page ${styles.page}`}>
+  return <section className={`customer-renewals-page customer-register-panel ${styles.page}`}>
+    <div className={styles.toolbar}>
     <header className={styles.heading}>
       <span className={styles.headingIcon}><CalendarDays aria-hidden="true" /></span>
-      <div><h1>Renewals</h1><p>Track, plan, and manage all your vehicle and compliance renewals in a timeline view.</p></div>
+      <h1>Renewals</h1>
     </header>
     <div className={styles.filters}>
       <label className={`customer-register-control ${styles.control}`}><Search aria-hidden="true"/><CustomerSearchAutocomplete label="Search renewals" value={query} onChange={setQuery} options={options} hints={["Search policy, vehicle no., or ref. no…"]} className="min-w-0 w-full text-[12px]"/></label>
@@ -65,8 +68,9 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
       <label className={styles.control}><Layers aria-hidden="true"/><select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All Status</option><option value="overdue">Overdue</option><option value="due">Due Soon</option><option value="upcoming">Upcoming</option></select></label>
       <label className={styles.control}><CalendarDays aria-hidden="true"/><select aria-label="Filter by date range" value={selectedMonth ? "month" : range} onChange={e => { if (e.target.value !== "month") { setRange(e.target.value); setSelectedMonth(null); } }}><option value="3">Next 3 Months</option><option value="6">Next 6 Months</option><option value="12">Next 12 Months</option><option value="all">All Dates</option>{selectedMonth && <option value="month">{monthLabel(selectedMonth)}</option>}</select></label>
     </div>
+    </div>
     <section className={styles.calendar} aria-label="Renewal Calendar">
-      <div className={styles.calendarTitle}><CalendarDays aria-hidden="true"/><div><h2>Renewal Calendar</h2><p>Upcoming renewals by month</p></div></div>
+      <div className={styles.calendarTitle}><CalendarDays aria-hidden="true"/><h2>Renewal Calendar</h2></div>
       <button type="button" className={styles.arrow} aria-label="Previous month" onClick={() => setCalendarStart(shiftMonth(calendarStart,-1))}><ChevronLeft/></button>
       <div className={styles.months}>{months.map(month => <button key={month} type="button" className={styles.month} data-selected={selectedMonth === month} aria-pressed={selectedMonth === month} onClick={() => setSelectedMonth(selectedMonth === month ? null : month)}><span>{monthLabel(month)}</span><strong>{monthCounts.get(month) ?? 0}</strong></button>)}</div>
       <button type="button" className={styles.arrow} aria-label="Next month" onClick={() => setCalendarStart(shiftMonth(calendarStart,1))}><ChevronRight/></button>
@@ -86,10 +90,12 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
         <div className={styles.groupRecords}>{group.records.map(item => {
           const logo = item.key === "insurance_policy" ? getInsurerLogo(item.insurerName) : null;
           const Icon = group.icon;
+          const vehicleImageEndpoint = `/api/customer/vehicle-image?account=${encodeURIComponent(accountId)}&vehicle=${encodeURIComponent(item.vehicleId)}`;
+          const VehicleFallback = /^(TWP|TW|2W)/i.test(item.vehicleType ?? "") ? Bike : CarFront;
           const href = item.key === "insurance_policy" && item.reference ? { pathname: "/customer/policies", query: { account: accountId, q: item.reference } } : { pathname: `/customer/vehicles/${item.vehicleId}`, query: { account: accountId } };
           return <article className={styles.record} key={item.id}>
             <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <FileText aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={item.reference || item.vehicleNo}>Policy / Ref. No.: <b>{item.reference || item.vehicleNo}</b></Link></div></div>
-            <div className={styles.field}><CarFront aria-hidden="true"/><div><small>Vehicle No.</small><strong>{item.vehicleNo}</strong></div></div>
+            <div className={styles.field}><span className={styles.vehicleThumb}><FittedVehicleArtwork src={item.vehicleImageUrl ?? vehicleImageEndpoint} recoverySrc={vehicleImageEndpoint} alt="" className={styles.vehicleArtwork} fallback={<VehicleFallback aria-hidden="true"/>}/></span><div><small>Vehicle No.</small><strong>{item.vehicleNo}</strong></div></div>
             <div className={styles.field}><CalendarDays aria-hidden="true"/><div><small>Expiry Date</small><strong>{item.expiry}</strong></div></div>
             <span className={styles.status}><Icon aria-hidden="true"/>{group.label}</span>
             <div className={styles.days}><small>{item.daysUntil < 0 ? "Past due by" : "Due in"}</small><strong>{Math.abs(item.daysUntil).toLocaleString("en-IN")} {Math.abs(item.daysUntil) === 1 ? "day" : "days"}</strong></div>
@@ -98,5 +104,5 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
       </div>)}
       {!groups.length && <div className={styles.empty} role="status"><Image src="/assets/customer-renewals/empty-state.svg" alt="" width={190} height={138} unoptimized/><h2>No renewals match this selection</h2><p>Choose another category, month or filter to view renewal records.</p></div>}
     </section>
-  </div>;
+  </section>;
 }
