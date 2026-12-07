@@ -13,3 +13,10 @@ assert.ok(route.includes('fit === "hero" ? 900 : 240'));
 assert.ok(artwork.includes('credential?.key === key') && artwork.includes('cacheScopeKey') && artwork.includes('Authorization:') && artwork.includes('resizeMode="contain"'));
 for (const [path, kind] of [['customer/[id].tsx','customer'],['policy/[id].tsx','policy'],['claim/[id].tsx','claim'],['claim/select-vehicle.tsx','selector']]) assert.ok(read('apps/partner-app/app/'+path).includes('kind="'+kind+'"'), path);
 console.log('Partner vehicle artwork scope and placement contracts passed.');
+
+for (const path of ['customer/[id].tsx', 'policy/[id].tsx', 'claim/[id].tsx']) {
+  const screen = read('apps/partner-app/app/' + path);
+  assert.ok(screen.includes('<PartnerVehicleArtwork'), 'Vehicle image retained: ' + path);
+  assert.ok(!screen.includes('getPartnerManufacturerLogoSource'), 'No separate manufacturer logo: ' + path);
+}
+assert.ok(read('apps/partner-app/app/policy/[id].tsx').includes('source={PartnerAssets.products.commercialInsurance}'), 'Non-motor icon retained');
