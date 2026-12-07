@@ -1,7 +1,7 @@
 "use server";
 
 import { resolveAccountsDashboardFilters, type AccountsDashboardQuery, type AccountsDashboardFilters } from "@/lib/accounts-dashboard";
-import { loadAccountsDashboardSnapshot } from "@/lib/accounts-business-mis";
+import { loadAccountsDashboardSnapshot, loadAccountsLocalDataset } from "@/lib/accounts-business-mis";
 import type { AccountsDashboardClientSnapshot, BusinessMisClientCell } from "@/lib/accounts-business-mis-schema";
 import { requireCapability } from "@/lib/master-data-server";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
@@ -27,4 +27,10 @@ export async function loadAccountsSnapshotAction(query: AccountsDashboardQuery):
 
 function serializeCell(value: string | number | Date): BusinessMisClientCell {
   return value instanceof Date ? value.toISOString() : value;
+}
+
+export async function refreshAccountsLocalDatasetAction() {
+  const profile = await requireCapability("view_accounts");
+  if (!canAccessPolicyCommercials(profile)) throw new Error("Commercial details restricted");
+  return loadAccountsLocalDataset(profile);
 }
