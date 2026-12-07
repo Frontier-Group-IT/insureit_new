@@ -246,9 +246,9 @@ begin
  or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}')
  and (v_settled or p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true') then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
  v_financial_changed :=
- (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
- or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
- or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x);
+ ((v_before->'premium') - array['updated_at','created_at']::text[]) is distinct from ((v_after->'premium') - array['updated_at','created_at']::text[])
+ or ((v_before->'payin') - array['updated_at','created_at']::text[]) is distinct from ((v_after->'payin') - array['updated_at','created_at']::text[])
+ or (select coalesce(jsonb_agg(x - array['updated_at','created_at']::text[]),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x - array['updated_at','created_at']::text[]),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x);
  if v_financial_changed then
    if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true'
    or exists(select 1 from public.accounts_invoice_lines x where x.policy_id=p.id)
