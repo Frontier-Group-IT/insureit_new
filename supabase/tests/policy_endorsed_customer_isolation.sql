@@ -33,14 +33,14 @@ do $$begin
  exception when raise_exception then if sqlerrm<>'ENDORSEMENT_MASTER_CHANGED' then raise; end if; end;
 end$$;
 select public.save_endorsed_vehicle_details_v1('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000021','MP20CC1234','CHASSIS3','ENGINE3','00000000-0000-0000-0000-000000000003');
-do $begin
+do $$begin
  begin
  perform public.save_endorsed_vehicle_details_v1('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000021','MP20BB1234','CHASSIS3','ENGINE3','00000000-0000-0000-0000-000000000003');
  raise exception 'Conflicting vehicle unexpectedly accepted';
  exception when raise_exception then if sqlerrm<>'ENDORSEMENT_VEHICLE_IDENTITY_CONFLICT' then raise; end if; end;
-end$;
+end$$;
 reset role;
-do $begin
+do $$begin
  if (select count(*) from public.policy_endorsed_vehicle_details)<>1 then raise exception 'Sibling vehicle policy changed'; end if;
  if (select vehicle_no_normalized from public.vehicles where id='00000000-0000-0000-0000-000000000021') <> 'MP20AA1234' then raise exception 'Shared vehicle master mutated'; end if;
  if (select registration from public.policy_endorsed_vehicle_details) <> 'MP20CC1234' then raise exception 'Vehicle correction missing'; end if;
