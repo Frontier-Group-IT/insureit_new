@@ -45,6 +45,13 @@ for (const [source, needle, label] of locationContracts) {
 if (screen.includes("Alert.alert('No nearby listings'")) throw new Error('GPS must not require active listing in exact current city');
 
 
+// Exchange navigation must remain mounted outside the loading/content switch.
+const exchangeBottomTabs = '<UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow />';
+if (screen.split(exchangeBottomTabs).length !== 2) throw new Error('Exchange must render one shared in-flow customer bottom bar');
+if (screen.includes('{selectedContext ? <UniversalBottomTabs')) throw new Error('Exchange navigation must not depend on marketplace account lookup');
+if (!screen.includes('{loading ? (') || !screen.includes('<CustomerPageSkeleton pathname="/customer/exchange"') || screen.indexOf(exchangeBottomTabs) < screen.indexOf('<ExchangeActivityCenter')) throw new Error('Exchange bottom navigation must remain outside loading and marketplace content');
+if (!screen.includes("if (!context) throw new Error('No active customer account is selected.');")) throw new Error('Exchange account validation must remain enforced');
+
 const requiredAppContracts = [
   'getSelectedCustomerContext',
   'getExchangeMarketplaceFeed',
