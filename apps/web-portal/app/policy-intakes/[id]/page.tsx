@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
+import { isAppRole } from "@/lib/roles";
 import { FileText, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
@@ -105,7 +106,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
   const duplicateCheck = await loadPolicyIntakeDuplicateMatches(admin, [data]);
   const duplicateMatch = duplicateCheck.ok ? duplicateCheck.matches.get(data.id) ?? null : null;
   const endorsementTarget = duplicateMatch?.kind === "registered_policy" ? duplicateMatch.policyId : null;
-  const policyPermission = endorsementTarget && finalizer ? await getEffectivePermission(profile.id, profile.role, "view_policies") : null;
+  const policyPermission = endorsementTarget && finalizer && isAppRole(profile.role) ? await getEffectivePermission(profile.id, profile.role, "view_policies") : null;
   const canEndorse = Boolean(process.env.POLICY_ENDORSEMENT_ENABLED === "true" && endorsementTarget && finalizer && !data.final_policy_id && (policyPermission?.access === "edit" || policyPermission?.access === "approve") && await canAccessPolicy(profile.id, profile.role, endorsementTarget!, "view_policies", true));
   const duplicateBlocked = !duplicateCheck.ok || Boolean(duplicateMatch);
   const profileIds = Array.from(new Set([data.submitted_by_profile_id, data.assigned_to_profile_id].filter(Boolean) as string[]));
