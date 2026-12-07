@@ -389,11 +389,6 @@ export function ExchangeMarketplaceHome({
             <MaterialCommunityIcons name="chevron-right" size={16} color="#164BB8" />
           </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => setLocationVisible(true)} style={styles.selectedLocationRow}>
-          <MaterialCommunityIcons name="map-marker" size={18} color="#1764D8" />
-          <Text numberOfLines={1} style={styles.selectedLocationText}>{selectedLocation ?? 'All locations'}</Text>
-          <MaterialCommunityIcons name="chevron-down" size={17} color="#1764D8" />
-        </Pressable>
         <View style={styles.searchFilterRow}>
           <MaterialCommunityIcons name="magnify" size={21} color="#8190A5" />
           <View style={styles.searchEntry}>
@@ -496,6 +491,11 @@ export function ExchangeMarketplaceHome({
             <Text style={styles.sectionTitle}>{category === 'All' ? 'Vehicles for you' : category}</Text>
             <Text style={styles.sectionSubtitle}>{visibleVehicles.length} matching vehicles</Text>
           </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={selectedLocation ? 'Change location: ' + selectedLocation : 'All locations'} onPress={() => setLocationVisible(true)} style={styles.selectedLocationRow}>
+            <MaterialCommunityIcons name="map-marker" size={16} color="#1764D8" />
+            <Text numberOfLines={1} style={styles.selectedLocationText}>{selectedLocation ?? 'All locations'}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={15} color="#1764D8" />
+          </Pressable>
         </View>
 
         <ScrollView
@@ -867,8 +867,8 @@ const styles = StyleSheet.create({
   pageTitle: { flexShrink: 0, color: '#0A2146', fontSize: 19, fontWeight: '900' },
   sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
   sellHeadingText: { flexShrink: 1, textAlign: 'right', fontSize: 9, lineHeight: 12, color: '#164BB8', fontWeight: '800' },
-  selectedLocationRow: { marginTop: 12, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  selectedLocationText: { maxWidth: '85%', color: '#123F8F', fontSize: 12, fontWeight: '800' },
+  selectedLocationRow: { flexShrink: 1, minWidth: 0, maxWidth: '48%', minHeight: 34, borderRadius: 17, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
+  selectedLocationText: { flexShrink: 1, minWidth: 0, color: '#123F8F', fontSize: 12, fontWeight: '800' },
   addNewLocationButton: { marginTop: 10, minHeight: 49, backgroundColor: '#EDF6FF', borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   addLocationMethod: { gap: 16, paddingTop: 14 },
   addLocationExplanation: { color: '#66788E', fontSize: 12, lineHeight: 19 },
@@ -941,7 +941,7 @@ const styles = StyleSheet.create({
   pricePillText: { color: '#0D7C58', fontSize: 7.8, fontWeight: '900' },
   trustText: { flex: 1, color: '#687588', textAlign: 'right', fontSize: 7.6, fontWeight: '800' },
 
-  listHeader: { marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  listHeader: { marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   floatingSortContainer: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', zIndex: 10 },
   floatingSortButton: { minHeight: 48, paddingHorizontal: 22, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F0EBFF', shadowColor: '#30246C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   floatingSortText: { color: '#142441', fontSize: 13, fontWeight: '800' },
