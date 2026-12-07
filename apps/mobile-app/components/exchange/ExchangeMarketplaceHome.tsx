@@ -535,7 +535,7 @@ export function ExchangeMarketplaceHome({
 
       <View pointerEvents="box-none" style={styles.floatingSortContainer}>
         <Pressable accessibilityRole="button" accessibilityLabel="Sort by" onPress={() => openFilters('Sort by')} style={({ pressed }) => [styles.floatingSortButton, pressed && styles.pressed]}>
-          <MaterialCommunityIcons name="swap-vertical" size={19} color="#142441" />
+          <MaterialCommunityIcons name="swap-vertical" size={17} color="#142441" />
           <Text style={styles.floatingSortText}>Sort by</Text>
         </Pressable>
       </View>
@@ -901,8 +901,8 @@ const styles = StyleSheet.create({
 
   listHeader: { marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   floatingSortContainer: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', zIndex: 10 },
-  floatingSortButton: { minHeight: 48, paddingHorizontal: 22, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F0EBFF', shadowColor: '#30246C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  floatingSortText: { color: '#142441', fontSize: 13, fontWeight: '800' },
+  floatingSortButton: { minHeight: 40, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#F0EBFF', shadowColor: '#30246C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  floatingSortText: { color: '#142441', fontSize: 12, fontWeight: '800' },
 
   vehicleList: { marginTop: 11, gap: 10 },
   vehicleCard: { overflow: 'hidden', borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
