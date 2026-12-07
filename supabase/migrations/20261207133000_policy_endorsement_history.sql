@@ -114,18 +114,48 @@ end;$$;
 revoke all on function public.save_endorsed_customer_details_v1(uuid,uuid,text,text,uuid) from public,anon,authenticated;
 grant execute on function public.save_endorsed_customer_details_v1(uuid,uuid,text,text,uuid) to service_role;
 
+-- Policy-specific vehicle details preserve the shared physical vehicle identity.
+create table public.policy_endorsed_vehicle_details (
+ policy_id uuid primary key references public.policies(id) on delete restrict,
+ vehicle_id uuid not null references public.vehicles(id) on delete restrict,
+ registration text not null check(length(btrim(registration)) between 1 and 30),
+ chassis text not null check(length(btrim(chassis)) between 1 and 80),
+ engine text not null check(length(btrim(engine)) between 1 and 80),
+ updated_by uuid not null references public.profiles(id),
+ updated_at timestamptz not null default now()
+);
+alter table public.policy_endorsed_vehicle_details enable row level security;
+revoke all on public.policy_endorsed_vehicle_details from public,anon,authenticated,service_role;
+grant select,insert,update on public.policy_endorsed_vehicle_details to service_role;
+create function public.save_endorsed_vehicle_details_v1(p_policy_id uuid,p_vehicle_id uuid,p_registration text,p_chassis text,p_engine text,p_actor uuid)
+returns void language plpgsql security invoker set search_path='' as $$
+begin
+ if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ if not exists(select 1 from public.policies p where p.id=p_policy_id and p.vehicle_id=p_vehicle_id for update) then raise exception 'ENDORSEMENT_MASTER_CHANGED'; end if;
+ if exists(select 1 from public.vehicles x where x.id<>p_vehicle_id and (
+ x.vehicle_no_normalized=upper(regexp_replace(p_registration,'[^A-Za-z0-9]','','g'))
+ or upper(regexp_replace(coalesce(x.chassis_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(p_chassis,'[^A-Za-z0-9]','','g'))
+ or upper(regexp_replace(coalesce(x.engine_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(p_engine,'[^A-Za-z0-9]','','g')))) then raise exception 'ENDORSEMENT_VEHICLE_IDENTITY_CONFLICT'; end if;
+ insert into public.policy_endorsed_vehicle_details(policy_id,vehicle_id,registration,chassis,engine,updated_by)
+ values(p_policy_id,p_vehicle_id,upper(btrim(p_registration)),upper(btrim(p_chassis)),upper(btrim(p_engine)),p_actor)
+ on conflict(policy_id) do update set vehicle_id=excluded.vehicle_id,registration=excluded.registration,chassis=excluded.chassis,engine=excluded.engine,updated_by=excluded.updated_by,updated_at=now();
+end;$$;
+revoke all on function public.save_endorsed_vehicle_details_v1(uuid,uuid,text,text,text,uuid) from public,anon,authenticated;
+grant execute on function public.save_endorsed_vehicle_details_v1(uuid,uuid,text,text,text,uuid) to service_role;
+
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object(
  'policy',to_jsonb(p),
  'customer',jsonb_build_object('contact_name',coalesce(ec.insured_name,c.contact_name),'company_name',c.company_name,'phone',c.phone,'email',c.email,'address',case when ec.policy_id is not null then ec.insured_address else c.address end,'customer_type',c.customer_type),
- 'vehicle',to_jsonb(v),
+ 'vehicle',to_jsonb(v)||case when ev.policy_id is null then '{}'::jsonb else jsonb_build_object('vehicle_no',ev.registration,'chassis_no',ev.chassis,'engine_no',ev.engine) end,
  'premium',(select to_jsonb(x) from public.policy_premium_details x where x.policy_id=p.id),
  'payin',(select to_jsonb(x) from public.policy_payin_details x where x.policy_id=p.id),
  'payout',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at,x.id),'[]'::jsonb) from public.policy_intermediary_payouts x where x.policy_id=p.id))
  from public.policies p join public.customers c on c.id=p.customer_id
  left join public.vehicles v on v.id=p.vehicle_id
- left join public.policy_endorsed_customer_details ec on ec.policy_id=p.id and ec.customer_id=p.customer_id where p.id=p_policy_id;
+ left join public.policy_endorsed_customer_details ec on ec.policy_id=p.id and ec.customer_id=p.customer_id
+ left join public.policy_endorsed_vehicle_details ev on ev.policy_id=p.id and ev.vehicle_id=p.vehicle_id where p.id=p_policy_id;
 $$;
 revoke all on function public.policy_endorsement_snapshot_v1(uuid) from public,anon,authenticated;
 grant execute on function public.policy_endorsement_snapshot_v1(uuid) to service_role;
@@ -240,11 +270,8 @@ begin
  or nullif(btrim(v_master->>'address'),'') is distinct from nullif(v_before #>> '{customer,address}','') then
    perform public.save_endorsed_customer_details_v1(p.id,p.customer_id,v_master->>'name',v_master->>'address',p_requester);
  end if;
- if (v_master->>'registration' is distinct from coalesce(v_vehicle.vehicle_no,'') or v_master->>'chassis' is distinct from coalesce(v_vehicle.chassis_no,'') or v_master->>'engine' is distinct from coalesce(v_vehicle.engine_no,'')) then
-   if exists(select 1 from public.policies x where x.vehicle_id=p.vehicle_id and x.id<>p.id) or exists(select 1 from public.external_policies x where x.vehicle_id=p.vehicle_id) then raise exception 'ENDORSEMENT_SHARED_VEHICLE_REVIEW_REQUIRED'; end if;
-   if coalesce(trim(v_master->>'registration'),'')='' or coalesce(trim(v_master->>'chassis'),'')='' or coalesce(trim(v_master->>'engine'),'')='' then raise exception 'ENDORSEMENT_VEHICLE_IDENTITY_REQUIRED'; end if;
-   if exists(select 1 from public.vehicles x where x.id<>p.vehicle_id and (x.vehicle_no_normalized=upper(regexp_replace(v_master->>'registration','[^A-Za-z0-9]','','g')) or upper(regexp_replace(coalesce(x.chassis_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(v_master->>'chassis','[^A-Za-z0-9]','','g')) or upper(regexp_replace(coalesce(x.engine_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(v_master->>'engine','[^A-Za-z0-9]','','g')))) then raise exception 'ENDORSEMENT_VEHICLE_IDENTITY_CONFLICT'; end if;
-   update public.vehicles set vehicle_no=upper(trim(v_master->>'registration')),vehicle_no_normalized=upper(regexp_replace(v_master->>'registration','[^A-Za-z0-9]','','g')),chassis_no=upper(trim(v_master->>'chassis')),engine_no=upper(trim(v_master->>'engine')),updated_at=now() where id=p.vehicle_id;
+ if (v_master->>'registration' is distinct from coalesce(v_before #>> '{vehicle,vehicle_no}','') or v_master->>'chassis' is distinct from coalesce(v_before #>> '{vehicle,chassis_no}','') or v_master->>'engine' is distinct from coalesce(v_before #>> '{vehicle,engine_no}','')) then
+   perform public.save_endorsed_vehicle_details_v1(p.id,p.vehicle_id,v_master->>'registration',v_master->>'chassis',v_master->>'engine',p_requester);
  end if;
  v_after:=public.policy_endorsement_snapshot_v1(p.id);
  -- Financial adjustments may update unposted projections only; preserve all posted
