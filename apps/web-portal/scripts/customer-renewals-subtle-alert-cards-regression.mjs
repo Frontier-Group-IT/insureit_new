@@ -1,49 +1,39 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-
-const read = (relative) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
+import ts from "typescript";
+const read = relative => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 const register = read("../app/customer/(protected)/renewals/customer-renewals-register.tsx");
-const motion = read("../app/customer/(protected)/renewals/renewals-motion.module.css");
-
-// Selected category is clearly purple; unselected cards stay white; alerts remain in count badges.
-assert.ok(register.includes("const cardTone = selected"), "Card tone must depend on selection, not alert counts");
-assert.ok(register.includes('border-[#6754DF] bg-[#F0EDFF] ring-1 ring-inset ring-[#6754DF]'), "Selected category has a distinct purple fill and inset outline without changing dimensions");
-assert.ok(register.includes('selected ? "font-bold text-[#5741CA]" : "font-semibold text-[#28346A]"'), "Selected title is purple and bold");
-assert.ok(register.includes("motion-reduce:transition-none"), "Selection transition respects reduced motion");
-const categoryCards=register.slice(register.indexOf('aria-label="Renewal categories"'),register.indexOf('{selectedGroup ?'));
-assert.doesNotMatch(categoryCards, /<Check(?:Circle|Icon|Mark)?\b|>Selected</, "No selection checkmark or additional label");
-assert.ok(register.includes('border-[#E2E9F5] bg-white hover:bg-[#F7F8FF]'), "Unselected category remains white");
-for (const tone of ['bg-[#FFF0F3]', 'bg-[#FFF3F5]', 'bg-[#FFEDF1]', 'bg-[#FFECEF]']) {
-  assert.ok(!register.includes(tone), "Old pink/red card fill must not return: " + tone);
-}
-assert.match(register, /aria-pressed=\{selected\}/);
-assert.match(register, /\$\{cardTone\}/);
-
-// Category badges display numbers only, retaining their status meaning through colour, title and aria-label.
-assert.match(register, />\{cat\.due\}<\/span>/);
-assert.doesNotMatch(register, />Due \{cat\.due\}<\/span>/);
-assert.match(register, />\{cat\.expired\}<\/span>/);
-assert.doesNotMatch(register, />Expired \{cat\.expired\}<\/span>/);
-assert.match(register, /grid min-h-\[76px\] min-w-0 grid-cols-2/, 'Category cards must split into equal halves');
-assert.match(register, /flex min-w-0 flex-col items-end gap-1/, 'Badges stack vertically in the right half');
-assert.match(register, /h-5 w-full max-w-\[56px\]/, 'Badge widths stay within the right half');
-assert.match(register, /cat\.due > 0 \?/);
-assert.match(register, /cat\.expired > 0 \?/);
-assert.match(register, /role="group" aria-label="Renewal categories"/);
-
-// The table and its renewal status copy must remain unchanged.
-assert.match(register, /Due in \$\{item\.daysUntil\} days/);
-assert.match(register, /<table className=/);
-assert.match(register, /status==="expired"\?item\.daysUntil<0/);
-
-// Keep the count pulse calm and accessible, with motion disabled when requested.
-assert.match(motion, /@keyframes countGlowDue/);
-assert.match(motion, /@keyframes countGlowExpired/);
-assert.match(motion, /transform: scale\(1\.035\)/);
-assert.doesNotMatch(motion, /scale\(1\.14\)/);
-assert.match(motion, /countPulseDue \{ animation: countGlowDue 2\.6s/);
-assert.match(motion, /countPulseExpired \{ animation: countGlowExpired 2\.6s/);
-assert.match(motion, /@media \(prefers-reduced-motion: reduce\)/);
-assert.match(motion, /\.countPulseDue, \.countPulseExpired \{ animation: none !important; \}/);
-console.log("Customer Renewals selected summary cards and labeled alert badges regression passed.");
+const css = read("../app/customer/(protected)/renewals/renewals-motion.module.css");
+const page = read("../app/customer/(protected)/renewals/page.tsx");
+const data = read("../lib/customer-web-phase2-data.ts");
+const helper = read("../app/customer/(protected)/renewals/renewal-timeline.ts");
+const compiled = ts.transpileModule(helper, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const { renewalGroup, monthKey, shiftMonth, inRenewalRange } = await import("data:text/javascript," + encodeURIComponent(compiled));
+for (const [days, expected] of [[-1,"overdue"],[0,"due"],[30,"due"],[31,"upcoming"],[45,"upcoming"],[180,"upcoming"]]) assert.equal(renewalGroup(days),expected);
+assert.equal(shiftMonth("2026-12",1),"2027-01");
+assert.equal(shiftMonth("2027-01",-1),"2026-12");
+assert.equal(monthKey("2027-05-31"),"2027-05");
+assert.equal(inRenewalRange("2011-12-06",-5000,"2026-12","6"),true);
+assert.equal(inRenewalRange("2027-05-31",175,"2026-12","6"),true);
+assert.equal(inRenewalRange("2027-06-01",176,"2026-12","6"),false);
+assert.equal(inRenewalRange("2028-06-01",500,"2026-12","all"),true);
+for (const label of ["Filter by vehicle","Filter by status","Filter by date range","Previous month","Next month","Renewal Calendar","Renewal timeline","Renewal categories"]) assert.ok(register.includes(label),label);
+assert.ok(register.includes("monthKey(item.expiryDate) === selectedMonth"));
+assert.ok(register.includes("monthCounts.get(month) ?? 0"));
+assert.ok(register.includes("counts.get(cat.key) ?? 0"));
+assert.ok(register.includes("getInsurerLogo(item.insurerName)"));
+assert.ok(register.includes('account: accountId'));
+assert.ok(register.includes('Math.abs(item.daysUntil)'));
+assert.ok(!register.includes("<table"));
+assert.ok(css.includes("repeat(6,minmax(0,1fr))"));
+assert.ok(css.includes('.category[aria-pressed="true"]'));
+assert.ok(css.includes('prefers-reduced-motion:no-preference'));
+assert.ok(page.includes("resolveCustomerWebScope(params.account)"));
+assert.ok(page.includes("loadCustomerRenewals(account.id, true)"));
+assert.ok(page.includes("expiryDate: item.expiry_date"));
+assert.ok(data.includes("includeUpcoming = false"));
+assert.ok(data.includes("CUSTOMER_RENEWAL_DUE_WINDOW_DAYS = 45"));
+assert.ok(data.includes('if (status) {'));
+assert.ok(data.includes('total_pending: items.filter((item) => item.status !== "upcoming").length'));
+console.log("Customer Renewals calendar, timeline, responsive categories and scoped future-record regression passed.");
