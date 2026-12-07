@@ -18,7 +18,8 @@ import { Platform,
   type ImageSourcePropType,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { UniversalBottomTabs } from '@/components/ui';
 
 import { CustomerPageSkeleton } from '@/components/customer-page-skeleton';
 import { BrandLogo } from '@/components/first-look';
@@ -264,6 +265,8 @@ function recordObject(row: Record<string, unknown>, key: string) {
 
 export default function ExchangeMarketplaceScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [selectedContext, setSelectedContext] = useState<Awaited<ReturnType<typeof getSelectedCustomerContext>>>(null);
   const [tab, setTab] = useState<ExchangeTab>('buy');
   const [category, setCategory] = useState<VehicleCategory>('All');
   const [query, setQuery] = useState('');
@@ -347,6 +350,7 @@ export default function ExchangeMarketplaceScreen() {
     try {
       const context = await getSelectedCustomerContext();
       if (!context) throw new Error('No active customer account is selected.');
+      setSelectedContext(context);
       setCustomerId(context.customer_id);
 
       const [feed, sellerVehicles, nextActivity] = await Promise.all([
@@ -720,7 +724,7 @@ export default function ExchangeMarketplaceScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
       <StatusBar style="light" backgroundColor="#081F48" />
         <View style={styles.shell}>
           <PremiumHeader onBack={() => router.replace('/customer/home')} />
@@ -728,12 +732,13 @@ export default function ExchangeMarketplaceScreen() {
             <CustomerPageSkeleton pathname="/customer/exchange" label="Loading Exchange" />
           </ScrollView>
         </View>
+        {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <StatusBar style="light" backgroundColor="#081F48" />
       <View style={styles.shell}>
         <PremiumHeader onBack={() => router.replace('/customer/home')} />
@@ -814,6 +819,7 @@ export default function ExchangeMarketplaceScreen() {
         ) : null}
       </View>
 
+      {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
       <ExchangeOfferReviewSheet
         visible={Boolean(offerReviewListing)}
         listing={offerReviewListing}
