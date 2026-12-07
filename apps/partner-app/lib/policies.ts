@@ -180,6 +180,7 @@ export async function listPartnerRenewals({
 }
 
 export type PartnerPolicyDetail = {
+  insuredCorrection?: {insured_name:string;insured_address:string|null}|null;
   policy: {
     id: string;
     policy_code: string | null;
