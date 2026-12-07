@@ -132,6 +132,7 @@ returns void language plpgsql security invoker set search_path='' as $$
 begin
  if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
  if not exists(select 1 from public.policies p where p.id=p_policy_id and p.vehicle_id=p_vehicle_id for update) then raise exception 'ENDORSEMENT_MASTER_CHANGED'; end if;
+ if coalesce(upper(regexp_replace(p_registration,'[^A-Za-z0-9]','','g')),'')='' or coalesce(upper(regexp_replace(p_chassis,'[^A-Za-z0-9]','','g')),'')='' or coalesce(upper(regexp_replace(p_engine,'[^A-Za-z0-9]','','g')),'')='' then raise exception 'ENDORSEMENT_VEHICLE_IDENTITY_REQUIRED'; end if;
  if exists(select 1 from public.vehicles x where x.id<>p_vehicle_id and (
  x.vehicle_no_normalized=upper(regexp_replace(p_registration,'[^A-Za-z0-9]','','g'))
  or upper(regexp_replace(coalesce(x.chassis_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(p_chassis,'[^A-Za-z0-9]','','g'))
@@ -142,6 +143,26 @@ begin
 end;$$;
 revoke all on function public.save_endorsed_vehicle_details_v1(uuid,uuid,text,text,text,uuid) from public,anon,authenticated;
 grant execute on function public.save_endorsed_vehicle_details_v1(uuid,uuid,text,text,text,uuid) to service_role;
+
+grant select(policy_id,vehicle_id,registration,chassis,engine) on public.policy_endorsed_vehicle_details to authenticated;
+create policy endorsed_vehicle_policy_read on public.policy_endorsed_vehicle_details for select to authenticated
+using (exists(select 1 from public.policies p where p.id=policy_endorsed_vehicle_details.policy_id and p.vehicle_id=policy_endorsed_vehicle_details.vehicle_id));
+create function public.customer_endorsed_vehicle_details_v1(p_policy_id uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('registration',e.registration,'chassis',e.chassis,'engine',e.engine)
+ from public.policy_endorsed_vehicle_details e where e.policy_id=p_policy_id;
+$$;
+revoke all on function public.customer_endorsed_vehicle_details_v1(uuid) from public,anon;
+grant execute on function public.customer_endorsed_vehicle_details_v1(uuid) to authenticated;
+create function public.partner_endorsed_vehicle_details_v1(p_policy_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if auth.uid() is null or public.partner_app_policy_in_scope(p_policy_id) is not true then raise exception 'Policy detail is unavailable' using errcode='42501'; end if;
+ return (select jsonb_build_object('registration',e.registration,'chassis',e.chassis,'engine',e.engine)
+ from public.policy_endorsed_vehicle_details e join public.policies p on p.id=e.policy_id and p.vehicle_id=e.vehicle_id where e.policy_id=p_policy_id);
+end;$$;
+revoke all on function public.partner_endorsed_vehicle_details_v1(uuid) from public,anon;
+grant execute on function public.partner_endorsed_vehicle_details_v1(uuid) to authenticated;
 
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
