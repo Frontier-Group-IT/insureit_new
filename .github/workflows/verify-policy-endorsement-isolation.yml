@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/20261207133000_policy_endorsement_history.sql'
+      - 'supabase/migrations/20261207143000_inline_endorsement_details.sql'
+      - 'supabase/tests/policy_endorsement_financial_isolation.sql'
+      - 'supabase/tests/policy_endorsement_inline_transaction.sql'
       - 'supabase/tests/policy_endorsed_customer_isolation.sql'
       - '.github/workflows/verify-policy-endorsement-isolation.yml'
 permissions:
@@ -44,3 +47,9 @@ jobs:
         env:
           PGPASSWORD: synthetic-test-only
         run: psql -h localhost -U postgres -d endorsement_test -v ON_ERROR_STOP=1 -f supabase/tests/policy_endorsement_financial_isolation.sql
+      - name: Execute full feature migrations and inline endorsement transactions
+        env:
+          PGPASSWORD: synthetic-test-only
+        run: |
+          createdb -h localhost -U postgres endorsement_inline_test
+          psql -h localhost -U postgres -d endorsement_inline_test -v ON_ERROR_STOP=1 -f supabase/tests/policy_endorsement_inline_transaction.sql

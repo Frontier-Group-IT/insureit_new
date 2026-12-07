@@ -13,7 +13,7 @@ for (const label of required) {
   assert.ok(form.includes(label), "Policy Edit is missing Case Open & Issue field: " + label);
 }
 assert.match(page,/proposalDate:lifeHealthCase\.sourcing_date/);
-assert.match(page,/customerAddress:customer\.address/);
+assert.match(page,/customerAddress:correction[^,]*customer\.address/);
 assert.match(page,/issuedSchedule\.ppt_end_date/);
 assert.match(page,/issuedSchedule\.next_installment_date/);
 // The Edit Policy screen must be compact without hiding date fields or weakening save rules.
