@@ -8,6 +8,7 @@ import { Platform, Animated, Image, Linking, Modal, Pressable, ScrollView, Style
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
+import { CustomerProfileSettings } from '@/components/customer-profile-settings';
 import { ensureCustomerForUser, getCurrentSession, getOnboardingApplicationForUser, getProfile, signOut } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { publishCustomerProfilePhoto } from '@/lib/customer-profile-photo';
@@ -473,10 +474,10 @@ export default function ProfileScreen() {
 
       <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
         <ActionRow icon="file-document-outline" label="Privacy & Legal Center" onPress={() => router.push('/customer/legal')} />
-        <ActionRow icon="cog-outline" label="Settings & App Info" onPress={() => router.push('/customer/settings-app-info')} />
         <ActionRow icon="account-remove-outline" label="Request account deletion" onPress={() => router.push('/customer/account-deletion')} />
       </Section>
 
+      <CustomerProfileSettings />
       <Pressable accessibilityRole="button" onPress={() => void signOut(router)} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
       </Screen>
 
