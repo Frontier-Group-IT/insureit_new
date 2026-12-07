@@ -310,6 +310,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-07 — Accounts Dashboard period performance phase 1:** render 50 Business MIS rows per page while keeping all scoped rows for totals, reconciliation status/search and complete export; reuse server/client formatters, coalesce prefetch and prevent incomplete/stale cache after reconciliation. Preserve existing business-date rules, backend complete pagination and commercial permissions. Production read-only EXPLAIN confirmed missing payout policy_id index; candidate SQL and benchmark details in `docs/ACCOUNTS_DASHBOARD_PERFORMANCE_2026_12_07.md`. Migration generation/application, independent KPI/detail loading and browser timings pending. No production writes, merge or deployment; verify web CI.
+
 - **2026-12-07 — Customer Settings cleanup:** IMPLEMENTED on `fix/customer-settings-remove-support-info-20261207`: hide Customer Support only in Settings, remove App Information display, retain other support actions, manual/automatic updates, feedback version metadata, security and navigation. Updated existing Settings regression contracts. CI and installed-device QA UNVERIFIED; no merge or OTA authorized.
 
 - **2026-12-07 — Customer Exchange banner artwork alignment:** replace edge-only absolute cover image with explicit 100% width/height absolute image using contain in shared IntentCard. Preserve 16:9 card, original four local JPEGs, copy overlay, carousel gestures/cycling and all other UI. Regression added to existing Exchange contract. Native visual QA pending; no backend/native dependencies changed.
