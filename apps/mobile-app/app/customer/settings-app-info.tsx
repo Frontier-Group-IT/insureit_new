@@ -166,7 +166,6 @@ export default function CustomerSettingsAppInfoScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <SectionLabel>ACCOUNT</SectionLabel>
         <View style={styles.card}>
-          <SettingsRow icon="translate" title="Language" subtitle="English" onPress={() => setActionDialog('language')} />
           <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} />
           <SettingsRow icon="logout" title="Logout" onPress={() => setActionDialog('sign-out')} last />
         </View>
