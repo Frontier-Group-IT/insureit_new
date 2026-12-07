@@ -8,12 +8,12 @@ import { normalizePolicyNumber } from "@/lib/policy-intake-duplicate";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 // Server-only lookup: callers must have already authorized this exact policy.
 export async function loadEndorsedCustomerDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,customerId:string){
- const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<{insured_name:string;insured_address:string|null}>();
+ const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<{insured_name:string;insured_address:string|null;insured_phone:string|null}>();
  if(error){if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;throw Error("Endorsed insured details unavailable");}
  return data;
 }
 export async function loadEndorsedVehicleDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,vehicleId:string){
- const {data,error}=await admin.from("policy_endorsed_vehicle_details").select("registration,chassis,engine").eq("policy_id",policyId).eq("vehicle_id",vehicleId).maybeSingle<{registration:string;chassis:string;engine:string}>();
+ const {data,error}=await admin.from("policy_endorsed_vehicle_details").select("registration,chassis,engine,specification").eq("policy_id",policyId).eq("vehicle_id",vehicleId).maybeSingle<{registration:string;chassis:string;engine:string;specification:Record<string,string>}>();
  if(error){if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"&&["42P01","PGRST205"].includes(error.code))return null;throw Error("Endorsed vehicle details unavailable");}
  return data;
 }
