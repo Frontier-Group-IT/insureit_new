@@ -60,3 +60,24 @@ assert.match(form,/endorsement\.financiallySettled&&commercialAccess&&!conversio
 assert.doesNotMatch(form,/Request separate settled-policy financial adjustment|checked=\{endorsementConfirmed\}/);
 assert.match(server,/financiallySettled=checks\.some/);
 console.log("Compact endorsement document and confirmation controls passed");
+
+const directIntakeDocument=read("../app/policy-intakes/[id]/document/route.ts");
+assert.match(form,/href=\{\x60\/policy-intakes\/\$\{encodeURIComponent\(endorsement\.intakeId\)\}\/document\x60\}/);
+assert.doesNotMatch(form,/Open Endorsement Intake|endorsement\.incomingCopyUrl/);
+assert.match(directIntakeDocument,/await openPolicyIntakeDocument\(id\)/);
+assert.match(directIntakeDocument,/NextResponse\.redirect\(result\.url/);
+assert.match(directIntakeDocument,/Cache-Control.*private, no-store/);
+assert.doesNotMatch(directIntakeDocument,/redirect\(\x60\/policy-intakes/);
+console.log("Endorsement direct document route contract passed");
+
+const intakePage=read("../app/policy-intakes/[id]/page.tsx");
+const duplicateCard=intakePage.slice(intakePage.indexOf("{duplicateMatch ? <section"),intakePage.indexOf("{!duplicateCheck.ok ? <div"));
+assert.match(duplicateCard,/data-duplicate-intake-actions/);
+assert.match(duplicateCard,/grid-cols-1.*min-\[480px\]:grid-cols-/);
+assert.match(duplicateCard,/View Existing Policy/);
+assert.match(duplicateCard,/\{canEndorse && endorsementTarget \? <Link/);
+assert.match(duplicateCard,/Process as Endorsement<\/Link> : null\}\s*<\/div> : null\}\s*<\/section>/);
+assert.match(duplicateCard,/order-2.*min-\[480px\]:order-1/);
+assert.match(duplicateCard,/order-1.*min-\[480px\]:order-2/);
+assert.equal((intakePage.match(/>Process as Endorsement<\/Link>/g)??[]).length,1);
+console.log("Duplicate intake compact action layout and permission gates passed");
