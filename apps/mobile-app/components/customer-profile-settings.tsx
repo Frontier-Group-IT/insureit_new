@@ -265,6 +265,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  signOut: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF7F7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, marginBottom: 8 }, signOutText: { color: '#C43838', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
 
 
   modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:12},
