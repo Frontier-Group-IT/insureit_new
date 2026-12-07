@@ -90,6 +90,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
   ]));
   const inflight = useRef(new Map<string, Promise<Result>>());
   const insurersRef = useRef(initialSnapshot.insurers);
+  const cacheGeneration = useRef(0);
 
   const exportHref = useMemo(() => {
     const params = new URLSearchParams({
@@ -117,6 +118,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
     const pending = inflight.current.get(key);
     if (pending) return pending;
 
+    const generation = cacheGeneration.current;
     const request = loadAccountsSnapshotAction({
       period,
       from: period === "custom" ? nextFrom : undefined,
@@ -124,10 +126,11 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
       insurer: nextInsurer || undefined,
     }).then((raw) => {
       const result = normalizeResult(raw as Result);
-      cache.current.set(cacheKey(result.filters.period, result.filters.fromDate, result.filters.toDate, result.filters.insurerId ?? ""), result);
+      if (result.snapshot.warnings.length) throw new Error("Incomplete Accounts snapshot");
+      if (generation === cacheGeneration.current) cache.current.set(key, result);
       return result;
     }).finally(() => {
-      inflight.current.delete(key);
+      if (inflight.current.get(key) === request) inflight.current.delete(key);
     });
 
     inflight.current.set(key, request);
@@ -162,6 +165,9 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
     const href = accountsHref(filters.period, filters.fromDate, filters.toDate, filters.insurerId ?? "");
     setIsPending(true);
     setLoadError("");
+    cacheGeneration.current += 1;
+    cache.current.clear();
+    inflight.current.clear();
     try {
       const raw = await loadAccountsSnapshotAction({
         period: filters.period,
@@ -170,7 +176,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
         insurer: filters.insurerId ?? undefined,
       });
       const result = normalizeResult(raw as Result);
-      cache.current.clear();
+      if (result.snapshot.warnings.length) throw new Error("Incomplete Accounts snapshot");
       cache.current.set(cacheKey(result.filters.period, result.filters.fromDate, result.filters.toDate, result.filters.insurerId ?? ""), result);
       applyResult(result, href);
     } catch {
@@ -234,20 +240,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
         const key = cacheKey(standardPeriod, from, to, insurer);
         if (cache.current.has(key) || inflight.current.has(key)) continue;
 
-        const request = loadAccountsSnapshotAction({
-          period: standardPeriod,
-          insurer: insurer || undefined,
-        }).then((raw) => {
-          const result = raw as Result;
-          const nextInsurers = result.snapshot.insurers.length ? result.snapshot.insurers : insurersRef.current;
-          const normalized = { ...result, snapshot: { ...result.snapshot, insurers: nextInsurers } };
-          cache.current.set(cacheKey(normalized.filters.period, normalized.filters.fromDate, normalized.filters.toDate, normalized.filters.insurerId ?? ""), normalized);
-          return normalized;
-        }).finally(() => {
-          inflight.current.delete(key);
-        });
-
-        inflight.current.set(key, request);
+        void requestResult(standardPeriod, from, to, insurer).catch(() => undefined);
       }
     }, 300);
     return () => window.clearTimeout(timer);
