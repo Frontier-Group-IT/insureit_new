@@ -106,6 +106,14 @@ begin
    or p_payload #>> '{policy,policyType}' is distinct from p.policy_type
    or coalesce(nullif(p_payload #>> '{policy,idv}','')::numeric,0) is distinct from coalesce(p.insured_declared_value,0)
    then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+   -- Do not silently discard normal premium edits on a posted policy.
+   -- Signed adjustments are a separate reviewed ledger, not a rewrite.
+   if coalesce(nullif(p_payload #>> '{premium,od}','')::numeric,0) is distinct from coalesce((v_before #>> '{premium,od_premium}')::numeric,0)
+   or coalesce(nullif(p_payload #>> '{premium,tp}','')::numeric,0) is distinct from coalesce((v_before #>> '{premium,tp_premium}')::numeric,0)
+   or coalesce(nullif(p_payload #>> '{premium,addOnPremium}','')::numeric,0) is distinct from coalesce((v_before #>> '{premium,add_on_premium}')::numeric,0)
+   or coalesce(nullif(p_payload #>> '{premium,cpa}','')::numeric,0) is distinct from coalesce((v_before #>> '{premium,cpa_amount}')::numeric,0)
+   or coalesce((p_payload #>> '{premium,cpaOpted}')::boolean,false) is distinct from coalesce((v_before #>> '{premium,cpa_opted}')::boolean,false)
+   then raise exception 'ENDORSEMENT_POSTED_PREMIUM_EDIT'; end if;
    if v_adjustment is not null and v_adjustment <> 'null'::jsonb then
      if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
      if length(btrim(coalesce(v_adjustment->>'reason',''))) not between 5 and 2000 then raise exception 'ENDORSEMENT_ADJUSTMENT_REASON_REQUIRED'; end if;
