@@ -93,7 +93,7 @@ assert.ok(externalRoute.includes('loadCustomerHomeArtwork([...unique.values()])'
 assert.ok(externalPage.includes('vehicles(vehicle_no,vehicle_type)'));
 assert.ok(art.includes('/api/policies/external/artwork')&&art.includes('"external-policy"'));
 assert.ok(external.includes('<OperationsVehicleArtwork scope="external-policy" id={policy.id}'));
-assert.ok(external.includes('if (!policy.vehicles) return <span>{missing}</span>'));
+assert.ok(external.includes('if (!policy.vehicles) return <OperationsArtworkCell artwork={null}><span>{missing}</span></OperationsArtworkCell>'));
 assert.ok(external.includes("externalPolicyCategoryArtwork(policy.policy_type)") && external.includes("<PolicyCategoryImage src={categoryArtwork}"), "Only explicit external categories get new images");
 assert.equal((external.match(/<ExternalVehicleCell /g)||[]).length,2);
 assert.match(external,/label="Vehicle"[^\n]*w-\[145px\]/);
@@ -101,3 +101,16 @@ assert.match(external,/label="Insurer"[^\n]*w-\[55px\]/);
 assert.match(main,/w-\[160px\][^\n]*>Customer<\/th>/);
 assert.match(main,/w-\[240px\][^\n]*>Make \/ model<\/th>/);
 console.log("External policy artwork scope, responsive cells and compact column contracts passed.");
+
+const alignedCell=read("../components/operations-artwork-cell.tsx");
+assert.ok(alignedCell.includes("grid-cols-[64px_minmax(0,1fr)]"));
+assert.ok(alignedCell.includes("h-11 w-16 shrink-0 items-center justify-center bg-transparent"));
+assert.ok(alignedCell.includes('className="min-w-0 text-left"'));
+for(const [source,label,minCount] of [[policyMain,"Policy Register",1],[external,"External Policies",3],[main,"Vehicle Register",2],[policyBack,"Backoffice Policies",2],[back,"Backoffice Vehicles",2]]) {
+ assert.ok((source.match(/<OperationsArtworkCell\b/g)||[]).length>=minCount,label+" uses fixed artwork track");
+}
+assert.ok(policyMain.includes('artwork={line==="Motor" && policy.vehicles ?'));
+assert.ok(policyMain.includes(': artwork ? <PolicyCategoryImage'));
+assert.ok(policyMain.includes('riskAssetPrimary(policy)'));
+assert.ok(external.includes('artwork={null}><span>{missing}</span>'));
+console.log("Operations artwork and record alignment regression passed.");
