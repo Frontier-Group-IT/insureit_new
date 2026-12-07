@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, type ImageStyle, type StyleProp } from 'react-native';
+import { ActivityIndicator, Image, type ImageStyle, type StyleProp, View } from 'react-native';
 import { getCurrentSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { customerVehicleFallback } from '@/components/customer-vehicle-artwork';
 
 const PORTAL_ORIGIN = (process.env.EXPO_PUBLIC_PORTAL_URL || 'https://portal.insureit.in').replace(/\/$/, '');
 const defaultVehicle = require('../assets/vehicles/pcp-car.webp');
-type PreviewProps = { account: string; make: string; model: string; year: string; vehicleType: string; style: StyleProp<ImageStyle>; enabled?: boolean };
+type PreviewProps = { account: string; make: string; model: string; year: string; vehicleType: string; style: StyleProp<ImageStyle>; enabled?: boolean; modelOnly?: boolean; loading?: boolean };
 
 export function CustomerVehiclePreviewArtwork(props: PreviewProps) {
-  const key = JSON.stringify([props.account, props.make.trim(), props.model.trim(), props.year, props.vehicleType, props.enabled !== false]);
+  const key = JSON.stringify([props.account, props.make.trim(), props.model.trim(), props.year, props.vehicleType, props.enabled !== false, props.modelOnly === true, props.loading === true]);
   return <PreviewRequest key={key} {...props} />;
 }
 
-function PreviewRequest({ account, make, model, year, vehicleType, style, enabled = true }: PreviewProps) {
+function PreviewRequest({ account, make, model, year, vehicleType, style, enabled = true, modelOnly = false, loading = false }: PreviewProps) {
   const [token, setToken] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
@@ -68,8 +68,11 @@ function PreviewRequest({ account, make, model, year, vehicleType, style, enable
       setWaiting(false);
     }, attempt === 0 ? 500 : 1500);
   };
+  const showFallback = !modelOnly && (!loaded || !useRemote);
+  const showLoading = modelOnly && !loaded && (loading || (ready && attempt <= 2 && (Boolean(token) || waiting)));
   return <>
-    {!loaded || !useRemote ? <Image source={fallback} resizeMode="contain" style={style} accessibilityLabel="Vehicle category illustration" /> : null}
+    {showFallback ? <Image source={fallback} resizeMode="contain" style={style} accessibilityLabel="Vehicle category illustration" /> : null}
+    {showLoading ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="small" color="#0A43A3" /></View> : null}
     {useRemote ? <Image key={attempt} source={{ uri: PORTAL_ORIGIN + '/api/customer/vehicle-image-preview?' + params + (attempt ? '&retry=' + attempt : ''), headers: { Authorization: 'Bearer ' + token }, cache: 'default' }} style={[style, { position: 'absolute', top: 0, left: 0, opacity: loaded ? 1 : 0 }]} resizeMode="contain" accessibilityLabel="Vehicle model illustration" accessible={loaded} onLoad={() => { if (latestToken.current === token && activeAttempt.current === attempt && retryTimer.current === null) setLoaded(true); }} onError={fail} /> : null}
   </>;
 }
