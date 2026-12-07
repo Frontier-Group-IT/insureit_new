@@ -29,10 +29,10 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
   const [status, setStatus] = useState("all");
   const [vehicle, setVehicle] = useState("all");
   const [range, setRange] = useState("6");
-  const [currentMonth] = useState(() => monthKey(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())));
+  const [currentMonth] = useState(() => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 7));
   const [calendarStart, setCalendarStart] = useState(() => shiftMonth(currentMonth, -1));
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string>(() => categories.reduce((best, cat) => cat.count > best.count ? cat : best, categories[0]).key);
+  const [activeCategory, setActiveCategory] = useState<string>(() => categories.reduce<RenewalCategory | undefined>((best, cat) => !best || cat.count > best.count ? cat : best, undefined)?.key ?? "insurance_policy");
   const vehicles = useMemo(() => Array.from(new Map(items.map(item => [item.vehicleId, item.vehicleNo])).entries()).sort((a,b) => a[1].localeCompare(b[1])), [items]);
   const filtered = useMemo(() => items.filter(item => {
     const matches = [item.vehicleNo, item.title, item.reference, item.expiry, item.insurerName || ""].some(value => value.toLowerCase().includes(query.trim().toLowerCase()));
@@ -63,7 +63,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
       <label className={`customer-register-control ${styles.control}`}><Search aria-hidden="true"/><CustomerSearchAutocomplete label="Search renewals" value={query} onChange={setQuery} options={options} hints={["Search policy, vehicle no., or ref. no…"]} className="min-w-0 w-full text-[12px]"/></label>
       <label className={styles.control}><CarFront aria-hidden="true"/><select aria-label="Filter by vehicle" value={vehicle} onChange={e => setVehicle(e.target.value)}><option value="all">All Vehicles</option>{vehicles.map(([id,no]) => <option key={id} value={id}>{no}</option>)}</select></label>
       <label className={styles.control}><Layers aria-hidden="true"/><select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All Status</option><option value="overdue">Overdue</option><option value="due">Due Soon</option><option value="upcoming">Upcoming</option></select></label>
-      <label className={styles.control}><CalendarDays aria-hidden="true"/><select aria-label="Filter by date range" value={selectedMonth ? "month" : range} onChange={e => { setRange(e.target.value); setSelectedMonth(null); }}><option value="3">Next 3 Months</option><option value="6">Next 6 Months</option><option value="12">Next 12 Months</option><option value="all">All Dates</option>{selectedMonth && <option value="month">{monthLabel(selectedMonth)}</option>}</select></label>
+      <label className={styles.control}><CalendarDays aria-hidden="true"/><select aria-label="Filter by date range" value={selectedMonth ? "month" : range} onChange={e => { if (e.target.value !== "month") { setRange(e.target.value); setSelectedMonth(null); } }}><option value="3">Next 3 Months</option><option value="6">Next 6 Months</option><option value="12">Next 12 Months</option><option value="all">All Dates</option>{selectedMonth && <option value="month">{monthLabel(selectedMonth)}</option>}</select></label>
     </div>
     <section className={styles.calendar} aria-label="Renewal Calendar">
       <div className={styles.calendarTitle}><CalendarDays aria-hidden="true"/><div><h2>Renewal Calendar</h2><p>Upcoming renewals by month</p></div></div>
