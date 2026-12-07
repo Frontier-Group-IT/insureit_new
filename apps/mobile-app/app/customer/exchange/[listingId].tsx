@@ -602,8 +602,8 @@ function HealthRow({ label, value, ok, last = false }: { label: string; value: s
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F8FA' },
-  flex: { flex: 1 },
+  safe: { flex: 1, backgroundColor: '#081F48' },
+  flex: { flex: 1, backgroundColor: '#F7F8FA' },
   content: { paddingBottom: 24 },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
   disabled: { opacity: 0.55 },
