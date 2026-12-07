@@ -21,7 +21,7 @@ type ServiceEnquiry = {
   updated_at: string;
 };
 
-const fallbackPhone = '+916264911014';
+const fallbackPhone = '+919355500571';
 
 const quickHelp = [
   { title: 'Claim Support', body: 'Track claims, status, and settlement help', icon: 'shield-check-outline' as const, category: 'claim' },
