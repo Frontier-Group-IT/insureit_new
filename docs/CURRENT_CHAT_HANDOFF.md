@@ -1,6 +1,6 @@
 ## 2026-12-07 — Customer Exchange reference banners
 
-- **2026-12-07 — Customer Exchange reference banners:** bundle original supplied 16:9 artwork from commit 160aa70 (cpc2 Buy, cpc Sell, cpc3 My Exchange, cc Check Value) as local JPEGs, overlay white copy and circular arrow, preserve carousel and callbacks, tighten heading and navy sell button, opt-in bare Save/Share only for Vehicles for you. Original web assets and other actions unchanged. Existing Check Value callback still opens sell flow. CI/device QA pending; no backend/native changes.
+- **2026-12-07 — Customer Exchange reference banners:** bundle original supplied 16:9 artwork from commit 160aa70 (cpc2 Buy, cpc Sell, cpc3 My Exchange, cc Check Value) as local JPEGs, overlay white copy and circular arrow, preserve carousel and callbacks, tighten heading and navy sell button, opt-in bare Save/Share only for Vehicles for you. Original web assets and other actions unchanged. Existing Check Value callback still opens sell flow. Remove visible carousel dots and unused styles; retain automatic cycling and swipe index tracking, reduce Featured Vehicles top margin to 12 dp. CI/device QA pending; no backend/native changes.
 
 ## 2026-12-07 — Customer Web Claims dropdown removal
 

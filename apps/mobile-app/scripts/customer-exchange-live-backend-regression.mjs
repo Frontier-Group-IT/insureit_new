@@ -242,3 +242,6 @@ const featuredCard = home.slice(home.indexOf('function FeaturedVehicleCard('), h
 if (featuredCard.includes('appearance="bare"')) throw new Error('Featured actions must retain existing appearance');
 const actions = fs.readFileSync(path.join(root, 'apps/mobile-app/components/exchange/ExchangeListingActions.tsx'), 'utf8');
 if (!actions.includes("appearance = 'default'") || !actions.includes("bareActions: { backgroundColor: 'transparent'") || !actions.includes('event.stopPropagation()')) throw new Error('Exchange bare actions must preserve default and event handling');
+
+if (/carouselDots|carouselDotActive|styles\.carouselDot\b/.test(home)) throw new Error('Exchange carousel indicators must be removed');
+for (const token of ['pagingEnabled', 'onMomentumScrollEnd', 'carouselRef.current?.scrollTo', 'featuredSection: { marginTop: 12']) if (!home.includes(token)) throw new Error('Exchange carousel or compact spacing contract missing: ' + token);

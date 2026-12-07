@@ -152,7 +152,7 @@ export function ExchangeMarketplaceHome({
   const [candidateLatLong, setCandidateLatLong] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationQuery, setLocationQuery] = useState('');
   const [locating, setLocating] = useState(false);
-  const [slideIndex, setSlideIndex] = useState(0);
+  const [, setSlideIndex] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const carouselRef = useRef<ScrollView>(null);
   const { width: viewportWidth } = useWindowDimensions();
@@ -407,17 +407,6 @@ export function ExchangeMarketplaceHome({
               </View>
             ))}
           </ScrollView>
-          <View style={styles.carouselDots}>
-            {[0, 1, 2, 3].map((index) => (
-              <Pressable
-                key={index}
-                accessibilityRole="button"
-                accessibilityLabel={`Show action ${index + 1}`}
-                onPress={() => { setSlideIndex(index); carouselRef.current?.scrollTo({ x: index * carouselWidth, animated: true }); }}
-                style={[styles.carouselDot, index === slideIndex && styles.carouselDotActive]}
-              />
-            ))}
-          </View>
         </View>
 
         {featured.length > 0 ? (
@@ -840,14 +829,11 @@ const styles = StyleSheet.create({
   sectionSubtitle: { marginTop: 2, color: '#8290A3', fontSize: 8.8, fontWeight: '700' },
   sectionAction: { color: '#1455AB', fontSize: 12, fontWeight: '800' },
 
-  featuredSection: { marginTop: 24, marginHorizontal: -18, borderRadius: 16, backgroundColor: '#FFFFFF', paddingVertical: 14, borderWidth: 1, borderColor: '#E2E7F0', overflow: 'hidden' },
+  featuredSection: { marginTop: 12, marginHorizontal: -18, borderRadius: 16, backgroundColor: '#FFFFFF', paddingVertical: 14, borderWidth: 1, borderColor: '#E2E7F0', overflow: 'hidden' },
   featuredHeading: { paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E2E7F0', marginBottom: 12 },
   featuredHeadingText: { fontSize: 16, fontWeight: '900', color: '#0A2146' },
   featuredViewAll: { fontSize: 11, fontWeight: '800', color: '#1455AB' },
   carouselWrap: { marginTop: 10 },
-  carouselDots: { marginTop: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  carouselDot: { width: 7, height: 5, borderRadius: 4, backgroundColor: '#CCD5E5' },
-  carouselDotActive: { width: 22, backgroundColor: '#164BB8' },
   intentCard: { aspectRatio: 16 / 9, borderRadius: 15, padding: 16, borderWidth: 1, overflow: 'hidden', backgroundColor: '#081F48', justifyContent: 'center' },
   intentBannerCopy: { width: '49%', alignItems: 'flex-start', gap: 5 },
   intentTitle: { color: '#FFFFFF', fontSize: 19, lineHeight: 23, fontWeight: '900', fontStyle: 'italic', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
