@@ -22,14 +22,14 @@ alter table public.policy_endorsement_numbers enable row level security;
 revoke all on public.policy_endorsement_numbers from public,anon,authenticated,service_role;
 grant select,insert on public.policy_endorsement_numbers to service_role;
 create function public.guard_endorsement_policy_number_v1() returns trigger
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 begin
- if new.policy_no_normalized is not null then
+ if nullif(new.policy_no_normalized,'') is not null then
  perform pg_advisory_xact_lock(hashtextextended(new.policy_no_normalized,812));
  if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=new.policy_no_normalized and a.policy_id<>new.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  end if;
  return new;
-end;$;
+end;$$;
 revoke all on function public.guard_endorsement_policy_number_v1() from public,anon,authenticated;
 create trigger guard_endorsement_policy_number before insert or update of policy_no_normalized on public.policies for each row execute function public.guard_endorsement_policy_number_v1();
 create index policy_endorsements_policy_idx on public.policy_endorsements(policy_id,created_at,id);
@@ -54,7 +54,7 @@ grant execute on function public.policy_endorsement_snapshot_v1(uuid) to service
 
 -- Block legacy copy replacement/removal once a document is part of the history.
 create function public.protect_endorsed_policy_document_v1()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if exists(select 1 from public.policy_endorsements e where e.original_document_id=old.id or e.document_id=old.id) then
    raise exception 'ENDORSEMENT_DOCUMENT_IMMUTABLE';
@@ -66,6 +66,22 @@ revoke all on function public.protect_endorsed_policy_document_v1() from public,
 grant execute on function public.protect_endorsed_policy_document_v1() to service_role;
 create trigger protect_endorsed_policy_document before update or delete on public.policy_documents
 for each row execute function public.protect_endorsed_policy_document_v1();
+
+-- Protect object metadata as well as document references. Verify Storage API behavior in isolation.
+create function public.protect_endorsement_storage_object_v1()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from public.policy_endorsements e
+ join public.policy_documents pd on pd.id in (e.original_document_id,e.document_id)
+ where pd.storage_bucket=old.bucket_id and pd.storage_path=old.name) then
+   raise exception 'ENDORSEMENT_STORAGE_IMMUTABLE';
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end;$$;
+revoke all on function public.protect_endorsement_storage_object_v1() from public,anon,authenticated;
+create trigger protect_endorsement_storage_object before update or delete on storage.objects
+for each row execute function public.protect_endorsement_storage_object_v1();
 
 -- Service-side authorization precedes this RPC. Lock policy, source and original
 -- document, then preserve the before/after states in the same transaction.
@@ -111,7 +127,7 @@ begin
  from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='vehicle_chassis_number' limit 1;
  v_number:=upper(regexp_replace(coalesce(p_payload #>> '{policy,policyNumber}',''),'[^A-Za-z0-9]','','g'));
  if coalesce(v_input_number,'')='' or v_number<>v_input_number
- or (v_input_number is distinct from p.policy_no_normalized and not (
+ or (v_input_number is distinct from p.policy_no_normalized and not exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_input_number and a.policy_id=p.id) and not (
  (coalesce(v_registration,'')<>'' and v_registration=upper(regexp_replace(coalesce(v_vehicle.vehicle_no,''),'[^A-Za-z0-9]','','g')))
  or (coalesce(v_chassis,'')<>'' and v_chassis=upper(regexp_replace(coalesce(v_vehicle.chassis_no,''),'[^A-Za-z0-9]','','g'))))) then raise exception 'ENDORSEMENT_RELATIONSHIP_UNVERIFIED'; end if;
  -- Preserve issuer, original coverage dates and financial attribution in this
@@ -123,12 +139,19 @@ begin
  or p_payload #>> '{policy,issuanceDate}' is distinct from p.issuance_date::text then raise exception 'ENDORSEMENT_COVERAGE_REVIEW_REQUIRED'; end if;
  if exists(select 1 from public.policies x where x.id<>p.id and x.policy_no_normalized=v_number)
  or exists(select 1 from public.policy_endorsements e where e.policy_id<>p.id and upper(regexp_replace(coalesce(e.before_details #>> '{policy,policy_no}',''),'[^A-Za-z0-9]','','g'))=v_number) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
- perform pg_advisory_xact_lock(hashtextextended(p.policy_no_normalized,812));
+ if nullif(p.policy_no_normalized,'') is null then raise exception 'ENDORSEMENT_ORIGINAL_NUMBER_REQUIRED'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(least(p.policy_no_normalized,v_number),812));
+ perform pg_advisory_xact_lock(hashtextextended(greatest(p.policy_no_normalized,v_number),812));
+ if exists(select 1 from public.policies x where x.id<>p.id and x.policy_no_normalized=v_number) or exists(select 1 from public.policy_endorsement_numbers a where a.policy_id<>p.id and a.normalized_number in (p.policy_no_normalized,v_number)) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(p.policy_no_normalized,p.id) on conflict do nothing;
  if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=p.policy_no_normalized and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  select pd.* into original from public.policy_documents pd where pd.policy_id=p.id and pd.document_type='policy_copy' order by pd.created_at,pd.id limit 1 for update;
  if not found then raise exception 'ENDORSEMENT_ORIGINAL_COPY_REQUIRED'; end if;
  if exists(select 1 from public.policy_documents pd where pd.storage_bucket=d.storage_bucket and pd.storage_path=d.storage_path) then raise exception 'ENDORSEMENT_COPY_ALREADY_LINKED'; end if;
+ perform 1 from storage.objects where bucket_id=original.storage_bucket and name=original.storage_path for update;
+ if not found then raise exception 'ENDORSEMENT_ORIGINAL_COPY_REQUIRED'; end if;
+ perform 1 from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
+ if not found then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
  v_before:=public.policy_endorsement_snapshot_v1(p.id);
  -- Reuse canonical edit validation and date approval; never invoke create/intake booking.
  v_result:=public.save_motor_policy_with_date_approval_v1(p_operation=>'edit',p_payload=>p_payload,p_requester=>p_requester,p_approval_id=>p_approval_id,p_policy_id=>p.id);
