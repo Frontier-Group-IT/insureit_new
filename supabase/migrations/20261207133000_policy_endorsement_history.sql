@@ -221,9 +221,41 @@ create table public.policy_endorsement_adjustment_entries (
 alter table public.policy_endorsement_adjustment_entries enable row level security;
 revoke all on public.policy_endorsement_adjustment_entries from public,anon,authenticated,service_role;
 grant select,insert on public.policy_endorsement_adjustment_entries to service_role;
+-- Settlement of signed partner adjustments is separate from original payable allocations.
+create table public.policy_endorsement_partner_settlements (
+ adjustment_id uuid primary key references public.policy_endorsement_financial_adjustments(id) on delete restrict,
+ intermediary_code text not null,
+ amount numeric(14,2) not null check(amount<>0),
+ settlement_date date not null,
+ settlement_reference text not null,
+ settled_by uuid not null references public.profiles(id),
+ created_at timestamptz not null default now()
+);
+create unique index endorsement_partner_settlement_ref_uidx on public.policy_endorsement_partner_settlements(upper(intermediary_code),upper(settlement_reference));
+alter table public.policy_endorsement_partner_settlements enable row level security;
+revoke all on public.policy_endorsement_partner_settlements from public,anon,authenticated,service_role;
+grant select,insert on public.policy_endorsement_partner_settlements to service_role;
+alter table public.policy_endorsement_financial_adjustments add column partner_code text;
+create function public.settle_endorsement_partner_adjustment_v1(p_id uuid,p_actor uuid,p_date date,p_reference text)
+returns void language plpgsql security invoker set search_path='' as $$
+declare a public.policy_endorsement_financial_adjustments%rowtype; v_ref text:=btrim(coalesce(p_reference,''));
+begin
+ if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ if not exists(select 1 from public.profiles where id=p_actor and role::text in ('accounts','admin','super_admin','it_super_user') and coalesce(is_active,true)) then raise exception 'ENDORSEMENT_ADJUSTMENT_POST_FORBIDDEN'; end if;
+ select * into a from public.policy_endorsement_financial_adjustments where id=p_id for update;
+ if not found or a.status<>'Posted' or a.payout_delta=0 or a.requested_by=p_actor or nullif(a.partner_code,'') is null then raise exception 'ENDORSEMENT_PARTNER_SETTLEMENT_UNAVAILABLE'; end if;
+ if p_date is null or p_date<a.posting_date or p_date>current_date or length(v_ref) not between 3 and 120 then raise exception 'ENDORSEMENT_ADJUSTMENT_POST_INPUT'; end if;
+ perform 1 from public.accounting_periods where p_date between period_start and period_end for update;
+ if not found or exists(select 1 from public.accounting_periods where p_date between period_start and period_end and status not in ('Open','Reopened')) then raise exception 'ENDORSEMENT_ADJUSTMENT_PERIOD_NOT_OPEN'; end if;
+ insert into public.policy_endorsement_partner_settlements(adjustment_id,intermediary_code,amount,settlement_date,settlement_reference,settled_by)
+ values(a.id,a.partner_code,a.payout_delta,p_date,v_ref,p_actor);
+end;$$;
+revoke all on function public.settle_endorsement_partner_adjustment_v1(uuid,uuid,date,text) from public,anon,authenticated;
+grant execute on function public.settle_endorsement_partner_adjustment_v1(uuid,uuid,date,text) to service_role;
+
 create function public.post_endorsement_financial_adjustment_v1(p_id uuid,p_actor uuid,p_date date,p_reference text)
 returns void language plpgsql security invoker set search_path='' as $$
-declare a public.policy_endorsement_financial_adjustments%rowtype; v_insurer uuid; v_receivable uuid; v_ref text:=btrim(coalesce(p_reference,''));
+declare a public.policy_endorsement_financial_adjustments%rowtype; v_insurer uuid; v_partner text; v_receivable uuid; v_ref text:=btrim(coalesce(p_reference,''));
 begin
  if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
  if not exists(select 1 from public.profiles where id=p_actor and role::text in ('accounts','admin','super_admin','it_super_user') and coalesce(is_active,true)) then raise exception 'ENDORSEMENT_ADJUSTMENT_POST_FORBIDDEN'; end if;
@@ -233,7 +265,8 @@ begin
  -- Lock period rows against concurrent closing; require an explicitly open period.
  perform 1 from public.accounting_periods where p_date between period_start and period_end for update;
  if not found or exists(select 1 from public.accounting_periods where p_date between period_start and period_end and status not in ('Open','Reopened')) then raise exception 'ENDORSEMENT_ADJUSTMENT_PERIOD_NOT_OPEN'; end if;
- select insurance_company_id into v_insurer from public.policies where id=a.policy_id;
+ select insurance_company_id,intermediary_code into v_insurer,v_partner from public.policies where id=a.policy_id;
+ if a.payout_delta<>0 and nullif(btrim(v_partner),'') is null then raise exception 'ENDORSEMENT_ADJUSTMENT_PARTNER_MISSING'; end if;
  if v_insurer is null then raise exception 'ENDORSEMENT_ADJUSTMENT_INSURER_MISSING'; end if;
  if a.payin_delta<>0 then
    insert into public.accounts_receivable_entries(insurer_id,entry_date,entry_type,document_reference,debit_amount,credit_amount,description,created_by)
@@ -242,7 +275,7 @@ begin
  insert into public.policy_endorsement_adjustment_entries(adjustment_id,component,amount,entry_date,document_reference,receivable_entry_id)
  select a.id,x.component,x.amount,p_date,v_ref,case when x.component='Insurer pay-in' then v_receivable else null end
  from (values ('Premium',a.premium_delta),('Insurer pay-in',a.payin_delta),('Partner payout',a.payout_delta)) x(component,amount) where x.amount<>0;
- update public.policy_endorsement_financial_adjustments set status='Posted',posted_by=p_actor,posted_at=now(),posting_date=p_date,posting_reference=v_ref where id=a.id;
+ update public.policy_endorsement_financial_adjustments set status='Posted',posted_by=p_actor,posted_at=now(),posting_date=p_date,posting_reference=v_ref,partner_code=v_partner where id=a.id;
 end;$$;
 revoke all on function public.post_endorsement_financial_adjustment_v1(uuid,uuid,date,text) from public,anon,authenticated;
 grant execute on function public.post_endorsement_financial_adjustment_v1(uuid,uuid,date,text) to service_role;
