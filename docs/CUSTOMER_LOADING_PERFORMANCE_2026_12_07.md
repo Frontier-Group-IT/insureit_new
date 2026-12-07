@@ -16,3 +16,6 @@ Shared bounded server-memory cache of immutable Vehicle Image Master bytes, keye
 
 ## Phase 6
 Vehicle and Policy register artwork starts remote loading only within the measured ScrollView viewport plus 200 logical pixels; outside rows show bundled category art and unmount remote requests. Existing Home carousel and full detail hero remain unchanged. Thumb endpoint uses separate 384px maximum WebP cache variant, no upscale, keeps original if smaller or encoding fails. Existing access checks remain live. Register text/cards still render normally; this is artwork lazy loading, not full list virtualization. Native scroll/layout QA and measured performance pending.
+
+## Phase 7 — release verification
+Retry account resolution once after same-user token renewal; reject changed identity. Device acceptance: five cold/warm runs per platform on Wi-Fi and cellular; compare median and slowest dashboard/register timings, scrolling, artwork, claim amounts and account switching against baseline. Test offline/reconnect and logout. Verify backend and exact OTA identity before device smoke tests. No physical device results available yet.

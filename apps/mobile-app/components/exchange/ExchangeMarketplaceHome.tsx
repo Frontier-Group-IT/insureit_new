@@ -563,7 +563,7 @@ function IntentCard({ title, copy, artwork, tone, onPress }: {
   const borderColor = tone === 'orange' ? '#FFAA57' : tone === 'green' ? '#43E9BD' : tone === 'indigo' ? '#BB7CFF' : '#4CBFFF';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={copy} onPress={onPress} style={({ pressed }) => [styles.intentCard, { borderColor }, pressed && styles.pressed]}>
-      <Image source={artwork} resizeMode="cover" style={StyleSheet.absoluteFill} accessible={false} />
+      <Image source={artwork} resizeMode="contain" style={styles.intentArtwork} accessible={false} />
       <View style={styles.intentBannerCopy}>
         <Text style={styles.intentTitle}>{title}</Text>
         <Text style={styles.intentCopy}>{copy}</Text>
@@ -835,6 +835,8 @@ const styles = StyleSheet.create({
   featuredViewAll: { fontSize: 11, fontWeight: '800', color: '#1455AB' },
   carouselWrap: { marginTop: 10 },
   intentCard: { aspectRatio: 16 / 9, borderRadius: 15, padding: 16, borderWidth: 1, overflow: 'hidden', backgroundColor: '#081F48', justifyContent: 'center' },
+  // Native Image needs explicit dimensions; absolute edges alone can retain intrinsic JPEG sizing.
+  intentArtwork: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   intentBannerCopy: { width: '49%', alignItems: 'flex-start', gap: 5 },
   intentTitle: { color: '#FFFFFF', fontSize: 19, lineHeight: 23, fontWeight: '900', fontStyle: 'italic', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   intentCopy: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '500', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },

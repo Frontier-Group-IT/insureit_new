@@ -245,3 +245,9 @@ if (!actions.includes("appearance = 'default'") || !actions.includes("bareAction
 
 if (/carouselDots|carouselDotActive|styles\.carouselDot\b/.test(home)) throw new Error('Exchange carousel indicators must be removed');
 for (const token of ['pagingEnabled', 'onMomentumScrollEnd', 'carouselRef.current?.scrollTo', 'featuredSection: { marginTop: 12']) if (!home.includes(token)) throw new Error('Exchange carousel or compact spacing contract missing: ' + token);
+
+// All four reference JPEGs share a 16:9 frame. Explicit dimensions prevent native intrinsic-size cropping.
+const intentCard = home.slice(home.indexOf('function IntentCard('), home.indexOf('function FeaturedVehicleCard('));
+if (!intentCard.includes('source={artwork} resizeMode="contain" style={styles.intentArtwork}')) throw new Error('Exchange artwork must fit fully inside banner');
+if (!home.includes("intentArtwork: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }")) throw new Error('Exchange banner artwork must have explicit full frame dimensions');
+if (!home.includes('intentCard: { aspectRatio: 16 / 9')) throw new Error('Exchange artwork frame must retain 16:9 aspect ratio');

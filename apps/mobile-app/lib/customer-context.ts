@@ -58,9 +58,14 @@ export type GroupAssociatedAccountDetail = {
 // Coalesce concurrent reads only. Never retain authorization results after completion.
 const contextReads = new Map<string, Promise<CustomerAccountContext[]>>();
 export async function getAccessibleCustomerContexts(): Promise<CustomerAccountContext[]> {
+  return resolveAccessibleContexts();
+}
+
+async function resolveAccessibleContexts(expectedUserId?: string, retries = 1): Promise<CustomerAccountContext[]> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   const session = sessionData.session;
+  if (expectedUserId && session?.user?.id !== expectedUserId) throw new Error('Customer session changed during account resolution.');
   if (!session?.user) return [];
   // The exact access token is an in-memory key only, never persisted or logged.
   const key = session.access_token;
@@ -71,7 +76,10 @@ export async function getAccessibleCustomerContexts(): Promise<CustomerAccountCo
       if (error) throw error;
       const current = await supabase.auth.getSession();
       if (current.error) throw current.error;
-      if (current.data.session?.access_token !== key) throw new Error('Customer session changed during account resolution.');
+      if (current.data.session?.access_token !== key) {
+        if (retries > 0 && current.data.session?.user?.id === session.user.id) return resolveAccessibleContexts(session.user.id, retries - 1);
+        throw new Error('Customer session changed during account resolution.');
+      }
       return (data ?? []) as CustomerAccountContext[];
     })();
     contextReads.set(key, pending);

@@ -55,3 +55,6 @@ assert.match(artwork, /if \(!enabled && !fitHero\) return <Image/);
 assert.match(shell, /CustomerArtworkViewport\.Provider/);
 assert.match(vehicleRegister, /<CustomerLazyArtworkRow key=/);
 assert.match(policyRegister, /<CustomerLazyArtworkRow key=/);
+
+assert.match(context, /resolveAccessibleContexts\(session\.user\.id, retries - 1\)/);
+assert.match(context, /expectedUserId && session\?\.user\?\.id !== expectedUserId/);
