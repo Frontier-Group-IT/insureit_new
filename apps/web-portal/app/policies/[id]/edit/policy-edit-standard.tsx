@@ -275,6 +275,11 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   }
 
   if (isNonMotor) {
+    const query=await searchParams;
+    const endorsement=query?.endorsement_intake?await loadEndorsementContext(id,query.endorsement_intake):null;
+    const history=process.env.POLICY_ENDORSEMENT_ENABLED==="true"?await loadEndorsementHistory(id):[];
+    const correction=await loadEndorsedCustomerDetails(admin,id,customer.id);
+    if(query?.history&&history.length)return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={id} history={history} selected={query.history}/></AppShell>;
     const manufacturers = (await getActiveVehicleManufacturerOptions()).map(option => option.value);
     const details = nonMotorDetailsResult.data;
     const risk = details?.risk_details ?? {};
@@ -303,11 +308,11 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       customerMode: "existing",
       customerId: customer.id,
       customerType: customer.customer_type === "corporate" ? "Organisation" : "Individual",
-      insuredName: customer.company_name?.trim() || customer.contact_name,
-      contactName: customer.contact_name,
-      phone: customer.phone ?? "",
+      insuredName: correction?.insured_name ?? (customer.company_name?.trim() || customer.contact_name),
+      contactName: correction?.insured_name ?? customer.contact_name,
+      phone: correction?.insured_phone ?? customer.phone ?? "",
       email: customer.email ?? "",
-      address: customer.address ?? "",
+      address: correction ? correction.insured_address ?? "" : customer.address ?? "",
       policyNumber: policy.policy_no,
       insurerId: policy.insurance_company_id,
       productName: policy.policy_product ?? policy.policy_type,
@@ -378,8 +383,8 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       leadSource: policy.lead_source ?? "",
       intermediaryCode: policy.intermediary_code ?? "",
       businessLine: "Non Motor",
-      insuredName: customer.company_name?.trim() || customer.contact_name,
-      phoneNo: customer.phone ?? "",
+      insuredName: correction?.insured_name ?? (customer.company_name?.trim() || customer.contact_name),
+      phoneNo: correction?.insured_phone ?? customer.phone ?? "",
       policyProduct: policy.policy_type,
       idv: stringValue(policy.insured_declared_value),
       policyNo: policy.policy_no,
@@ -393,6 +398,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
 
     return (
       <AppShell title="Edit Policy">
+        {history.length?<EndorsementHistoryPanel policyId={id} history={history}/>:null}
         <PolicyRemarksActionStyle />
         <div data-policy-edit-form>
           <PolicyCommercialShell
@@ -403,7 +409,8 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
             customers={customerOptions}
             rms={rmOptions}
             sources={sourceOptions}
-            initialValues={initialValues}
+            initialValues={endorsement?{...initialValues,policyNo:endorsement.incomingNumber||initialValues.policyNo}:initialValues}
+            endorsement={endorsement}
             nonMotorInitialValues={nonMotorInitialValues}
             nonMotorExistingDocuments={existingDocuments}
             nonMotorActivityStatus={
@@ -416,22 +423,23 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
             }
             commercialAccess={commercialAccess}
           />
-          <PolicyLinkedMasterActions
+          {endorsement?<PolicyEditActionFooter protectedCopy={true}/>:<PolicyLinkedMasterActions
             customerId={policy.customer_id}
             vehicleId={null}
             canEditCustomer={Boolean(customerManager)}
             canEditVehicle={false}
-          />
+          />}
         </div>
       </AppShell>
     );
   }
 
   const vehicle = vehicleResult.data!;
-  const vehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
+  const masterVehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
 
   const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,policy.customer_id);
   const vehicleCorrection = await loadEndorsedVehicleDetails(admin,id,vehicleId!);
+  const vehicleClass = vehicleCorrection?.specification?.vehicle_class_code || masterVehicleClass;
   const initialValues: PolicyUnifiedInitialValues = {
     policyId: policy.id,
     policyCode: policy.policy_code ?? "",
@@ -443,17 +451,17 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     businessLine: policy.business_line ?? "Motor",
     registrationNo: vehicleCorrection?.registration ?? vehicle.vehicle_no,
     insuredName: insuredCorrection?.insured_name ?? customer.contact_name,
-    phoneNo: customer.phone ?? "",
+    phoneNo: insuredCorrection?.insured_phone ?? customer.phone ?? "",
     vehicleClass,
-    make: vehicle.make ?? "",
-    model: vehicle.model ?? "",
-    fuelType: vehicle.fuel_type ?? "",
-    capacity: vehicleCapacity(vehicle, vehicleClass),
-    manufacturingYear: stringValue(vehicle.year),
+    make: vehicleCorrection?.specification?.make ?? vehicle.make ?? "",
+    model: vehicleCorrection?.specification?.model ?? vehicle.model ?? "",
+    fuelType: vehicleCorrection?.specification?.fuel_type ?? vehicle.fuel_type ?? "",
+    capacity: vehicleCorrection?.specification?.capacity ?? vehicleCapacity(vehicle, vehicleClass),
+    manufacturingYear: vehicleCorrection?.specification?.year ?? stringValue(vehicle.year),
     chassisNo: vehicleCorrection?.chassis ?? vehicle.chassis_no ?? "",
     engineNo: vehicleCorrection?.engine ?? vehicle.engine_no ?? "",
-    rtoState: vehicle.rto_state ?? "",
-    rtoName: vehicle.rto_name ?? "",
+    rtoState: vehicleCorrection?.specification?.rto_state ?? vehicle.rto_state ?? "",
+    rtoName: vehicleCorrection?.specification?.rto_name ?? vehicle.rto_name ?? "",
     policyProduct: policy.policy_type,
     idv: stringValue(policy.insured_declared_value),
     od: stringValue(premium?.od_premium),

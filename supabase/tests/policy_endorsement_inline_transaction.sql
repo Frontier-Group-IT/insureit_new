@@ -1,0 +1,149 @@
+\set ON_ERROR_STOP on
+-- Run only in a disposable database. Real feature migrations, synthetic base tables.
+create schema auth;
+create schema storage;
+create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;
+create function public.partner_app_policy_in_scope(uuid) returns boolean language sql stable as $$select false$$;
+create table public.profiles(id uuid primary key,role text,is_active boolean default true);
+create table public.customers(id uuid primary key,contact_name text,company_name text,phone text,email text,address text,customer_type text,updated_at timestamptz default '2026-12-01 UTC');
+create table public.vehicles(id uuid primary key,customer_id uuid,vehicle_class_code text,vehicle_type text,vehicle_no text,vehicle_no_normalized text,chassis_no text,engine_no text,updated_at timestamptz default '2026-12-01 UTC');
+create table public.insurance_companies(id uuid primary key,segment text,is_active boolean);
+create table public.policies(
+ id uuid primary key,customer_id uuid not null references public.customers(id),vehicle_id uuid references public.vehicles(id),insurance_company_id uuid references public.insurance_companies(id),
+ policy_no text,policy_no_normalized text unique,policy_code text,policy_type text,policy_product text,business_line text,issuance_date date,start_date date,end_date date,tp_valid_upto date,cpa_valid_upto date,
+ insured_declared_value numeric,premium_amount numeric,calculation_version text,intermediary_type text,intermediary_code text,lead_source text,source_intermediary_id uuid,rm_employee_id uuid,rm_name text,remarks text,updated_at timestamptz default '2026-12-01 UTC'
+);
+create table public.policy_intake_requests(id uuid primary key,policy_type text,status text,final_policy_id uuid,assigned_to_profile_id uuid,ocr_fields jsonb,storage_bucket text,storage_path text,finalized_by_profile_id uuid,finalized_at timestamptz,attention_reason text);
+create table public.policy_intake_documents(id uuid primary key,intake_id uuid references public.policy_intake_requests(id),is_current boolean,storage_bucket text,storage_path text,file_name text,mime_type text,file_size bigint);
+create table public.policy_documents(id uuid primary key default gen_random_uuid(),policy_id uuid references public.policies(id),document_type text,file_name text,storage_bucket text,storage_path text,mime_type text,file_size bigint,uploaded_by uuid,source_intake_id uuid,source_intake_document_id uuid,created_at timestamptz default now());
+create table storage.objects(bucket_id text,name text,primary key(bucket_id,name));
+create table public.policy_intake_ai_auto_booking_attempts(intake_id uuid);
+create table public.policy_intake_ai_processing_queue(intake_id uuid,state text,exception_codes text[],last_error_code text,retry_after timestamptz,processed_at timestamptz);
+create table public.policy_intake_onboarding_drafts(intake_id uuid,draft_payload jsonb);
+create function public.ai_intake_normalized_policy_no_v1(jsonb,jsonb) returns text language sql as $$select null::text$$;
+create table public.claims(policy_id uuid references public.policies(id));
+create table public.accounts_invoice_lines(policy_id uuid references public.policies(id));
+create table public.partner_payables(policy_id uuid references public.policies(id));
+create table public.policy_payin_bills(policy_id uuid references public.policies(id));
+create table public.reconciliation_lines(policy_id uuid references public.policies(id));
+create table public.accounting_periods(period_start date,period_end date,status text);
+create table public.accounts_receivable_entries(id uuid primary key default gen_random_uuid(),insurer_id uuid,entry_date date,entry_type text,document_reference text,debit_amount numeric,credit_amount numeric,description text,created_by uuid);
+create table public.policy_premium_details(policy_id uuid primary key references public.policies(id),od_premium numeric default 0,tp_premium numeric default 0,add_on_premium numeric default 0,cpa_opted boolean default false,cpa_amount numeric default 0,net_premium numeric default 0,gst_amount numeric default 0,gross_premium numeric default 0,gst_rule text,calculation_version text,calculation_overridden boolean,override_reason text);
+create table public.policy_payin_details(policy_id uuid primary key references public.policies(id),payout_basis text,projected_od_percent numeric default 0,projected_od_amount numeric default 0,projected_tp_percent numeric default 0,projected_tp_amount numeric default 0,insurer_scheme_amount numeric default 0,total_projected_payin numeric default 0,commercial_status text,commercial_basis text,projected_commission_percent numeric,projected_commission_amount numeric,calculation_version text);
+create table public.policy_intermediary_payouts(id uuid primary key default gen_random_uuid(),policy_id uuid references public.policies(id),created_at timestamptz default now(),status text default 'Pending',commercial_status text,gross_payout numeric default 0,partner_payout_amount numeric,payout_date date,voucher_number text,payout_basis text,od_payout_percent numeric default 0,od_payout_amount numeric default 0,tp_payout_percent numeric default 0,tp_payout_amount numeric default 0,partner_payout_percent numeric,calculation_version text);
+create table public.non_motor_policy_details(policy_id uuid primary key references public.policies(id),category text not null,risk_title text,risk_location text,occupancy_type text,transit_from text,transit_to text,transit_mode text,nature_of_business text,liability_type text,employee_count int,annual_wages numeric,sum_insured numeric,risk_details jsonb);
+create table public.life_health_cases(id uuid primary key default gen_random_uuid(),case_number text unique,business_line text,status text,sourcing_date date,customer_id uuid,insurance_company_id uuid,product_name text,proposal_number text,premium_paying_term text,policy_duration text,payment_frequency text,payment_mode text,premium_amount numeric,intermediary_id uuid,intermediary_type text,intermediary_code text,lead_source text,rm_employee_id uuid,rm_name text,remarks text,final_policy_id uuid unique references public.policies(id),converted_at timestamptz,converted_by uuid,created_by uuid);
+create table public.life_health_policy_details(policy_id uuid primary key references public.policies(id),source_case_id uuid unique references public.life_health_cases(id),proposal_number text,premium_paying_term text,policy_duration text,payment_frequency text,payment_mode text,additional_details jsonb);
+-- Synthetic boundary for the existing canonical Motor RPC. The full Motor engine
+-- is exercised by its own regressions; this fixture tests the endorsement transaction.
+create function public.save_motor_policy_with_date_approval_v1(p_operation text,p_payload jsonb,p_requester uuid,p_approval_id uuid,p_policy_id uuid) returns jsonb language plpgsql as $$
+begin
+ if p_policy_id<>'00000000-0000-0000-0000-000000000018' or p_operation<>'edit' or p_payload#>>'{policy,businessLine}'<>'Motor' or p_payload#>>'{premium,od}'<>'1000' or p_payload->>'vehicleClass'<>'PCP' then raise exception 'UNEXPECTED_CANONICAL_MOTOR_SAVE';end if;
+ update public.policy_premium_details set od_premium=1000,net_premium=1000,gst_amount=180,gross_premium=1180 where policy_id=p_policy_id;
+ return jsonb_build_object('ok',true,'policyId',p_policy_id);
+end;$$;
+grant usage on schema storage,auth to service_role;
+grant select,insert,update,delete on all tables in schema public,storage to service_role;
+\ir ../migrations/20261207133000_policy_endorsement_history.sql
+\ir ../migrations/20261207143000_inline_endorsement_details.sql
+insert into public.profiles values('00000000-0000-0000-0000-000000000001','it_super_user',true);
+insert into public.customers(id,contact_name,phone,address) values('00000000-0000-0000-0000-000000000002','Original insured','9999999999','Original address');
+insert into public.vehicles(id,vehicle_no,vehicle_no_normalized,chassis_no,engine_no) values('00000000-0000-0000-0000-000000000003','MP20AA1234','MP20AA1234','CHASSIS1','ENGINE1');
+update public.vehicles set customer_id='00000000-0000-0000-0000-000000000002',vehicle_class_code='PCP',vehicle_type='PCP';
+insert into public.insurance_companies values('00000000-0000-0000-0000-000000000004','general',true),('00000000-0000-0000-0000-000000000005','life',true),('00000000-0000-0000-0000-000000000006','health',true);
+-- All policies share the same customer and vehicle, to detect master mutation.
+insert into public.policies(id,customer_id,vehicle_id,insurance_company_id,policy_no,policy_no_normalized,policy_code,policy_type,business_line,issuance_date,start_date,end_date,insured_declared_value,premium_amount,intermediary_code,rm_name)
+select ('00000000-0000-0000-0000-0000000000'||n)::uuid,'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','TEST'||n,'TEST'||n,'POL'||n,'Package','Motor','2026-12-01','2026-12-01','2027-11-30',500000,1180,'PARTNER','RM' from generate_series(11,18) n;
+update public.policies set business_line='Non Motor',vehicle_id=null,policy_type='Fire & Property' where id='00000000-0000-0000-0000-000000000018';
+insert into public.non_motor_policy_details(policy_id,category,risk_title) values('00000000-0000-0000-0000-000000000018','Fire & Property','Original risk');
+insert into public.policy_premium_details(policy_id,od_premium,net_premium,gst_amount,gross_premium) select id,1000,1000,180,1180 from public.policies;
+insert into public.policy_payin_details(policy_id,commercial_status) select id,'needs_review' from public.policies;
+insert into public.policy_intermediary_payouts(policy_id,commercial_status) select id,'needs_review' from public.policies;
+insert into public.policy_intake_requests(id,policy_type,status,assigned_to_profile_id,ocr_fields,storage_bucket,storage_path)
+select ('00000000-0000-0000-0000-0000000000'||(n+20))::uuid,'motor','in_review','00000000-0000-0000-0000-000000000001',jsonb_build_array(jsonb_build_object('key','policy_number','value','TEST'||n)),'policy-documents','source/'||n||'.pdf' from generate_series(11,18) n;
+update public.policy_intake_requests set ocr_fields=ocr_fields||jsonb_build_array(jsonb_build_object('key','vehicle_registration_number','value','MP20AA1234')) where id='00000000-0000-0000-0000-000000000038';
+insert into public.policy_intake_documents(id,intake_id,is_current,storage_bucket,storage_path,file_name,mime_type,file_size)
+select ('00000000-0000-0000-0000-0000000000'||(n+40))::uuid,('00000000-0000-0000-0000-0000000000'||(n+20))::uuid,true,'policy-documents','source/'||n||'.pdf','source.pdf','application/pdf',200 from generate_series(11,18) n;
+insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size)
+select id,'policy_copy','original.pdf','policy-documents','original/'||policy_no||'.pdf','application/pdf',200 from public.policies;
+insert into storage.objects select storage_bucket,storage_path from public.policy_documents union all select storage_bucket,storage_path from public.policy_intake_documents;
+insert into storage.objects values('policy-documents','endorsement-staging/00000000-0000-0000-0000-000000000014/00000000-0000-0000-0000-000000000034/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000099.pdf');
+insert into public.accounts_invoice_lines values('00000000-0000-0000-0000-000000000014');
+insert into public.claims values('00000000-0000-0000-0000-000000000015');
+update public.policy_payin_details set total_projected_payin=100 where policy_id='00000000-0000-0000-0000-000000000016';
+create function public.test_endorsement_payload(n int,target text default null) returns jsonb language sql as $$
+select jsonb_build_object('policy',jsonb_build_object('businessLine','Motor','policyNumber','TEST'||n,'insuranceCompanyId','00000000-0000-0000-0000-000000000004','validFrom','2026-12-01','validUpto','2027-11-30','issuanceDate','2026-12-01','intermediaryCode','PARTNER','rmName','RM','policyType','Package','idv','500000','remarks','Test correction'),
+'premium',jsonb_build_object('od','1000','tp','0','addOnPremium','0','cpa','0','cpaOpted',false),
+'endorsement',jsonb_build_object('customerRevision','2026-12-01 UTC','vehicleRevision','2026-12-01 UTC','confirmed',true,'financialAuthorized',true,'master',jsonb_build_object('name','Corrected insured','address','Corrected address','phone','9999999998','registration','MP20AA1234','chassis','CHASSIS1','engine','ENGINE1'),
+'conversion',case when target is not null then jsonb_build_object('target',target,'insurerId',case target when 'Life' then '00000000-0000-0000-0000-000000000005' when 'Health' then '00000000-0000-0000-0000-000000000006' else '00000000-0000-0000-0000-000000000004' end,'product','Test product','category','Fire & Property','risk',jsonb_build_object('riskTitle','Warehouse','riskLocation','Test city','occupancyType','Storage'),'net','1000','gst',case when target='Non Motor' then '180' else '0' end,'gross',case when target='Non Motor' then '1180' else '1000' end,'sumInsured','500000','proposal','PROPOSAL'||n,'sourcingDate','2026-11-30','frequency','Annually','paymentMode','UPI') end))
+$$;
+create function public.test_endorsement_save(n int,payload jsonb) returns jsonb language sql as $$
+select public.save_policy_endorsement_v1(('00000000-0000-0000-0000-0000000000'||n)::uuid,('00000000-0000-0000-0000-0000000000'||(n+20))::uuid,('00000000-0000-0000-0000-0000000000'||(n+40))::uuid,'2026-12-01 UTC','00000000-0000-0000-0000-000000000001',payload,null)
+$$;
+create function public.test_reverse_payload() returns jsonb language sql as $$
+select jsonb_set(jsonb_set(public.test_endorsement_payload(18,'Non Motor'),'{policy,businessLine}','"Non Motor"'),'{endorsement,conversion}',
+'{"target":"Motor","insurerId":"00000000-0000-0000-0000-000000000004","product":"Package","net":"1000","gst":"180","gross":"1180","sumInsured":"500000","risk":{"vehicleId":"00000000-0000-0000-0000-000000000003","vehicleRevision":"2026-12-01 UTC","od":"1000","tp":"0","addOn":"0","cpa":"0"}}')
+$$;
+set role service_role;
+do $$begin
+ begin
+ perform public.test_endorsement_save(18,jsonb_set(public.test_reverse_payload(),'{endorsement,conversion,risk,vehicleRevision}','"2026-12-02 UTC"'));
+ raise exception 'Stale vehicle accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_RELATIONSHIP_UNVERIFIED' then raise; end if; end;
+ if not exists(select 1 from public.non_motor_policy_details where policy_id='00000000-0000-0000-0000-000000000018') then raise exception 'Reverse rollback lost risk'; end if;
+end$$;
+select public.test_endorsement_save(18,public.test_reverse_payload());
+select public.test_endorsement_save(11,public.test_endorsement_payload(11,'Non Motor'));
+select public.test_endorsement_save(12,public.test_endorsement_payload(12,'Life'));
+select public.test_endorsement_save(13,public.test_endorsement_payload(13,'Health'));
+do $$begin
+ begin
+ perform public.test_endorsement_save(14,jsonb_set(public.test_endorsement_payload(14),'{premium,od}','"1200"'));
+ raise exception 'Posted premium edit accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_POSTED_PREMIUM_EDIT' then raise; end if; end;
+ begin
+ perform public.test_endorsement_save(15,public.test_endorsement_payload(15,'Non Motor'));
+ raise exception 'Claim dependency accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_CONVERSION_DEPENDENCIES' then raise; end if; end;
+ begin
+ perform public.test_endorsement_save(16,public.test_endorsement_payload(16,'Life'));
+ raise exception 'Commercial projection accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_CONVERSION_COMMERCIAL_REVIEW' then raise; end if; end;
+ begin
+ perform public.test_endorsement_save(17,jsonb_set(public.test_endorsement_payload(17,'Health'),'{endorsement,conversion,gross}','"1200"'));
+ raise exception 'Invalid premium accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_CONVERSION_PREMIUM' then raise; end if; end;
+end$$;
+select public.test_endorsement_save(14,jsonb_set(jsonb_set(public.test_endorsement_payload(14),'{endorsement,adjustment}', '{"premiumDelta":"100","payinDelta":"20","payoutDelta":"10","reason":"Verified adjustment"}'),'{endorsement,uploadedCopy}', '{"storagePath":"endorsement-staging/00000000-0000-0000-0000-000000000014/00000000-0000-0000-0000-000000000034/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000099.pdf","fileName":"additional.pdf","size":200}'));
+reset role;
+do $$begin
+ if (select count(*) from public.policies where business_line in ('Non Motor','Life','Health') and vehicle_id is null)<>3 then raise exception 'Conversion links incorrect'; end if;
+ if (select count(*) from public.non_motor_policy_details where category='Fire & Property' and risk_title='Warehouse')<>1 then raise exception 'Non Motor target missing'; end if;
+ if (select count(*) from public.life_health_cases where status='issued')<>2 or (select count(*) from public.life_health_policy_details)<>2 then raise exception 'Life/Health target missing'; end if;
+ if (select count(*) from public.policy_intake_requests where status='completed')<>5 then raise exception 'Intake completion mismatch'; end if;
+ if (select count(*) from public.policy_endorsements where before_details #>> '{policy,business_line}'='Motor')<>4 then raise exception 'Historical snapshot missing'; end if;
+ if (select count(*) from public.policy_endorsements where after_details #>> '{policy,business_line}' in ('Non Motor','Life','Health'))<>3 then raise exception 'After snapshot missing'; end if;
+ if (select count(*) from public.policy_documents where document_type='policy_copy')<>8 then raise exception 'Original PDF lost'; end if;
+ if (select count(*) from public.policy_documents where document_type='endorsement_copy')<>5 then raise exception 'Endorsement copy missing'; end if;
+ if (select gross_premium from public.policy_premium_details where policy_id='00000000-0000-0000-0000-000000000014')<>1180 then raise exception 'Posted premium changed'; end if;
+ if (select count(*) from public.policy_endorsement_financial_adjustments where status='Pending review' and premium_delta=100)<>1 then raise exception 'Financial adjustment missing'; end if;
+ if (select count(*) from public.policy_endorsed_customer_details)<>5 then raise exception 'Failed transaction did not roll back'; end if;
+ if (select contact_name from public.customers limit 1)<>'Original insured' then raise exception 'Shared customer changed'; end if;
+ if (select count(*) from public.policies where business_line='Motor')<>5 then raise exception 'Failed conversion changed policy'; end if;
+ if not exists(select 1 from public.policy_endorsements where before_details#>>'{policy,business_line}'='Non Motor' and before_details#>>'{non_motor,risk_title}'='Original risk' and after_details#>>'{policy,business_line}'='Motor') then raise exception 'Reverse historical risk not retained'; end if;
+ if exists(select 1 from public.non_motor_policy_details where policy_id='00000000-0000-0000-0000-000000000018') then raise exception 'Reverse active risk not removed'; end if;
+ if has_function_privilege('authenticated','public.convert_motor_endorsement_business_line_v1(uuid,uuid,jsonb,jsonb,text,text)','execute') then raise exception 'Client conversion permission leaked'; end if;
+end$$;
+set role service_role;
+do $$begin
+ begin
+ delete from storage.objects where bucket_id='policy-documents' and name='source/14.pdf';
+ raise exception 'Source PDF deletion accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_STORAGE_IMMUTABLE' then raise; end if; end;
+ begin
+ update public.policy_intake_documents set storage_path='changed.pdf' where id='00000000-0000-0000-0000-000000000054';
+ raise exception 'Source metadata change accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_DOCUMENT_IMMUTABLE' then raise; end if; end;
+end$$;
+reset role;
+\echo Actual inline endorsement transaction regression passed.

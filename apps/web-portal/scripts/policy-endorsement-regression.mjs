@@ -28,3 +28,16 @@ assert.equal(policyIntakeBucket(completed,true),"completed");
 assert.equal(effectivePolicyIntakeBucket(completed,true,{state:"duplicate",exception_codes:["duplicate_policy"]},true),"completed");
 assert.deepEqual(policyIntakeStatusCounts([completed,duplicate],new Set(["done","other"])),{action_required:0,in_review:0,processing:0,completed:1,duplicate:1,rejected:0,all:2});
 console.log("Endorsement source safeguards and completed-count regression passed");
+
+const inline=read("../../../supabase/migrations/20261207143000_inline_endorsement_details.sql");
+assert.match(inline,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
+assert.match(inline,/v_before #>> '\{premium,od_premium\}'/);
+assert.match(inline,/v_before #>> '\{premium,tp_premium\}'/);
+assert.match(inline,/v_before #>> '\{premium,add_on_premium\}'/);
+assert.match(inline,/v_before #>> '\{premium,cpa_amount\}'/);
+assert.match(actions,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
+const form=read("../components/policy-unified-form.tsx");
+assert.match(form,/prepareEndorsementCopy\(/);
+assert.match(form,/confirmed:endorsementConfirmed,uploadedCopy/);
+assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
+console.log("Inline endorsement upload and posted-premium source guards passed");
