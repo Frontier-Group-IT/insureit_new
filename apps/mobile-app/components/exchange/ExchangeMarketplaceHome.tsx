@@ -152,7 +152,7 @@ export function ExchangeMarketplaceHome({
   const [candidateLatLong, setCandidateLatLong] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationQuery, setLocationQuery] = useState('');
   const [locating, setLocating] = useState(false);
-  const [slideIndex, setSlideIndex] = useState(0);
+  const [, setSlideIndex] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const carouselRef = useRef<ScrollView>(null);
   const { width: viewportWidth } = useWindowDimensions();
@@ -381,9 +381,9 @@ export function ExchangeMarketplaceHome({
             onPress={onSell}
             style={({ pressed }) => [styles.sellHeadingAction, pressed && styles.pressed]}
           >
-            <MaterialCommunityIcons name="truck-plus-outline" size={17} color="#164BB8" />
-            <Text numberOfLines={1} ellipsizeMode="clip" style={styles.sellHeadingText}>Sell Commercial Vehicle</Text>
-            <MaterialCommunityIcons name="chevron-right" size={16} color="#164BB8" />
+            <MaterialCommunityIcons name="truck-plus-outline" size={17} color="#FFFFFF" />
+            <Text numberOfLines={2} style={styles.sellHeadingText}>Sell Commercial Vehicle</Text>
+            <MaterialCommunityIcons name="chevron-right" size={16} color="#FFFFFF" />
           </Pressable>
         </View>
         <View style={styles.carouselWrap}>
@@ -397,27 +397,16 @@ export function ExchangeMarketplaceHome({
             onMomentumScrollEnd={(event) => setSlideIndex(Math.min(3, Math.max(0, Math.round(event.nativeEvent.contentOffset.x / carouselWidth))))}
           >
             {([
-              { icon: 'truck-check' as const, title: 'Buy a Vehicle', copy: 'Find verified commercial vehicles', tone: 'blue' as const, onPress: onBrowseAll },
-              { icon: 'truck-plus' as const, title: 'Sell a Vehicle', copy: 'List a vehicle from your fleet', tone: 'orange' as const, onPress: onSell },
-              { icon: 'chart-line' as const, title: 'Check Value', copy: 'Know approximate market value', tone: 'green' as const, onPress: onValue },
-              { icon: 'clipboard-check-outline' as const, title: 'My Exchange', copy: 'Offers, listings and deals', tone: 'indigo' as const, onPress: onActivity },
+              { title: 'Buy a Vehicle', copy: 'Find verified commercial vehicles', artwork: require('../../assets/exchange/buy.jpeg'), tone: 'blue' as const, onPress: onBrowseAll },
+              { title: 'Sell a Vehicle', copy: 'List a vehicle from your fleet', artwork: require('../../assets/exchange/sell.jpeg'), tone: 'orange' as const, onPress: onSell },
+              { title: 'My Exchange', copy: 'Offers, listings and deals', artwork: require('../../assets/exchange/activity.jpeg'), tone: 'indigo' as const, onPress: onActivity },
+              { title: 'Check Value', copy: 'Know approximate market value', artwork: require('../../assets/exchange/value.jpeg'), tone: 'green' as const, onPress: onValue },
             ]).map((item) => (
               <View key={item.title} style={{ width: carouselWidth }}>
                 <IntentCard {...item} />
               </View>
             ))}
           </ScrollView>
-          <View style={styles.carouselDots}>
-            {[0, 1, 2, 3].map((index) => (
-              <Pressable
-                key={index}
-                accessibilityRole="button"
-                accessibilityLabel={`Show action ${index + 1}`}
-                onPress={() => { setSlideIndex(index); carouselRef.current?.scrollTo({ x: index * carouselWidth, animated: true }); }}
-                style={[styles.carouselDot, index === slideIndex && styles.carouselDotActive]}
-              />
-            ))}
-          </View>
         </View>
 
         {featured.length > 0 ? (
@@ -564,36 +553,22 @@ function SectionHeader({ title, action }: { title: string; action?: string }) {
   );
 }
 
-function IntentCard({
-  icon,
-  title,
-  copy,
-  tone,
-  onPress,
-}: {
-  icon: 'truck-check' | 'truck-plus' | 'chart-line' | 'clipboard-check-outline';
+function IntentCard({ title, copy, artwork, tone, onPress }: {
   title: string;
   copy: string;
+  artwork: ImageSourcePropType;
   tone: 'blue' | 'orange' | 'green' | 'indigo';
   onPress: () => void;
 }) {
-  const toneStyle = tone === 'orange'
-    ? styles.intentOrange
-    : tone === 'green'
-      ? styles.intentGreen
-      : tone === 'indigo'
-        ? styles.intentIndigo
-        : styles.intentBlue;
-  const iconColor = tone === 'orange' ? '#C56A12' : tone === 'green' ? '#0D7C58' : tone === 'indigo' ? '#4B4FB8' : '#164BB8';
-
+  const borderColor = tone === 'orange' ? '#FFAA57' : tone === 'green' ? '#43E9BD' : tone === 'indigo' ? '#BB7CFF' : '#4CBFFF';
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.intentCard, toneStyle, pressed && styles.pressed]}>
-      <View style={styles.intentTop}>
-        <View style={styles.intentIconBadge}><MaterialCommunityIcons name={icon} size={30} color={iconColor} /></View>
-        <MaterialCommunityIcons name="chevron-right" size={18} color={iconColor} />
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={copy} onPress={onPress} style={({ pressed }) => [styles.intentCard, { borderColor }, pressed && styles.pressed]}>
+      <Image source={artwork} resizeMode="cover" style={StyleSheet.absoluteFill} accessible={false} />
+      <View style={styles.intentBannerCopy}>
+        <Text style={styles.intentTitle}>{title}</Text>
+        <Text style={styles.intentCopy}>{copy}</Text>
+        <View style={styles.intentArrow}><MaterialCommunityIcons name="chevron-right" size={22} color="#081F48" /></View>
       </View>
-      <Text style={styles.intentTitle}>{title}</Text>
-      <Text style={styles.intentCopy}>{copy}</Text>
     </Pressable>
   );
 }
@@ -651,7 +626,7 @@ function VehicleCard({
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.vehicleCard, pressed && styles.pressed]}>
       <View style={styles.vehicleImageWrap}>
         <Image source={vehicle.image} resizeMode="contain" style={styles.vehicleImage} />
-        <ExchangeListingActions title={vehicle.title} saved={favorite} onSave={onFavorite} />
+        <ExchangeListingActions title={vehicle.title} saved={favorite} onSave={onFavorite} appearance="bare" />
         {vehicle.inspected ? (
           <View style={styles.inspectedPill}>
             <MaterialCommunityIcons name="shield-check" size={11} color="#0D7C58" />
@@ -807,10 +782,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingBottom: 92, backgroundColor: '#F8FAFD' },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
 
-  pageHeadingRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  pageHeadingRow: { marginTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pageTitle: { flexShrink: 0, color: '#0A2146', fontSize: 19, fontWeight: '900' },
-  sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
-  sellHeadingText: { flexShrink: 1, textAlign: 'right', fontSize: 9, lineHeight: 12, color: '#164BB8', fontWeight: '800' },
+  sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#081F48', backgroundColor: '#081F48' },
+  sellHeadingText: { flexShrink: 1, textAlign: 'center', fontSize: 10, lineHeight: 13, color: '#FFFFFF', fontWeight: '800' },
   selectedLocationRow: { flexShrink: 1, minWidth: 0, maxWidth: '48%', minHeight: 34, borderRadius: 17, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
   selectedLocationText: { flexShrink: 1, minWidth: 0, color: '#123F8F', fontSize: 12, fontWeight: '800' },
   addNewLocationButton: { marginTop: 10, minHeight: 49, backgroundColor: '#EDF6FF', borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -854,22 +829,16 @@ const styles = StyleSheet.create({
   sectionSubtitle: { marginTop: 2, color: '#8290A3', fontSize: 8.8, fontWeight: '700' },
   sectionAction: { color: '#1455AB', fontSize: 12, fontWeight: '800' },
 
-  featuredSection: { marginTop: 24, marginHorizontal: -18, borderRadius: 16, backgroundColor: '#FFFFFF', paddingVertical: 14, borderWidth: 1, borderColor: '#E2E7F0', overflow: 'hidden' },
+  featuredSection: { marginTop: 12, marginHorizontal: -18, borderRadius: 16, backgroundColor: '#FFFFFF', paddingVertical: 14, borderWidth: 1, borderColor: '#E2E7F0', overflow: 'hidden' },
   featuredHeading: { paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E2E7F0', marginBottom: 12 },
   featuredHeadingText: { fontSize: 16, fontWeight: '900', color: '#0A2146' },
   featuredViewAll: { fontSize: 11, fontWeight: '800', color: '#1455AB' },
-  carouselWrap: { marginTop: 18 },
-  carouselDots: { marginTop: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  carouselDot: { width: 7, height: 5, borderRadius: 4, backgroundColor: '#CCD5E5' },
-  carouselDotActive: { width: 22, backgroundColor: '#164BB8' },
-  intentCard: { minHeight: 112, borderRadius: 15, padding: 14, borderWidth: 1 },
-  intentBlue: { backgroundColor: '#EEF4FF', borderColor: '#D8E5FB' },
-  intentOrange: { backgroundColor: '#FFF5E9', borderColor: '#F4E4CD' },
-  intentGreen: { backgroundColor: '#ECF8F3', borderColor: '#D4ECE2' },
-  intentIndigo: { backgroundColor: '#F0F0FC', borderColor: '#DDDDF6' },
-  intentTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  intentTitle: { marginTop: 11, color: '#0F1D33', fontSize: 12.5, fontWeight: '900' },
-  intentCopy: { marginTop: 4, color: '#69768A', fontSize: 10, lineHeight: 14, fontWeight: '600' },
+  carouselWrap: { marginTop: 10 },
+  intentCard: { aspectRatio: 16 / 9, borderRadius: 15, padding: 16, borderWidth: 1, overflow: 'hidden', backgroundColor: '#081F48', justifyContent: 'center' },
+  intentBannerCopy: { width: '49%', alignItems: 'flex-start', gap: 5 },
+  intentTitle: { color: '#FFFFFF', fontSize: 19, lineHeight: 23, fontWeight: '900', fontStyle: 'italic', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  intentCopy: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '500', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  intentArrow: { marginTop: 7, width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 
   featureRail: { paddingHorizontal: 12, gap: 12 },
   featureCard: { width: 330, overflow: 'hidden', borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE7F0' },
@@ -926,7 +895,6 @@ const styles = StyleSheet.create({
   sellBannerCopy: { marginTop: 3, color: '#687589', fontSize: 8.4, lineHeight: 11.5, fontWeight: '700' },
 
   viewAllRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  intentIconBadge: { width: 44, height: 44, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' },
   featureMetaRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
   verifiedPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: 15, backgroundColor: '#DCF5ED' },
   verifiedPillText: { color: '#087E69', fontSize: 10, fontWeight: '800' },
