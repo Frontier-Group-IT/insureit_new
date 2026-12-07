@@ -496,11 +496,6 @@ export function ExchangeMarketplaceHome({
             <Text style={styles.sectionTitle}>{category === 'All' ? 'Vehicles for you' : category}</Text>
             <Text style={styles.sectionSubtitle}>{visibleVehicles.length} matching vehicles</Text>
           </View>
-          <Pressable onPress={() => openFilters()} style={styles.filterButton}>
-            <MaterialCommunityIcons name="tune-variant" size={16} color="#0F1D33" />
-            <Text style={styles.filterButtonText}>Filters</Text>
-            {category !== 'All' || budget !== 'All' || yearLabel(year) !== 'Year' || sortMode !== 'Recommended' ? <View style={styles.filterDot} /> : null}
-          </Pressable>
         </View>
 
         <ScrollView
@@ -562,6 +557,13 @@ export function ExchangeMarketplaceHome({
         </Pressable>
 
       </ScrollView>
+
+      <View pointerEvents="box-none" style={styles.floatingSortContainer}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Sort by" onPress={() => openFilters('Sort by')} style={({ pressed }) => [styles.floatingSortButton, pressed && styles.pressed]}>
+          <MaterialCommunityIcons name="swap-vertical" size={19} color="#142441" />
+          <Text style={styles.floatingSortText}>Sort by</Text>
+        </Pressable>
+      </View>
 
       <FilterSheet
         visible={filterVisible}
@@ -796,7 +798,7 @@ function FilterSheet({ visible, initialTab, category, budget, year, sortMode, on
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Filters</Text>
+            <Text style={styles.sheetTitle}>Sort by</Text>
             <Pressable accessibilityLabel="Close filters" onPress={onClose} style={styles.sheetClose}>
               <MaterialCommunityIcons name="close" size={22} color="#596579" />
             </Pressable>
@@ -858,7 +860,7 @@ function FilterSheet({ visible, initialTab, category, budget, year, sortMode, on
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 18, paddingBottom: 36, backgroundColor: '#F8FAFD' },
+  content: { paddingHorizontal: 18, paddingBottom: 92, backgroundColor: '#F8FAFD' },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
 
   pageHeadingRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -940,9 +942,9 @@ const styles = StyleSheet.create({
   trustText: { flex: 1, color: '#687588', textAlign: 'right', fontSize: 7.6, fontWeight: '800' },
 
   listHeader: { marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  filterButton: { height: 34, borderRadius: 17, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
-  filterButtonText: { color: '#0F1D33', fontSize: 9, fontWeight: '900' },
-  filterDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#164BB8' },
+  floatingSortContainer: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', zIndex: 10 },
+  floatingSortButton: { minHeight: 48, paddingHorizontal: 22, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F0EBFF', shadowColor: '#30246C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  floatingSortText: { color: '#142441', fontSize: 13, fontWeight: '800' },
   quickFilterRail: { marginTop: 10, paddingRight: 14, gap: 7 },
   quickFilter: { height: 34, borderRadius: 17, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
   quickFilterActive: { backgroundColor: '#EEF4FF', borderColor: '#B9CFF4' },
