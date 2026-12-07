@@ -12,6 +12,7 @@ import {
   BUSINESS_MIS_HIDDEN_HEADERS,
   BUSINESS_MIS_PERCENT_COLUMNS,
   BUSINESS_MIS_TOTAL_COLUMNS,
+  type AccountsLocalDataset,
   type BusinessMisCell,
   type BusinessMisRow,
 } from "@/lib/accounts-business-mis-schema";
@@ -131,17 +132,17 @@ const POLICY_SELECT = [
 // Fetch every page with deterministic ordering; never calculate financial totals from a partial result.
 const ACCOUNTS_PAGE_SIZE = 500;
 
-async function fetchAllAccountsPolicies(filters: AccountsDashboardFilters, customerIds: string[] | null): Promise<Policy[]> {
+async function fetchAllAccountsPolicies(filters: AccountsDashboardFilters | null, customerIds: string[] | null): Promise<Policy[]> {
   const db = createSupabaseAdminClient();
   const policies: Policy[] = [];
   for (let offset = 0; ; offset += ACCOUNTS_PAGE_SIZE) {
     let query = db.from("policies")
       .select(POLICY_SELECT)
-      .or(businessDateFilter(filters.fromDate, filters.toDate))
       .order("id", { ascending: true })
       .range(offset, offset + ACCOUNTS_PAGE_SIZE - 1);
     if (customerIds !== null) query = query.in("customer_id", customerIds);
-    if (filters.insurerId) query = query.eq("insurance_company_id", filters.insurerId);
+    if (filters) query = query.or(businessDateFilter(filters.fromDate, filters.toDate));
+    if (filters?.insurerId) query = query.eq("insurance_company_id", filters.insurerId);
     const { data, error } = await query;
     if (error) throw new Error("Unable to load complete Accounts policy data.", { cause: error });
     const page = (data ?? []) as unknown as Policy[];
@@ -236,6 +237,41 @@ export async function loadAccountsDashboardSnapshot(profile: ViewerProfile, filt
     };
   }
 }
+
+/** Fetch all authorized policies once; existing export and reconciliation loaders remain unchanged. */
+export async function loadAccountsLocalDataset(profile: ViewerProfile): Promise<AccountsLocalDataset> {
+  const customerIds = await getAccessibleCustomerIds(profile.id, profile.role, "view_accounts");
+  if (customerIds !== null && customerIds.length === 0) return { policies: [], insurers: [], warnings: [] };
+  try {
+    const policies = await fetchAllAccountsPolicies(null, customerIds);
+    const snapshot = await buildBusinessMisSnapshot(policies);
+    const insurerMap = new Map<string, string>();
+    // Keep original database ID order for sums, matching the existing server calculation.
+    const rowsById = new Map(snapshot.records.map((record) => [record.policyId, record.row]));
+    const records = policies.map((policy) => {
+      if (policy.insurance_company_id) insurerMap.set(policy.insurance_company_id, one(policy.insurance_companies)?.name ?? "Unknown insurer");
+      const row = rowsById.get(policy.id);
+      if (!row) throw new Error("Incomplete Accounts dataset");
+      return {
+        date: policy.issuance_date || policy.start_date || (policy.created_at ? ACCOUNTING_DATE_FORMAT.format(new Date(policy.created_at)) : ""),
+        insurerId: policy.insurance_company_id,
+        row: row.map((cell) => cell instanceof Date ? cell.toISOString() : cell),
+        netPremium: number(one(policy.policy_premium_details)?.net_premium),
+        netPayin: number(one(policy.policy_payin_details)?.payin_after_tds),
+        payouts: list(policy.policy_intermediary_payouts).map((payout): [number, number] => [number(payout.gross_payout), number(payout.retention_amount)]),
+      };
+    });
+    return {
+      policies: records,
+      insurers: [...insurerMap.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "en-IN", { sensitivity: "base" })),
+      warnings: [],
+    };
+  } catch {
+    return { policies: [], insurers: [], warnings: ["Accounts data could not be loaded. Refresh to retry."] };
+  }
+}
+
+const ACCOUNTING_DATE_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export async function loadBusinessMisRows(profile: ViewerProfile, filters: AccountsDashboardFilters): Promise<BusinessMisRow[]> {
   return (await loadBusinessMisRecords(profile, filters)).map((record) => record.row);
