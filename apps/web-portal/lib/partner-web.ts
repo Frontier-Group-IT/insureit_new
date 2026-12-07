@@ -1,5 +1,3 @@
-import { createSupabaseAdminClient } from "@/lib/supabase-admin";
-import { loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getAuthenticatedProfile, getServerAccessToken } from "@/lib/auth-server";
@@ -646,7 +644,9 @@ export async function getPartnerWebPolicyDetail(policyId: string): Promise<Partn
   const { data, error } = await supabase.rpc("partner_app_policy_detail", { p_policy_id: policyId });
   if (error || !data) throw new Error(error?.message ?? "Policy detail is unavailable.");
   const detail = data as PartnerPolicyDetail;
-  const correction = await loadEndorsedCustomerDetails(createSupabaseAdminClient(),policyId,detail.customer.id);
+  const result = await supabase.rpc("partner_endorsed_insured_details_v1", {p_policy_id:policyId});
+  if(result.error && !["42883","PGRST202"].includes(result.error.code)) throw new Error("Endorsed insured details unavailable");
+  const correction = result.data as {insured_name:string;insured_address:string|null}|null;
   return {...detail, insuredCorrection: correction};
 }
 
