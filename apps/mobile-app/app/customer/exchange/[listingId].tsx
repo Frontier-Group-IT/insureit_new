@@ -1,4 +1,6 @@
 import { ExchangeListingActions } from '@/components/exchange/ExchangeListingActions';
+import { UniversalBottomTabs } from '@/components/ui';
+import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,7 +14,8 @@ import { Platform,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { CustomerAccountContext } from '@/lib/customer-context';
 
 import { getSelectedCustomerContext } from '@/lib/customer-context';
 import {
@@ -72,10 +75,12 @@ function healthTone(ok: boolean) {
 
 export default function ExchangeVehicleDetailScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ listingId?: string | string[] }>();
   const listingId = Array.isArray(params.listingId) ? params.listingId[0] : params.listingId;
 
   const [customerId, setCustomerId] = useState<string | null>(null);
+  const [selectedContext, setSelectedContext] = useState<CustomerAccountContext | null>(null);
   const [vehicle, setVehicle] = useState<ExchangeFeedWithCover | null>(null);
   const [healthDetail, setHealthDetail] = useState<ExchangeListingDetail | null>(null);
   const [similar, setSimilar] = useState<ExchangeFeedWithCover[]>([]);
@@ -114,6 +119,7 @@ export default function ExchangeVehicleDetailScreen() {
       const context = await getSelectedCustomerContext();
       if (!context) throw new Error('No active customer account is selected.');
       setCustomerId(context.customer_id);
+      setSelectedContext(context);
 
       const [rows, detail] = await Promise.all([
         getExchangeMarketplaceFeed({ limit: 100 }) as Promise<ExchangeFeedWithCover[]>,
@@ -247,22 +253,25 @@ export default function ExchangeVehicleDetailScreen() {
 
   if (loading && !vehicle) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <StatusBar style="light" backgroundColor="#081F48" />
         <View style={styles.centerState}>
           <View style={styles.stateIcon}><MaterialCommunityIcons name="truck-outline" size={28} color="#164BB8" /></View>
           <Text style={styles.stateTitle}>Opening vehicle</Text>
           <Text style={styles.stateCopy}>Loading the latest Exchange details.</Text>
         </View>
+        {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
       </SafeAreaView>
     );
   }
 
   if (!vehicle || error) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <StatusBar style="light" backgroundColor="#081F48" />
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} style={styles.circleButton}>
-            <MaterialCommunityIcons name="arrow-left" size={21} color="#0F1D33" />
+            <MaterialCommunityIcons name="arrow-left" size={21} color="#FFFFFF" />
           </Pressable>
           <Text style={styles.topBarTitle}>Vehicle details</Text>
           <View style={styles.circleButtonSpacer} />
@@ -273,6 +282,7 @@ export default function ExchangeVehicleDetailScreen() {
           <Text style={styles.stateCopy}>{error ?? 'Please try again.'}</Text>
           <Pressable onPress={() => void load()} style={styles.retryButton}><Text style={styles.retryText}>Try again</Text></Pressable>
         </View>
+        {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
       </SafeAreaView>
     );
   }
@@ -302,7 +312,8 @@ export default function ExchangeVehicleDetailScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar style="light" backgroundColor="#081F48" />
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.circleButton}>
           <MaterialCommunityIcons name="arrow-left" size={21} color="#0F1D33" />
@@ -563,6 +574,7 @@ export default function ExchangeVehicleDetailScreen() {
         </View>
   
       ) : null}
+      {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
     </SafeAreaView>
   );
 }
@@ -590,16 +602,16 @@ function HealthRow({ label, value, ok, last = false }: { label: string; value: s
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F8FA' },
-  flex: { flex: 1 },
-  content: { paddingBottom: 102 },
+  safe: { flex: 1, backgroundColor: '#081F48' },
+  flex: { flex: 1, backgroundColor: '#F7F8FA' },
+  content: { paddingBottom: 24 },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
   disabled: { opacity: 0.55 },
 
-  topBar: { minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E7EBF0' },
-  circleButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F6F8', borderWidth: 1, borderColor: '#E3E7EC' },
+  topBar: { minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#081F48', borderBottomWidth: 1, borderBottomColor: '#12305F' },
+  circleButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18345F', borderWidth: 1, borderColor: '#2E4870' },
   circleButtonSpacer: { width: 40, height: 40 },
-  topBarTitle: { flex: 1, textAlign: 'center', color: '#0F1D33', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  topBarTitle: { flex: 1, textAlign: 'center', color: '#FFFFFF', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
 
   centerState: { flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F8FA' },
   stateIcon: { width: 54, height: 54, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },
@@ -697,7 +709,7 @@ const styles = StyleSheet.create({
   similarMeta: { marginTop: 3, color: '#7B8797', fontSize: 7.8, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   similarPrice: { marginTop: 6, color: '#0F1D33', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
 
-  stickyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 72, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E0E5EC' },
+  stickyBar: { flexShrink: 0, minHeight: 72, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E0E5EC' },
   stickySecondary: { width: 112, height: 50, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#BFD1EC' },
   stickySecondaryText: { color: '#164BB8', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   stickyPrimary: { flex: 1, height: 50, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#164BB8' },
