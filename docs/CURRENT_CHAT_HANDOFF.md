@@ -1,3 +1,7 @@
+## 2026-12-07 — Customer Documents & KYC popup
+
+- **2026-12-07 — Customer Documents & KYC popup layout:** set a 380 dp list card capped at 82% screen height, flexible scrolling body sized for three standard rows on normal displays, centered full empty state, remove header cross, retain bottom Close, add sibling outside-tap dismiss target only for list state with busy guard. Keep upload/delete confirmation and document access unchanged. Extend existing CI regression. Branch only; native visual QA and release pending.
+
 ## 2026-12-05 — Customer web Policy Register row navigation
 
 - **2026-12-05 — Customer web Policy Register full-row navigation:** replace unreliable table-row pseudo-element overlay with scoped client row click handler, retaining native first-cell Link for keyboard and standard link behavior. Preserve account/source URL, text selection, interactive descendants, hover styling, responsive mobile cards and data scope. Add source regression to existing register segmentation script. Branch only; CI/browser QA and merge/deployment pending.
