@@ -152,7 +152,8 @@ export default function PolicyDetailScreen() {
                 </View>
                 <View style={styles.entityBody}>
                   <View style={styles.customerVehicleTitleRow}>
-                    <Text numberOfLines={1} style={styles.entityTitle}>{data.customer.name || "Customer"}</Text>
+                    <Text numberOfLines={1} style={styles.entityTitle}>{data.insuredCorrection?.insured_name || data.customer.name || "Customer"}</Text>
+                    {data.insuredCorrection?.insured_address ? <Text numberOfLines={2}>{data.insuredCorrection.insured_address}</Text> : null}
                     {data.vehicle?.vehicle_no ? (
                       <Text numberOfLines={1} style={styles.customerVehicleRegistration}>|  {data.vehicle.vehicle_no}</Text>
                     ) : null}
