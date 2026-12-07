@@ -50,11 +50,7 @@ function yearMatch(vehicle: ExchangeHomeVehicle, range: YearRange) {
     (range.from === null || vehicle.year >= range.from) &&
     (range.to === null || vehicle.year <= range.to);
 }
-function yearLabel(range: YearRange) {
-  if (range.from === null && range.to === null) return 'Year';
-  if (range.from === range.to) return String(range.from);
-  return range.from === null ? 'Up to ' + range.to : range.to === null ? range.from + '+' : range.from + '–' + range.to;
-}
+
 
 const categories: ExchangeHomeCategory[] = ['All', 'Truck', 'Tipper', 'Pickup', 'Bus', 'Construction'];
 const budgets: BudgetFilter[] = ['All', 'Under 15L', '15-25L', '25-40L', '40L+'];
@@ -389,29 +385,6 @@ export function ExchangeMarketplaceHome({
             <MaterialCommunityIcons name="chevron-right" size={16} color="#164BB8" />
           </Pressable>
         </View>
-        <View style={styles.searchFilterRow}>
-          <MaterialCommunityIcons name="magnify" size={21} color="#8190A5" />
-          <View style={styles.searchEntry}>
-            <CustomerAnimatedSearchInput
-              value={query}
-              onChangeText={onQueryChange}
-              placeholder="Search trucks, tippers or vehicles"
-              idleHints={["Search trucks, tippers or vehicles", "Search by make or model", "Search by vehicle type"]}
-              accessibilityLabel="Search exchange vehicles"
-              returnKeyType="search"
-              style={styles.searchInput}
-            />
-          </View>
-          {query ? (
-            <Pressable onPress={() => onQueryChange('')} hitSlop={8} accessibilityLabel="Clear search">
-              <MaterialCommunityIcons name="close-circle" size={18} color="#9AA5B5" />
-            </Pressable>
-          ) : null}
-
-        </View>
-
-
-
         <View style={styles.carouselWrap}>
           <ScrollView
             ref={carouselRef}
@@ -498,24 +471,26 @@ export function ExchangeMarketplaceHome({
           </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.quickFilterRail}
-        >
-          <QuickFilter
-            label={budget === 'All' ? 'Budget' : budget}
-            active={budget !== 'All'}
-            onPress={() => openFilters('Budget')}
-          />
-          <QuickFilter label="Make & Model" onPress={() => openFilters()} />
-          <QuickFilter label={yearLabel(year)} active={yearLabel(year) !== 'Year'} onPress={() => openFilters('Year')} />
-          <QuickFilter
-            label={sortMode === 'Recommended' ? 'Sort' : sortMode}
-            active={sortMode !== 'Recommended'}
-            onPress={() => openFilters('Sort by')}
-          />
-        </ScrollView>
+        <View style={styles.searchFilterRow}>
+          <MaterialCommunityIcons name="magnify" size={21} color="#8190A5" />
+          <View style={styles.searchEntry}>
+            <CustomerAnimatedSearchInput
+              value={query}
+              onChangeText={onQueryChange}
+              placeholder="Search trucks, tippers or vehicles"
+              idleHints={["Search trucks, tippers or vehicles", "Search by make or model", "Search by vehicle type"]}
+              accessibilityLabel="Search exchange vehicles"
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+          </View>
+          {query ? (
+            <Pressable onPress={() => onQueryChange('')} hitSlop={8} accessibilityLabel="Clear search">
+              <MaterialCommunityIcons name="close-circle" size={18} color="#9AA5B5" />
+            </Pressable>
+          ) : null}
+
+        </View>
 
         <View style={styles.vehicleList}>
           {visibleVehicles.map((vehicle) => (
@@ -738,23 +713,6 @@ function VehicleCard({
   );
 }
 
-function QuickFilter({
-  label,
-  active = false,
-  onPress,
-}: {
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} style={[styles.quickFilter, active && styles.quickFilterActive]}>
-      <Text style={[styles.quickFilterText, active && styles.quickFilterTextActive]}>{label}</Text>
-      <MaterialCommunityIcons name="chevron-down" size={14} color={active ? '#164BB8' : '#657286'} />
-    </Pressable>
-  );
-}
-
 type FilterSelection = { category: ExchangeHomeCategory; budget: BudgetFilter; year: YearRange; sortMode: SortMode };
 const defaultFilters: FilterSelection = { category: 'All', budget: 'All', year: allYears, sortMode: 'Recommended' };
 const filterTabs = [
@@ -945,11 +903,6 @@ const styles = StyleSheet.create({
   floatingSortContainer: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', zIndex: 10 },
   floatingSortButton: { minHeight: 48, paddingHorizontal: 22, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F0EBFF', shadowColor: '#30246C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   floatingSortText: { color: '#142441', fontSize: 13, fontWeight: '800' },
-  quickFilterRail: { marginTop: 10, paddingRight: 14, gap: 7 },
-  quickFilter: { height: 34, borderRadius: 17, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
-  quickFilterActive: { backgroundColor: '#EEF4FF', borderColor: '#B9CFF4' },
-  quickFilterText: { color: '#657286', fontSize: 8.8, fontWeight: '800' },
-  quickFilterTextActive: { color: '#164BB8', fontWeight: '900' },
 
   vehicleList: { marginTop: 11, gap: 10 },
   vehicleCard: { overflow: 'hidden', borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
