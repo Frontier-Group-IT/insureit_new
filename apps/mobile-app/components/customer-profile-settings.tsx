@@ -184,6 +184,7 @@ export function CustomerProfileSettings() {
           <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
         </Pressable>
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
+      <Pressable accessibilityRole="button" onPress={() => setActionDialog('sign-out')} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
       <Modal visible={patternSetup && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={()=>{if(!patternSaving){setPatternSetup(false);setFirstPattern(null);}}}>
         <View style={styles.modalBackdrop}><View style={[styles.modalCard,{alignItems:'center'}]}>
           <Text style={styles.modalTitle}>{firstPattern?'Confirm your pattern':'Create your pattern'}</Text>
@@ -264,6 +265,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+
+
   modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:12},
   modalCard:{backgroundColor:'#FFFFFF',borderRadius:20,padding:18,gap:8},
   modalTitle:{fontSize:18,fontWeight:'700',color:palette.navy,textAlign:'center'},
