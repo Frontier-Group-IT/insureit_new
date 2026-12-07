@@ -22,7 +22,7 @@ function policyIdFromPath(pathname: string) {
 }
 
 function findEditFooter() {
-  return document.querySelector<HTMLElement>("[data-policy-edit-action-footer]");
+  return document.querySelector<HTMLElement>("[data-policy-edit-action-footer]:not([data-endorsement-protected])");
 }
 
 export function PolicyEditCopyFooterActions() {

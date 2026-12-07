@@ -14,6 +14,24 @@ create table public.policy_endorsements (
  processed_by uuid not null references public.profiles(id) on delete restrict,
  created_at timestamptz not null default now()
 );
+create table public.policy_endorsement_numbers (
+ normalized_number text primary key,
+ policy_id uuid not null references public.policies(id) on delete restrict
+);
+alter table public.policy_endorsement_numbers enable row level security;
+revoke all on public.policy_endorsement_numbers from public,anon,authenticated,service_role;
+grant select,insert on public.policy_endorsement_numbers to service_role;
+create function public.guard_endorsement_policy_number_v1() returns trigger
+language plpgsql security definer set search_path='' as $
+begin
+ if new.policy_no_normalized is not null then
+ perform pg_advisory_xact_lock(hashtextextended(new.policy_no_normalized,812));
+ if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=new.policy_no_normalized and a.policy_id<>new.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
+ end if;
+ return new;
+end;$;
+revoke all on function public.guard_endorsement_policy_number_v1() from public,anon,authenticated;
+create trigger guard_endorsement_policy_number before insert or update of policy_no_normalized on public.policies for each row execute function public.guard_endorsement_policy_number_v1();
 create index policy_endorsements_policy_idx on public.policy_endorsements(policy_id,created_at,id);
 alter table public.policy_endorsements enable row level security;
 revoke all on public.policy_endorsements from public,anon,authenticated,service_role;
@@ -36,7 +54,7 @@ grant execute on function public.policy_endorsement_snapshot_v1(uuid) to service
 
 -- Block legacy copy replacement/removal once a document is part of the history.
 create function public.protect_endorsed_policy_document_v1()
-returns trigger language plpgsql security invoker set search_path='' as $$
+returns trigger language plpgsql security definer set search_path='' as $
 begin
  if exists(select 1 from public.policy_endorsements e where e.original_document_id=old.id or e.document_id=old.id) then
    raise exception 'ENDORSEMENT_DOCUMENT_IMMUTABLE';
@@ -100,6 +118,9 @@ begin
  or p_payload #>> '{policy,issuanceDate}' is distinct from p.issuance_date::text then raise exception 'ENDORSEMENT_COVERAGE_REVIEW_REQUIRED'; end if;
  if exists(select 1 from public.policies x where x.id<>p.id and x.policy_no_normalized=v_number)
  or exists(select 1 from public.policy_endorsements e where e.policy_id<>p.id and upper(regexp_replace(coalesce(e.before_details #>> '{policy,policy_no}',''),'[^A-Za-z0-9]','','g'))=v_number) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p.policy_no_normalized,812));
+ insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(p.policy_no_normalized,p.id) on conflict do nothing;
+ if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=p.policy_no_normalized and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  select pd.* into original from public.policy_documents pd where pd.policy_id=p.id and pd.document_type='policy_copy' order by pd.created_at,pd.id limit 1 for update;
  if not found then raise exception 'ENDORSEMENT_ORIGINAL_COPY_REQUIRED'; end if;
  if exists(select 1 from public.policy_documents pd where pd.storage_bucket=d.storage_bucket and pd.storage_path=d.storage_path) then raise exception 'ENDORSEMENT_COPY_ALREADY_LINKED'; end if;
@@ -112,12 +133,15 @@ begin
  -- semantic fields, ignoring timestamps updated by canonical edit.
  if (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
  or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
+ or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x)
  or v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
  or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
  insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
  values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
  insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
  values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester);
+ insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(v_number,p.id) on conflict do nothing;
+ if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_number and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  update public.policy_intake_requests set status='completed',final_policy_id=p.id,finalized_by_profile_id=p_requester,finalized_at=now(),attention_reason=null where id=i.id;
  return v_result;
 end;$$;

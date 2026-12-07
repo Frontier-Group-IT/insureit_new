@@ -95,6 +95,16 @@ export async function loadPolicyIntakeDuplicateMatches(
     }
   }
 
+  if(process.env.POLICY_ENDORSEMENT_ENABLED==="true"){
+    const aliases=await admin.from("policy_endorsement_numbers").select("normalized_number,policy_id").in("normalized_number",normalizedNumbers).returns<Array<{normalized_number:string;policy_id:string}>>();
+    if(aliases.error)return {ok:false,error:"Policy duplicate protection is temporarily unavailable."};
+    if(aliases.data?.length){
+      const targets=await admin.from("policies").select("id,policy_no,policy_no_normalized,policy_code").in("id",Array.from(new Set(aliases.data.map(a=>a.policy_id)))).returns<RegisteredPolicyRow[]>();
+      if(targets.error)return {ok:false,error:"Policy duplicate protection is temporarily unavailable."};
+      const byId=new Map((targets.data??[]).map(p=>[p.id,p]));
+      for(const a of aliases.data){const target=byId.get(a.policy_id);if(target&&!registeredPolicyByNumber.has(a.normalized_number))registeredPolicyByNumber.set(a.normalized_number,target);}
+    }
+  }
   const firstIntakeByPolicyNumber = new Map<string, HistoricalIntakeRow>();
   for (const intake of intakeResult.data ?? []) {
     const normalized = policyNumberFromIntake(intake.ocr_fields);
