@@ -74,3 +74,6 @@ This is an OTA-safe JS/TS/UI + server RPC contract change. It does not change Ex
 - Life/Health or other policies without vehicle linkage remain accessible in the fallback section.
 - Existing Partner scope cannot expose another Partner's customer, policy or claim.
 - After merge, apply the migration before publishing the corresponding OTA so the app receives the new relationship IDs.
+
+
+- **2026-12-07 — Partner vehicle artwork logo cleanup:** remove separate manufacturer badge and stacked gap from Customer Details vehicle identity, Policy Details motor identity and Claim Details hero. Keep model/category artwork, make/model text, insurer logos, non-motor icon, existing navigation and permissions. Shared Android/iOS Partner App only; regression updated. CI and device visual QA pending; no native/backend changes or production publish before approval.
