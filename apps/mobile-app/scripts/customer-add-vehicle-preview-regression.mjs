@@ -56,3 +56,12 @@ assert.match(selector, /selectedLogo\?: ImageSourcePropType \| null/);
 assert.match(selector, /selectedLogo \? <Image source=\{selectedLogo\}/);
 assert.match(page, /if \(locked\) \{[\s\S]*?••••/);
 console.log('Add Vehicle compact banner, model-only preview and optional selector logo contracts passed.');
+
+// Keyboard should close only for successful (including previously fetched) RC lookups.
+assert.match(page, /import \{[^\n]*\bKeyboard\b[^\n]*\} from 'react-native'/);
+assert.match(page, /if \(lastFetchedRc === normalized && rcLookupState === 'success'\) \{\s*Keyboard\.dismiss\(\);\s*return;\s*\}/);
+assert.match(page, /setLastFetchedRc\(normalized\);\s*setRcLookupState\('success'\);\s*Keyboard\.dismiss\(\);/);
+const fetchRc = page.slice(page.indexOf('async function fetchRcDetails()'), page.indexOf('function cancel()'));
+assert.equal((fetchRc.match(/Keyboard\.dismiss\(\)/g) ?? []).length, 2);
+assert.doesNotMatch(fetchRc.slice(fetchRc.indexOf('} catch (error)')), /Keyboard\.dismiss\(\)/);
+console.log('Customer Add Vehicle RC success keyboard dismissal regression passed.');
