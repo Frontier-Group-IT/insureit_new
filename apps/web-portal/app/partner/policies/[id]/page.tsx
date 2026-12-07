@@ -60,7 +60,7 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
   const intermediary = [humanize(data.commercial.intermediary_type, ""), data.commercial.intermediary_code]
     .filter(Boolean)
     .join(" / ") || "Not recorded";
-  const customerName = valueOrFallback(data.customer.name, "Customer not recorded");
+  const customerName = valueOrFallback(data.insuredCorrection?.insured_name ?? data.customer.name, "Customer not recorded");
   const grossPremium = data.premium.gross_premium ?? data.premium.net_premium;
   const statusComplete = data.policy.status || data.policy.lifecycle_status;
 
@@ -93,8 +93,9 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
             <FormSection number="02" title="Insured & vehicle identification">
               {data.vehicle ? (
                 <div className="grid gap-x-3 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
-                  <Field label="Registration no." required value={valueOrFallback(data.vehicle.vehicle_no)} verified />
+                  <Field label="Registration no." required value={valueOrFallback(data.vehicleCorrection?.registration ?? data.vehicle.vehicle_no)} verified />
                   <Field label="Insured name" required value={customerName} />
+                  {data.insuredCorrection ? <Field label="Insured address" value={valueOrFallback(data.insuredCorrection.insured_address)} /> : null}
                   <Field label="Phone number" required value="Not recorded" />
                   <Field label="Class" required value={valueOrFallback(data.vehicle.vehicle_type)} helper={data.vehicle.vehicle_type || undefined} />
                   <Field label="Make" value={valueOrFallback(data.vehicle.make)} />
@@ -104,8 +105,8 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
                   <Field label="RTO" required value="Not recorded" />
                   <Field label="RTO name" value="Not recorded" />
                   <Field label="Capacity (CC)" value="Not recorded" />
-                  <Field label="Chassis number" value="Not recorded" />
-                  <Field label="Engine number" value="Not recorded" />
+                  <Field label="Chassis number" value={valueOrFallback(data.vehicleCorrection?.chassis)} />
+                  <Field label="Engine number" value={valueOrFallback(data.vehicleCorrection?.engine)} />
                 </div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
