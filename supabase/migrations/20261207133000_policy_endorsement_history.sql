@@ -198,6 +198,55 @@ end;$$;
 revoke all on function public.review_endorsement_financial_adjustment_v1(uuid,uuid,boolean,text) from public,anon,authenticated;
 grant execute on function public.review_endorsement_financial_adjustment_v1(uuid,uuid,boolean,text) to service_role;
 
+-- Separate posted subledger for premium and partner differences. Insurer differences
+-- also enter the existing receivable ledger. No cash movement is implied.
+alter table public.policy_endorsement_financial_adjustments
+ drop constraint policy_endorsement_financial_adjustments_status_check,
+ add constraint policy_endorsement_financial_adjustments_status_check check(status in ('Pending review','Approved','Rejected','Posted')),
+ add column posted_by uuid references public.profiles(id),
+ add column posted_at timestamptz,
+ add column posting_date date,
+ add column posting_reference text;
+create unique index endorsement_adjustment_posting_reference_uidx on public.policy_endorsement_financial_adjustments(upper(posting_reference)) where posting_reference is not null;
+create table public.policy_endorsement_adjustment_entries (
+ adjustment_id uuid not null references public.policy_endorsement_financial_adjustments(id) on delete restrict,
+ component text not null check(component in ('Premium','Insurer pay-in','Partner payout')),
+ amount numeric(14,2) not null check(amount<>0),
+ entry_date date not null,
+ document_reference text not null,
+ receivable_entry_id uuid unique references public.accounts_receivable_entries(id) on delete restrict,
+ primary key(adjustment_id,component),
+ check((component='Insurer pay-in')=(receivable_entry_id is not null))
+);
+alter table public.policy_endorsement_adjustment_entries enable row level security;
+revoke all on public.policy_endorsement_adjustment_entries from public,anon,authenticated,service_role;
+grant select,insert on public.policy_endorsement_adjustment_entries to service_role;
+create function public.post_endorsement_financial_adjustment_v1(p_id uuid,p_actor uuid,p_date date,p_reference text)
+returns void language plpgsql security invoker set search_path='' as $$
+declare a public.policy_endorsement_financial_adjustments%rowtype; v_insurer uuid; v_receivable uuid; v_ref text:=btrim(coalesce(p_reference,''));
+begin
+ if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ if not exists(select 1 from public.profiles where id=p_actor and role::text in ('accounts','admin','super_admin','it_super_user') and coalesce(is_active,true)) then raise exception 'ENDORSEMENT_ADJUSTMENT_POST_FORBIDDEN'; end if;
+ if p_date is null or p_date>current_date or length(v_ref) not between 3 and 120 then raise exception 'ENDORSEMENT_ADJUSTMENT_POST_INPUT'; end if;
+ select * into a from public.policy_endorsement_financial_adjustments where id=p_id for update;
+ if not found or a.status<>'Approved' or a.requested_by=p_actor then raise exception 'ENDORSEMENT_ADJUSTMENT_POST_UNAVAILABLE'; end if;
+ -- Lock period rows against concurrent closing; require an explicitly open period.
+ perform 1 from public.accounting_periods where p_date between period_start and period_end for update;
+ if not found or exists(select 1 from public.accounting_periods where p_date between period_start and period_end and status not in ('Open','Reopened')) then raise exception 'ENDORSEMENT_ADJUSTMENT_PERIOD_NOT_OPEN'; end if;
+ select insurance_company_id into v_insurer from public.policies where id=a.policy_id;
+ if v_insurer is null then raise exception 'ENDORSEMENT_ADJUSTMENT_INSURER_MISSING'; end if;
+ if a.payin_delta<>0 then
+   insert into public.accounts_receivable_entries(insurer_id,entry_date,entry_type,document_reference,debit_amount,credit_amount,description,created_by)
+   values(v_insurer,p_date,case when a.payin_delta>0 then 'Debit Note' else 'Credit Note' end,v_ref,greatest(a.payin_delta,0),greatest(-a.payin_delta,0),'Policy endorsement adjustment '||a.id::text,p_actor) returning id into v_receivable;
+ end if;
+ insert into public.policy_endorsement_adjustment_entries(adjustment_id,component,amount,entry_date,document_reference,receivable_entry_id)
+ select a.id,x.component,x.amount,p_date,v_ref,case when x.component='Insurer pay-in' then v_receivable else null end
+ from (values ('Premium',a.premium_delta),('Insurer pay-in',a.payin_delta),('Partner payout',a.payout_delta)) x(component,amount) where x.amount<>0;
+ update public.policy_endorsement_financial_adjustments set status='Posted',posted_by=p_actor,posted_at=now(),posting_date=p_date,posting_reference=v_ref where id=a.id;
+end;$$;
+revoke all on function public.post_endorsement_financial_adjustment_v1(uuid,uuid,date,text) from public,anon,authenticated;
+grant execute on function public.post_endorsement_financial_adjustment_v1(uuid,uuid,date,text) to service_role;
+
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object(
