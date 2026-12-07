@@ -78,7 +78,7 @@ grant select,insert,update on public.policy_endorsed_customer_details to service
 -- No table write grant; the nested policy query also enforces current customer linkage.
 grant select(policy_id,customer_id,insured_name,insured_address) on public.policy_endorsed_customer_details to authenticated;
 create policy endorsed_customer_policy_read on public.policy_endorsed_customer_details for select to authenticated
-using (exists(select 1 from public.policies p where p.id=policy_id and p.customer_id=policy_endorsed_customer_details.customer_id));
+using (exists(select 1 from public.policies p where p.id=policy_endorsed_customer_details.policy_id and p.customer_id=policy_endorsed_customer_details.customer_id));
 
 create function public.customer_endorsed_insured_details_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
@@ -100,6 +100,19 @@ begin
 end;$$;
 revoke all on function public.partner_endorsed_insured_details_v1(uuid) from public,anon;
 grant execute on function public.partner_endorsed_insured_details_v1(uuid) to authenticated;
+
+-- Service-only policy-local correction. Caller holds the policy row lock.
+create function public.save_endorsed_customer_details_v1(p_policy_id uuid,p_customer_id uuid,p_name text,p_address text,p_actor uuid)
+returns void language plpgsql security invoker set search_path='' as $$
+begin
+ if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ if not exists(select 1 from public.policies p where p.id=p_policy_id and p.customer_id=p_customer_id for update) then raise exception 'ENDORSEMENT_MASTER_CHANGED'; end if;
+ insert into public.policy_endorsed_customer_details(policy_id,customer_id,insured_name,insured_address,updated_by)
+ values(p_policy_id,p_customer_id,btrim(p_name),nullif(btrim(p_address),''),p_actor)
+ on conflict(policy_id) do update set customer_id=excluded.customer_id,insured_name=excluded.insured_name,insured_address=excluded.insured_address,updated_by=excluded.updated_by,updated_at=now();
+end;$$;
+revoke all on function public.save_endorsed_customer_details_v1(uuid,uuid,text,text,uuid) from public,anon,authenticated;
+grant execute on function public.save_endorsed_customer_details_v1(uuid,uuid,text,text,uuid) to service_role;
 
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
@@ -225,9 +238,7 @@ begin
  -- Store insured corrections on this policy only, even if the master is shared.
  if btrim(v_master->>'name') is distinct from coalesce(v_before #>> '{customer,contact_name}','')
  or nullif(btrim(v_master->>'address'),'') is distinct from nullif(v_before #>> '{customer,address}','') then
-   insert into public.policy_endorsed_customer_details(policy_id,customer_id,insured_name,insured_address,updated_by)
-   values(p.id,p.customer_id,btrim(v_master->>'name'),nullif(btrim(v_master->>'address'),''),p_requester)
-   on conflict(policy_id) do update set customer_id=excluded.customer_id,insured_name=excluded.insured_name,insured_address=excluded.insured_address,updated_by=excluded.updated_by,updated_at=now();
+   perform public.save_endorsed_customer_details_v1(p.id,p.customer_id,v_master->>'name',v_master->>'address',p_requester);
  end if;
  if (v_master->>'registration' is distinct from coalesce(v_vehicle.vehicle_no,'') or v_master->>'chassis' is distinct from coalesce(v_vehicle.chassis_no,'') or v_master->>'engine' is distinct from coalesce(v_vehicle.engine_no,'')) then
    if exists(select 1 from public.policies x where x.vehicle_id=p.vehicle_id and x.id<>p.id) or exists(select 1 from public.external_policies x where x.vehicle_id=p.vehicle_id) then raise exception 'ENDORSEMENT_SHARED_VEHICLE_REVIEW_REQUIRED'; end if;
