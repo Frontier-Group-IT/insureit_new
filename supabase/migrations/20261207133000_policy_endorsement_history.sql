@@ -81,6 +81,8 @@ declare
  v_before jsonb; v_after jsonb; v_result jsonb; v_copy uuid;
  v_number text; v_input_number text; v_registration text; v_chassis text;
  v_vehicle public.vehicles%rowtype;
+ v_customer public.customers%rowtype;
+ v_master jsonb:=p_payload #> '{endorsement,master}';
 begin
  if current_user <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
  if p_requester is null or p_payload is null then raise exception 'ENDORSEMENT_INPUT_REQUIRED'; end if;
@@ -98,6 +100,9 @@ begin
  or exists(select 1 from public.policy_intake_ai_processing_queue q where q.intake_id=i.id and q.state not in ('duplicate','exception','unsupported','failed')) then raise exception 'ENDORSEMENT_AI_RECONCILIATION_REQUIRED'; end if;
  select * into v_vehicle from public.vehicles where id=p.vehicle_id for update;
  if not found then raise exception 'ENDORSEMENT_VEHICLE_REQUIRED'; end if;
+ select * into v_customer from public.customers where id=p.customer_id for update;
+ if not found or v_customer.updated_at is distinct from (p_payload #>> '{endorsement,customerRevision}')::timestamptz or v_vehicle.updated_at is distinct from (p_payload #>> '{endorsement,vehicleRevision}')::timestamptz or p_payload #>> '{endorsement,confirmed}' is distinct from 'true' then raise exception 'ENDORSEMENT_MASTER_CHANGED'; end if;
+ if v_master is null or length(coalesce(v_master->>'name','')) not between 1 and 250 or length(coalesce(v_master->>'address',''))>2000 or length(coalesce(v_master->>'registration',''))>30 or length(coalesce(v_master->>'chassis',''))>80 or length(coalesce(v_master->>'engine',''))>80 then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
  select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_input_number
  from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='policy_number' limit 1;
  select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_registration
@@ -128,6 +133,18 @@ begin
  -- Reuse canonical edit validation and date approval; never invoke create/intake booking.
  v_result:=public.save_motor_policy_with_date_approval_v1(p_operation=>'edit',p_payload=>p_payload,p_requester=>p_requester,p_approval_id=>p_approval_id,p_policy_id=>p.id);
  if coalesce((v_result->>'ok')::boolean,false) is not true or (v_result->>'policyId')::uuid is distinct from p.id then raise exception 'ENDORSEMENT_SAVE_NOT_CONFIRMED'; end if;
+ -- A shared customer/vehicle master is not policy-local. Deny changes when
+ -- another policy references it rather than altering unrelated records.
+ if (v_master->>'name' is distinct from coalesce(v_customer.contact_name,'') or v_master->>'address' is distinct from coalesce(v_customer.address,'')) then
+   if exists(select 1 from public.policies x where x.customer_id=p.customer_id and x.id<>p.id) or exists(select 1 from public.external_policies x where x.customer_id=p.customer_id) then raise exception 'ENDORSEMENT_SHARED_CUSTOMER_REVIEW_REQUIRED'; end if;
+   update public.customers set contact_name=v_master->>'name',address=nullif(v_master->>'address',''),updated_at=now(),updated_by=p_requester where id=p.customer_id;
+ end if;
+ if (v_master->>'registration' is distinct from coalesce(v_vehicle.vehicle_no,'') or v_master->>'chassis' is distinct from coalesce(v_vehicle.chassis_no,'') or v_master->>'engine' is distinct from coalesce(v_vehicle.engine_no,'')) then
+   if exists(select 1 from public.policies x where x.vehicle_id=p.vehicle_id and x.id<>p.id) or exists(select 1 from public.external_policies x where x.vehicle_id=p.vehicle_id) then raise exception 'ENDORSEMENT_SHARED_VEHICLE_REVIEW_REQUIRED'; end if;
+   if coalesce(trim(v_master->>'registration'),'')='' or coalesce(trim(v_master->>'chassis'),'')='' or coalesce(trim(v_master->>'engine'),'')='' then raise exception 'ENDORSEMENT_VEHICLE_IDENTITY_REQUIRED'; end if;
+   if exists(select 1 from public.vehicles x where x.id<>p.vehicle_id and (x.vehicle_no_normalized=upper(regexp_replace(v_master->>'registration','[^A-Za-z0-9]','','g')) or upper(regexp_replace(coalesce(x.chassis_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(v_master->>'chassis','[^A-Za-z0-9]','','g')) or upper(regexp_replace(coalesce(x.engine_no,''),'[^A-Za-z0-9]','','g'))=upper(regexp_replace(v_master->>'engine','[^A-Za-z0-9]','','g')))) then raise exception 'ENDORSEMENT_VEHICLE_IDENTITY_CONFLICT'; end if;
+   update public.vehicles set vehicle_no=upper(trim(v_master->>'registration')),vehicle_no_normalized=upper(regexp_replace(v_master->>'registration','[^A-Za-z0-9]','','g')),chassis_no=upper(trim(v_master->>'chassis')),engine_no=upper(trim(v_master->>'engine')),updated_at=now() where id=p.vehicle_id;
+ end if;
  v_after:=public.policy_endorsement_snapshot_v1(p.id);
  -- No financial or source changes through this initial workflow. Compare
  -- semantic fields, ignoring timestamps updated by canonical edit.
