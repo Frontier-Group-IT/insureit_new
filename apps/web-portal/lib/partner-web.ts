@@ -1,3 +1,5 @@
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient, getAuthenticatedProfile, getServerAccessToken } from "@/lib/auth-server";
@@ -636,14 +638,16 @@ export async function getPartnerWebRenewalSummary(): Promise<PartnerRenewalSumma
   return data as PartnerRenewalSummary;
 }
 
-export async function getPartnerWebPolicyDetail(policyId: string): Promise<PartnerPolicyDetail> {
+export async function getPartnerWebPolicyDetail(policyId: string): Promise<PartnerPolicyDetail & {insuredCorrection: {insured_name:string;insured_address:string|null}|null}> {
   await getPartnerWebSession();
   const supabase = await createServerSupabaseClient();
   await assertCanonicalBranchResourceAccess(supabase, "policy", policyId);
 
   const { data, error } = await supabase.rpc("partner_app_policy_detail", { p_policy_id: policyId });
   if (error || !data) throw new Error(error?.message ?? "Policy detail is unavailable.");
-  return data as PartnerPolicyDetail;
+  const detail = data as PartnerPolicyDetail;
+  const correction = await loadEndorsedCustomerDetails(createSupabaseAdminClient(),policyId,detail.customer.id);
+  return {...detail, insuredCorrection: correction};
 }
 
 
