@@ -2,12 +2,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
 import { Card, Screen } from '@/components/ui';
 import { CustomerVehiclePreviewArtwork } from '@/components/customer-vehicle-preview-artwork';
 import { getCurrentSession } from '@/lib/auth';
+import { getInsurerLogoSource, getVehicleBrandLogoSource } from '@/lib/catalog-logos';
 import { customerAccountTitle, getOperationalCustomerContexts, isPortfolioCustomerContext, partnerTypeLabel, type CustomerAccountContext } from '@/lib/customer-context';
 import { lookupCustomerRc } from '@/lib/customer-rc-lookup';
 import { supabase } from '@/lib/supabase';
@@ -77,8 +78,10 @@ export default function AddVehicleScreen() {
   const [insurerFetchedLocked, setInsurerFetchedLocked] = useState(false);
   const [policyNumberFetchedLocked, setPolicyNumberFetchedLocked] = useState(false);
 
+  const selectedInsurer = companies.find((company) => company.id === selectedCompanyId) ?? null;
   const normalizedRc = normalizeRc(vehicleNo);
   const rcReady = isValidIndianRegistrationNumber(normalizedRc);
+  const showVehiclePreview = rcLookupState !== 'loading' && (!lastFetchedRc || lastFetchedRc === normalizedRc);
   const complianceKeys = useMemo(() => complianceKeysForVehicleType(vehicleType), [vehicleType]);
   const visibleDateFields = useMemo(() => {
     const all: Array<{ key: ComplianceKey; label: string; value: string; onChange: (value: string) => void }> = [
@@ -464,13 +467,13 @@ export default function AddVehicleScreen() {
           <Text style={styles.modalSub}>Register your vehicle and manage its protection in one place.</Text>
         </View>
         <View pointerEvents="none" style={styles.heroArtwork}>
-          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} />
+          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} />
         </View>
       </View>
       <Card style={styles.formCard}>
         {contexts.length > 1 ? <AccountDropdown contexts={contexts} selectedCustomerId={selectedCustomerId} open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} onSelect={(customerId) => { setSelectedCustomerId(customerId); setAccountOpen(false); setRcLookupState('idle'); setRcLookupMessage(''); setRcSuccessPopup(''); setInsurerFetchedLocked(false); setPolicyNumberFetchedLocked(false); setLastFetchedRc(''); }} /> : null}
 
-        <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle">
+        <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle" logo={getVehicleBrandLogoSource(make)}>
           <RcLookupField value={vehicleNo} state={rcLookupState} valid={rcReady} fetched={rcLookupState === 'success' && lastFetchedRc === normalizedRc} onChangeText={changeVehicleNo} onFetch={() => void fetchRcDetails()} />
           {rcLookupMessage ? <Text accessibilityLiveRegion="polite" style={styles.rcHint}>{rcLookupMessage}</Text> : null}
           <PremiumDateField label="Registration date" value={registrationDate} onPress={() => setDateTarget({ label: 'Registration date', value: registrationDate, onChange: setRegistrationDate })} />
@@ -504,8 +507,8 @@ export default function AddVehicleScreen() {
           </FormSection>
         ) : null}
 
-        <FormSection title="Policy details · Optional" icon="file-document-outline" tone="policy">
-          <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={companies.find((company) => company.id === selectedCompanyId) ?? null} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+        <FormSection title="Policy details · Optional" icon="file-document-outline" tone="policy" logo={getInsurerLogoSource(selectedInsurer?.name)}>
+          <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
           <MaskedCodeField locked={policyNumberFetchedLocked} icon="identifier" label="Policy no." value={policyNo} onChangeText={setPolicyNo} />
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy start date', value: policyStartDate, onChange: (value) => { setPolicyStartDate(value); setPolicyEndDate((current) => current || defaultPolicyEndDate(value)); }, autoEnd: true })} /></View>
@@ -572,8 +575,8 @@ export default function AddVehicleScreen() {
   );
 }
 
-function FormSection({ title, icon, tone = 'default', children }: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; tone?: 'default' | 'vehicle' | 'identity' | 'operational' | 'policy'; children: React.ReactNode }) {
-  return <View style={[styles.section, tone === 'vehicle' && styles.vehicleSection, tone === 'identity' && styles.identitySection, tone === 'operational' && styles.operationalSection, tone === 'policy' && styles.policySection]}><View style={[styles.sectionHeader, tone === 'vehicle' && styles.vehicleSectionHeader, tone === 'identity' && styles.identitySectionHeader, tone === 'operational' && styles.operationalSectionHeader, tone === 'policy' && styles.policySectionHeader]}><View style={[styles.sectionIcon, tone === 'vehicle' && styles.vehicleSectionIcon, tone === 'identity' && styles.identitySectionIcon, tone === 'operational' && styles.operationalSectionIcon, tone === 'policy' && styles.policySectionIcon]}><MaterialCommunityIcons name={icon} size={18} color="#0A43A3" /></View><Text style={styles.sectionTitle}>{title}</Text></View><View style={styles.sectionBody}>{children}</View></View>;
+function FormSection({ title, icon, logo, tone = 'default', children }: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; logo?: ImageSourcePropType | null; tone?: 'default' | 'vehicle' | 'identity' | 'operational' | 'policy'; children: React.ReactNode }) {
+  return <View style={[styles.section, tone === 'vehicle' && styles.vehicleSection, tone === 'identity' && styles.identitySection, tone === 'operational' && styles.operationalSection, tone === 'policy' && styles.policySection]}><View style={[styles.sectionHeader, tone === 'vehicle' && styles.vehicleSectionHeader, tone === 'identity' && styles.identitySectionHeader, tone === 'operational' && styles.operationalSectionHeader, tone === 'policy' && styles.policySectionHeader]}><View style={[styles.sectionIcon, tone === 'vehicle' && styles.vehicleSectionIcon, tone === 'identity' && styles.identitySectionIcon, tone === 'operational' && styles.operationalSectionIcon, tone === 'policy' && styles.policySectionIcon]}>{logo ? <Image source={logo} style={styles.sectionLogo} resizeMode="contain" accessible={false} /> : <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />}</View><Text style={styles.sectionTitle}>{title}</Text></View><View style={styles.sectionBody}>{children}</View></View>;
 }
 
 function RcLookupField({ value, state, valid, fetched, onChangeText, onFetch }: { value: string; state: RcLookupState; valid: boolean; fetched: boolean; onChangeText: (value: string) => void; onFetch: () => void }) {
@@ -830,6 +833,7 @@ const styles = StyleSheet.create({
   identitySectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#D9CCF8' },
   operationalSectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#B9E6D0' },
   policySectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#F1D1A6' },
+  sectionLogo: { width: 23, height: 23 },
   sectionTitle: { color: palette.navy, fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800', letterSpacing: 0 },
   sectionBody: { padding: 10, gap: 8 },
   field: { gap: 5 },
