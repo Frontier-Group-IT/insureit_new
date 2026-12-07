@@ -563,11 +563,12 @@ function IntentCard({ title, copy, artwork, tone, onPress }: {
   const borderColor = tone === 'orange' ? '#FFAA57' : tone === 'green' ? '#43E9BD' : tone === 'indigo' ? '#BB7CFF' : '#4CBFFF';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={copy} onPress={onPress} style={({ pressed }) => [styles.intentCard, { borderColor }, pressed && styles.pressed]}>
-      <Image source={artwork} resizeMode="contain" style={styles.intentArtwork} accessible={false} />
+      <View pointerEvents="none" style={styles.intentArtworkFrame}>
+        <Image source={artwork} resizeMode="cover" style={styles.intentArtwork} accessible={false} />
+      </View>
       <View style={styles.intentBannerCopy}>
         <Text style={styles.intentTitle}>{title}</Text>
         <Text style={styles.intentCopy}>{copy}</Text>
-        <View style={styles.intentArrow}><MaterialCommunityIcons name="chevron-right" size={22} color="#081F48" /></View>
       </View>
     </Pressable>
   );
@@ -834,13 +835,13 @@ const styles = StyleSheet.create({
   featuredHeadingText: { fontSize: 16, fontWeight: '900', color: '#0A2146' },
   featuredViewAll: { fontSize: 11, fontWeight: '800', color: '#1455AB' },
   carouselWrap: { marginTop: 10 },
-  intentCard: { aspectRatio: 16 / 9, borderRadius: 15, padding: 16, borderWidth: 1, overflow: 'hidden', backgroundColor: '#081F48', justifyContent: 'center' },
-  // Native Image needs explicit dimensions; absolute edges alone can retain intrinsic JPEG sizing.
-  intentArtwork: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  intentBannerCopy: { width: '49%', alignItems: 'flex-start', gap: 5 },
+  intentCard: { aspectRatio: 16 / 9, borderRadius: 15, borderWidth: 1, overflow: 'hidden', backgroundColor: '#081F48', justifyContent: 'center' },
+  // Separate the full-bleed artwork frame from text padding on both native platforms.
+  intentArtworkFrame: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' },
+  intentArtwork: { width: '100%', height: '100%' },
+  intentBannerCopy: { marginLeft: 16, width: '44%', alignItems: 'flex-start', gap: 5 },
   intentTitle: { color: '#FFFFFF', fontSize: 19, lineHeight: 23, fontWeight: '900', fontStyle: 'italic', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   intentCopy: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '500', textShadowColor: '#000000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
-  intentArrow: { marginTop: 7, width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 
   featureRail: { paddingHorizontal: 12, gap: 12 },
   featureCard: { width: 330, overflow: 'hidden', borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE7F0' },
