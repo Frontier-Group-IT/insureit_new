@@ -51,27 +51,12 @@ console.log('Customer Home native manual and idle vehicle carousel contracts pas
 
 assert.match(marquee, /elapsed \* 28 \/ 1000/, 'Legacy Android and other platforms retain 28 logical pixels per second');
 
+// Temporary iOS touch recovery: native manual scroll remains available, but
+// automatic frame-driven commands are prohibited until physical touch UAT passes.
 const ios = home.slice(home.indexOf('function IOSVehicleMarquee('));
 assert.match(home, /Platform.OS === 'ios' \? <IOSVehicleMarquee/);
-assert.match(ios, /useFrameCallback\(frame =>/);
-assert.match(ios, /useAnimatedScrollHandler/);
-assert.match(ios, /<Reanimated.ScrollView/);
-assert.match(ios, /scrollTo\(ref, next, 0, false\)/);
-assert.match(ios, /elapsed \* 28 \/ 1000/, 'iOS automatic scrolling matches Android at 28 logical pixels per second');
-assert.match(ios, /Date.now\(\) < pauseUntil.value/);
-assert.match(ios, /pauseUntil.value = Date.now\(\) \+ 3000/);
-assert.match(ios, /onTouchCancel=\{endTouch\}/);
-assert.match(ios, /!reducedMotion/);
-assert.match(ios, /active=\{focused && foreground\}/);
-assert.match(ios, /!enabled.value \|\| !ready.value/);
-assert.match(ios, /manual.value = false/);
-assert.ok(!ios.includes('requestAnimationFrame'));
-console.log('iOS UI-thread carousel contracts passed.');
-
-assert.match(ios, /contentWidth - viewportWidth >= cycleWidth \* 2 - 1/);
-assert.match(ios, /if \(manual.value\) pauseUntil.value/);
-assert.match(ios, /touchDeadline.value/);
-assert.match(ios, /observedOffset.value/);
-assert.match(ios, /startup sample/);
-assert.match(ios, /motionKnown/);
-assert.match(ios, /AppState.currentState == null/);
+assert.match(ios, /<ScrollView\s+horizontal/);
+assert.match(ios, /directionalLockEnabled/);
+assert.match(ios, /vehicles\.map\(vehicle => renderCard\(vehicle, vehicle\.id\)\)/);
+assert.doesNotMatch(ios, /scrollTo\(|useFrameCallback|requestAnimationFrame|Reanimated/);
+console.log('iOS native manual carousel touch-recovery contracts passed.');

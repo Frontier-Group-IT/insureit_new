@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Platform, Alert, Animated, Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
-import Reanimated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 
 import { BrandLogo } from '@/components/first-look';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
@@ -193,6 +192,7 @@ export default function CustomerMockupHomeScreen() {
       style={styles.scroll}
       contentContainerStyle={[styles.body, { paddingBottom: 112 + Math.max(insets.bottom, 10) }]}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadDashboard('refresh')} tintColor={palette.navy} colors={[palette.navy]} />}
     >
       <DashboardIntro firstName={firstName} lastUpdated={lastUpdated} attentionCount={attentionCount} groupName={selectedContext?.group_name} onAttentionPress={openPrimaryAction} />
@@ -402,9 +402,9 @@ function QuickActionDock({ renewalDue, claimTasks, onRenewals, onQuote, onChalla
 
 function QuickAction({ icon, image, label, badge, animateBadge, tone, color, onPress }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; image?: ImageSourcePropType; label: string; badge?: number; animateBadge?: boolean; tone: string; color: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.quickAction, pressed && styles.cardPressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.quickAction, pressed && styles.cardPressed]}>
       {badge ? <ActionBadge value={badge} animated={Boolean(animateBadge)} /> : null}
-      <View style={[styles.quickIcon, { backgroundColor: tone }]}>
+      <View pointerEvents="none" style={[styles.quickIcon, { backgroundColor: tone }]}>
         {image ? <Image source={image} style={styles.quickIconArtwork} resizeMode="contain" /> : <MaterialCommunityIcons name={icon} size={22} color={color} />}
       </View>
       <Text
@@ -422,14 +422,14 @@ function ActionBadge({ value, animated }: { value: number; animated: boolean }) 
   useEffect(() => {
     if (!animated) return;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0, duration: 900, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(pulse, { toValue: 0, duration: 900, useNativeDriver: true, isInteraction: false }),
     ]));
     loop.start();
     return () => loop.stop();
   }, [animated, pulse]);
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.11] });
-  return <Animated.View style={[styles.actionBadge, { transform: [{ scale }] }]}><Text style={styles.actionBadgeText}>{value}</Text></Animated.View>;
+  return <Animated.View pointerEvents="none" style={[styles.actionBadge, { transform: [{ scale }] }]}><Text style={styles.actionBadgeText}>{value}</Text></Animated.View>;
 }
 
 function ClaimsSummaryCard({ totalCount, openCount, settledCount, totalAmount, openAmount, settledAmount, pendingActionCount, onOpenAll, onOpenOpen, onOpenCompleted, onPendingAction }: { totalCount: number; openCount: number; settledCount: number; totalAmount: number; openAmount: number; settledAmount: number; pendingActionCount: number; onOpenAll: () => void; onOpenOpen: () => void; onOpenCompleted: () => void; onPendingAction: () => void }) {
@@ -500,6 +500,7 @@ function KycRequiredModal({ visible, application, reviewNotes, onStart, onDismis
   const awaitingReview = application?.status === 'submitted' || application?.status === 'under_review';
   const changesRequested = application?.status === 'changes_requested';
   const started = Boolean(application?.partner_type);
+  if (!visible) return null;
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onDismiss}>
       <View style={styles.kycBackdrop}>
@@ -847,161 +848,20 @@ function LegacyVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
   </View>;
 }
 
-// iOS drives native scroll offsets synchronously on the UI thread, not through
-// repeated JS-to-native commands. Native drag and deceleration retain control.
+// iOS touch recovery: use a bounded native horizontal scroller, with no
+// programmatic scroll commands while the user interacts with Home. Automatic
+// motion is deliberately suspended on iOS until device-level touch UAT passes.
 function IOSVehicleMarquee({ vehicles, renderCard }: VehicleMarqueeProps) {
-  const [width, setWidth] = useState(0);
-  const [focused, setFocused] = useState(false);
-  const [foreground, setForeground] = useState(AppState.currentState == null || AppState.currentState === 'active');
-  const [reducedMotion, setReducedMotion] = useState(true);
-  const [motionKnown, setMotionKnown] = useState(false);
-  const signature = vehicles.map(vehicle => vehicle.id).join('|');
-  const cycleWidth = vehicles.length * 250;
-  const looping = vehicles.length > 1 && width > 0 && cycleWidth - 10 > width && !reducedMotion;
-  useFocusEffect(useCallback(() => {
-    setFocused(true);
-    return () => setFocused(false);
-  }, []));
-  useEffect(() => {
-    let alive = true;
-    let revision = 0;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const readMotion = (attempt = 0) => {
-      const current = ++revision;
-      void AccessibilityInfo.isReduceMotionEnabled().then(value => {
-        if (alive && current === revision) { setReducedMotion(value); setMotionKnown(true); }
-      }).catch(() => {
-        if (!alive || current !== revision) return;
-        if (attempt < 2) retry = setTimeout(() => readMotion(attempt + 1), 500);
-        else console.warn('[ios-vehicle-carousel] reduced-motion query unavailable; auto-scroll disabled until next activation');
-      });
-    };
-    const app = AppState.addEventListener('change', state => {
-      setForeground(state === 'active');
-      if (state === 'active') { clearTimeout(retry); readMotion(); }
-    });
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { ++revision; clearTimeout(retry); setReducedMotion(value); setMotionKnown(true); });
-    readMotion();
-    return () => { alive = false; clearTimeout(retry); app.remove(); motion.remove(); };
-  }, [focused]);
-  useEffect(() => {
-    console.info('[ios-vehicle-carousel] eligibility', { width, cycleWidth, focused, foreground, motionKnown, reducedMotion, looping });
-  }, [width, cycleWidth, focused, foreground, motionKnown, reducedMotion, looping]);
-  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ overflow: 'hidden' }}>
-    {looping ? <IOSVehicleLoop key={signature} vehicles={vehicles} renderCard={renderCard} cycleWidth={cycleWidth} viewportWidth={width} active={focused && foreground} /> :
-      <ScrollView horizontal directionalLockEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-        {vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
-      </ScrollView>}
+  return <View style={{ overflow: 'hidden', flexShrink: 0 }} pointerEvents="box-none">
+    <ScrollView
+      horizontal
+      directionalLockEnabled
+      keyboardShouldPersistTaps="handled"
+      showsHorizontalScrollIndicator={false}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ gap: 10 }}
+    >
+      {vehicles.map(vehicle => renderCard(vehicle, vehicle.id))}
+    </ScrollView>
   </View>;
-}
-
-function IOSVehicleLoop({ vehicles, renderCard, cycleWidth, viewportWidth, active }: VehicleMarqueeProps & { cycleWidth: number; viewportWidth: number; active: boolean }) {
-  const ref = useAnimatedRef<React.ComponentRef<typeof Reanimated.ScrollView>>();
-  const ready = useSharedValue(false);
-  const initialized = useSharedValue(false);
-  const enabled = useSharedValue(false);
-  const position = useSharedValue(cycleWidth);
-  const touching = useSharedValue(false);
-  const pauseUntil = useSharedValue(0);
-  const manual = useSharedValue(false);
-  const touchDeadline = useSharedValue(0);
-  const observedOffset = useSharedValue(0);
-  const frameCount = useSharedValue(0);
-  const contentExtent = useSharedValue(0);
-  useEffect(() => {
-    if (!active) return;
-    const timer = setTimeout(() => {
-      console.info('[ios-vehicle-carousel] startup sample', { ready: ready.value, initialized: initialized.value, frames: frameCount.value, requestedOffset: position.value, observedOffset: observedOffset.value, contentWidth: contentExtent.value, touching: touching.value, manual: manual.value, cooldownMs: Math.max(0, pauseUntil.value - Date.now()) });
-    }, 4500);
-    return () => clearTimeout(timer);
-  }, [active, ready, initialized, frameCount, position, observedOffset, contentExtent, touching, manual, pauseUntil]);
-  useEffect(() => {
-    enabled.value = active;
-    if (!active) {
-      touching.value = false;
-      manual.value = false;
-      pauseUntil.value = 0;
-    }
-    return () => { enabled.value = false; };
-  }, [active, enabled, touching, manual, pauseUntil]);
-
-  const handler = useAnimatedScrollHandler({
-    onBeginDrag: event => {
-      manual.value = true;
-      touching.value = true;
-      touchDeadline.value = Date.now() + 10000;
-      position.value = event.contentOffset.x;
-      pauseUntil.value = Date.now() + 3000;
-    },
-    onScroll: event => {
-      const moved = Math.abs(event.contentOffset.x - observedOffset.value) > 0.1;
-      observedOffset.value = event.contentOffset.x;
-      if ((touching.value || manual.value) && moved) {
-        position.value = event.contentOffset.x;
-        if (touching.value) touchDeadline.value = Date.now() + 10000;
-        pauseUntil.value = Date.now() + 3000;
-      }
-    },
-    onEndDrag: event => {
-      touching.value = false;
-      position.value = event.contentOffset.x;
-      pauseUntil.value = Date.now() + 3000;
-    },
-    onMomentumBegin: () => {
-      if (manual.value) pauseUntil.value = Date.now() + 3000;
-    },
-    onMomentumEnd: event => {
-      if (!manual.value) return;
-      touching.value = false;
-      position.value = event.contentOffset.x;
-      pauseUntil.value = Date.now() + 3000;
-    },
-  });
-  useFrameCallback(frame => {
-    'worklet';
-    if (!enabled.value || !ready.value) return;
-    frameCount.value += 1;
-    if (!initialized.value) {
-      initialized.value = true;
-      position.value = cycleWidth;
-      scrollTo(ref, cycleWidth, 0, false);
-      return;
-    }
-    if (touching.value && Date.now() >= touchDeadline.value) touching.value = false;
-    if (touching.value || Date.now() < pauseUntil.value) return;
-    // Native scroll events extend the cooldown during inertia. A missing
-    // momentum-end event cannot permanently latch the automatic animation.
-    manual.value = false;
-    const elapsed = Math.min(frame.timeSincePreviousFrame ?? 0, 50);
-    let next = position.value + elapsed * 28 / 1000;
-    if (next >= cycleWidth * 2 || next < cycleWidth) next = cycleWidth + ((next % cycleWidth) + cycleWidth) % cycleWidth;
-    position.value = next;
-    scrollTo(ref, next, 0, false);
-  });
-  const endTouch = () => {
-    touching.value = false;
-    pauseUntil.value = Date.now() + 3000;
-  };
-  return <Reanimated.ScrollView
-    ref={ref}
-    horizontal
-    directionalLockEnabled
-    showsHorizontalScrollIndicator={false}
-    scrollEventThrottle={16}
-    contentInsetAdjustmentBehavior="never"
-    onContentSizeChange={contentWidth => {
-      contentExtent.value = contentWidth;
-      // Require usable scroll range, not exact native rounding of three copies.
-      ready.value = contentWidth - viewportWidth >= cycleWidth * 2 - 1;
-    }}
-    onTouchStart={() => { touching.value = true; manual.value = true; touchDeadline.value = Date.now() + 10000; pauseUntil.value = Date.now() + 3000; }}
-    onTouchMove={() => { touchDeadline.value = Date.now() + 10000; }}
-    onTouchEnd={endTouch}
-    onTouchCancel={endTouch}
-    onScroll={handler}
-  >
-    {[0, 1, 2].map(copy => <View key={copy} accessibilityElementsHidden={copy !== 1} importantForAccessibility={copy !== 1 ? 'no-hide-descendants' : 'auto'} style={{ flexDirection: 'row', gap: 10, paddingRight: 10, width: cycleWidth }}>
-      {vehicles.map(vehicle => renderCard(vehicle, copy + ':' + vehicle.id))}
-    </View>)}
-  </Reanimated.ScrollView>;
 }
