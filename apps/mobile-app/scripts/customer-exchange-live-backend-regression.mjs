@@ -219,3 +219,9 @@ if (home.includes('style={styles.filterButton}')) throw new Error('Exchange must
 for (const contract of ['style={styles.floatingSortContainer}', 'accessibilityLabel="Sort by"', "onPress={() => openFilters('Sort by')}", "position: 'absolute', left: 0, right: 0, bottom: 14", 'paddingBottom: 92', '<Text style={styles.sheetTitle}>Sort by</Text>']) {
   if (!home.includes(contract)) throw new Error('Exchange floating Sort by contract missing: ' + contract);
 }
+
+const locationTrigger = 'onPress={() => setLocationVisible(true)} style={styles.selectedLocationRow}';
+if (home.split(locationTrigger).length !== 2) throw new Error('Exchange must have exactly one location filter trigger');
+const listHeaderStart = home.indexOf('<View style={styles.listHeader}>');
+const quickFilterStart = home.indexOf('contentContainerStyle={styles.quickFilterRail}', listHeaderStart);
+if (listHeaderStart < 0 || quickFilterStart < 0 || !home.slice(listHeaderStart, quickFilterStart).includes(locationTrigger)) throw new Error('Location filter must be beside vehicle results heading');
