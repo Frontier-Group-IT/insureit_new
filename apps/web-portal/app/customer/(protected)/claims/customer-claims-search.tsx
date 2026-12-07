@@ -19,6 +19,7 @@ export function CustomerClaimsSearch({ initialQuery, accountId, suggestions }: {
       const next = new URLSearchParams(params.toString());
       next.set("account", accountId);
       if (query.trim()) next.set("q", query.trim()); else next.delete("q");
+      next.delete("filter");
       next.delete("page");
       startTransition(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
     }, 300);
