@@ -248,6 +248,9 @@ for (const token of ['pagingEnabled', 'onMomentumScrollEnd', 'carouselRef.curren
 
 // All four reference JPEGs share a 16:9 frame. Explicit dimensions prevent native intrinsic-size cropping.
 const intentCard = home.slice(home.indexOf('function IntentCard('), home.indexOf('function FeaturedVehicleCard('));
-if (!intentCard.includes('source={artwork} resizeMode="contain" style={styles.intentArtwork}')) throw new Error('Exchange artwork must fit fully inside banner');
-if (!home.includes("intentArtwork: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }")) throw new Error('Exchange banner artwork must have explicit full frame dimensions');
+if (!intentCard.includes('source={artwork} resizeMode="cover" style={styles.intentArtwork}')) throw new Error('Exchange artwork must fill banner without letterboxing');
+if (!home.includes("intentArtworkFrame: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' }") || !home.includes("intentArtwork: { width: '100%', height: '100%' }")) throw new Error('Exchange banner artwork must fill independent full frame');
+if (!intentCard.includes('pointerEvents="none"') || !intentCard.includes('onPress={onPress}')) throw new Error('Exchange full banner must remain clickable');
+if (intentCard.includes('chevron-right') || home.includes('intentArrow')) throw new Error('Remove circular arrows inside Exchange banners only');
+if (!home.includes("intentBannerCopy: { marginLeft: 16, width: '44%'")) throw new Error('Banner copy must stay in its left text area');
 if (!home.includes('intentCard: { aspectRatio: 16 / 9')) throw new Error('Exchange artwork frame must retain 16:9 aspect ratio');
