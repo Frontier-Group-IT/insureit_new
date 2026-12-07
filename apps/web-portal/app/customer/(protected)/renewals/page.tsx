@@ -13,7 +13,7 @@ export default async function CustomerRenewalsPage({
 }) {
   const params = searchParams ? await searchParams : {};
   const { account, accounts } = await resolveCustomerWebScope(params.account);
-  const renewals = await loadCustomerRenewals(account.id);
+  const renewals = await loadCustomerRenewals(account.id, true);
   const items = renewals.items.map(item => ({
     id: item.id,
     title: item.title,
@@ -23,6 +23,7 @@ export default async function CustomerRenewalsPage({
     reference: item.meta || "",
     insurerName: item.insurer_name,
     expiry: formatRenewalExpiry(item.expiry_date),
+    expiryDate: item.expiry_date,
     daysUntil: item.days_until,
     status: item.status,
   }));
@@ -36,7 +37,7 @@ export default async function CustomerRenewalsPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/renewals" />
-      <CustomerRenewalsRegister accountId={account.id} items={items} categories={categories} />
+      <CustomerRenewalsRegister key={account.id} accountId={account.id} items={items} categories={categories} />
     </div>
   );
 }

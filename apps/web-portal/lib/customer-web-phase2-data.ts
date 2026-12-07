@@ -30,7 +30,7 @@ export type CustomerRenewalItem = {
   vehicle_no: string;
   expiry_date: string;
   days_until: number;
-  status: "due" | "expired";
+  status: "due" | "expired" | "upcoming";
   meta: string | null;
   insurer_name: string | null;
 };
@@ -57,7 +57,7 @@ const renewalDescriptors: Array<{
   { key: "fitness", title: "Fitness", expiry: (vehicle) => vehicle.fitness_expiry_date },
 ];
 
-export const loadCustomerRenewals = cache(async (customerId: string) => {
+export const loadCustomerRenewals = cache(async (customerId: string, includeUpcoming = false) => {
   const [vehicles, policies] = await Promise.all([
     loadCustomerWebVehicles(customerId),
     loadCustomerWebPolicies(customerId),
@@ -79,11 +79,13 @@ export const loadCustomerRenewals = cache(async (customerId: string) => {
       if (!expiry) continue;
       const days = daysUntil(expiry, today);
       const status = days < 0 ? "expired" : days <= CUSTOMER_RENEWAL_DUE_WINDOW_DAYS ? "due" : null;
-      if (!status) continue;
+      if (!Number.isFinite(days) || (!status && !includeUpcoming)) continue;
       const summary = summaries.get(descriptor.key);
       if (!summary) continue;
-      summary[status] += 1;
-      summary.total_pending += 1;
+      if (status) {
+        summary[status] += 1;
+        summary.total_pending += 1;
+      }
       items.push({
         id: `${descriptor.key}:${vehicle.id}:${expiry}`,
         key: descriptor.key,
@@ -92,7 +94,7 @@ export const loadCustomerRenewals = cache(async (customerId: string) => {
         vehicle_no: customerDisplayVehicleNo(vehicle),
         expiry_date: expiry,
         days_until: days,
-        status,
+        status: status ?? "upcoming",
         meta: descriptor.meta?.(vehicle, policy) ?? null,
         insurer_name: descriptor.key === "insurance_policy" ? policy?.insurer_name ?? null : null,
       });
@@ -102,7 +104,7 @@ export const loadCustomerRenewals = cache(async (customerId: string) => {
   return {
     summaries: renewalDescriptors.map((item) => summaries.get(item.key) as CustomerRenewalSummary),
     items: items.sort((left, right) => left.days_until - right.days_until),
-    total_pending: items.length,
+    total_pending: items.filter((item) => item.status !== "upcoming").length,
     expired_count: items.filter((item) => item.status === "expired").length,
     due_count: items.filter((item) => item.status === "due").length,
   };
