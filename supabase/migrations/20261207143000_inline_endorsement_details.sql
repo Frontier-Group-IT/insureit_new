@@ -291,4 +291,27 @@ end;$$;
 revoke all on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) from public,anon,authenticated;
 grant execute on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) to service_role;
 
+-- The current intake source is independent of an optionally uploaded endorsement.
+-- Neither historical document metadata nor its underlying object may be replaced.
+create or replace function public.protect_endorsement_storage_object_v1()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from public.policy_endorsements e join public.policy_documents pd on pd.id in (e.original_document_id,e.document_id) where pd.storage_bucket=old.bucket_id and pd.storage_path=old.name)
+ or exists(select 1 from public.policy_endorsements e join public.policy_intake_documents d on d.id=e.source_document_id where d.storage_bucket=old.bucket_id and d.storage_path=old.name) then raise exception 'ENDORSEMENT_STORAGE_IMMUTABLE'; end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end;$$;
+revoke all on function public.protect_endorsement_storage_object_v1() from public,anon,authenticated;
+create function public.protect_endorsement_intake_source_v1()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from public.policy_endorsements e where e.source_document_id=old.id) then
+   if tg_op='DELETE' then raise exception 'ENDORSEMENT_DOCUMENT_IMMUTABLE'; end if;
+   if new.storage_bucket is distinct from old.storage_bucket or new.storage_path is distinct from old.storage_path or new.file_name is distinct from old.file_name or new.mime_type is distinct from old.mime_type or new.file_size is distinct from old.file_size or new.intake_id is distinct from old.intake_id then raise exception 'ENDORSEMENT_DOCUMENT_IMMUTABLE'; end if;
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end;$$;
+revoke all on function public.protect_endorsement_intake_source_v1() from public,anon,authenticated;
+create trigger protect_endorsement_intake_source before update or delete on public.policy_intake_documents for each row execute function public.protect_endorsement_intake_source_v1();
 commit;

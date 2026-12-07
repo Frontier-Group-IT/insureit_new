@@ -110,4 +110,16 @@ do $$begin
  if (select count(*) from public.policies where business_line='Motor')<>4 then raise exception 'Failed conversion changed policy'; end if;
  if has_function_privilege('authenticated','public.convert_motor_endorsement_business_line_v1(uuid,uuid,jsonb)','execute') then raise exception 'Client conversion permission leaked'; end if;
 end$$;
+set role service_role;
+do $$begin
+ begin
+ delete from storage.objects where bucket_id='policy-documents' and name='source/14.pdf';
+ raise exception 'Source PDF deletion accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_STORAGE_IMMUTABLE' then raise; end if; end;
+ begin
+ update public.policy_intake_documents set storage_path='changed.pdf' where id='00000000-0000-0000-0000-000000000054';
+ raise exception 'Source metadata change accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_DOCUMENT_IMMUTABLE' then raise; end if; end;
+end$$;
+reset role;
 \echo Actual inline endorsement transaction regression passed.

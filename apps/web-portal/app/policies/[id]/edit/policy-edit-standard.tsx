@@ -275,6 +275,10 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   }
 
   if (isNonMotor) {
+    const query=await searchParams;
+    const history=process.env.POLICY_ENDORSEMENT_ENABLED==="true"?await loadEndorsementHistory(id):[];
+    const correction=await loadEndorsedCustomerDetails(admin,id,customer.id);
+    if(query?.history&&history.length)return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={id} history={history} selected={query.history}/></AppShell>;
     const manufacturers = (await getActiveVehicleManufacturerOptions()).map(option => option.value);
     const details = nonMotorDetailsResult.data;
     const risk = details?.risk_details ?? {};
@@ -303,11 +307,11 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       customerMode: "existing",
       customerId: customer.id,
       customerType: customer.customer_type === "corporate" ? "Organisation" : "Individual",
-      insuredName: customer.company_name?.trim() || customer.contact_name,
-      contactName: customer.contact_name,
-      phone: customer.phone ?? "",
+      insuredName: correction?.insured_name ?? (customer.company_name?.trim() || customer.contact_name),
+      contactName: correction?.insured_name ?? customer.contact_name,
+      phone: correction?.insured_phone ?? customer.phone ?? "",
       email: customer.email ?? "",
-      address: customer.address ?? "",
+      address: correction ? correction.insured_address ?? "" : customer.address ?? "",
       policyNumber: policy.policy_no,
       insurerId: policy.insurance_company_id,
       productName: policy.policy_product ?? policy.policy_type,
@@ -393,6 +397,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
 
     return (
       <AppShell title="Edit Policy">
+        {history.length?<EndorsementHistoryPanel policyId={id} history={history}/>:null}
         <PolicyRemarksActionStyle />
         <div data-policy-edit-form>
           <PolicyCommercialShell

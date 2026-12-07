@@ -50,7 +50,7 @@ export async function loadEndorsementHistory(policyId:string):Promise<Endorsemen
  const admin=createSupabaseAdminClient();
  const {data,error}=await admin.from("policy_endorsements").select("id,created_at,before_details,file_name,document_id,original_document_id,original_file_name").eq("policy_id",policyId).order("created_at",{ascending:true}).returns<EndorsementHistory[]>();
  if(error){if(error.code==="42P01"||error.code==="PGRST205")return [];throw Error("Endorsement history unavailable");}
- return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,...safe}=r.before_details;void payin;void payout;
+ return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,life_health_case,life_health,non_motor,...safe}=r.before_details;void payin;void payout;void life_health_case;void life_health;void non_motor;
  const policy=safe.policy as Record<string,unknown>|null;
  // Policy-level history is an explicit public-to-editor allowlist, not a raw database row.
  const keys=["policy_no","policy_code","business_line","policy_type","insurance_company_id","start_date","end_date","issuance_date","idv","remarks","rm_name","intermediary_code"];
