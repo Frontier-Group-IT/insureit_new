@@ -507,7 +507,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
           insurers={insurerOptions}
           rms={rmOptions}
           sources={sourceOptions}
-          initialValues={initialValues}
+          initialValues={endorsement?{...initialValues,policyNo:endorsement.incomingNumber||initialValues.policyNo}:initialValues}
           commercialAccess={commercialAccess}
         />
         {!endorsement?<PolicyLinkedMasterActions
@@ -524,7 +524,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
           createdAt={policy.created_at}
           updatedAt={policy.updated_at}
         />
-        <PolicyEditActionFooter />
+        <PolicyEditActionFooter protectedCopy={Boolean(endorsement)||history.length>0} />
       </div>
     </AppShell>
   );
