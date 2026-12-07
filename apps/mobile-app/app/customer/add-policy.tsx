@@ -3,13 +3,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
 import { Message, Screen } from '@/components/ui';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { getInsurerLogoSource, getVehicleBrandLogoSource } from '@/lib/catalog-logos';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { getCurrentSession } from '@/lib/auth';
 import { getOperationalCustomerContexts, isPortfolioCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { supabase } from '@/lib/supabase';
@@ -123,6 +122,23 @@ export default function AddPolicyScreen() {
     setPolicyCopy({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size ?? null });
   }
 
+  function cancel() {
+    if (saving) return;
+    const leave = () => {
+      if (router.canGoBack()) router.back();
+      else router.replace(contexts.some(isPortfolioCustomerContext) ? '/customer/group/policies' : '/customer/policies');
+    };
+    const hasUnsavedDetails = Boolean(
+      (selectedVehicleId && !lockedToRouteVehicle) || selectedCompanyId || policyNo.trim() ||
+      policyType || startDate || endDate || premium || idv || policyCopy
+    );
+    if (!hasUnsavedDetails) return leave();
+    Alert.alert('Discard policy details?', 'Your unsaved changes will be lost.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: leave },
+    ]);
+  }
+
   async function save() {
     setMessage('');
     if (saving) return;
@@ -232,13 +248,15 @@ export default function AddPolicyScreen() {
           <View style={styles.flex}><Text style={styles.policyCopyTitle}>{policyCopy ? 'Policy copy selected' : 'Upload Policy Copy'}</Text><Text style={styles.policyCopyText} numberOfLines={1}>{policyCopy?.name ?? 'PDF or image, up to 5 MB'}</Text></View>
           <MaterialCommunityIcons name="upload-outline" size={20} color="#0A43A3" />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Save Policy" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={save} style={({ pressed }) => [styles.savePolicyButton, (pressed || saving) && styles.savePolicyDim]}>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg width="100%" height="100%"><Defs><LinearGradient id="policySave" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#EF4444" /><Stop offset="1" stopColor="#BC1025" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#policySave)" /></Svg>
-          </View>
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : null}
-          <Text style={styles.savePolicyText}>{saving ? 'Saving policy...' : 'Save Policy'}</Text>
-        </Pressable>
+        <View style={styles.policyActionRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel" accessibilityState={{ disabled: saving }} disabled={saving} onPress={cancel} style={({ pressed }) => [styles.cancelPolicyButton, (pressed || saving) && styles.savePolicyDim]}>
+            <Text style={styles.cancelPolicyText}>Cancel</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Save Policy" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={save} style={({ pressed }) => [styles.savePolicyButton, (pressed || saving) && styles.savePolicyDim]}>
+            {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+            <Text style={styles.savePolicyText}>{saving ? 'Saving...' : 'Save Policy'}</Text>
+          </Pressable>
+        </View>
       </View>
       <PremiumCalendarModal
         target={dateTarget}
@@ -489,7 +507,10 @@ const styles = StyleSheet.create({
   moneyCard: { padding: 8, gap: 5, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8E5', backgroundColor: '#F9FDFB' },
   moneyInputShell: { backgroundColor: '#F3FCF7', borderColor: '#CDE9DA' },
   moneyIcon: { width: 23, height: 23, borderRadius: 7, backgroundColor: '#E5F6EB', alignItems: 'center', justifyContent: 'center' },
-  savePolicyButton: { minHeight: 49, borderRadius: 15, overflow: 'hidden', backgroundColor: '#C51629', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 2 },
+  policyActionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
+  cancelPolicyButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  cancelPolicyText: { color: '#475569', fontSize: 14, fontWeight: '600' },
+  savePolicyButton: { flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#071D49', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   savePolicyDim: { opacity: 0.75 },
   savePolicyText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   field: { gap: 5 },

@@ -24,7 +24,7 @@ const pages = [
   ['../app/customer/claims.tsx', /<CustomerSearchBar[\s\S]*?idleHints=\{\[/],
   ['../app/customer/vehicles.tsx', /<CustomerAnimatedSearchInput[\s\S]*?idleHints=\{\[/],
   ['../app/customer/start-claim.tsx', /<CustomerAnimatedSearchInput[\s\S]*?idleHints=\{\[/],
-  ['../app/customer/add-policy.tsx', /<CustomerAnimatedSearchInput[\s\S]*?idleHints=\{\[/],
+  ['../app/customer/add-policy.tsx', /<AnchoredSearchSelect[\s\S]*?fixedInput/],
   ['../app/customer/support.tsx', /<CustomerAnimatedSearchInput[^>]*idleHints=\{\[/],
   ['../app/customer/help-faqs.tsx', /<CustomerAnimatedSearchInput[^>]*idleHints=\{\[/],
   ['../app/customer/exchange/search.tsx', /<CustomerAnimatedSearchInput[\s\S]*?idleHints=\{\[/],
@@ -57,3 +57,10 @@ assert.match(search, /if \(!value\.trim\(\)\) setChosen\(''\)/, "Cleared query r
 const vehicleClear = readFileSync(new URL('../app/customer/vehicles.tsx', import.meta.url), 'utf8');
 assert.match(vehicleClear, /setSearchQuery\(''\); Keyboard\.dismiss\(\)/, "Vehicle search clear restores list and dismisses keyboard.");
 assert.match(policies, /!query\.trim\(\) \|\| text\.includes/, "Policies display applicable records after clear.");
+
+// Add Policy now delegates both search fields to the shared animated selector.
+const addPolicy = readFileSync(new URL('../app/customer/add-policy.tsx', import.meta.url), 'utf8');
+const anchoredSelector = readFileSync(new URL('../components/anchored-search-select.tsx', import.meta.url), 'utf8');
+assert.equal((addPolicy.match(/<AnchoredSearchSelect/g) || []).length, 2);
+assert.match(anchoredSelector, /<CustomerAnimatedSearchInput[\s\S]*?idleHints=\{\[/);
+assert.match(anchoredSelector, /onChangeText=\{onQueryChange\}/);
