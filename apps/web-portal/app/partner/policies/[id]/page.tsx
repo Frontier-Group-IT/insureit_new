@@ -93,7 +93,7 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
             <FormSection number="02" title="Insured & vehicle identification">
               {data.vehicle ? (
                 <div className="grid gap-x-3 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
-                  <Field label="Registration no." required value={valueOrFallback(data.vehicle.vehicle_no)} verified />
+                  <Field label="Registration no." required value={valueOrFallback(data.vehicleCorrection?.registration ?? data.vehicle.vehicle_no)} verified />
                   <Field label="Insured name" required value={customerName} />
                   {data.insuredCorrection ? <Field label="Insured address" value={valueOrFallback(data.insuredCorrection.insured_address)} /> : null}
                   <Field label="Phone number" required value="Not recorded" />
@@ -105,8 +105,8 @@ export default async function PartnerPolicyDetailPage({ params }: { params: Prom
                   <Field label="RTO" required value="Not recorded" />
                   <Field label="RTO name" value="Not recorded" />
                   <Field label="Capacity (CC)" value="Not recorded" />
-                  <Field label="Chassis number" value="Not recorded" />
-                  <Field label="Engine number" value="Not recorded" />
+                  <Field label="Chassis number" value={valueOrFallback(data.vehicleCorrection?.chassis)} />
+                  <Field label="Engine number" value={valueOrFallback(data.vehicleCorrection?.engine)} />
                 </div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
