@@ -61,17 +61,31 @@ alter table public.policy_endorsements enable row level security;
 revoke all on public.policy_endorsements from public,anon,authenticated,service_role;
 grant select,insert on public.policy_endorsements to service_role;
 
+-- Policy-local insured identity; never modify the shared customer master.
+create table public.policy_endorsed_customer_details (
+ policy_id uuid primary key references public.policies(id) on delete restrict,
+ customer_id uuid not null references public.customers(id) on delete restrict,
+ insured_name text not null check (length(btrim(insured_name)) between 1 and 250),
+ insured_address text check (length(insured_address)<=2000),
+ updated_by uuid not null references public.profiles(id),
+ updated_at timestamptz not null default now()
+);
+alter table public.policy_endorsed_customer_details enable row level security;
+revoke all on public.policy_endorsed_customer_details from public,anon,authenticated,service_role;
+grant select,insert,update on public.policy_endorsed_customer_details to service_role;
+
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object(
  'policy',to_jsonb(p),
- 'customer',jsonb_build_object('contact_name',c.contact_name,'company_name',c.company_name,'phone',c.phone,'email',c.email,'address',c.address,'customer_type',c.customer_type),
+ 'customer',jsonb_build_object('contact_name',coalesce(ec.insured_name,c.contact_name),'company_name',c.company_name,'phone',c.phone,'email',c.email,'address',case when ec.policy_id is not null then ec.insured_address else c.address end,'customer_type',c.customer_type),
  'vehicle',to_jsonb(v),
  'premium',(select to_jsonb(x) from public.policy_premium_details x where x.policy_id=p.id),
  'payin',(select to_jsonb(x) from public.policy_payin_details x where x.policy_id=p.id),
  'payout',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at,x.id),'[]'::jsonb) from public.policy_intermediary_payouts x where x.policy_id=p.id))
  from public.policies p join public.customers c on c.id=p.customer_id
- left join public.vehicles v on v.id=p.vehicle_id where p.id=p_policy_id;
+ left join public.vehicles v on v.id=p.vehicle_id
+ left join public.policy_endorsed_customer_details ec on ec.policy_id=p.id and ec.customer_id=p.customer_id where p.id=p_policy_id;
 $$;
 revoke all on function public.policy_endorsement_snapshot_v1(uuid) from public,anon,authenticated;
 grant execute on function public.policy_endorsement_snapshot_v1(uuid) to service_role;
@@ -181,11 +195,12 @@ begin
  -- Reuse canonical edit validation and date approval; never invoke create/intake booking.
  v_result:=public.save_motor_policy_with_date_approval_v1(p_operation=>'edit',p_payload=>p_payload,p_requester=>p_requester,p_approval_id=>p_approval_id,p_policy_id=>p.id);
  if coalesce((v_result->>'ok')::boolean,false) is not true or (v_result->>'policyId')::uuid is distinct from p.id then raise exception 'ENDORSEMENT_SAVE_NOT_CONFIRMED'; end if;
- -- A shared customer/vehicle master is not policy-local. Deny changes when
- -- another policy references it rather than altering unrelated records.
- if (v_master->>'name' is distinct from coalesce(v_customer.contact_name,'') or v_master->>'address' is distinct from coalesce(v_customer.address,'')) then
-   if exists(select 1 from public.policies x where x.customer_id=p.customer_id and x.id<>p.id) or exists(select 1 from public.external_policies x where x.customer_id=p.customer_id) then raise exception 'ENDORSEMENT_SHARED_CUSTOMER_REVIEW_REQUIRED'; end if;
-   update public.customers set contact_name=v_master->>'name',address=nullif(v_master->>'address',''),updated_at=now(),updated_by=p_requester where id=p.customer_id;
+ -- Store insured corrections on this policy only, even if the master is shared.
+ if btrim(v_master->>'name') is distinct from coalesce(v_before #>> '{customer,contact_name}','')
+ or nullif(btrim(v_master->>'address'),'') is distinct from nullif(v_before #>> '{customer,address}','') then
+   insert into public.policy_endorsed_customer_details(policy_id,customer_id,insured_name,insured_address,updated_by)
+   values(p.id,p.customer_id,btrim(v_master->>'name'),nullif(btrim(v_master->>'address'),''),p_requester)
+   on conflict(policy_id) do update set customer_id=excluded.customer_id,insured_name=excluded.insured_name,insured_address=excluded.insured_address,updated_by=excluded.updated_by,updated_at=now();
  end if;
  if (v_master->>'registration' is distinct from coalesce(v_vehicle.vehicle_no,'') or v_master->>'chassis' is distinct from coalesce(v_vehicle.chassis_no,'') or v_master->>'engine' is distinct from coalesce(v_vehicle.engine_no,'')) then
    if exists(select 1 from public.policies x where x.vehicle_id=p.vehicle_id and x.id<>p.id) or exists(select 1 from public.external_policies x where x.vehicle_id=p.vehicle_id) then raise exception 'ENDORSEMENT_SHARED_VEHICLE_REVIEW_REQUIRED'; end if;
