@@ -195,8 +195,8 @@ const yearFilterContracts = [
   'vehicle.year <= range.to',
   'budgetMatch(vehicle, budget) && yearMatch(vehicle, year)',
   '[budget, year, sortMode, vehicles]',
-  "openFilters('Year')",
-  "openFilters('Budget')",
+  "label: 'Year'",
+  "label: 'Budget'",
   "openFilters('Sort by')",
   'onApply(draft)',
   'disabled={invalidRange}',
@@ -214,3 +214,20 @@ const yearFilterContracts = [
 for (const contract of yearFilterContracts) {
   if (!home.includes(contract)) throw new Error('Exchange tabbed year filter contract missing: ' + contract);
 }
+
+if (home.includes('style={styles.filterButton}')) throw new Error('Exchange must not retain the old inline filter button');
+for (const contract of ['style={styles.floatingSortContainer}', 'accessibilityLabel="Sort by"', "onPress={() => openFilters('Sort by')}", "position: 'absolute', left: 0, right: 0, bottom: 14", 'paddingBottom: 92', '<Text style={styles.sheetTitle}>Sort by</Text>']) {
+  if (!home.includes(contract)) throw new Error('Exchange floating Sort by contract missing: ' + contract);
+}
+
+const locationTrigger = 'onPress={() => setLocationVisible(true)} style={styles.selectedLocationRow}';
+if (home.split(locationTrigger).length !== 2) throw new Error('Exchange must have exactly one location filter trigger');
+const listHeaderStart = home.indexOf('<View style={styles.listHeader}>');
+const searchStart = home.indexOf('<View style={styles.searchFilterRow}>', listHeaderStart);
+if (listHeaderStart < 0 || searchStart < 0 || !home.slice(listHeaderStart, searchStart).includes(locationTrigger)) throw new Error('Location filter must be beside vehicle results heading');
+
+if (home.split('<View style={styles.searchFilterRow}>').length !== 2 || home.split('accessibilityLabel="Search exchange vehicles"').length !== 2) throw new Error('Exchange must have exactly one search box');
+const vehicleListStart = home.indexOf('<View style={styles.vehicleList}>', listHeaderStart);
+if (searchStart < listHeaderStart || vehicleListStart <= searchStart) throw new Error('Search box must sit between results heading and vehicle cards');
+if (home.includes('<QuickFilter') || home.includes('styles.quickFilterRail')) throw new Error('Separate quick filter chips must be removed');
+if (!home.slice(searchStart, vehicleListStart).includes('onChangeText={onQueryChange}')) throw new Error('Relocated search must retain existing search behavior');

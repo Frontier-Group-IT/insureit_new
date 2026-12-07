@@ -50,11 +50,7 @@ function yearMatch(vehicle: ExchangeHomeVehicle, range: YearRange) {
     (range.from === null || vehicle.year >= range.from) &&
     (range.to === null || vehicle.year <= range.to);
 }
-function yearLabel(range: YearRange) {
-  if (range.from === null && range.to === null) return 'Year';
-  if (range.from === range.to) return String(range.from);
-  return range.from === null ? 'Up to ' + range.to : range.to === null ? range.from + '+' : range.from + '–' + range.to;
-}
+
 
 const categories: ExchangeHomeCategory[] = ['All', 'Truck', 'Tipper', 'Pickup', 'Bus', 'Construction'];
 const budgets: BudgetFilter[] = ['All', 'Under 15L', '15-25L', '25-40L', '40L+'];
@@ -389,34 +385,6 @@ export function ExchangeMarketplaceHome({
             <MaterialCommunityIcons name="chevron-right" size={16} color="#164BB8" />
           </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => setLocationVisible(true)} style={styles.selectedLocationRow}>
-          <MaterialCommunityIcons name="map-marker" size={18} color="#1764D8" />
-          <Text numberOfLines={1} style={styles.selectedLocationText}>{selectedLocation ?? 'All locations'}</Text>
-          <MaterialCommunityIcons name="chevron-down" size={17} color="#1764D8" />
-        </Pressable>
-        <View style={styles.searchFilterRow}>
-          <MaterialCommunityIcons name="magnify" size={21} color="#8190A5" />
-          <View style={styles.searchEntry}>
-            <CustomerAnimatedSearchInput
-              value={query}
-              onChangeText={onQueryChange}
-              placeholder="Search trucks, tippers or vehicles"
-              idleHints={["Search trucks, tippers or vehicles", "Search by make or model", "Search by vehicle type"]}
-              accessibilityLabel="Search exchange vehicles"
-              returnKeyType="search"
-              style={styles.searchInput}
-            />
-          </View>
-          {query ? (
-            <Pressable onPress={() => onQueryChange('')} hitSlop={8} accessibilityLabel="Clear search">
-              <MaterialCommunityIcons name="close-circle" size={18} color="#9AA5B5" />
-            </Pressable>
-          ) : null}
-
-        </View>
-
-
-
         <View style={styles.carouselWrap}>
           <ScrollView
             ref={carouselRef}
@@ -496,31 +464,33 @@ export function ExchangeMarketplaceHome({
             <Text style={styles.sectionTitle}>{category === 'All' ? 'Vehicles for you' : category}</Text>
             <Text style={styles.sectionSubtitle}>{visibleVehicles.length} matching vehicles</Text>
           </View>
-          <Pressable onPress={() => openFilters()} style={styles.filterButton}>
-            <MaterialCommunityIcons name="tune-variant" size={16} color="#0F1D33" />
-            <Text style={styles.filterButtonText}>Filters</Text>
-            {category !== 'All' || budget !== 'All' || yearLabel(year) !== 'Year' || sortMode !== 'Recommended' ? <View style={styles.filterDot} /> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel={selectedLocation ? 'Change location: ' + selectedLocation : 'All locations'} onPress={() => setLocationVisible(true)} style={styles.selectedLocationRow}>
+            <MaterialCommunityIcons name="map-marker" size={16} color="#1764D8" />
+            <Text numberOfLines={1} style={styles.selectedLocationText}>{selectedLocation ?? 'All locations'}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={15} color="#1764D8" />
           </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.quickFilterRail}
-        >
-          <QuickFilter
-            label={budget === 'All' ? 'Budget' : budget}
-            active={budget !== 'All'}
-            onPress={() => openFilters('Budget')}
-          />
-          <QuickFilter label="Make & Model" onPress={() => openFilters()} />
-          <QuickFilter label={yearLabel(year)} active={yearLabel(year) !== 'Year'} onPress={() => openFilters('Year')} />
-          <QuickFilter
-            label={sortMode === 'Recommended' ? 'Sort' : sortMode}
-            active={sortMode !== 'Recommended'}
-            onPress={() => openFilters('Sort by')}
-          />
-        </ScrollView>
+        <View style={styles.searchFilterRow}>
+          <MaterialCommunityIcons name="magnify" size={21} color="#8190A5" />
+          <View style={styles.searchEntry}>
+            <CustomerAnimatedSearchInput
+              value={query}
+              onChangeText={onQueryChange}
+              placeholder="Search trucks, tippers or vehicles"
+              idleHints={["Search trucks, tippers or vehicles", "Search by make or model", "Search by vehicle type"]}
+              accessibilityLabel="Search exchange vehicles"
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+          </View>
+          {query ? (
+            <Pressable onPress={() => onQueryChange('')} hitSlop={8} accessibilityLabel="Clear search">
+              <MaterialCommunityIcons name="close-circle" size={18} color="#9AA5B5" />
+            </Pressable>
+          ) : null}
+
+        </View>
 
         <View style={styles.vehicleList}>
           {visibleVehicles.map((vehicle) => (
@@ -562,6 +532,13 @@ export function ExchangeMarketplaceHome({
         </Pressable>
 
       </ScrollView>
+
+      <View pointerEvents="box-none" style={styles.floatingSortContainer}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Sort by" onPress={() => openFilters('Sort by')} style={({ pressed }) => [styles.floatingSortButton, pressed && styles.pressed]}>
+          <MaterialCommunityIcons name="swap-vertical" size={19} color="#142441" />
+          <Text style={styles.floatingSortText}>Sort by</Text>
+        </Pressable>
+      </View>
 
       <FilterSheet
         visible={filterVisible}
@@ -736,23 +713,6 @@ function VehicleCard({
   );
 }
 
-function QuickFilter({
-  label,
-  active = false,
-  onPress,
-}: {
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} style={[styles.quickFilter, active && styles.quickFilterActive]}>
-      <Text style={[styles.quickFilterText, active && styles.quickFilterTextActive]}>{label}</Text>
-      <MaterialCommunityIcons name="chevron-down" size={14} color={active ? '#164BB8' : '#657286'} />
-    </Pressable>
-  );
-}
-
 type FilterSelection = { category: ExchangeHomeCategory; budget: BudgetFilter; year: YearRange; sortMode: SortMode };
 const defaultFilters: FilterSelection = { category: 'All', budget: 'All', year: allYears, sortMode: 'Recommended' };
 const filterTabs = [
@@ -796,7 +756,7 @@ function FilterSheet({ visible, initialTab, category, budget, year, sortMode, on
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Filters</Text>
+            <Text style={styles.sheetTitle}>Sort by</Text>
             <Pressable accessibilityLabel="Close filters" onPress={onClose} style={styles.sheetClose}>
               <MaterialCommunityIcons name="close" size={22} color="#596579" />
             </Pressable>
@@ -858,15 +818,15 @@ function FilterSheet({ visible, initialTab, category, budget, year, sortMode, on
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 18, paddingBottom: 36, backgroundColor: '#F8FAFD' },
+  content: { paddingHorizontal: 18, paddingBottom: 92, backgroundColor: '#F8FAFD' },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
 
   pageHeadingRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pageTitle: { flexShrink: 0, color: '#0A2146', fontSize: 19, fontWeight: '900' },
   sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#C2D9FA', backgroundColor: '#E7F1FF' },
   sellHeadingText: { flexShrink: 1, textAlign: 'right', fontSize: 9, lineHeight: 12, color: '#164BB8', fontWeight: '800' },
-  selectedLocationRow: { marginTop: 12, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  selectedLocationText: { maxWidth: '85%', color: '#123F8F', fontSize: 12, fontWeight: '800' },
+  selectedLocationRow: { flexShrink: 1, minWidth: 0, maxWidth: '48%', minHeight: 34, borderRadius: 17, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
+  selectedLocationText: { flexShrink: 1, minWidth: 0, color: '#123F8F', fontSize: 12, fontWeight: '800' },
   addNewLocationButton: { marginTop: 10, minHeight: 49, backgroundColor: '#EDF6FF', borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   addLocationMethod: { gap: 16, paddingTop: 14 },
   addLocationExplanation: { color: '#66788E', fontSize: 12, lineHeight: 19 },
@@ -939,15 +899,10 @@ const styles = StyleSheet.create({
   pricePillText: { color: '#0D7C58', fontSize: 7.8, fontWeight: '900' },
   trustText: { flex: 1, color: '#687588', textAlign: 'right', fontSize: 7.6, fontWeight: '800' },
 
-  listHeader: { marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  filterButton: { height: 34, borderRadius: 17, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
-  filterButtonText: { color: '#0F1D33', fontSize: 9, fontWeight: '900' },
-  filterDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#164BB8' },
-  quickFilterRail: { marginTop: 10, paddingRight: 14, gap: 7 },
-  quickFilter: { height: 34, borderRadius: 17, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
-  quickFilterActive: { backgroundColor: '#EEF4FF', borderColor: '#B9CFF4' },
-  quickFilterText: { color: '#657286', fontSize: 8.8, fontWeight: '800' },
-  quickFilterTextActive: { color: '#164BB8', fontWeight: '900' },
+  listHeader: { marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  floatingSortContainer: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', zIndex: 10 },
+  floatingSortButton: { minHeight: 48, paddingHorizontal: 22, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F0EBFF', shadowColor: '#30246C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  floatingSortText: { color: '#142441', fontSize: 13, fontWeight: '800' },
 
   vehicleList: { marginTop: 11, gap: 10 },
   vehicleCard: { overflow: 'hidden', borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
