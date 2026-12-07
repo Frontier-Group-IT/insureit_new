@@ -216,7 +216,7 @@ export default function AddPolicyScreen() {
         </View>
         <View style={styles.referenceCard}>
           <View style={styles.referenceFieldRow}>
-            <CatalogFieldIcon source={getInsurerLogoSource(selectedInsurer?.name)} fallback="domain" />
+            <View style={styles.referenceIconSlot}><CatalogFieldIcon source={getInsurerLogoSource(selectedInsurer?.name)} fallback="domain" /></View>
             <View style={styles.flex}>
           <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => { setVehicleOpen(false); setInsurerOpen((value) => !value); }} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
             </View>
@@ -299,7 +299,7 @@ function CatalogFieldIcon({ source, fallback }: { source: ReturnType<typeof getV
 
 function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, onToggle, onQueryChange, onSelect }: { vehicles: Vehicle[]; protection: Map<string, ProtectionState>; query: string; selectedVehicle: Vehicle | null; open: boolean; onToggle: () => void; onQueryChange: (value: string) => void; onSelect: (vehicle: Vehicle) => void }) {
   return <View style={styles.referenceFieldRow}>
-    <CatalogFieldIcon source={getVehicleBrandLogoSource(selectedVehicle?.make)} fallback="car-outline" />
+    <View style={styles.referenceIconSlot}><CatalogFieldIcon source={getVehicleBrandLogoSource(selectedVehicle?.make)} fallback="car-outline" /></View>
     <View style={styles.vehicleField}>
       <AnchoredSearchSelect
         label="Vehicle Number *"
@@ -319,7 +319,7 @@ function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, o
         icon="car-outline"
         hideLeadingIcon
         fixedInput
-        inlineOnAndroid
+        inlineInput
         onToggle={onToggle}
         onQueryChange={onQueryChange}
         onSelect={option => {
@@ -341,7 +341,7 @@ function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, on
       selectedLabel={selectedInsurer?.name ?? null}
       selectedMeta={selectedInsurer?.branch_name ?? null}
       fixedInput
-      inlineOnAndroid
+      inlineInput
       placeholder="Select insurer"
       searchPlaceholder="Search insurer"
       query={query}
@@ -498,7 +498,8 @@ const styles = StyleSheet.create({
   heroArtwork: { width: '100%', height: '100%', transform: [{ scale: 1.12 }] },
   formCard: { gap: 8 },
   referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
-  referenceFieldRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  referenceFieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  referenceIconSlot: { marginTop: 23 },
   redFieldIcon: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDEBEC' },
   catalogLogoWrap: { backgroundColor: '#FFFFFF' },
   catalogLogo: { width: 30, height: 30 },

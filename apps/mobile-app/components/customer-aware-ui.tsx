@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InlineSelectorScrollContext } from '@/components/anchored-search-select';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
 import { BrandLogo } from '@/components/first-look';
 import { CustomerPageSkeleton } from '@/components/customer-page-skeleton';
@@ -98,6 +99,7 @@ function CustomerFixedScreen({
   topSpacing = 'default',
   connectCustomerHeader = false,
   showVerticalScrollIndicator = false,
+  keyboardLayout = 'automatic',
 }: ScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -106,6 +108,10 @@ function CustomerFixedScreen({
   const [profileInitial, setProfileInitial] = useState('I');
   const [customerContext, setCustomerContext] = useState<CustomerAccountContext | null | undefined>(undefined);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [selectorScrollOffset, setSelectorScrollOffset] = useState(0);
+  const addPolicyPage = pathname === '/customer/add-policy';
+  const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable';
   const showBackButton = showBackNavigation && pathname !== '/customer/home';
   const loadingOnly = isValidElement(children) && children.type === CustomerPageSkeleton;
   const split = useMemo(
@@ -146,13 +152,13 @@ function CustomerFixedScreen({
   }, [pathname]);
 
   useEffect(() => {
-    const showSubscription = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
-    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    const showSubscription = Keyboard.addListener('keyboardDidShow', (event) => { setKeyboardVisible(true); if (addPolicyPage) setKeyboardHeight(event.endCoordinates.height); });
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => { setKeyboardVisible(false); if (addPolicyPage) setKeyboardHeight(0); });
     return () => {
       showSubscription.remove();
       hideSubscription.remove();
     };
-  }, []);
+  }, [addPolicyPage]);
 
   // This is the actual Customer screen wrapper for '@/components/ui' imports.
   // Keep these logs limited to Start Claim and never include navigation params.
@@ -241,7 +247,7 @@ function CustomerFixedScreen({
           <CustomerAccountSwitcherButton initial={profileInitial} />
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={baseStyles.keyboard}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stablePolicySelector ? 'padding' : undefined} style={baseStyles.keyboard}>
           <View
             style={[localStyles.fixedPageArea, vehicleDetailPage && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }]}
             onTouchStart={(event) => traceStartClaimTouch('fixed-page-content', event)}
@@ -270,13 +276,16 @@ function CustomerFixedScreen({
               profilePage && localStyles.profileScrollBody,
               legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
+              stablePolicySelector && Platform.OS === 'android' && keyboardVisible && { paddingBottom: Math.max(156, keyboardHeight + 24) },
             ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={showVerticalScrollIndicator}
             stickyHeaderIndices={legalDocumentPage ? [0] : undefined}
             automaticallyAdjustKeyboardInsets
+            onScroll={addPolicyPage ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : undefined}
+            scrollEventThrottle={addPolicyPage ? 16 : undefined}
           >
-            {split.body}
+            {addPolicyPage ? <InlineSelectorScrollContext.Provider value={selectorScrollOffset}>{split.body}</InlineSelectorScrollContext.Provider> : split.body}
           </ScrollView>
 
           {!keyboardVisible && customerContext !== undefined ? (
