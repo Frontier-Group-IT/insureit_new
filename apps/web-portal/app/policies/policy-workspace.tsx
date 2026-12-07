@@ -4,6 +4,7 @@ import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
 import Image from "next/image";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
+import { OperationsArtworkCell } from "@/components/operations-artwork-cell";
 import { PolicyCategoryImage } from "@/components/policy-category-image";
 import Link from "next/link";
 import { CalendarDays, ChevronDown, Files, FileText, Plus, RotateCcw, Search, ShieldCheck } from "lucide-react";
@@ -677,14 +678,12 @@ function InsurerLogoCell({ insurerName }: { insurerName: string | null | undefin
 function RiskAssetCell({ policy }: { policy: PolicyRow }) {
   const line=policyBusinessLine(policy);
   const artwork=policyCategoryArtwork(line,policyCategory(policy));
-  return <div className="flex min-w-0 items-center gap-2">
-    {line==="Motor" && policy.vehicles ? <OperationsVehicleArtwork scope="policy" id={policy.id} type={policy.vehicles.vehicle_type}/> : null}
-    {artwork ? <PolicyCategoryImage src={artwork} label={`${line} insurance category`}/> : null}
+  return <OperationsArtworkCell artwork={line==="Motor" && policy.vehicles ? <OperationsVehicleArtwork scope="policy" id={policy.id} type={policy.vehicles.vehicle_type}/> : artwork ? <PolicyCategoryImage src={artwork} label={`${line} insurance category`}/> : null}>
     <div className="min-w-0" title={riskAssetPrimary(policy)}>
       <p className={`truncate font-semibold text-[#334155] ${line === "Motor" ? "font-mono" : ""}`}>{riskAssetPrimary(policy)}</p>
       {riskAssetSecondary(policy) ? <p className="truncate text-[8.5px] leading-3.5 text-[#7C899B]">{riskAssetSecondary(policy)}</p> : null}
     </div>
-  </div>;
+  </OperationsArtworkCell>;
 }
 
 function InsuredValueCell({ policy }: { policy: PolicyRow }) {

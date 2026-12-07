@@ -150,6 +150,9 @@ jobs:
       - name: Customer Life Health policy card regression
         run: node apps/mobile-app/scripts/customer-life-health-policy-card-regression.mjs
 
+      - name: Customer Add Vehicle preview artwork regression
+        run: node apps/mobile-app/scripts/customer-add-vehicle-preview-regression.mjs
+
       - name: Customer Add Vehicle Policy Type regression
         run: node apps/mobile-app/scripts/customer-add-vehicle-policy-type-regression.mjs
 

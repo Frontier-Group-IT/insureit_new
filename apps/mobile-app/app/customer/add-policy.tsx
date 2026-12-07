@@ -2,14 +2,13 @@ import { readClaimDocumentBytes } from '@/lib/claim-document-upload';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ActivityIndicator, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
 import { Message, Screen } from '@/components/ui';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { getInsurerLogoSource, getVehicleBrandLogoSource } from '@/lib/catalog-logos';
 import { getCurrentSession } from '@/lib/auth';
 import { getOperationalCustomerContexts, isPortfolioCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { supabase } from '@/lib/supabase';
@@ -123,6 +122,23 @@ export default function AddPolicyScreen() {
     setPolicyCopy({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size ?? null });
   }
 
+  function cancel() {
+    if (saving) return;
+    const leave = () => {
+      if (router.canGoBack()) router.back();
+      else router.replace(contexts.some(isPortfolioCustomerContext) ? '/customer/group/policies' : '/customer/policies');
+    };
+    const hasUnsavedDetails = Boolean(
+      (selectedVehicleId && !lockedToRouteVehicle) || selectedCompanyId || policyNo.trim() ||
+      policyType || startDate || endDate || premium || idv || policyCopy
+    );
+    if (!hasUnsavedDetails) return leave();
+    Alert.alert('Discard policy details?', 'Your unsaved changes will be lost.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: leave },
+    ]);
+  }
+
   async function save() {
     setMessage('');
     if (saving) return;
@@ -180,7 +196,7 @@ export default function AddPolicyScreen() {
   }
 
   return (
-    <Screen title="Add Policy" showLogout showTitleHeader={false} topSpacing="compact">
+    <Screen title="Add Policy" showLogout showTitleHeader={false} topSpacing="compact" keyboardLayout={vehicleOpen || insurerOpen ? "stable" : "aware"}>
       <View style={styles.policyHero}>
         <View pointerEvents="none" style={styles.heroGlow} />
         <View pointerEvents="none" style={styles.heroWave} />
@@ -200,7 +216,7 @@ export default function AddPolicyScreen() {
         </View>
         <View style={styles.referenceCard}>
           <View style={styles.referenceFieldRow}>
-            <View pointerEvents="none" style={styles.redFieldIcon}><MaterialCommunityIcons name="domain" size={21} color="#CA2937" /></View>
+            <CatalogFieldIcon source={getInsurerLogoSource(selectedInsurer?.name)} fallback="domain" />
             <View style={styles.flex}>
           <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
             </View>
@@ -232,13 +248,15 @@ export default function AddPolicyScreen() {
           <View style={styles.flex}><Text style={styles.policyCopyTitle}>{policyCopy ? 'Policy copy selected' : 'Upload Policy Copy'}</Text><Text style={styles.policyCopyText} numberOfLines={1}>{policyCopy?.name ?? 'PDF or image, up to 5 MB'}</Text></View>
           <MaterialCommunityIcons name="upload-outline" size={20} color="#0A43A3" />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Save Policy" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={save} style={({ pressed }) => [styles.savePolicyButton, (pressed || saving) && styles.savePolicyDim]}>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg width="100%" height="100%"><Defs><LinearGradient id="policySave" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#EF4444" /><Stop offset="1" stopColor="#BC1025" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#policySave)" /></Svg>
-          </View>
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : null}
-          <Text style={styles.savePolicyText}>{saving ? 'Saving policy...' : 'Save Policy'}</Text>
-        </Pressable>
+        <View style={styles.policyActionRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel" accessibilityState={{ disabled: saving }} disabled={saving} onPress={cancel} style={({ pressed }) => [styles.cancelPolicyButton, (pressed || saving) && styles.savePolicyDim]}>
+            <Text style={styles.cancelPolicyText}>Cancel</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Save Policy" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={save} style={({ pressed }) => [styles.savePolicyButton, (pressed || saving) && styles.savePolicyDim]}>
+            {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+            <Text style={styles.savePolicyText}>{saving ? 'Saving...' : 'Save Policy'}</Text>
+          </Pressable>
+        </View>
       </View>
       <PremiumCalendarModal
         target={dateTarget}
@@ -256,10 +274,11 @@ function LockedVehicle({ vehicle, status }: { vehicle: Vehicle | null; status: {
   const tone = lockedStatusTone(status.tone);
   return (
     <View style={styles.lockedVehicle}>
-      <View style={styles.lockedIcon}><MaterialCommunityIcons name="truck-check-outline" size={18} color="#0A43A3" /></View>
+      <CatalogFieldIcon source={getVehicleBrandLogoSource(vehicle?.make)} fallback="car-outline" />
       <View style={styles.flex}>
         <Text style={styles.lockedLabel}>Vehicle number</Text>
         <Text style={styles.lockedTitle} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{vehicle?.vehicle_no ?? 'Loading vehicle'}</Text>
+        {vehicle ? <Text style={styles.vehicleSelectMeta} numberOfLines={1}>{[vehicle.make, vehicle.model].filter(Boolean).join(' · ') || vehicle.vehicle_type}</Text> : null}
       </View>
       <View style={[styles.lockedStatusPill, { backgroundColor: tone.soft }]}><Text style={[styles.lockedStatusText, { color: tone.accent }]}>{status.label}</Text></View>
     </View>
@@ -272,139 +291,45 @@ function lockedStatusTone(tone: 'red' | 'orange' | 'green') {
   return { accent: '#C43838', soft: '#FDECEC' };
 }
 
+function CatalogFieldIcon({ source, fallback }: { source: ReturnType<typeof getVehicleBrandLogoSource>; fallback: keyof typeof MaterialCommunityIcons.glyphMap }) {
+  return <View pointerEvents="none" style={[styles.redFieldIcon, source ? styles.catalogLogoWrap : undefined]}>
+    {source ? <Image source={source} style={styles.catalogLogo} resizeMode="contain" accessible={false} /> : <MaterialCommunityIcons name={fallback} size={21} color="#CA2937" />}
+  </View>;
+}
+
 function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, onToggle, onQueryChange, onSelect }: { vehicles: Vehicle[]; protection: Map<string, ProtectionState>; query: string; selectedVehicle: Vehicle | null; open: boolean; onToggle: () => void; onQueryChange: (value: string) => void; onSelect: (vehicle: Vehicle) => void }) {
-  const anchorRef = useRef<View>(null);
-  const searchInputRef = useRef<TextInput>(null);
-  const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
-
-  function focusSearchInput() {
-    requestAnimationFrame(() => {
-      setTimeout(() => searchInputRef.current?.focus(), 40);
-    });
-  }
-
-  function closeSelector() {
-    Keyboard.dismiss();
-    if (open) onToggle();
-  }
-
-  function toggleSelector() {
-    if (open) {
-      Keyboard.dismiss();
-      onToggle();
-      return;
-    }
-    anchorRef.current?.measureInWindow((x, y, width, height) => {
-      setAnchor({ x, y, width, height });
-      onToggle();
-    });
-  }
-
-  return (
-    <View style={styles.referenceFieldRow}>
-      <View pointerEvents="none" style={styles.redFieldIcon}><MaterialCommunityIcons name="car-outline" size={21} color="#CA2937" /></View>
-      <View style={styles.vehicleField}>
-      <Text style={styles.fieldLabel}>Vehicle Number *</Text>
-      <View ref={anchorRef} collapsable={false} style={[styles.vehicleSelectButton, open && styles.vehicleSelectButtonHidden]}>
-        <View pointerEvents="none" style={styles.vehicleSelectCopy}>
-          <Text style={[styles.vehicleSelectValue, !selectedVehicle && styles.placeholder]} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>
-            {selectedVehicle ? selectedVehicle.vehicle_no : 'Select vehicle'}
-          </Text>
-          {selectedVehicle ? (
-            <Text style={styles.vehicleSelectMeta} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>
-              {[selectedVehicle.make, selectedVehicle.model].filter(Boolean).join(' · ') || selectedVehicle.vehicle_type}
-            </Text>
-          ) : null}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open vehicle selector"
-          accessibilityState={{ expanded: open }}
-          hitSlop={8}
-          onPress={toggleSelector}
-          style={({ pressed }) => [styles.vehicleSelectorTrigger, pressed && styles.vehicleSelectorTriggerPressed]}
-        >
-          <MaterialCommunityIcons name="format-list-bulleted" size={20} color={palette.navy} />
-        </Pressable>
-      </View>
-      </View>
-
-      <Modal
-        visible={open}
-        transparent
-        animationType="none"
-        statusBarTranslucent
-        onRequestClose={closeSelector}
-        onShow={focusSearchInput}
-      >
-        <Pressable accessibilityRole="button" accessibilityLabel="Close vehicle selector" onPress={closeSelector} style={styles.vehicleDropdownOverlay}>
-          <Pressable
-            onPress={(event) => event.stopPropagation()}
-            style={[
-              styles.vehicleAnchoredMenu,
-              {
-                left: anchor.x,
-                top: anchor.y + anchor.height + 4,
-                width: anchor.width,
-              },
-            ]}
-          >
-            <View style={styles.vehicleSearch}>
-              <MaterialCommunityIcons name="magnify" size={19} color="#145ED7" />
-              <CustomerAnimatedSearchInput
-                ref={searchInputRef}
-                value={query}
-                onChangeText={onQueryChange}
-                autoCapitalize="characters"
-                returnKeyType="search"
-                placeholder="Search vehicle number, make or model"
-                idleHints={["Search vehicle number, make or model", "Search by registration number", "Search by manufacturer or model"]}
-                style={styles.vehicleSearchInput}
-              />
-            </View>
-
-            <ScrollView
-              keyboardShouldPersistTaps="always"
-              showsVerticalScrollIndicator={false}
-              style={styles.vehicleModalOptions}
-            >
-              {vehicles.length ? vehicles.map((vehicle) => {
-                const active = selectedVehicle?.id === vehicle.id;
-                const vehicleStatus = protection.get(vehicle.id) ?? { label: 'No policy', tone: 'red' as const, blocking: false };
-                return (
-                  <Pressable
-                    key={vehicle.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active, disabled: vehicleStatus.blocking }}
-                    disabled={vehicleStatus.blocking}
-                    onPress={() => {
-                      Keyboard.dismiss();
-                      onSelect(vehicle);
-                    }}
-                    style={[
-                      styles.vehicleOption,
-                      active && styles.vehicleOptionActive,
-                      vehicleStatus.blocking && styles.vehicleOptionDisabled,
-                    ]}
-                  >
-                    <View style={styles.vehicleOptionCopy}>
-                      <Text style={[styles.vehicleOptionText, active && styles.vehicleOptionTextActive, vehicleStatus.blocking && styles.disabledOptionText]} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>
-                        {vehicle.vehicle_no}
-                      </Text>
-                      <Text style={styles.vehicleOptionMeta} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>
-                        {[vehicle.make, vehicle.model].filter(Boolean).join(' · ') || vehicle.vehicle_type}
-                      </Text>
-                    </View>
-                    {active ? <MaterialCommunityIcons name="check-circle" size={17} color="#0A43A3" /> : null}
-                  </Pressable>
-                );
-              }) : <Text style={styles.emptyLookupText}>No matching vehicles found.</Text>}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+  return <View style={styles.referenceFieldRow}>
+    <CatalogFieldIcon source={getVehicleBrandLogoSource(selectedVehicle?.make)} fallback="car-outline" />
+    <View style={styles.vehicleField}>
+      <AnchoredSearchSelect
+        label="Vehicle Number *"
+        selectedId={selectedVehicle?.id ?? null}
+        selectedLabel={selectedVehicle?.vehicle_no ?? null}
+        selectedMeta={selectedVehicle ? [selectedVehicle.make, selectedVehicle.model].filter(Boolean).join(' · ') || selectedVehicle.vehicle_type : null}
+        placeholder="Select vehicle"
+        searchPlaceholder="Search vehicle number"
+        query={query}
+        open={open}
+        options={vehicles.map(vehicle => ({
+          id: vehicle.id, label: vehicle.vehicle_no,
+          meta: [vehicle.make, vehicle.model].filter(Boolean).join(' · ') || vehicle.vehicle_type,
+          logo: getVehicleBrandLogoSource(vehicle.make),
+          disabled: protection.get(vehicle.id)?.blocking ?? false,
+        }))}
+        icon="car-outline"
+        hideLeadingIcon
+        fixedInput
+        onToggle={onToggle}
+        onQueryChange={onQueryChange}
+        onSelect={option => {
+          const vehicle = vehicles.find(item => item.id === option.id);
+          if (vehicle && !protection.get(vehicle.id)?.blocking) onSelect(vehicle);
+        }}
+        emptyText="No matching vehicles found."
+        autoCapitalize="characters"
+      />
     </View>
-  );
+  </View>;
 }
 
 function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, onQueryChange, onSelect }: { companies: InsuranceCompany[]; query: string; selectedInsurer: InsuranceCompany | null; open: boolean; onToggle: () => void; onQueryChange: (value: string) => void; onSelect: (company: InsuranceCompany) => void }) {
@@ -413,11 +338,13 @@ function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, on
       label="Insurer *"
       selectedId={selectedInsurer?.id ?? null}
       selectedLabel={selectedInsurer?.name ?? null}
+      selectedMeta={selectedInsurer?.branch_name ?? null}
+      fixedInput
       placeholder="Select insurer"
       searchPlaceholder="Search insurer"
       query={query}
       open={open}
-      options={companies.map((company) => ({ id: company.id, label: company.name }))}
+      options={companies.map((company) => ({ id: company.id, label: company.name, meta: company.branch_name, logo: getInsurerLogoSource(company.name) }))}
       icon="domain"
       hideLeadingIcon
       onToggle={onToggle}
@@ -559,18 +486,20 @@ async function uploadPolicyCopy(customerId: string, externalPolicyId: string, fi
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   compactTitle: { color: palette.navy, fontSize: 24, lineHeight: 29, fontWeight: '800' },
-  policyHero: { minHeight: 150, backgroundColor: '#EAF4FF', borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 10, paddingTop: 14, marginBottom: 8 },
-  heroCopy: { flex: 1, minWidth: 0, zIndex: 1 },
+  policyHero: { backgroundColor: '#EAF4FF', borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4, marginBottom: 3 },
+  heroCopy: { flex: 1, minWidth: 0, zIndex: 1, paddingBottom: 2 },
   heroSubtitle: { color: '#43566F', fontSize: 12, lineHeight: 17, marginTop: 4, maxWidth: 150 },
   heroGlow: { position: 'absolute', top: -28, right: -10, width: 190, height: 190, borderRadius: 95, backgroundColor: '#D6E9FC' },
   heroWave: { position: 'absolute', left: -30, right: -30, bottom: -25, height: 75, borderRadius: 70, backgroundColor: '#F2F8FF' },
   heroShield: { position: 'absolute', top: 5, right: 20, opacity: 0.85 },
-  heroArtworkWrap: { width: '58%', height: 114, alignSelf: 'flex-end', justifyContent: 'flex-end', marginLeft: -8 },
+  heroArtworkWrap: { width: '54%', height: 91, justifyContent: 'flex-end', marginLeft: -4 },
   heroArtwork: { width: '100%', height: '100%' },
   formCard: { gap: 8 },
   referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
   referenceFieldRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   redFieldIcon: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDEBEC' },
+  catalogLogoWrap: { backgroundColor: '#FFFFFF' },
+  catalogLogo: { width: 30, height: 30 },
   blueFieldIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F7FF' },
   validityCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#DAE8F8', backgroundColor: '#EAF3FD', gap: 6 },
   validityHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -578,7 +507,10 @@ const styles = StyleSheet.create({
   moneyCard: { padding: 8, gap: 5, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8E5', backgroundColor: '#F9FDFB' },
   moneyInputShell: { backgroundColor: '#F3FCF7', borderColor: '#CDE9DA' },
   moneyIcon: { width: 23, height: 23, borderRadius: 7, backgroundColor: '#E5F6EB', alignItems: 'center', justifyContent: 'center' },
-  savePolicyButton: { minHeight: 49, borderRadius: 15, overflow: 'hidden', backgroundColor: '#C51629', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 2 },
+  policyActionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
+  cancelPolicyButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  cancelPolicyText: { color: '#475569', fontSize: 14, fontWeight: '600' },
+  savePolicyButton: { flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#071D49', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   savePolicyDim: { opacity: 0.75 },
   savePolicyText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   field: { gap: 5 },

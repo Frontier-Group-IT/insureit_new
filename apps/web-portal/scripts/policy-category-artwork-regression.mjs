@@ -14,7 +14,7 @@ assert(register.includes('policyCategoryArtwork(line,policyCategory(policy))'),"
 assert(register.includes('OperationsVehicleArtwork scope="policy"'),"Motor artwork retained");
 assert(external.includes('externalPolicyCategoryArtwork(policy.policy_type)'),"External classification uses explicit type only");
 assert(external.includes('OperationsVehicleArtwork scope="external-policy"'),"External Motor artwork retained");
-assert(external.includes('if (!policy.vehicles) return <span>{missing}</span>'),"Unknown external records preserve missing-vehicle state");
+assert(external.includes('if (!policy.vehicles) return <OperationsArtworkCell artwork={null}><span>{missing}</span></OperationsArtworkCell>'),"Unknown external records preserve missing-vehicle state");
 const artwork=read("components/policy-category-image.tsx");
 assert(register.includes('PolicyCategoryImage src={artwork}'),"Main register must render bundled category imagery");
 assert(external.includes('PolicyCategoryImage src={categoryArtwork}'),"External register must render bundled category imagery");
