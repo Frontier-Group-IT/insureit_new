@@ -1,3 +1,7 @@
+## 2026-12-07 — Customer Exchange reference banners
+
+- **2026-12-07 — Customer Exchange reference banners:** bundle original supplied 16:9 artwork from commit 160aa70 (cpc2 Buy, cpc Sell, cpc3 My Exchange, cc Check Value) as local JPEGs, overlay white copy and circular arrow, preserve carousel and callbacks, tighten heading and navy sell button, opt-in bare Save/Share only for Vehicles for you. Original web assets and other actions unchanged. Existing Check Value callback still opens sell flow. CI/device QA pending; no backend/native changes.
+
 ## 2026-12-07 — Customer Web Claims dropdown removal
 
 - **2026-12-07 — Customer Web My Claims dropdown removal:** remove the entire status dropdown and status-based register visibility, show all authorized claims by default (ignore legacy filter URLs), search all authorized claims, strip stale filter on search and omit on pagination. Keep existing action badge classification, claim cards, artwork, account scope, tracking, grid/list and start claim. Update active regression contracts. Branch only; CI and visual QA pending.
