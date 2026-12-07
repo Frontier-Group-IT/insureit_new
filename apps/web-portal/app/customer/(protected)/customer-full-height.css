@@ -41,22 +41,15 @@
   flex-direction: column;
   min-width: 0;
 }
-/* The renewal toolbar is a grid, not a register panel, so keep it natural-height.
-   The selected results panel (or empty-state panel) uses spare space below categories. */
-.customer-compact .customer-renewals-page > .customer-renewals-controls {
+/* Keep the redesigned renewal controls compact and let the timeline fill spare space. */
+.customer-compact .customer-renewals-page > :not([aria-label="Renewal timeline"]) {
   flex: 0 0 auto;
 }
-.customer-compact .customer-renewals-page > .customer-renewals-results {
-  display: flex;
+.customer-compact .customer-renewals-page > [aria-label="Renewal timeline"] {
   flex: 1 0 auto;
-  flex-direction: column;
   min-width: 0;
 }
-.customer-compact .customer-renewals-results > [aria-label="Renewal categories"] {
-  flex: 0 0 auto;
-}
-.customer-compact .customer-renewals-results > .customer-register-card,
-.customer-compact .customer-renewals-results > .customer-renewals-empty {
+.customer-compact .customer-renewals-page > [aria-label="Renewal timeline"] > [role="status"] {
   flex: 1 0 auto;
 }
 .customer-compact .customer-claims-page .claims-motion-results {

@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 const read = relative => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 const register = read("../app/customer/(protected)/renewals/customer-renewals-register.tsx");
 const css = read("../app/customer/(protected)/renewals/renewals-motion.module.css");
 const page = read("../app/customer/(protected)/renewals/page.tsx");
 const data = read("../lib/customer-web-phase2-data.ts");
 const helper = read("../app/customer/(protected)/renewals/renewal-timeline.ts");
-const { renewalGroup, monthKey, shiftMonth, inRenewalRange } = await import("data:text/javascript," + encodeURIComponent(helper.replace('days: number): "overdue" | "due" | "upcoming"', 'days').replaceAll(/: (string|number)(?=[,)])/g, "")));
+const compiled = ts.transpileModule(helper, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const { renewalGroup, monthKey, shiftMonth, inRenewalRange } = await import("data:text/javascript," + encodeURIComponent(compiled));
 for (const [days, expected] of [[-1,"overdue"],[0,"due"],[30,"due"],[31,"upcoming"],[45,"upcoming"],[180,"upcoming"]]) assert.equal(renewalGroup(days),expected);
 assert.equal(shiftMonth("2026-12",1),"2027-01");
 assert.equal(shiftMonth("2027-01",-1),"2026-12");
