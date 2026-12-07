@@ -8,11 +8,11 @@ function findOriginalSaveButton() {
   if (!root) return null;
   return Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find((button) => {
     const label = button.textContent?.trim() ?? "";
-    return label === "Save Policy Changes" || label === "Saving changes…";
+    return label === "Save Policy Changes" || label === "Save Endorsement" || label === "Saving changes…";
   }) ?? null;
 }
 
-export function PolicyEditActionFooter() {
+export function PolicyEditActionFooter({ protectedCopy = false }: { protectedCopy?: boolean }) {
   const [label, setLabel] = useState("Save Policy Changes");
   const [disabled, setDisabled] = useState(false);
 
@@ -45,7 +45,7 @@ export function PolicyEditActionFooter() {
         [data-policy-edit-form] [data-policy-edit-original-actions] { display: none !important; }
       `}</style>
       <div className="mt-3 border-t border-[#D9E2F0] bg-white px-4 py-3 shadow-[0_-4px_18px_rgba(15,23,42,.04)]">
-        <div data-policy-edit-action-footer className="mx-auto flex max-w-[1480px] items-center justify-end gap-2">
+        <div data-policy-edit-action-footer data-endorsement-protected={protectedCopy ? "" : undefined} className="mx-auto flex max-w-[1480px] items-center justify-end gap-2">
           <Link href="/policies" className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold text-[#334155] transition hover:bg-[#F8FAFC]">
             Cancel
           </Link>

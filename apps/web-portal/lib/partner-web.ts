@@ -636,14 +636,20 @@ export async function getPartnerWebRenewalSummary(): Promise<PartnerRenewalSumma
   return data as PartnerRenewalSummary;
 }
 
-export async function getPartnerWebPolicyDetail(policyId: string): Promise<PartnerPolicyDetail> {
+export async function getPartnerWebPolicyDetail(policyId: string): Promise<PartnerPolicyDetail & {insuredCorrection: {insured_name:string;insured_address:string|null}|null;vehicleCorrection:{registration:string;chassis:string;engine:string}|null}> {
   await getPartnerWebSession();
   const supabase = await createServerSupabaseClient();
   await assertCanonicalBranchResourceAccess(supabase, "policy", policyId);
 
   const { data, error } = await supabase.rpc("partner_app_policy_detail", { p_policy_id: policyId });
   if (error || !data) throw new Error(error?.message ?? "Policy detail is unavailable.");
-  return data as PartnerPolicyDetail;
+  const detail = data as PartnerPolicyDetail;
+  const result = await supabase.rpc("partner_endorsed_insured_details_v1", {p_policy_id:policyId});
+  if(result.error && !["42883","PGRST202"].includes(result.error.code)) throw new Error("Endorsed insured details unavailable");
+  const correction = result.data as {insured_name:string;insured_address:string|null}|null;
+  const vehicleResult=await supabase.rpc("partner_endorsed_vehicle_details_v1",{p_policy_id:policyId});
+  if(vehicleResult.error && !["42883","PGRST202"].includes(vehicleResult.error.code))throw Error("Endorsed vehicle details unavailable");
+  return {...detail, insuredCorrection: correction,vehicleCorrection:vehicleResult.data as {registration:string;chassis:string;engine:string}|null};
 }
 
 

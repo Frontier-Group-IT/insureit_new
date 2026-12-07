@@ -285,13 +285,23 @@ export async function findPolicyOnboardingBusinessConflict(input: {
   const newEnd = String(payload.policy.validUpto ?? "");
   const newCoverage = coverageComponents(payload.policy.policyType);
 
-  const { data: duplicateManaged, error: duplicateManagedError } = await admin
+  const { data: directDuplicate, error: duplicateManagedError } = await admin
     .from("policies")
     .select("id,policy_no,policy_no_normalized,policy_type,start_date,end_date,status,vehicle_id,insurance_company_id")
     .eq("policy_no_normalized", policyNumberNormalized)
     .limit(1)
     .maybeSingle<ManagedPolicyRow>();
   if (duplicateManagedError) throw new Error(duplicateManagedError.message);
+  let duplicateManaged = directDuplicate;
+  if (!duplicateManaged && policyNumberNormalized) {
+    const alias = await admin.from("policy_endorsement_numbers").select("policy_id").eq("normalized_number", policyNumberNormalized).maybeSingle();
+    if (alias.error && !(process.env.POLICY_ENDORSEMENT_ENABLED !== "true" && ["42P01","PGRST205"].includes(alias.error.code))) throw new Error("Policy number verification unavailable");
+    if (alias.data) {
+      const target = await admin.from("policies").select("id,policy_no,policy_no_normalized,policy_type,start_date,end_date,status,vehicle_id,insurance_company_id").eq("id",alias.data.policy_id).single<ManagedPolicyRow>();
+      if (target.error || !target.data) throw new Error("Historical policy number verification unavailable");
+      duplicateManaged = target.data;
+    }
+  }
   if (duplicateManaged) {
     return {
       type: "policy_duplicate",

@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { canAccessPolicy } from "@/lib/policy-access-scope";
+import { getEffectivePermission } from "@/lib/permission-management";
+import { isAppRole } from "@/lib/roles";
 import { FileText, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
@@ -102,6 +105,9 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 
   const duplicateCheck = await loadPolicyIntakeDuplicateMatches(admin, [data]);
   const duplicateMatch = duplicateCheck.ok ? duplicateCheck.matches.get(data.id) ?? null : null;
+  const endorsementTarget = duplicateMatch?.kind === "registered_policy" ? duplicateMatch.policyId : null;
+  const policyPermission = endorsementTarget && finalizer && isAppRole(profile.role) ? await getEffectivePermission(profile.id, profile.role, "view_policies") : null;
+  const canEndorse = Boolean(process.env.POLICY_ENDORSEMENT_ENABLED === "true" && endorsementTarget && finalizer && !data.final_policy_id && (policyPermission?.access === "edit" || policyPermission?.access === "approve") && await canAccessPolicy(profile.id, profile.role, endorsementTarget!, "view_policies", true));
   const duplicateBlocked = !duplicateCheck.ok || Boolean(duplicateMatch);
   const profileIds = Array.from(new Set([data.submitted_by_profile_id, data.assigned_to_profile_id].filter(Boolean) as string[]));
   const { data: profileRows } = profileIds.length ? await admin.from("profiles").select("id,full_name").in("id", profileIds).returns<ProfileName[]>() : { data: [] as ProfileName[] };
@@ -179,8 +185,9 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           <p className="text-[8px] font-bold uppercase tracking-[.08em]">Duplicate policy intake</p>
           <p className="mt-1.5 text-[9px] leading-4">{duplicateMatch.kind === "registered_policy" ? `Policy ${duplicateMatch.policyNumber} already exists in the Policy Register.` : `Policy ${duplicateMatch.normalizedPolicyNumber} was already submitted under ${duplicateMatch.intakeNumber}.`}</p>
           <p className="mt-1 text-[8px] leading-4 text-rose-700">Review and Policy Onboarding actions are disabled for this intake.</p>
-          {!automatic && (reviewer || finalizer) ? <Link href={duplicateMatch.kind === "registered_policy" ? `/policies/${duplicateMatch.policyId}/edit` : `/policy-intakes/${duplicateMatch.intakeId}`} className="mt-2 inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-[8.5px] font-bold text-rose-800 hover:bg-rose-100">{duplicateMatch.kind === "registered_policy" ? "View Existing Policy" : "View Earlier Intake"}</Link> : null}
+          {(!automatic && (reviewer || finalizer) || canEndorse) ? <Link href={duplicateMatch.kind === "registered_policy" ? `/policies/${duplicateMatch.policyId}/edit` : `/policy-intakes/${duplicateMatch.intakeId}`} className="mt-2 inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-[8.5px] font-bold text-rose-800 hover:bg-rose-100">{duplicateMatch.kind === "registered_policy" ? "View Existing Policy" : "View Earlier Intake"}</Link> : null}
         </section> : null}
+        {canEndorse && endorsementTarget ? <Link href={`/policies/${endorsementTarget}/edit?endorsement_intake=${encodeURIComponent(id)}`} className="rounded-xl bg-[#17365D] px-3 py-2.5 text-center text-[10px] font-bold text-white">Process as Endorsement</Link> : null}
         {!duplicateCheck.ok ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[8.5px] leading-4 text-amber-900">Duplicate protection could not be verified. Review and Policy Onboarding actions are temporarily disabled.</div> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && finalizer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeHandoffButton id={data.id} status={data.status} /> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeRejectButton id={data.id} /> : null}
