@@ -2,10 +2,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
-import { Button, Card, Screen } from '@/components/ui';
+import { Card, Screen } from '@/components/ui';
+import { CustomerVehiclePreviewArtwork } from '@/components/customer-vehicle-preview-artwork';
 import { getCurrentSession } from '@/lib/auth';
 import { customerAccountTitle, getOperationalCustomerContexts, isPortfolioCustomerContext, partnerTypeLabel, type CustomerAccountContext } from '@/lib/customer-context';
 import { lookupCustomerRc } from '@/lib/customer-rc-lookup';
@@ -272,6 +273,19 @@ export default function AddVehicleScreen() {
     }
   }
 
+  function cancel() {
+    if (saving || rcLookupState === 'loading') return;
+    const leave = () => {
+      if (router.canGoBack()) router.back();
+      else router.replace(returnToExchange ? '/customer/exchange' : (contexts.some(isPortfolioCustomerContext) ? '/customer/group/fleet' : '/customer/vehicles'));
+    };
+    if (![vehicleNo, vehicleType, make, model, year, chassisNo, engineNo, fuelType, gvwKg, engineCapacityCc, seatingCapacity, registrationDate, fitnessExpiryDate, pucExpiryDate, roadTaxExpiryDate, nationalPermitExpiryDate, localPermitExpiryDate, selectedCompanyId, policyNo, policyStartDate, policyEndDate, premium, idv, policyCopy].some(Boolean)) return leave();
+    Alert.alert('Discard vehicle details?', 'Your unsaved changes will be lost.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: leave },
+    ]);
+  }
+
   async function save() {
     setErrorPopup(null);
     if (saving) return;
@@ -443,14 +457,22 @@ export default function AddVehicleScreen() {
 
   return (
     <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="compact" keyboardLayout="aware">
-      <View style={styles.modalHeader}><View><Text style={styles.modalEyebrow}>VEHICLE ONBOARDING</Text><Text style={styles.compactTitle}>Add Vehicle</Text></View><Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.modalClose}><MaterialCommunityIcons name="close" size={20} color={palette.navy} /></Pressable></View>
+      <View style={styles.vehicleHero}>
+        <View style={styles.heroCopy}>
+          <Text style={styles.modalEyebrow}>MY VEHICLES</Text>
+          <Text style={styles.compactTitle}>Add Vehicle</Text>
+          <Text style={styles.modalSub}>Register your vehicle and manage its protection in one place.</Text>
+        </View>
+        <View pointerEvents="none" style={styles.heroArtwork}>
+          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} />
+        </View>
+      </View>
       <Card style={styles.formCard}>
-        <View pointerEvents="none" style={styles.formAccentOne} />
-        <View pointerEvents="none" style={styles.formAccentTwo} />
         {contexts.length > 1 ? <AccountDropdown contexts={contexts} selectedCustomerId={selectedCustomerId} open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} onSelect={(customerId) => { setSelectedCustomerId(customerId); setAccountOpen(false); setRcLookupState('idle'); setRcLookupMessage(''); setRcSuccessPopup(''); setInsurerFetchedLocked(false); setPolicyNumberFetchedLocked(false); setLastFetchedRc(''); }} /> : null}
 
         <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle">
           <RcLookupField value={vehicleNo} state={rcLookupState} valid={rcReady} fetched={rcLookupState === 'success' && lastFetchedRc === normalizedRc} onChangeText={changeVehicleNo} onFetch={() => void fetchRcDetails()} />
+          {rcLookupMessage ? <Text accessibilityLiveRegion="polite" style={styles.rcHint}>{rcLookupMessage}</Text> : null}
           <PremiumDateField label="Registration date" value={registrationDate} onPress={() => setDateTarget({ label: 'Registration date', value: registrationDate, onChange: setRegistrationDate })} />
           <MakeDropdown required manufacturers={manufacturers} selectedMake={make} query={makeQuery} open={makeOpen} onToggle={() => setMakeOpen((value) => !value)} onQueryChange={setMakeQuery} onSelect={(value) => { setMake(value); setMakeQuery(''); setMakeOpen(false); }} />
           <View style={styles.twoColumnRow}>
@@ -500,8 +522,10 @@ export default function AddVehicleScreen() {
           </Pressable>
         </FormSection>
 
-        <Button label={saving ? 'Saving vehicle...' : 'Save vehicle'} onPress={save} disabled={saving || rcLookupState === 'loading'} />
-        {saving ? <ActivityIndicator color={palette.navy} /> : null}
+        <View style={styles.actionRow}>
+          <Pressable accessibilityRole="button" disabled={saving || rcLookupState === 'loading'} onPress={cancel} style={({ pressed }) => [styles.cancelButton, (pressed || saving || rcLookupState === 'loading') && styles.actionDim]}><Text style={styles.cancelText}>Cancel</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityState={{ busy: saving, disabled: saving || rcLookupState === 'loading' }} disabled={saving || rcLookupState === 'loading'} onPress={save} style={({ pressed }) => [styles.saveButton, (pressed || saving || rcLookupState === 'loading') && styles.actionDim]}>{saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}<Text style={styles.saveText}>{saving ? 'Saving...' : 'Save Vehicle'}</Text></Pressable>
+        </View>
       </Card>
       <PremiumCalendarModal target={dateTarget} onClose={() => setDateTarget(null)} onSelect={(value) => { dateTarget?.onChange(value); setDateTarget(null); }} />
       <Modal visible={Boolean(rcSuccessPopup)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setRcSuccessPopup('')}>
@@ -760,12 +784,21 @@ function formatDisplayDate(value: string) { const parsed = parseDate(value); ret
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  modalHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
-  modalEyebrow: { color: '#8A5B16', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 0.7, marginBottom: 2 },
+  vehicleHero: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderRadius: 16, backgroundColor: '#EAF3FF', paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, marginBottom: 8 },
+  heroCopy: { flex: 1, paddingBottom: 2 },
+  heroArtwork: { width: '48%', height: 98 },
+  heroImage: { width: '100%', height: '100%' },
+  actionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
+  cancelButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  saveButton: { flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#071D49', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { color: '#475569', fontSize: 14, fontWeight: '600' },
+  saveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  actionDim: { opacity: 0.65 },
+  modalEyebrow: { color: '#3767A1', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 0.7, marginBottom: 2 },
   modalSub: { color: palette.slate, fontSize: 11.2, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2, maxWidth: 290 },
   modalClose: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  compactTitle: { color: palette.navy, fontSize: 16, fontWeight: Platform.OS === 'ios' ? '500' : '800', marginBottom: 6, marginTop: 0, letterSpacing: 0 },
-  formCard: { borderRadius: 18, padding: 12, gap: 12, backgroundColor: '#F8FBFF', borderColor: '#CFE0F8', overflow: 'hidden' },
+  compactTitle: { color: palette.navy, fontSize: 23, fontWeight: '800', marginBottom: 3, marginTop: 0, letterSpacing: 0 },
+  formCard: { borderRadius: 16, padding: 0, gap: 9, backgroundColor: '#FFFFFF', borderWidth: 0, shadowOpacity: 0, elevation: 0 },
   formAccentOne: { position: 'absolute', right: -28, top: -18, width: 110, height: 58, borderRadius: 18, backgroundColor: 'rgba(10,67,163,0.08)', transform: [{ rotate: '-10deg' }] },
   formAccentTwo: { position: 'absolute', left: -20, bottom: 80, width: 86, height: 48, borderRadius: 16, backgroundColor: 'rgba(18,128,92,0.08)', transform: [{ rotate: '12deg' }] },
   errorPopupOverlay: { flex: 1, backgroundColor: 'rgba(8,21,43,0.42)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
@@ -783,10 +816,10 @@ const styles = StyleSheet.create({
   accountPillLabel: { color: '#607089', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
   accountPillTitle: { color: palette.navy, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '500' : '800', marginTop: 1 },
   section: { borderRadius: 16, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: 'rgba(255,255,255,0.94)', overflow: 'hidden', shadowColor: '#0A43A3', shadowOpacity: 0.035, shadowRadius: 8, elevation: 1 },
-  vehicleSection: { borderColor: '#B8D4F7', backgroundColor: '#EEF6FF' },
-  identitySection: { borderColor: '#D9CCF8', backgroundColor: '#F6F2FF' },
-  operationalSection: { borderColor: '#B9E6D0', backgroundColor: '#EFFAF5' },
-  policySection: { borderColor: '#F1D1A6', backgroundColor: '#FFF7EC' },
+  vehicleSection: { borderColor: '#B8D4F7', backgroundColor: '#FFFFFF' },
+  identitySection: { borderColor: '#D9CCF8', backgroundColor: '#FFFFFF' },
+  operationalSection: { borderColor: '#B9E6D0', backgroundColor: '#FFFFFF' },
+  policySection: { borderColor: '#F1D1A6', backgroundColor: '#FFFFFF' },
   sectionHeader: { minHeight: 42, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F1F7FF', borderBottomWidth: 1, borderBottomColor: '#E1ECF8' },
   vehicleSectionHeader: { backgroundColor: '#DDEEFF', borderBottomColor: '#B8D4F7' },
   identitySectionHeader: { backgroundColor: '#EEE7FF', borderBottomColor: '#D9CCF8' },
@@ -798,7 +831,7 @@ const styles = StyleSheet.create({
   operationalSectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#B9E6D0' },
   policySectionIcon: { backgroundColor: '#FFFFFF', borderColor: '#F1D1A6' },
   sectionTitle: { color: palette.navy, fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800', letterSpacing: 0 },
-  sectionBody: { padding: 11, gap: 10 },
+  sectionBody: { padding: 10, gap: 8 },
   field: { gap: 5 },
   fieldLabel: { color: '#3F4D63', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', letterSpacing: 0 },
   inputShell: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
