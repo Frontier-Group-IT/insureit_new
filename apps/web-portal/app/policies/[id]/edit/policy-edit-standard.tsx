@@ -1,4 +1,4 @@
-import { loadEndorsementContext, loadEndorsementHistory } from "@/lib/policy-endorsement-server";
+import { loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
 import { EndorsementHistoryPanel } from "@/components/policy-endorsement-history";
 import { notFound } from "next/navigation";
 import { PolicyActivityStatus } from "@/components/policy-activity-status";
@@ -430,6 +430,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   const vehicle = vehicleResult.data!;
   const vehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
 
+  const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,policy.customer_id);
   const initialValues: PolicyUnifiedInitialValues = {
     policyId: policy.id,
     policyCode: policy.policy_code ?? "",
@@ -440,7 +441,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     intermediaryCode: policy.intermediary_code ?? "",
     businessLine: policy.business_line ?? "Motor",
     registrationNo: vehicle.vehicle_no,
-    insuredName: customer.contact_name,
+    insuredName: insuredCorrection?.insured_name ?? customer.contact_name,
     phoneNo: customer.phone ?? "",
     vehicleClass,
     make: vehicle.make ?? "",
@@ -497,6 +498,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
 
   return (
     <AppShell title={endorsement?"Process as Endorsement":"Edit Policy"}>
+      {insuredCorrection && !endorsement ? <div className="mx-auto mb-3 max-w-[1480px] rounded-xl border bg-white p-3 text-sm"><strong>Endorsed insured address:</strong> {insuredCorrection.insured_address || "—"}</div>:null}
       {history.length?<EndorsementHistoryPanel policyId={id} history={history}/>:null}
       <PolicyRemarksActionStyle />
       <div data-policy-edit-form>
