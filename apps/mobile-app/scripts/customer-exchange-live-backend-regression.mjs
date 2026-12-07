@@ -256,7 +256,7 @@ if (!home.includes("intentBannerCopy: { marginLeft: 16, width: '44%'")) throw ne
 if (!home.includes('intentCard: { aspectRatio: 16 / 9')) throw new Error('Exchange artwork frame must retain 16:9 aspect ratio');
 
 // Exchange listing detail shares Customer bottom navigation, with purchase actions above it.
-const detailScreen = readFileSync(new URL('../app/customer/exchange/[listingId].tsx', import.meta.url), 'utf8');
+const detailScreen = fs.readFileSync(detailPath, 'utf8');
 if (!detailScreen.includes('backgroundColor: \'#081F48\'') || !detailScreen.includes('topBarTitle: { flex: 1, textAlign: \'center\', color: \'#FFFFFF\'')) throw new Error('Vehicle details must have a navy header and white centered title');
 if (!detailScreen.includes('<StatusBar style="light" backgroundColor="#081F48" />')) throw new Error('Vehicle details iOS/Android status bar must match navy header');
 if (!detailScreen.includes('UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow')) throw new Error('Vehicle details must use shared context-aware customer bottom navigation');
