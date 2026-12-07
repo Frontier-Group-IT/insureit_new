@@ -196,11 +196,11 @@ export default function AddPolicyScreen() {
   }
 
   return (
-    <Screen title="Add Policy" showLogout showTitleHeader={false} topSpacing="compact" keyboardLayout={vehicleOpen || insurerOpen ? "stable" : "aware"}>
+    <Screen title="Add Policy" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout={vehicleOpen || insurerOpen ? "stable" : "aware"}>
       <View style={styles.policyHero}>
         <View pointerEvents="none" style={styles.heroGlow} />
         <View pointerEvents="none" style={styles.heroWave} />
-        <View pointerEvents="none" style={styles.heroShield}><MaterialCommunityIcons name="shield-check-outline" size={64} color="#FFFFFF" /></View>
+        <View pointerEvents="none" style={styles.heroShield}><MaterialCommunityIcons name="shield-check-outline" size={74} color="#FFFFFF" /></View>
         <View style={styles.heroCopy}>
           <Text style={styles.compactTitle}>Add Policy</Text>
           <Text style={styles.heroSubtitle}>Keep your vehicle insured and secure</Text>
@@ -212,13 +212,13 @@ export default function AddPolicyScreen() {
       <View style={styles.formCard}>
         {message ? <Message type="error">{message}</Message> : null}
         <View style={styles.referenceCard}>
-          {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => setVehicleOpen((value) => !value)} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
+          {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => { setInsurerOpen(false); setVehicleOpen((value) => !value); }} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
         </View>
         <View style={styles.referenceCard}>
           <View style={styles.referenceFieldRow}>
             <CatalogFieldIcon source={getInsurerLogoSource(selectedInsurer?.name)} fallback="domain" />
             <View style={styles.flex}>
-          <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+          <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => { setVehicleOpen(false); setInsurerOpen((value) => !value); }} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
             </View>
           </View>
         </View>
@@ -319,6 +319,7 @@ function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, o
         icon="car-outline"
         hideLeadingIcon
         fixedInput
+        inlineOnAndroid
         onToggle={onToggle}
         onQueryChange={onQueryChange}
         onSelect={option => {
@@ -340,6 +341,7 @@ function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, on
       selectedLabel={selectedInsurer?.name ?? null}
       selectedMeta={selectedInsurer?.branch_name ?? null}
       fixedInput
+      inlineOnAndroid
       placeholder="Select insurer"
       searchPlaceholder="Search insurer"
       query={query}
@@ -485,15 +487,15 @@ async function uploadPolicyCopy(customerId: string, externalPolicyId: string, fi
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  compactTitle: { color: palette.navy, fontSize: 24, lineHeight: 29, fontWeight: '800' },
-  policyHero: { backgroundColor: '#EAF4FF', borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4, marginBottom: 3 },
-  heroCopy: { flex: 1, minWidth: 0, zIndex: 1, paddingBottom: 2 },
-  heroSubtitle: { color: '#43566F', fontSize: 12, lineHeight: 17, marginTop: 4, maxWidth: 150 },
+  compactTitle: { color: palette.navy, fontSize: 29, lineHeight: 34, fontWeight: '800' },
+  policyHero: { backgroundColor: '#EAF4FF', borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 0, paddingBottom: 0, marginBottom: 3 },
+  heroCopy: { flex: 1, minWidth: 0, zIndex: 1, paddingBottom: 0 },
+  heroSubtitle: { color: '#43566F', fontSize: 13, lineHeight: 18, marginTop: 3, maxWidth: 180 },
   heroGlow: { position: 'absolute', top: -28, right: -10, width: 190, height: 190, borderRadius: 95, backgroundColor: '#D6E9FC' },
   heroWave: { position: 'absolute', left: -30, right: -30, bottom: -25, height: 75, borderRadius: 70, backgroundColor: '#F2F8FF' },
   heroShield: { position: 'absolute', top: 5, right: 20, opacity: 0.85 },
-  heroArtworkWrap: { width: '54%', height: 91, justifyContent: 'flex-end', marginLeft: -4 },
-  heroArtwork: { width: '100%', height: '100%' },
+  heroArtworkWrap: { width: '54%', height: 104, justifyContent: 'center', marginLeft: -4 },
+  heroArtwork: { width: '100%', height: '100%', transform: [{ scale: 1.12 }] },
   formCard: { gap: 8 },
   referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
   referenceFieldRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
