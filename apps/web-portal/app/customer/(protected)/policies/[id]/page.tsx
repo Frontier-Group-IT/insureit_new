@@ -1,4 +1,4 @@
-import { loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
+import { loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import Image from "next/image";
 import Link from "next/link";
@@ -58,6 +58,7 @@ export default async function CustomerPolicyDetailPage({
   const linkedVehicle = policy.vehicle_id
     ? (await loadCustomerWebVehicles(account.id)).find((vehicle) => vehicle.id === policy.vehicle_id) ?? null
     : null;
+  const vehicleCorrection = policy.source === "external" || !policy.vehicle_id ? null : await loadEndorsedVehicleDetails(createSupabaseAdminClient(),policy.id,policy.vehicle_id);
   const status = customerPolicyTone(policy.end_date);
   const statusLabel = status.tone === "due" ? "Due in " + status.days + " days" : status.tone;
   const sourceName = policy.source === "external" ? "External policy" : "INSUREIT policy";
@@ -87,7 +88,7 @@ export default async function CustomerPolicyDetailPage({
             <StatusPill tone={status.tone}>{statusLabel}</StatusPill>
           </div>
           <div className="relative mt-4 grid grid-cols-2 gap-2 border-t border-white/20 pt-3 sm:grid-cols-4">
-            <div><p className="text-[9px] uppercase tracking-wide text-[#C3DDF6]">Vehicle</p><p className="mt-0.5 break-words text-[12px] font-bold">{policy.vehicle_no || "—"}</p></div>
+            <div><p className="text-[9px] uppercase tracking-wide text-[#C3DDF6]">Vehicle</p><p className="mt-0.5 break-words text-[12px] font-bold">{vehicleCorrection?.registration || policy.vehicle_no || "—"}</p></div>
             <div><p className="text-[9px] uppercase tracking-wide text-[#C3DDF6]">Valid from</p><p className="mt-0.5 text-[12px] font-bold">{formatCustomerDate(policy.start_date)}</p></div>
             <div><p className="text-[9px] uppercase tracking-wide text-[#C3DDF6]">Valid until</p><p className="mt-0.5 text-[12px] font-bold">{formatCustomerDate(policy.end_date)}</p></div>
             <div><p className="text-[9px] uppercase tracking-wide text-[#C3DDF6]">Product</p><p className="mt-0.5 break-words text-[12px] font-bold">{policy.policy_product || policy.business_line || "—"}</p></div>
@@ -103,7 +104,7 @@ export default async function CustomerPolicyDetailPage({
             <section id="policy-vehicle" className="policy-detail-card policy-detail-enter scroll-mt-24 overflow-hidden rounded-2xl border border-[#DDE7F4] bg-white">
               <SectionTitle icon={CarFront} title="Vehicle & insured" subtitle="Registration and ownership at a glance" />
               <dl className="grid grid-cols-2 gap-x-4 px-4 py-2 sm:px-5">
-                <Detail label="Registration no." value={policy.vehicle_no} />
+                <Detail label="Registration no." value={vehicleCorrection?.registration ?? policy.vehicle_no} />
                 <Detail label="Insured name" value={insuredName} />
                 {insuredCorrection ? <Detail label="Insured address" value={insuredCorrection.insured_address} /> : null}
                 <Detail label="Make & model" value={makeModel} />
@@ -150,8 +151,8 @@ export default async function CustomerPolicyDetailPage({
                 <Detail label="Registration date" value={linkedVehicle?.registration_date ? formatCustomerDate(linkedVehicle.registration_date) : null} />
                 <Detail label="RTO" value="—" />
                 <Detail label="Capacity" value="—" />
-                <Detail label="Chassis number" value={linkedVehicle?.chassis_no} />
-                <Detail label="Engine number" value={linkedVehicle?.engine_no} />
+                <Detail label="Chassis number" value={vehicleCorrection?.chassis ?? linkedVehicle?.chassis_no} />
+                <Detail label="Engine number" value={vehicleCorrection?.engine ?? linkedVehicle?.engine_no} />
               </dl>
               <p className="flex items-start gap-1.5 border-t border-[#E6EDF7] py-2 text-[10px] text-[#7888A0]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0"/>Technical details are shown only when available in the linked vehicle record. Missing values are not estimated.</p>
             </div>
