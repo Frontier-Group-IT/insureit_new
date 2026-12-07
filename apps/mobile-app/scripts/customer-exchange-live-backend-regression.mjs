@@ -231,3 +231,17 @@ const vehicleListStart = home.indexOf('<View style={styles.vehicleList}>', listH
 if (searchStart < listHeaderStart || vehicleListStart <= searchStart) throw new Error('Search box must sit between results heading and vehicle cards');
 if (home.includes('<QuickFilter') || home.includes('styles.quickFilterRail')) throw new Error('Separate quick filter chips must be removed');
 if (!home.slice(searchStart, vehicleListStart).includes('onChangeText={onQueryChange}')) throw new Error('Relocated search must retain existing search behavior');
+
+// Reference banner artwork is bundled locally; existing navigation is preserved.
+for (const [file, handler] of [['buy', 'onBrowseAll'], ['sell', 'onSell'], ['activity', 'onActivity'], ['value', 'onValue']]) {
+  if (!home.includes("require('../../assets/exchange/" + file + ".jpeg')") || !home.includes('onPress: ' + handler)) throw new Error('Missing Exchange banner ' + file);
+  if (!fs.existsSync(path.join(root, 'apps/mobile-app/assets/exchange/' + file + '.jpeg'))) throw new Error('Missing bundled artwork ' + file);
+}
+if (!home.includes('aspectRatio: 16 / 9') || !home.includes("pageHeadingRow: { marginTop: 6") || !home.includes('appearance="bare"')) throw new Error('Exchange reference styling missing');
+const featuredCard = home.slice(home.indexOf('function FeaturedVehicleCard('), home.indexOf('function VehicleCard('));
+if (featuredCard.includes('appearance="bare"')) throw new Error('Featured actions must retain existing appearance');
+const actions = fs.readFileSync(path.join(root, 'apps/mobile-app/components/exchange/ExchangeListingActions.tsx'), 'utf8');
+if (!actions.includes("appearance = 'default'") || !actions.includes("bareActions: { backgroundColor: 'transparent'") || !actions.includes('event.stopPropagation()')) throw new Error('Exchange bare actions must preserve default and event handling');
+
+if (/carouselDots|carouselDotActive|styles\.carouselDot\b/.test(home)) throw new Error('Exchange carousel indicators must be removed');
+for (const token of ['pagingEnabled', 'onMomentumScrollEnd', 'carouselRef.current?.scrollTo', 'featuredSection: { marginTop: 12']) if (!home.includes(token)) throw new Error('Exchange carousel or compact spacing contract missing: ' + token);

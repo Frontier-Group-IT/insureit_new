@@ -15,3 +15,9 @@ assert.match(home, /timing\('complete'\)/);
 assert.match(home, /isValidProfile\(nextProfile\)/);
 assert.match(home, /\.eq\('customer_id', nextCustomer\.id\)/);
 console.log('Customer loading performance and scope contracts passed.');
+
+assert.match(home, /setLoading\(false\);\s*timing\('primary-visible'\);[\s\S]*?await \(supabase as any\)\.from\('claim_financials'\)/);
+assert.match(home, /financialState === 'ready' \? formatClaimAmount\(amount\) : financialState === 'loading' \? 'Loading…' : 'Unavailable'/);
+assert.match(home, /if \(vehicleResult.error \|\| policyResult.error \|\| externalPolicyResult.error \|\| claimResult.error \|\| taskResult.error\)/);
+assert.match(home, /setFinancialState\('unavailable'\)/);
+assert.match(home, /claimIdSet.has\(task.claim_id\)/);

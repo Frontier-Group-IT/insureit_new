@@ -58,6 +58,7 @@ export default function CustomerMockupHomeScreen() {
   const [claimFinancials, setClaimFinancials] = useState<ClaimFinancialRow[]>([]);
   const [tasks, setTasks] = useState<ClaimTask[]>([]);
   const [loading, setLoading] = useState(true);
+  const [financialState, setFinancialState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -94,6 +95,8 @@ export default function CustomerMockupHomeScreen() {
       const { selected, nextCustomer } = accountResult;
       if (!current()) return;
       timing('account');
+      setLoading(true);
+      setLastUpdated(null);
       setProfile(nextProfile);
       setCustomer(nextCustomer);
       setOnboarding(nextOnboarding);
@@ -102,6 +105,7 @@ export default function CustomerMockupHomeScreen() {
       setPolicies([]);
       setClaims([]);
       setClaimFinancials([]);
+      setFinancialState('loading');
       setTasks([]);
       if (current()) setKycPromptDismissed(Boolean(promptDismissed) || Boolean(nextCustomer) || nextOnboarding?.status === 'submitted' || nextOnboarding?.status === 'under_review');
       if (nextCustomer && !isPortfolioDashboardContext(selected)) {
@@ -121,18 +125,37 @@ export default function CustomerMockupHomeScreen() {
         if (taskResult.error) console.warn('Customer claim tasks load failed', taskResult.error.message);
         const nextClaims = claimResult.data ?? [];
         const claimIds = nextClaims.map((claim) => claim.id);
-        const financialResult = claimIds.length
-          ? await (supabase as any).from('claim_financials').select('claim_id,estimate_amount,do_amount').in('claim_id', claimIds)
-          : { data: [], error: null };
-        if (!current()) return;
-        timing('claim-financials');
-        if (financialResult.error) console.warn('Customer claim financials load failed', financialResult.error.message);
         const nextPolicies = [...(policyResult.data ?? []), ...((externalPolicyResult.data ?? []) as ExternalPolicyRow[]).map(externalToPolicy)];
+        // Keep coverage and counts atomic. Only the independent financial amounts are deferred.
+        if (vehicleResult.error || policyResult.error || externalPolicyResult.error || claimResult.error || taskResult.error) {
+          throw new Error('Customer dashboard records could not be loaded completely. Please try again.');
+        }
         setVehicles(vehicleResult.data ?? []);
         setPolicies(nextPolicies);
         setClaims(nextClaims);
-        setClaimFinancials((financialResult.data ?? []) as ClaimFinancialRow[]);
-        setTasks((taskResult.data ?? []).filter((task) => nextClaims.some((claim) => claim.id === task.claim_id)));
+        const claimIdSet = new Set(claimIds);
+        setTasks((taskResult.data ?? []).filter((task) => claimIdSet.has(task.claim_id)));
+        setFinancialState(claimIds.length ? 'loading' : 'ready');
+        setLastUpdated(new Date());
+        setLoading(false);
+        timing('primary-visible');
+        if (claimIds.length) {
+          try {
+            const financialResult = await (supabase as any).from('claim_financials').select('claim_id,estimate_amount,do_amount').in('claim_id', claimIds);
+            if (!current()) return;
+            timing('claim-financials');
+            if (financialResult.error) {
+              setFinancialState('unavailable');
+            } else {
+              setClaimFinancials((financialResult.data ?? []) as ClaimFinancialRow[]);
+              setFinancialState('ready');
+            }
+          } catch {
+            if (current()) setFinancialState('unavailable');
+          }
+        }
+      } else {
+        setFinancialState('ready');
       }
       setLastUpdated(new Date());
     } catch (nextError) {
@@ -247,6 +270,7 @@ export default function CustomerMockupHomeScreen() {
         totalAmount={totalClaimAmount}
         openAmount={openClaimAmount}
         settledAmount={settledClaimAmount}
+        financialState={financialState}
         pendingActionCount={pendingActionCount || claimAttentionCount}
         onOpenAll={() => router.push({ pathname: '/customer/claims', params: { filter: 'All' } })}
         onOpenOpen={() => router.push({ pathname: '/customer/claims', params: { filter: 'Open' } })}
@@ -447,8 +471,9 @@ function ActionBadge({ value, animated }: { value: number; animated: boolean }) 
   return <Animated.View pointerEvents="none" style={[styles.actionBadge, { transform: [{ scale }] }]}><Text style={styles.actionBadgeText}>{value}</Text></Animated.View>;
 }
 
-function ClaimsSummaryCard({ totalCount, openCount, settledCount, totalAmount, openAmount, settledAmount, pendingActionCount, onOpenAll, onOpenOpen, onOpenCompleted, onPendingAction }: { totalCount: number; openCount: number; settledCount: number; totalAmount: number; openAmount: number; settledAmount: number; pendingActionCount: number; onOpenAll: () => void; onOpenOpen: () => void; onOpenCompleted: () => void; onPendingAction: () => void }) {
+function ClaimsSummaryCard({ totalCount, openCount, settledCount, totalAmount, openAmount, settledAmount, financialState, pendingActionCount, onOpenAll, onOpenOpen, onOpenCompleted, onPendingAction }: { totalCount: number; openCount: number; settledCount: number; totalAmount: number; openAmount: number; settledAmount: number; financialState: 'loading' | 'ready' | 'unavailable'; pendingActionCount: number; onOpenAll: () => void; onOpenOpen: () => void; onOpenCompleted: () => void; onPendingAction: () => void }) {
   const hasPendingAction = pendingActionCount > 0;
+  const amountLabel = (amount: number) => financialState === 'ready' ? formatClaimAmount(amount) : financialState === 'loading' ? 'Loading…' : 'Unavailable';
   return (
     <View style={styles.claimSummaryCard}>
       <View style={styles.claimSummaryTop}>
@@ -457,11 +482,11 @@ function ClaimsSummaryCard({ totalCount, openCount, settledCount, totalAmount, o
           <Pressable accessibilityRole="button" accessibilityLabel="View all claims" onPress={onOpenAll} style={({ pressed }) => [styles.claimOpenLink, pressed && styles.cardPressed]}><Text style={styles.claimOpenLinkText}>View all</Text><MaterialCommunityIcons name="arrow-right" size={15} color="#BFD4F7" /></Pressable>
         </View>
         <View style={styles.claimMetricRow}>
-          <ClaimMetric label="Total" value={totalCount} amount={formatClaimAmount(totalAmount)} accent="#6FA8FF" onPress={onOpenAll} />
+          <ClaimMetric label="Total" value={totalCount} amount={amountLabel(totalAmount)} accent="#6FA8FF" onPress={onOpenAll} />
           <View style={styles.claimMetricDivider} />
-          <ClaimMetric label="Open" value={openCount} amount={formatClaimAmount(openAmount)} accent="#F5B94C" onPress={onOpenOpen} />
+          <ClaimMetric label="Open" value={openCount} amount={amountLabel(openAmount)} accent="#F5B94C" onPress={onOpenOpen} />
           <View style={styles.claimMetricDivider} />
-          <ClaimMetric label="Settled" value={settledCount} amount={formatClaimAmount(settledAmount)} accent="#4FD79B" onPress={onOpenCompleted} />
+          <ClaimMetric label="Settled" value={settledCount} amount={amountLabel(settledAmount)} accent="#4FD79B" onPress={onOpenCompleted} />
         </View>
       </View>
       <Pressable onPress={hasPendingAction ? onPendingAction : onOpenAll} style={({ pressed }) => [styles.claimTicker, hasPendingAction && styles.claimTickerHot, pressed && styles.cardPressed]}>
