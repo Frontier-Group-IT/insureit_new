@@ -1,4 +1,4 @@
-import { loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
+import { loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
 import { EndorsementHistoryPanel } from "@/components/policy-endorsement-history";
 import { notFound } from "next/navigation";
 import { PolicyActivityStatus } from "@/components/policy-activity-status";
@@ -431,6 +431,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   const vehicleClass = vehicle.vehicle_class_code || vehicle.vehicle_type || "MISD";
 
   const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,policy.customer_id);
+  const vehicleCorrection = await loadEndorsedVehicleDetails(admin,id,vehicleId!);
   const initialValues: PolicyUnifiedInitialValues = {
     policyId: policy.id,
     policyCode: policy.policy_code ?? "",
@@ -440,7 +441,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     leadSource: policy.lead_source ?? "",
     intermediaryCode: policy.intermediary_code ?? "",
     businessLine: policy.business_line ?? "Motor",
-    registrationNo: vehicle.vehicle_no,
+    registrationNo: vehicleCorrection?.registration ?? vehicle.vehicle_no,
     insuredName: insuredCorrection?.insured_name ?? customer.contact_name,
     phoneNo: customer.phone ?? "",
     vehicleClass,
@@ -449,8 +450,8 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     fuelType: vehicle.fuel_type ?? "",
     capacity: vehicleCapacity(vehicle, vehicleClass),
     manufacturingYear: stringValue(vehicle.year),
-    chassisNo: vehicle.chassis_no ?? "",
-    engineNo: vehicle.engine_no ?? "",
+    chassisNo: vehicleCorrection?.chassis ?? vehicle.chassis_no ?? "",
+    engineNo: vehicleCorrection?.engine ?? vehicle.engine_no ?? "",
     rtoState: vehicle.rto_state ?? "",
     rtoName: vehicle.rto_name ?? "",
     policyProduct: policy.policy_type,
