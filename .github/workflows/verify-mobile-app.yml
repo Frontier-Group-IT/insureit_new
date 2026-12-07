@@ -83,6 +83,8 @@ jobs:
       - name: Mobile lint
         run: npm run lint:mobile
 
+      - name: Customer Home touch isolation regression
+        run: node apps/mobile-app/scripts/customer-home-touch-isolation-regression.mjs
       - name: Customer register effective header spacing regression
         run: node apps/mobile-app/scripts/customer-register-header-spacing-regression.mjs
 
