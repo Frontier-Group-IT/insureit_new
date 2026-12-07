@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { palette, roleTheme } from '@/lib/theme';
 
-export function CustomerHelpSafetyMenu() {
+export function CustomerHelpSafetyMenu({ showCustomerSupport = true }: { showCustomerSupport?: boolean } = {}) {
   const router = useRouter();
   const items: {icon: keyof typeof MaterialCommunityIcons.glyphMap; title:string; onPress:()=>void}[] = [
     {icon:'headset',title:'Customer Support',onPress:()=>router.push('/customer/support')},
@@ -11,8 +11,9 @@ export function CustomerHelpSafetyMenu() {
     {icon:'message-alert-outline',title:'Report a Problem',onPress:()=>router.push({pathname:'/customer/raise-support-ticket',params:{category:'other',reportMode:'app'}})},
     {icon:'shield-alert-outline',title:'Fraud Protection Centre',onPress:()=>router.push('/customer/fraud-protection' as never)},
   ];
+  const visibleItems = showCustomerSupport ? items : items.filter(item => item.title !== 'Customer Support');
   return <View style={styles.card}>
-    {items.map((item,index)=><Pressable key={item.title} accessibilityRole="button" onPress={item.onPress} style={({pressed})=>[styles.row,index<items.length-1&&styles.divider,pressed&&styles.pressed]}>
+    {visibleItems.map((item,index)=><Pressable key={item.title} accessibilityRole="button" onPress={item.onPress} style={({pressed})=>[styles.row,index<visibleItems.length-1&&styles.divider,pressed&&styles.pressed]}>
       <View style={styles.icon}><MaterialCommunityIcons name={item.icon} size={23} color={roleTheme.customer.accent}/></View>
       <Text style={styles.label}>{item.title}</Text><MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE"/>
     </Pressable>)}
