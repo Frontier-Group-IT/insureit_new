@@ -34,7 +34,7 @@ const scrollStart = screen.indexOf('<ScrollView style={styles.scroll}');
 const scrollEnd = screen.indexOf('</ScrollView>', scrollStart);
 assert.ok(scrollStart >= 0 && scrollEnd > scrollStart, 'Settings has a bounded scroll body');
 const scrollBody = screen.slice(scrollStart, scrollEnd);
-for (const label of ['ACCOUNT</SectionLabel>', 'DEVICE SECURITY', 'APP INFORMATION', 'Check for updates', '{updateMessage ?']) assert.ok(scrollBody.includes(label), `${label} remains inside the scroll body`);
+for (const label of ['ACCOUNT</SectionLabel>', 'DEVICE SECURITY', 'HELP &amp; SUPPORT', 'Check for updates', '{updateMessage ?']) assert.ok(scrollBody.includes(label), `${label} remains inside the scroll body`);
 assert.ok(screen.indexOf('<View style={styles.header}>') < scrollStart, 'Header stays outside scroll body');
 assert.match(screen, /scroll: \{ flex: 1, minHeight: 0 \}/, 'Scroll body may shrink to available viewport');
 assert.match(screen.slice(scrollEnd), /<UniversalBottomTabs role="customer"[^>]*bottomInset=\{insets.bottom\}[^>]*inFlow\s*\/>/, 'Settings opts into fixed sibling navigation with safe area');
