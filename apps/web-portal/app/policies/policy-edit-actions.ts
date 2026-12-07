@@ -166,7 +166,7 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
       payout: protectedPayout,
     };
     if(payload.endorsement){const context=await loadEndorsementContext(policyId,payload.endorsement.intakeId);if(!payload.endorsement.confirmed||context.documentId!==payload.endorsement.documentId||context.revision!==payload.endorsement.revision||context.customerRevision!==payload.endorsement.customerRevision||context.vehicleRevision!==payload.endorsement.vehicleRevision)return {ok:false,error:"Policy or intake changed. Reload before saving."};}
-    const { data, error } = payload.endorsement ? await admin.rpc("save_policy_endorsement_v1",{p_policy_id:policyId,p_intake_id:payload.endorsement.intakeId,p_document_id:payload.endorsement.documentId,p_expected_revision:payload.endorsement.revision,p_requester:profile.id,p_approval_id:payload.dateApprovalId??null,p_payload:normalizedPayload}) : await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
+    const { data, error } = payload.endorsement ? await admin.rpc("save_policy_endorsement_v1",{p_policy_id:policyId,p_intake_id:payload.endorsement.intakeId,p_document_id:payload.endorsement.documentId,p_expected_revision:payload.endorsement.revision,p_requester:profile.id,p_approval_id:payload.dateApprovalId??null,p_payload:{...normalizedPayload,endorsement:{...payload.endorsement,financialAuthorized:canAccessPolicyCommercials(profile,profile.role === "operations_head_life")}}}) : await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
       p_operation: "edit",
       p_policy_id: policyId,
       p_payload: normalizedPayload,
