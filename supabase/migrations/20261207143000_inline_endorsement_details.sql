@@ -64,17 +64,12 @@ begin
  select upper(regexp_replace(coalesce(f->>'value',''),'[^A-Za-z0-9]','','g')) into v_chassis
  from jsonb_array_elements(coalesce(to_jsonb(i.ocr_fields),'[]'::jsonb)) f where f->>'key'='vehicle_chassis_number' limit 1;
  v_number:=upper(regexp_replace(coalesce(p_payload #>> '{policy,policyNumber}',''),'[^A-Za-z0-9]','','g'));
- if coalesce(v_input_number,'')='' or v_number<>v_input_number
+ if coalesce(v_input_number,'')='' or nullif(v_number,'') is null
  or (v_input_number is distinct from p.policy_no_normalized and not exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_input_number and a.policy_id=p.id) and not (
  (coalesce(v_registration,'')<>'' and v_registration=upper(regexp_replace(coalesce(v_vehicle.vehicle_no,''),'[^A-Za-z0-9]','','g')))
  or (coalesce(v_chassis,'')<>'' and v_chassis=upper(regexp_replace(coalesce(v_vehicle.chassis_no,''),'[^A-Za-z0-9]','','g'))))) then raise exception 'ENDORSEMENT_RELATIONSHIP_UNVERIFIED'; end if;
- -- Preserve issuer, original coverage dates and financial attribution in this
- -- initial release. Financial, ownership and shared-master changes require
- -- dedicated accounting/identity reconciliation rather than a silent override.
- if p_payload #>> '{policy,insuranceCompanyId}' is distinct from p.insurance_company_id::text
- or p_payload #>> '{policy,validFrom}' is distinct from p.start_date::text
- or p_payload #>> '{policy,validUpto}' is distinct from p.end_date::text
- or p_payload #>> '{policy,issuanceDate}' is distinct from p.issuance_date::text then raise exception 'ENDORSEMENT_COVERAGE_REVIEW_REQUIRED'; end if;
+ -- Unposted policy corrections reuse the canonical editor.
+ if p_payload #>> '{policy,businessLine}' is distinct from p.business_line then raise exception 'ENDORSEMENT_BUSINESS_LINE_REVIEW_REQUIRED'; end if;
  if exists(select 1 from public.policies x where x.id<>p.id and x.policy_no_normalized=v_number)
  or exists(select 1 from public.policy_endorsements e where e.policy_id<>p.id and upper(regexp_replace(coalesce(e.before_details #>> '{policy,policy_no}',''),'[^A-Za-z0-9]','','g'))=v_number) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
  if nullif(p.policy_no_normalized,'') is null then raise exception 'ENDORSEMENT_ORIGINAL_NUMBER_REQUIRED'; end if;
@@ -101,6 +96,11 @@ begin
  or exists(select 1 from jsonb_array_elements(v_before->'payout') x where coalesce(x->>'status','') not in ('Pending') or x->>'commercial_status'='reviewed' or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null);
  if v_settled then
    -- Settled mode permits policy number and remarks corrections only; source, cover and financial rows are preserved.
+   if p_payload #>> '{policy,insuranceCompanyId}' is distinct from p.insurance_company_id::text
+   or p_payload #>> '{policy,validFrom}' is distinct from p.start_date::text
+   or p_payload #>> '{policy,validUpto}' is distinct from p.end_date::text
+   or p_payload #>> '{policy,issuanceDate}' is distinct from p.issuance_date::text
+   then raise exception 'ENDORSEMENT_COVERAGE_REVIEW_REQUIRED'; end if;
    if p_payload #>> '{policy,intermediaryCode}' is distinct from p.intermediary_code
    or p_payload #>> '{policy,rmName}' is distinct from p.rm_name
    or p_payload #>> '{policy,policyType}' is distinct from p.policy_type
@@ -132,136 +132,23 @@ begin
    perform public.save_endorsed_vehicle_details_v1(p.id,p.vehicle_id,v_master->>'registration',v_master->>'chassis',v_master->>'engine',p_requester);
  end if;
  if v_master ? 'phone' then
-   if coalesce(v_master->>'phone','') !~ '^[0-9]{10}
- -- Financial adjustments may update unposted projections only; preserve all posted
- -- accounting, commercial review, payout settlement and original attribution.
- if v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
- or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
- v_financial_changed :=
- (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
- or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
- or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x);
- if v_financial_changed then
-   if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true'
-   or exists(select 1 from public.accounts_invoice_lines x where x.policy_id=p.id)
-   or exists(select 1 from public.partner_payables x where x.policy_id=p.id)
-   or exists(select 1 from public.policy_payin_bills x where x.policy_id=p.id)
-   or exists(select 1 from public.reconciliation_lines x where x.policy_id=p.id)
-   or exists(select 1 from public.accounting_periods x where x.status='Closed' and p.issuance_date between x.period_start and x.period_end)
-   or v_before #>> '{payin,commercial_status}'='reviewed'
-   or exists(select 1 from jsonb_array_elements(v_before->'payout') x where coalesce(x->>'status','') not in ('Pending') or x->>'commercial_status'='reviewed' or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
-   or exists(select 1 from jsonb_array_elements(v_after->'payout') x where coalesce(x->>'status','') not in ('Pending') or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
-   then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
-   -- The canonical transaction computes revised figures; immutable snapshots
-   -- preserve the old and new amounts without creating payment or receipt rows.
- end if;
- insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
- values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
- insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
- values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester) returning id into v_endorsement_id;
- if v_settled and v_premium_delta is not null then
-   insert into public.policy_endorsement_financial_adjustments(endorsement_id,policy_id,premium_delta,payin_delta,payout_delta,reason,requested_by)
-   values(v_endorsement_id,p.id,v_premium_delta,v_payin_delta,v_payout_delta,btrim(v_adjustment->>'reason'),p_requester);
- end if;
- insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(v_number,p.id) on conflict do nothing;
- if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_number and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
- update public.policy_intake_requests set status='completed',final_policy_id=p.id,finalized_by_profile_id=p_requester,finalized_at=now(),attention_reason=null where id=i.id;
- return v_result;
-end;$$;
-revoke all on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) from public,anon,authenticated;
-grant execute on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) to service_role;
- then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
+   if coalesce(v_master->>'phone','') !~ '^[0-9]{10}$' then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
    perform public.save_endorsed_customer_details_v1(p.id,p.customer_id,v_master->>'name',v_master->>'address',p_requester);
    update public.policy_endorsed_customer_details set insured_phone=v_master->>'phone' where policy_id=p.id;
  end if;
  if v_master ? 'specification' then
    if jsonb_typeof(v_master->'specification') <> 'object' or (v_master->'specification' - array['vehicle_class_code','make','model','fuel_type','year','rto_state','rto_name','capacity']) <> '{}'::jsonb then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
    if exists(select 1 from jsonb_each(v_master->'specification') x where jsonb_typeof(x.value)<>'string' or length(x.value #>> '{}')>250) then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
-   if coalesce(v_master #>> '{specification,vehicle_class_code}','') not in ('PCP','TWP','GCV','PCV','CPM','MISD') or coalesce(v_master #>> '{specification,year}','') !~ '^([0-9]{4})?
- -- Financial adjustments may update unposted projections only; preserve all posted
- -- accounting, commercial review, payout settlement and original attribution.
- if v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
- or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
- v_financial_changed :=
- (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
- or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
- or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x);
- if v_financial_changed then
-   if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true'
-   or exists(select 1 from public.accounts_invoice_lines x where x.policy_id=p.id)
-   or exists(select 1 from public.partner_payables x where x.policy_id=p.id)
-   or exists(select 1 from public.policy_payin_bills x where x.policy_id=p.id)
-   or exists(select 1 from public.reconciliation_lines x where x.policy_id=p.id)
-   or exists(select 1 from public.accounting_periods x where x.status='Closed' and p.issuance_date between x.period_start and x.period_end)
-   or v_before #>> '{payin,commercial_status}'='reviewed'
-   or exists(select 1 from jsonb_array_elements(v_before->'payout') x where coalesce(x->>'status','') not in ('Pending') or x->>'commercial_status'='reviewed' or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
-   or exists(select 1 from jsonb_array_elements(v_after->'payout') x where coalesce(x->>'status','') not in ('Pending') or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
-   then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
-   -- The canonical transaction computes revised figures; immutable snapshots
-   -- preserve the old and new amounts without creating payment or receipt rows.
- end if;
- insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
- values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
- insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
- values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester) returning id into v_endorsement_id;
- if v_settled and v_premium_delta is not null then
-   insert into public.policy_endorsement_financial_adjustments(endorsement_id,policy_id,premium_delta,payin_delta,payout_delta,reason,requested_by)
-   values(v_endorsement_id,p.id,v_premium_delta,v_payin_delta,v_payout_delta,btrim(v_adjustment->>'reason'),p_requester);
- end if;
- insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(v_number,p.id) on conflict do nothing;
- if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_number and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
- update public.policy_intake_requests set status='completed',final_policy_id=p.id,finalized_by_profile_id=p_requester,finalized_at=now(),attention_reason=null where id=i.id;
- return v_result;
-end;$$;
-revoke all on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) from public,anon,authenticated;
-grant execute on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) to service_role;
- or coalesce(v_master #>> '{specification,capacity}','') !~ '^([0-9]+([.][0-9]+)?)?
- -- Financial adjustments may update unposted projections only; preserve all posted
- -- accounting, commercial review, payout settlement and original attribution.
- if v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
- or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
- v_financial_changed :=
- (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
- or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
- or (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_before->'payout') x) is distinct from (select coalesce(jsonb_agg(x-'updated_at'-'created_at'),'[]'::jsonb) from jsonb_array_elements(v_after->'payout') x);
- if v_financial_changed then
-   if p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true'
-   or exists(select 1 from public.accounts_invoice_lines x where x.policy_id=p.id)
-   or exists(select 1 from public.partner_payables x where x.policy_id=p.id)
-   or exists(select 1 from public.policy_payin_bills x where x.policy_id=p.id)
-   or exists(select 1 from public.reconciliation_lines x where x.policy_id=p.id)
-   or exists(select 1 from public.accounting_periods x where x.status='Closed' and p.issuance_date between x.period_start and x.period_end)
-   or v_before #>> '{payin,commercial_status}'='reviewed'
-   or exists(select 1 from jsonb_array_elements(v_before->'payout') x where coalesce(x->>'status','') not in ('Pending') or x->>'commercial_status'='reviewed' or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
-   or exists(select 1 from jsonb_array_elements(v_after->'payout') x where coalesce(x->>'status','') not in ('Pending') or nullif(x->>'payout_date','') is not null or nullif(x->>'voucher_number','') is not null)
-   then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
-   -- The canonical transaction computes revised figures; immutable snapshots
-   -- preserve the old and new amounts without creating payment or receipt rows.
- end if;
- insert into public.policy_documents(policy_id,document_type,file_name,storage_bucket,storage_path,mime_type,file_size,uploaded_by,source_intake_id,source_intake_document_id)
- values(p.id,'endorsement_copy',d.file_name,d.storage_bucket,d.storage_path,d.mime_type,d.file_size,p_requester,i.id,d.id) returning id into v_copy;
- insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
- values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester) returning id into v_endorsement_id;
- if v_settled and v_premium_delta is not null then
-   insert into public.policy_endorsement_financial_adjustments(endorsement_id,policy_id,premium_delta,payin_delta,payout_delta,reason,requested_by)
-   values(v_endorsement_id,p.id,v_premium_delta,v_payin_delta,v_payout_delta,btrim(v_adjustment->>'reason'),p_requester);
- end if;
- insert into public.policy_endorsement_numbers(normalized_number,policy_id) values(v_number,p.id) on conflict do nothing;
- if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_number and a.policy_id<>p.id) then raise exception 'ENDORSEMENT_NUMBER_ALREADY_USED'; end if;
- update public.policy_intake_requests set status='completed',final_policy_id=p.id,finalized_by_profile_id=p_requester,finalized_at=now(),attention_reason=null where id=i.id;
- return v_result;
-end;$$;
-revoke all on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) from public,anon,authenticated;
-grant execute on function public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid) to service_role;
- then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
+   if coalesce(v_master #>> '{specification,vehicle_class_code}','') not in ('PCP','TWP','GCV','PCV','CPM','MISD') or coalesce(v_master #>> '{specification,year}','') !~ '^([0-9]{4})?$' or coalesce(v_master #>> '{specification,capacity}','') !~ '^([0-9]+([.][0-9]+)?)?$' then raise exception 'ENDORSEMENT_MASTER_INVALID'; end if;
    perform public.save_endorsed_vehicle_details_v1(p.id,p.vehicle_id,v_master->>'registration',v_master->>'chassis',v_master->>'engine',p_requester);
    update public.policy_endorsed_vehicle_details set specification=v_master->'specification' where policy_id=p.id;
  end if;
  v_after:=public.policy_endorsement_snapshot_v1(p.id);
  -- Financial adjustments may update unposted projections only; preserve all posted
  -- accounting, commercial review, payout settlement and original attribution.
- if v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
- or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}' then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
+ if (v_before #>> '{policy,intermediary_code}' is distinct from v_after #>> '{policy,intermediary_code}'
+ or v_before #>> '{policy,rm_name}' is distinct from v_after #>> '{policy,rm_name}')
+ and (v_settled or p_payload #>> '{endorsement,financialAuthorized}' is distinct from 'true') then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
  v_financial_changed :=
  (v_before->'premium'-'updated_at'-'created_at') is distinct from (v_after->'premium'-'updated_at'-'created_at')
  or (v_before->'payin'-'updated_at'-'created_at') is distinct from (v_after->'payin'-'updated_at'-'created_at')
