@@ -722,104 +722,97 @@ export default function ExchangeMarketplaceScreen() {
     }
   }
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" backgroundColor="#081F48" />
-        <View style={styles.shell}>
-          <PremiumHeader onBack={() => router.replace('/customer/home')} />
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-            <CustomerPageSkeleton pathname="/customer/exchange" label="Loading Exchange" />
-          </ScrollView>
-        </View>
-        {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <StatusBar style="light" backgroundColor="#081F48" />
       <View style={styles.shell}>
         <PremiumHeader onBack={() => router.replace('/customer/home')} />
 
-        {tab !== 'buy' ? (
-          <View style={styles.navBar}>
-            <NavTab label="Explore" icon="compass-outline" active={false} onPress={() => setTab('buy')} />
-            <NavTab label="Sell" icon="sale" active={tab === 'sell'} onPress={() => setTab('sell')} />
-            <NavTab label="My Exchange" icon="gavel" active={tab === 'activity'} onPress={() => setTab('activity')} />
-          </View>
-        ) : null}
+        {loading ? (
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            <CustomerPageSkeleton pathname="/customer/exchange" label="Loading Exchange" />
+          </ScrollView>
+        ) : (
+          <>
+            {tab !== 'buy' ? (
+              <View style={styles.navBar}>
+                <NavTab label="Explore" icon="compass-outline" active={false} onPress={() => setTab('buy')} />
+                <NavTab label="Sell" icon="sale" active={tab === 'sell'} onPress={() => setTab('sell')} />
+                <NavTab label="My Exchange" icon="gavel" active={tab === 'activity'} onPress={() => setTab('activity')} />
+              </View>
+            ) : null}
 
-        {errorMessage ? (
-          <Pressable onPress={() => void loadExchange()} style={styles.emptyState}>
-            <View style={styles.emptyIcon}><MaterialCommunityIcons name="refresh" size={28} color="#59657A" /></View>
-            <Text style={styles.emptyTitle}>Exchange needs a refresh</Text>
-            <Text style={styles.emptyCopy}>{errorMessage}</Text>
-          </Pressable>
-        ) : null}
+            {errorMessage ? (
+              <Pressable onPress={() => void loadExchange()} style={styles.emptyState}>
+                <View style={styles.emptyIcon}><MaterialCommunityIcons name="refresh" size={28} color="#59657A" /></View>
+                <Text style={styles.emptyTitle}>Exchange needs a refresh</Text>
+                <Text style={styles.emptyCopy}>{errorMessage}</Text>
+              </Pressable>
+            ) : null}
 
-        {tab === 'buy' ? (
-          <BuyExperience
-            query={query}
-            category={category}
-            vehicles={filteredVehicles}
-            totalVehicles={vehicles.length}
-            favorites={favoriteIds}
-            refreshing={refreshing}
-            onRefresh={() => void loadExchange(true)}
-            onQueryChange={setQuery}
-            selectedLocation={selectedLocation}
-            availableLocations={availableLocations}
-            onLocationChange={setSelectedLocation}
-            onUseCurrentLocation={useMarketplaceCurrentLocation}
-            onCategoryChange={setCategory}
-            onOpenVehicle={(vehicle) => router.push({ pathname: '/customer/exchange/[listingId]', params: { listingId: vehicle.id } })}
-            onFavorite={(id) => void toggleFavorite(id)}
-            onSell={() => setTab('sell')}
-            onActivity={() => setTab('activity')}
-            onValue={() => setTab('sell')}
-            onBrowseAll={() => router.push('/customer/exchange/search')}
-          />
-        ) : null}
+            {tab === 'buy' ? (
+              <BuyExperience
+                query={query}
+                category={category}
+                vehicles={filteredVehicles}
+                totalVehicles={vehicles.length}
+                favorites={favoriteIds}
+                refreshing={refreshing}
+                onRefresh={() => void loadExchange(true)}
+                onQueryChange={setQuery}
+                selectedLocation={selectedLocation}
+                availableLocations={availableLocations}
+                onLocationChange={setSelectedLocation}
+                onUseCurrentLocation={useMarketplaceCurrentLocation}
+                onCategoryChange={setCategory}
+                onOpenVehicle={(vehicle) => router.push({ pathname: '/customer/exchange/[listingId]', params: { listingId: vehicle.id } })}
+                onFavorite={(id) => void toggleFavorite(id)}
+                onSell={() => setTab('sell')}
+                onActivity={() => setTab('activity')}
+                onValue={() => setTab('sell')}
+                onBrowseAll={() => router.push('/customer/exchange/search')}
+              />
+            ) : null}
 
-        {tab === 'sell' ? (
-          <SellExperience
-            draft={sellDraft}
-            draftSaved={Boolean(savedListingId)}
-            sellableVehicles={sellableVehicles}
-            selectedVehicleId={selectedSellVehicleId}
-            photos={photos}
-            busy={busy}
-            refreshing={refreshing}
-            onRefresh={() => void loadExchange(true)}
-            onSelectVehicle={selectSellVehicle}
-            onUpdate={updateDraft}
-            onPhotoPress={(index) => void addPhoto(index)}
-            onPreview={previewListing}
-            onSave={() => void persistDraft()}
-            onAddVehicle={() => router.push({ pathname: '/customer/add-vehicle', params: { fromExchange: '1' } })}
-          />
-        ) : null}
+            {tab === 'sell' ? (
+              <SellExperience
+                draft={sellDraft}
+                draftSaved={Boolean(savedListingId)}
+                sellableVehicles={sellableVehicles}
+                selectedVehicleId={selectedSellVehicleId}
+                photos={photos}
+                busy={busy}
+                refreshing={refreshing}
+                onRefresh={() => void loadExchange(true)}
+                onSelectVehicle={selectSellVehicle}
+                onUpdate={updateDraft}
+                onPhotoPress={(index) => void addPhoto(index)}
+                onPreview={previewListing}
+                onSave={() => void persistDraft()}
+                onAddVehicle={() => router.push({ pathname: '/customer/add-vehicle', params: { fromExchange: '1' } })}
+              />
+            ) : null}
 
-        {tab === 'activity' ? (
-          <ExchangeActivityCenter
-            activity={activity}
-            refreshing={refreshing}
-            onRefresh={() => void loadExchange(true)}
-            onBrowse={() => setTab('buy')}
-            onSell={() => setTab('sell')}
-            onOpenListing={(listingId) => router.push({ pathname: '/customer/exchange/[listingId]', params: { listingId } })}
-            onOpenDeal={(dealId) => router.push({ pathname: '/customer/exchange/deal', params: { dealId } })}
-            onWithdrawOffer={(bidId) => void withdrawBuyerOffer(bidId)}
-            onReviewBids={(row) => void reviewSellerBids(row)}
-            onRespondContact={(requestId, accept) => void respondToContact(requestId, accept)}
-            onConfirmDeal={(dealId) => void confirmDeal(dealId)}
-          />
-        ) : null}
+            {tab === 'activity' ? (
+              <ExchangeActivityCenter
+                activity={activity}
+                refreshing={refreshing}
+                onRefresh={() => void loadExchange(true)}
+                onBrowse={() => setTab('buy')}
+                onSell={() => setTab('sell')}
+                onOpenListing={(listingId) => router.push({ pathname: '/customer/exchange/[listingId]', params: { listingId } })}
+                onOpenDeal={(dealId) => router.push({ pathname: '/customer/exchange/deal', params: { dealId } })}
+                onWithdrawOffer={(bidId) => void withdrawBuyerOffer(bidId)}
+                onReviewBids={(row) => void reviewSellerBids(row)}
+                onRespondContact={(requestId, accept) => void respondToContact(requestId, accept)}
+                onConfirmDeal={(dealId) => void confirmDeal(dealId)}
+              />
+            ) : null}
+          </>
+        )}
       </View>
 
-      {selectedContext ? <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
+      <UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow />
       <ExchangeOfferReviewSheet
         visible={Boolean(offerReviewListing)}
         listing={offerReviewListing}
