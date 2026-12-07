@@ -54,10 +54,30 @@ export type GroupAssociatedAccountDetail = {
   updated_at: string | null;
 };
 
+// Coalesce concurrent reads only. Never retain authorization results after completion.
+const contextReads = new Map<string, Promise<CustomerAccountContext[]>>();
 export async function getAccessibleCustomerContexts(): Promise<CustomerAccountContext[]> {
-  const { data, error } = await supabase.rpc('get_accessible_customer_contexts');
-  if (error) throw error;
-  return (data ?? []) as CustomerAccountContext[];
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const session = sessionData.session;
+  if (!session?.user) return [];
+  // The exact access token is an in-memory key only, never persisted or logged.
+  const key = session.access_token;
+  let pending = contextReads.get(key);
+  if (!pending) {
+    pending = (async () => {
+      const { data, error } = await supabase.rpc('get_accessible_customer_contexts');
+      if (error) throw error;
+      const current = await supabase.auth.getSession();
+      if (current.error) throw current.error;
+      if (current.data.session?.access_token !== key) throw new Error('Customer session changed during account resolution.');
+      return (data ?? []) as CustomerAccountContext[];
+    })();
+    contextReads.set(key, pending);
+    const cleanup = () => { if (contextReads.get(key) === pending) contextReads.delete(key); };
+    void pending.then(cleanup, cleanup);
+  }
+  return pending;
 }
 
 export async function getGroupChildAccountOverview(groupCustomerId: string): Promise<GroupChildAccountOverview[]> {
@@ -91,11 +111,10 @@ export async function getGroupAssociatedAccountDetail(input: {
 }
 
 export async function getOperationalCustomerContexts(): Promise<CustomerAccountContext[]> {
-  const selected = await getSelectedCustomerContext();
+  const contexts = await getAccessibleCustomerContexts();
+  const selected = await resolveSelectedCustomerContext(contexts);
   if (!selected) return [];
   if (!isPortfolioOwnerPartnerType(selected.partner_type)) return [selected];
-
-  const contexts = await getAccessibleCustomerContexts();
   const children = contexts.filter((context) => context.customer_id !== selected.customer_id && context.group_customer_id === selected.customer_id);
   return [selected, ...children];
 }
@@ -106,6 +125,10 @@ export function groupChildAccountTitle(account: Pick<GroupChildAccountOverview, 
 
 export async function getSelectedCustomerContext(): Promise<CustomerAccountContext | null> {
   const contexts = await getAccessibleCustomerContexts();
+  return resolveSelectedCustomerContext(contexts);
+}
+
+async function resolveSelectedCustomerContext(contexts: CustomerAccountContext[]): Promise<CustomerAccountContext | null> {
   if (!contexts.length) return null;
 
   const storageKey = await selectedCustomerStorageKey();

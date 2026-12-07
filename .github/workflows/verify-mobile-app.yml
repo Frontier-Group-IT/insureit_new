@@ -118,6 +118,9 @@ jobs:
       - name: Customer vehicle-aware auto-fit regression
         run: node apps/mobile-app/scripts/customer-vehicle-auto-fit-regression.mjs
 
+      - name: Customer loading performance regression
+        run: node apps/mobile-app/scripts/customer-loading-performance-regression.mjs
+
       - name: Customer secure multi-account regression
         run: node apps/mobile-app/scripts/customer-multi-account-security-regression.mjs
 

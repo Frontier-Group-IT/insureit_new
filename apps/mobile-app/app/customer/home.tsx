@@ -63,24 +63,37 @@ export default function CustomerMockupHomeScreen() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [kycPromptDismissed, setKycPromptDismissed] = useState(true);
   const mountedRef = useRef(true);
+  const loadGeneration = useRef(0);
 
   const loadDashboard = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
+    const generation = ++loadGeneration.current;
+    const startedAt = Date.now();
+    const current = () => mountedRef.current && generation === loadGeneration.current;
+    const timing = (stage: string) => console.info('[customer-performance]', { screen: 'home', mode, stage, elapsedMs: Date.now() - startedAt });
     try {
       if (mode === 'initial') setLoading(true);
       else setRefreshing(true);
       setError('');
       const session = await getCurrentSession();
+      if (!current()) return;
       if (!session?.user) return router.replace('/login');
+      timing('session');
       const nextProfile = await waitForCustomerProfile(session.user.id);
+      if (!current()) return;
+      timing('profile');
       if (!isValidProfile(nextProfile) || nextProfile.role !== 'customer') return router.replace('/access-denied');
-      const [nextOnboarding, selected] = await Promise.all([
+      const [nextOnboarding, accountResult, promptDismissed] = await Promise.all([
         getOnboardingApplicationForUser(session.user.id),
-        getSelectedCustomerContext(),
+        (async () => {
+          const selected = await getSelectedCustomerContext();
+          const nextCustomer = selected ? await getCustomerByContext(selected) : await getCustomerForUser(session.user.id);
+          return { selected, nextCustomer };
+        })(),
+        getKycPromptDismissed(session.user.id),
       ]);
-      const nextCustomer = selected
-        ? await getCustomerByContext(selected)
-        : await getCustomerForUser(session.user.id);
-      if (!mountedRef.current) return;
+      const { selected, nextCustomer } = accountResult;
+      if (!current()) return;
+      timing('account');
       setProfile(nextProfile);
       setCustomer(nextCustomer);
       setOnboarding(nextOnboarding);
@@ -90,8 +103,7 @@ export default function CustomerMockupHomeScreen() {
       setClaims([]);
       setClaimFinancials([]);
       setTasks([]);
-      const promptDismissed = await getKycPromptDismissed(session.user.id);
-      if (mountedRef.current) setKycPromptDismissed(Boolean(promptDismissed) || Boolean(nextCustomer) || nextOnboarding?.status === 'submitted' || nextOnboarding?.status === 'under_review');
+      if (current()) setKycPromptDismissed(Boolean(promptDismissed) || Boolean(nextCustomer) || nextOnboarding?.status === 'submitted' || nextOnboarding?.status === 'under_review');
       if (nextCustomer && !isPortfolioDashboardContext(selected)) {
         const [vehicleResult, policyResult, externalPolicyResult, claimResult, taskResult] = await Promise.all([
           supabase.from('vehicles').select('*').eq('customer_id', nextCustomer.id),
@@ -100,7 +112,8 @@ export default function CustomerMockupHomeScreen() {
           supabase.from('claims').select('*').eq('customer_id', nextCustomer.id),
           supabase.from('claim_tasks').select('*').eq('status', 'open').order('created_at', { ascending: false }),
         ]);
-        if (!mountedRef.current) return;
+        if (!current()) return;
+        timing('registers');
         if (vehicleResult.error) console.warn('Customer vehicles load failed', vehicleResult.error.message);
         if (policyResult.error) console.warn('Customer policies load failed', policyResult.error.message);
         if (externalPolicyResult.error) console.warn('Customer external policies load failed', externalPolicyResult.error.message);
@@ -111,7 +124,8 @@ export default function CustomerMockupHomeScreen() {
         const financialResult = claimIds.length
           ? await (supabase as any).from('claim_financials').select('claim_id,estimate_amount,do_amount').in('claim_id', claimIds)
           : { data: [], error: null };
-        if (!mountedRef.current) return;
+        if (!current()) return;
+        timing('claim-financials');
         if (financialResult.error) console.warn('Customer claim financials load failed', financialResult.error.message);
         const nextPolicies = [...(policyResult.data ?? []), ...((externalPolicyResult.data ?? []) as ExternalPolicyRow[]).map(externalToPolicy)];
         setVehicles(vehicleResult.data ?? []);
@@ -123,11 +137,12 @@ export default function CustomerMockupHomeScreen() {
       setLastUpdated(new Date());
     } catch (nextError) {
       console.warn('Customer dashboard load failed', nextError);
-      if (mountedRef.current) setError(dashboardLoadErrorMessage(nextError));
+      if (current()) setError(dashboardLoadErrorMessage(nextError));
     } finally {
-      if (mountedRef.current) {
+      if (current()) {
         setLoading(false);
         setRefreshing(false);
+        timing('complete');
       }
     }
   }, [router]);
@@ -135,7 +150,7 @@ export default function CustomerMockupHomeScreen() {
   useEffect(() => {
     mountedRef.current = true;
     void loadDashboard('initial');
-    return () => { mountedRef.current = false; };
+    return () => { mountedRef.current = false; ++loadGeneration.current; };
   }, [loadDashboard]);
 
   const name = customer?.contact_name ?? profile?.full_name ?? 'Customer';

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const context = read('lib/customer-context.ts');
+const home = read('app/customer/home.tsx');
+assert.match(context, /const key = session\.access_token/);
+assert.match(context, /current\.data\.session\?\.access_token !== key/);
+assert.match(context, /pending\.then\(cleanup, cleanup\)/);
+assert.match(context, /contextReads\.delete\(key\)/);
+assert.match(context, /getOperationalCustomerContexts[\s\S]*?const contexts = await getAccessibleCustomerContexts\(\);\s*const selected = await resolveSelectedCustomerContext\(contexts\)/);
+assert.match(home, /generation === loadGeneration\.current/);
+assert.match(home, /const \[nextOnboarding, accountResult, promptDismissed\] = await Promise\.all/);
+assert.match(home, /timing\('registers'\)/);
+assert.match(home, /timing\('complete'\)/);
+assert.match(home, /isValidProfile\(nextProfile\)/);
+assert.match(home, /\.eq\('customer_id', nextCustomer\.id\)/);
+console.log('Customer loading performance and scope contracts passed.');

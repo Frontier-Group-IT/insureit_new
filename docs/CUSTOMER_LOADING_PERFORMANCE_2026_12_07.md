@@ -1,0 +1,3 @@
+# Customer loading performance — phase 1
+
+Concurrent account-context reads are coalesced by exact authenticated session token, with completion/error eviction and session recheck. Operational context selection uses one authorized snapshot instead of two RPC calls. Home overlaps independent KYC storage, onboarding and account resolution; generation guards suppress obsolete loads. Timing diagnostics report elapsed milliseconds by stage without customer identifiers. No durable cache, schema, permission, financial calculation or native changes. CI and device measurements pending. Later phases: measured progressive rendering, bounded scoped data reuse, image caching and pagination.
