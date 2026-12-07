@@ -32,6 +32,30 @@ begin
 end;$$;
 revoke all on function public.guard_endorsement_policy_number_v1() from public,anon,authenticated;
 create trigger guard_endorsement_policy_number before insert or update of policy_no_normalized on public.policies for each row execute function public.guard_endorsement_policy_number_v1();
+-- Route verified AI candidates with historical policy numbers to Duplicate.
+create function public.guard_ai_endorsement_alias_v1() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare v_number text;
+begin
+ if new.state<>'verified' then return new; end if;
+ select public.ai_intake_normalized_policy_no_v1(i.ocr_fields,d.draft_payload)
+ into v_number from public.policy_intake_requests i
+ left join public.policy_intake_onboarding_drafts d on d.intake_id=i.id
+ where i.id=new.intake_id and i.final_policy_id is null;
+ if nullif(v_number,'') is null then return new; end if;
+ perform pg_advisory_xact_lock(hashtextextended(v_number,812));
+ if exists(select 1 from public.policy_endorsement_numbers a where a.normalized_number=v_number) then
+   new.state:='duplicate';
+   new.exception_codes:=array['duplicate_policy']::text[];
+   new.last_error_code:=null;
+   new.retry_after:=now();
+   new.processed_at:=now();
+ end if;
+ return new;
+end;$$;
+revoke all on function public.guard_ai_endorsement_alias_v1() from public,anon,authenticated;
+create trigger guard_ai_endorsement_alias before insert or update of state on public.policy_intake_ai_processing_queue
+for each row execute function public.guard_ai_endorsement_alias_v1();
 create index policy_endorsements_policy_idx on public.policy_endorsements(policy_id,created_at,id);
 alter table public.policy_endorsements enable row level security;
 revoke all on public.policy_endorsements from public,anon,authenticated,service_role;
