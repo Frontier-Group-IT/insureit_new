@@ -14,6 +14,7 @@ const expect = (condition, message) => {
 
 const adapter = read('components/customer-aware-ui.tsx');
 const skeleton = read('components/customer-page-skeleton.tsx');
+const exchange = read('app/customer/exchange.tsx');
 const babelConfig = read('babel.config.js');
 const tsconfig = read('tsconfig.json');
 const startup = read('app/index.tsx');
@@ -27,8 +28,14 @@ expect(
 );
 expect(adapter.includes('<BaseLoadingState label={loadingProps.label} />'), 'non-customer loading-only Screen must preserve the legacy centered loader behavior');
 
+expect(skeleton.includes("pathname === '/customer/exchange'"), 'Exchange must have its own skeleton variant');
+expect(exchange.includes('<CustomerPageSkeleton pathname="/customer/exchange"'), 'Exchange initial loading must render the shared skeleton');
+expect(!exchange.includes('Opening Exchange'), 'legacy Exchange opening card must be removed');
+for (const section of ['exchangeIntent', 'exchangeFeatured', 'exchangeImage', 'exchangeCategories', 'exchangeLocation']) {
+  expect(skeleton.includes('style={styles.' + section + '}'), 'missing Exchange skeleton section: ' + section);
+}
 expect(!skeleton.includes('ActivityIndicator'), 'customer page skeleton must not fall back to the spinner loader');
-for (const variant of ['dashboard', 'list', 'detail', 'form']) {
+for (const variant of ['dashboard', 'list', 'detail', 'form', 'exchange']) {
   expect(skeleton.includes(`'${variant}'`), `missing ${variant} skeleton variant`);
 }
 expect(skeleton.includes("'/customer/policies'"), 'policy list route is not covered by the route-aware skeleton');
