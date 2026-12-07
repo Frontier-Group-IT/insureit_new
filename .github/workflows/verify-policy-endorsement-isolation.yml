@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/20261207133000_policy_endorsement_history.sql'
+      - 'supabase/migrations/20261207143000_inline_endorsement_details.sql'
+      - 'supabase/tests/policy_endorsement_financial_isolation.sql'
       - 'supabase/tests/policy_endorsed_customer_isolation.sql'
       - '.github/workflows/verify-policy-endorsement-isolation.yml'
 permissions:
