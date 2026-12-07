@@ -1,3 +1,4 @@
+import { loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Eye, FileText, ShieldCheck } from "lucide-react";
@@ -59,6 +60,7 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
   // Reuse the existing full view/edit page only for an authorized editor.
   if (policyEditAuthorized) redirect(`/policies/${id}/edit`);
 
+  const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,data.customer_id);
   const { data: sourceIntake } = await admin
     .from("policy_intake_requests")
     .select("id,intake_number")
@@ -87,7 +89,8 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
           <Info label="Insurer" value={data.insurance_companies?.name} />
           <Info label="Policy type" value={pretty(data.policy_type)} />
           <Info label="Business line" value={pretty(data.business_line)} />
-          <Info label="Customer" value={data.customers?.contact_name} />
+          <Info label="Insured name" value={insuredCorrection?.insured_name ?? data.customers?.contact_name} />
+          {insuredCorrection ? <Info label="Insured address" value={insuredCorrection.insured_address} /> : null}
           <Info label="Customer code" value={data.customers?.customer_code} />
           <Info label="Vehicle" value={data.vehicles?.vehicle_no} />
           <Info label="Issuance date" value={formatDate(data.issuance_date)} />
