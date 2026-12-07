@@ -47,7 +47,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(scope.mode==="none")throw Error("Intake access denied");
  if(scope.mode==="or")scoped=scoped.or(scope.predicates);
  if(scope.mode==="submitter")scoped=scoped.eq("submitted_by_profile_id",scope.profileId);
- const [i,p,d]=await Promise.all([scoped.maybeSingle(),admin.from("policies").select("id,policy_no,business_line,updated_at,vehicle_id,customer_id").eq("id",policyId).maybeSingle(),admin.from("policy_intake_documents").select("id,file_name,storage_bucket,storage_path").eq("intake_id",intakeId).eq("is_current",true).maybeSingle()]);
+ const [i,p,d]=await Promise.all([scoped.maybeSingle(),admin.from("policies").select("id,policy_no,business_line,updated_at,vehicle_id,customer_id,issuance_date").eq("id",policyId).maybeSingle(),admin.from("policy_intake_documents").select("id,file_name,storage_bucket,storage_path").eq("intake_id",intakeId).eq("is_current",true).maybeSingle()]);
  if(i.error||p.error||d.error||!i.data||!p.data||!d.data||i.data.final_policy_id||!["motor","non_motor","life","health"].includes(i.data.policy_type)||!["Motor","Non Motor"].includes(p.data.business_line)||!["processing","ready_for_review","in_review","needs_attention"].includes(i.data.status)||i.data.assigned_to_profile_id&&i.data.assigned_to_profile_id!==profile.id||i.data.storage_bucket!==d.data.storage_bucket||i.data.storage_path!==d.data.storage_path)throw Error("Endorsement is not eligible");
  const [v,customer]=await Promise.all([p.data.vehicle_id?admin.from("vehicles").select("vehicle_no,chassis_no,engine_no,updated_at").eq("id",p.data.vehicle_id).single():Promise.resolve({data:null,error:null}),admin.from("customers").select("contact_name,address,updated_at").eq("id",p.data.customer_id).single()]);
  if(customer.error||!customer.data||v.error||(p.data.business_line==="Motor"&&!v.data))throw Error("Master details unavailable");
@@ -63,7 +63,32 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  const targetVehicles=p.data.business_line==="Non Motor"&&canAccessPolicyCommercials(profile,profile.role==="operations_head_life")?await admin.from("vehicles").select("id,vehicle_no,chassis_no,vehicle_class_code,vehicle_type,updated_at").eq("customer_id",p.data.customer_id).order("vehicle_no").limit(500):{data:[],error:null};
  if(targetVehicles.error)throw Error("Customer vehicles unavailable");
  const eligibleVehicles=(targetVehicles.data??[]).filter(v=>(field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.vehicle_no??""))||(field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.chassis_no??""))).map(v=>({id:String(v.id),label:String(v.vehicle_no),revision:String(v.updated_at),vehicleClass:String(v.vehicle_class_code||v.vehicle_type||"")}));
- return {sourceBusinessLine:String(p.data.business_line),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
+ // Document actions use the same already-authorized policy and current intake.
+ const original=await admin.from("policy_documents").select("storage_bucket,storage_path").eq("policy_id",policyId).eq("document_type","policy_copy").order("created_at",{ascending:true}).order("id",{ascending:true}).limit(1).maybeSingle();
+ if(original.error)throw Error("Original policy copy unavailable");
+ const [originalLink,intakeLink]=await Promise.all([
+   original.data?admin.storage.from(original.data.storage_bucket).createSignedUrl(original.data.storage_path,3600):Promise.resolve({data:null,error:null}),
+   admin.storage.from(d.data.storage_bucket).createSignedUrl(d.data.storage_path,3600)
+ ]);
+ const commercialAccess=canAccessPolicyCommercials(profile,profile.role==="operations_head_life");
+ let financiallySettled=false;
+ if(commercialAccess){
+   // Mirror the atomic save's settled criteria for presentation only.
+   // The RPC independently rechecks the current state when saving.
+   const [invoice,payable,bill,reconciliation,period,payin,payout]=await Promise.all([
+     admin.from("accounts_invoice_lines").select("policy_id").eq("policy_id",policyId).limit(1),
+     admin.from("partner_payables").select("policy_id").eq("policy_id",policyId).limit(1),
+     admin.from("policy_payin_bills").select("policy_id").eq("policy_id",policyId).limit(1),
+     admin.from("reconciliation_lines").select("policy_id").eq("policy_id",policyId).limit(1),
+     p.data.issuance_date?admin.from("accounting_periods").select("status").eq("status","Closed").lte("period_start",p.data.issuance_date).gte("period_end",p.data.issuance_date).limit(1):Promise.resolve({data:[],error:null}),
+     admin.from("policy_payin_details").select("commercial_status").eq("policy_id",policyId).eq("commercial_status","reviewed").limit(1),
+     admin.from("policy_intermediary_payouts").select("policy_id").eq("policy_id",policyId).or("status.neq.Pending,status.is.null,commercial_status.eq.reviewed,payout_date.not.is.null,voucher_number.not.is.null").limit(1)
+   ]);
+   const checks=[invoice,payable,bill,reconciliation,period,payin,payout];
+   if(checks.some(x=>x.error))throw Error("Endorsement financial status unavailable");
+   financiallySettled=checks.some(x=>Boolean(x.data?.length));
+ }
+ return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,incomingCopyUrl:intakeLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
 export async function loadEndorsementHistory(policyId:string):Promise<EndorsementHistory[]>{
