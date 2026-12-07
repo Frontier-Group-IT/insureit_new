@@ -74,6 +74,33 @@ alter table public.policy_endorsed_customer_details enable row level security;
 revoke all on public.policy_endorsed_customer_details from public,anon,authenticated,service_role;
 grant select,insert,update on public.policy_endorsed_customer_details to service_role;
 
+-- Invoker RPC for Customer: existing policies RLS is the authorization boundary.
+-- No table write grant; the nested policy query also enforces current customer linkage.
+grant select(policy_id,customer_id,insured_name,insured_address) on public.policy_endorsed_customer_details to authenticated;
+create policy endorsed_customer_policy_read on public.policy_endorsed_customer_details for select to authenticated
+using (exists(select 1 from public.policies p where p.id=policy_id and p.customer_id=policy_endorsed_customer_details.customer_id));
+
+create function public.customer_endorsed_insured_details_v1(p_policy_id uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('insured_name',e.insured_name,'insured_address',e.insured_address)
+ from public.policy_endorsed_customer_details e where e.policy_id=p_policy_id;
+$$;
+revoke all on function public.customer_endorsed_insured_details_v1(uuid) from public,anon;
+grant execute on function public.customer_endorsed_insured_details_v1(uuid) to authenticated;
+
+-- Partner scope is checked using the same canonical detail RPC, not service credentials.
+create function public.partner_endorsed_insured_details_v1(p_policy_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if auth.uid() is null or public.partner_app_policy_in_scope(p_policy_id) is not true then
+  raise exception 'Policy detail is unavailable' using errcode='42501';
+ end if;
+ return (select jsonb_build_object('insured_name',e.insured_name,'insured_address',e.insured_address)
+ from public.policy_endorsed_customer_details e join public.policies p on p.id=e.policy_id and p.customer_id=e.customer_id where e.policy_id=p_policy_id);
+end;$$;
+revoke all on function public.partner_endorsed_insured_details_v1(uuid) from public,anon;
+grant execute on function public.partner_endorsed_insured_details_v1(uuid) to authenticated;
+
 create function public.policy_endorsement_snapshot_v1(p_policy_id uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object(
