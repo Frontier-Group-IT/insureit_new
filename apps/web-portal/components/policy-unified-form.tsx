@@ -16,8 +16,7 @@ import { needsPolicyDateApproval, policyDateDecision } from "@/lib/policy-date-r
 import { lookupPolicyRegistrationRc, type PolicyRcReview } from "@/app/policies/authbridge-rc-actions";
 import { findOwnershipEndorsementCandidates, type OwnershipEndorsementCandidate } from "@/app/policies/ownership-endorsement-actions";
 import { prepareEndorsementCopy } from "@/app/policies/endorsement-upload-actions";
-import { automaticAdjustment, hasFinancialDifference, validFinancialTotals, type EndorsementFinancialBaseline } from "@/lib/automatic-endorsement-adjustment";
-import { AutomaticEndorsementAdjustment } from "@/components/automatic-endorsement-adjustment";
+import { automaticAdjustment, AUTOMATIC_ENDORSEMENT_REASON, hasFinancialDifference, validFinancialTotals, type EndorsementFinancialBaseline } from "@/lib/automatic-endorsement-adjustment";
 import { policyEndorsementHref, directPolicyEndorsementHref } from "@/lib/policy-endorsement-route";
 import { updatePolicyOnboarding, type PolicyEditPayload, type EndorsementConversion } from "@/app/policies/policy-edit-actions";
 import { type PolicyOcrField } from "@/app/policies/policy-ocr-actions";
@@ -237,14 +236,13 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   useEffect(()=>{if(!endorsement)return;const bind=()=>setEndorsementFooter(document.querySelector<HTMLElement>("[data-policy-edit-action-footer][data-endorsement-protected]"));bind();const observer=new MutationObserver(bind);observer.observe(document.body,{childList:true,subtree:true});return()=>observer.disconnect();},[endorsement]);
   const [conversion,setConversion]=useState<EndorsementConversion|null>(null);
   function selectEndorsementTarget(target:string){
-    setAdjustmentReason("");setSubmitError(null);
+    setSubmitError(null);
     if(target===form.businessLine){setConversion(null);return;}
     if(endorsement?.intakeId==="direct"){setSubmitError("Business-line conversion requires the existing intake-based endorsement workflow.");return;}
     if(target!=="Motor"&&target!=="Non Motor"&&target!=="Life"&&target!=="Health")return;
     setConversion({target,insurerId:"",product:"",category:"",net:"",gst:target==="Non Motor"||target==="Motor"?"":"0",gross:"",sumInsured:"",risk:{},proposal:"",sourcingDate:"",frequency:"",paymentMode:"",ppt:"",duration:""});
     setForm(current=>({...current,...stateFrom(initialValues),insuredName:current.insuredName,phoneNo:current.phoneNo,remarks:current.remarks}));
   }
-  const [adjustmentReason,setAdjustmentReason]=useState("");
   const [endorsementAddress,setEndorsementAddress]=useState(endorsement?.address??initialValues?.insuredAddress??"");
   const [businessConflict,setBusinessConflict]=useState<PolicyBusinessConflict|null>(null);
   const [replacementConflict,setReplacementConflict]=useState<Extract<PolicyBusinessConflict,{type:"coverage_overlap"}>|null>(null);
@@ -350,7 +348,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
     const gross=printedTaxMatched?printedPremiumReference!.gross:net+gst; const projectedOd=(od+addOn)*numeric(form.projectedOdPercent)/100,bundled=["TWP","PCP"].includes(form.vehicleClass)&&form.policyProduct==="Bundled",years=bundled?(form.vehicleClass==="TWP"?5:3):1,projectedTp=((form.partialTp&&bundled?tp/years:tp)+(form.partialCpa&&bundled?cpa/years:cpa))*numeric(form.projectedTpPercent)/100; const totalPayin=projectedOd+projectedTp+numeric(form.insurerScheme); const flatPayout=form.payoutBasis==="FLAT"; const payoutOd=flatPayout?0:(od+addOn)*numeric(form.payoutOdPercent)/100,payoutTp=flatPayout||form.payoutBasis==="OD"?0:((form.payoutBasis==="NET"&&bundled&&form.payoutPartialTp?tp/years:tp)+(form.payoutBasis==="NET"&&bundled&&form.payoutPartialCpa?cpa/years:cpa))*numeric(form.payoutTpPercent)/100; const grossPayout=Math.max(0,flatPayout?numeric(form.flatPayoutAmount):payoutOd+payoutTp); return{net,gst,gross,printedTaxMatched,projectedOd,projectedTp,totalPayin,payoutOd,payoutTp,grossPayout}; },[form,sourceIntakeId,printedPremiumReference]);
   const revisedFinancials={premium:calculations.gross,payin:calculations.totalPayin,payout:calculations.grossPayout};
   const financialBaseline=endorsement?.financialBaseline;
-  const automaticFinancialRequest=financialBaseline&&commercialAccess&&!conversion?automaticAdjustment(financialBaseline,revisedFinancials,adjustmentReason):null;
+  const automaticFinancialRequest=financialBaseline&&commercialAccess&&!conversion?automaticAdjustment(financialBaseline,revisedFinancials,AUTOMATIC_ENDORSEMENT_REASON):null;
   const showFinancialAdjustment=Boolean(automaticFinancialRequest&&hasFinancialDifference(automaticFinancialRequest.delta));
   function update<K extends keyof FormState>(key:K,value:FormState[K]){if(key==="issuanceDate"||key==="policyNo")setDateApprovalId(null);const cleaned=(key==="policyNo"||key==="chassisNo"||key==="engineNo")&&typeof value==="string"?normalizePolicyIdentifier(value):value;setForm(current=>({...current,[key]:cleaned}));}
   function normalizePremiumField(key: "idv"|"od"|"addOnPremium"|"tp"|"cpa") {
@@ -669,9 +667,8 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
     </>:isLifeHealthPolicy?<div className="space-y-3">{sourceSection}<LifeHealthPolicyForm key={form.businessLine} policyType={form.businessLine as "Life"|"Health"} insurers={lifeHealthInsurers} source={{sourcingDate:form.issuanceDate,intermediaryType:form.intermediaryType,sourceId:selectedSourceId,leadSource:form.leadSource,intermediaryCode:form.intermediaryCode,rmName:form.rmName,rmCode:selectedSource?.rmCode??""}}/></div>:null}
 
     {dateApprovalOpen&&isMotorPolicy&&dateApprovalRequired?<PolicyDateApprovalDialog issuanceDate={form.issuanceDate} policyNumber={form.policyNo} operation={isEdit?"edit":"create"} existingPolicyId={isEdit?initialValues?.policyId:null} intermediaryCode={form.intermediaryCode} verifiedApprovalId={dateApprovalId} onApproved={setDateApprovalId} onClose={()=>setDateApprovalOpen(false)} onConfirm={()=>submitPolicy(true)} submitting={isSubmitting}/>:null}
-    {endorsement&&endorsementConfirmOpen?<ModalShell title="Confirm endorsement" subtitle="Confirm that the changes are based on the insurer-issued endorsement." onClose={()=>setEndorsementConfirmOpen(false)} footer={<div className="flex justify-end gap-2"><button type="button" onClick={()=>setEndorsementConfirmOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold">Cancel</button><button type="button" disabled={isSubmitting} onClick={()=>{if(showFinancialAdjustment&&automaticFinancialRequest&&(!validFinancialTotals(automaticFinancialRequest.delta)||financialBaseline?.previousAdjustment||adjustmentReason.trim().length<5)){setEndorsementConfirmOpen(false);setSubmitError(financialBaseline?.previousAdjustment?"Accounts must reconcile the earlier adjustment before another financial endorsement.":"Enter a valid reason of at least 5 characters for the calculated financial adjustment.");return;}setEndorsementConfirmOpen(false);submitPolicy(dateApprovalRequired,true);}} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">Confirm &amp; Save</button></div>}>
+    {endorsement&&endorsementConfirmOpen?<ModalShell title="Confirm endorsement" subtitle="Confirm that the changes are based on the insurer-issued endorsement." onClose={()=>setEndorsementConfirmOpen(false)} footer={<div className="flex justify-end gap-2"><button type="button" onClick={()=>setEndorsementConfirmOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold">Cancel</button><button type="button" disabled={isSubmitting} onClick={()=>{if(showFinancialAdjustment&&automaticFinancialRequest&&(!validFinancialTotals(automaticFinancialRequest.delta)||financialBaseline?.previousAdjustment)){setEndorsementConfirmOpen(false);setSubmitError(financialBaseline?.previousAdjustment?"Accounts must reconcile the earlier adjustment before another financial endorsement.":"Financial values could not be verified. Review the policy amounts before saving.");return;}setEndorsementConfirmOpen(false);submitPolicy(dateApprovalRequired,true);}} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">Confirm &amp; Save</button></div>}>
       <p className="text-xs text-[#475467]">The original policy copy and endorsement history will be preserved.</p>
-      {showFinancialAdjustment&&automaticFinancialRequest&&financialBaseline?<AutomaticEndorsementAdjustment request={automaticFinancialRequest} baseline={financialBaseline} revised={revisedFinancials} onReason={setAdjustmentReason} pending={isSubmitting}/>:null}
     </ModalShell>:null}
     {submitError?<ValidationErrorDialog message={submitError} onClose={()=>setSubmitError(null)}/>:null}
     {commercialModal==="payin"?<ProjectedPayinModal form={form} update={update} calculations={calculations} receipts={initialValues?.payinReceipts??[]} onClose={()=>setCommercialModal(null)}/>:null}

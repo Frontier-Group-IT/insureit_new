@@ -1,5 +1,5 @@
 import "server-only";
-import { confirmAutomaticAdjustment,type AutomaticAdjustmentRequest } from "@/lib/automatic-endorsement-adjustment";
+import { confirmAutomaticAdjustment,AUTOMATIC_ENDORSEMENT_REASON,type AutomaticAdjustmentRequest } from "@/lib/automatic-endorsement-adjustment";
 import { revalidatePath } from "next/cache";
 import { loadEndorsementContext } from "@/lib/policy-endorsement-server";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
@@ -25,7 +25,7 @@ export async function saveFullPolicyEndorsement(policyId:string,reference:FullEn
  if(reference.automaticAdjustment){
    if(!allowed)return {ok:false,error:"Financial adjustment access denied."};
    const proposed={premium:Number(patch.premium.gross_premium??patch.policy.premium_amount??0),payin:Number(patch.payin?.total_projected_payin??ctx.financialBaseline?.calculated.payin??0),payout:Number(patch.payout?.gross_payout??patch.payout?.partner_payout_amount??ctx.financialBaseline?.calculated.payout??0)};
-   const checked=confirmAutomaticAdjustment(ctx.financialBaseline,reference.automaticAdjustment,proposed);
+   const checked=confirmAutomaticAdjustment(ctx.financialBaseline,{...reference.automaticAdjustment,reason:AUTOMATIC_ENDORSEMENT_REASON},proposed);
    if(!checked.ok)return {ok:false,error:checked.error};
    autoPlan=checked.plan;
  }

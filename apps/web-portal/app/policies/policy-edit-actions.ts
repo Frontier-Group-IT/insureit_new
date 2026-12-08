@@ -3,7 +3,7 @@
 import { isBundledMotorCover, motorBundledExpiry } from "@/lib/motor-bundled-validity";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 
-import { motorEndorsementTotals, confirmAutomaticAdjustment, type AutomaticAdjustmentRequest } from "@/lib/automatic-endorsement-adjustment";
+import { motorEndorsementTotals, confirmAutomaticAdjustment, AUTOMATIC_ENDORSEMENT_REASON, type AutomaticAdjustmentRequest } from "@/lib/automatic-endorsement-adjustment";
 import { loadEndorsementContext } from "@/lib/policy-endorsement-server";
 import { revalidatePath } from "next/cache";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
@@ -178,7 +178,7 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
       if(!canAccessPolicyCommercials(profile,profile.role==="operations_head_life")||payload.endorsement.conversion)return {ok:false,error:"Financial adjustment access denied."};
       const number=(v:string)=>Number(v||0);
       const proposed=motorEndorsementTotals({vehicleClass:payload.vehicleClass,product:payload.policy.policyType,od:number(payload.premium.od),tp:number(payload.premium.tp),addOn:number(payload.premium.addOnPremium),cpa:payload.premium.cpaOpted?number(payload.premium.cpa):0,payinOd:number(protectedPayin.odPercent),payinTp:number(protectedPayin.tpPercent),scheme:number(protectedPayin.scheme),partialTp:Boolean(protectedPayin.partialTp),partialCpa:Boolean(protectedPayin.partialCpa),basis:protectedPayin.basis,payoutOd:number(protectedPayout.odPercent),payoutTp:number(protectedPayout.tpPercent),flat:number(protectedPayout.flatAmount),payoutPartialTp:Boolean(protectedPayout.partialTp),payoutPartialCpa:Boolean(protectedPayout.partialCpa)});
-      const checked=confirmAutomaticAdjustment(context?.financialBaseline??null,payload.endorsement.automaticAdjustment,proposed);
+      const checked=confirmAutomaticAdjustment(context?.financialBaseline??null,{...payload.endorsement.automaticAdjustment,reason:AUTOMATIC_ENDORSEMENT_REASON},proposed);
       if(!checked.ok)return {ok:false,error:checked.error};
       autoPlan=checked.plan;
     }

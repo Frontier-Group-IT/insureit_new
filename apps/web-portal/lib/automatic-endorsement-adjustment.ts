@@ -1,3 +1,5 @@
+// Audit reason is system-generated, not an assertion that a user supplied a reason.
+export const AUTOMATIC_ENDORSEMENT_REASON="System-calculated difference between booked and endorsed policy financial amounts.";
 export type FinancialTotals={premium:number;payin:number;payout:number};
 export type EndorsementFinancialBaseline={recorded:FinancialTotals;calculated:FinancialTotals;protected:boolean;previousAdjustment:boolean};
 export type AutomaticAdjustmentRequest={recorded:FinancialTotals;protected:boolean;delta:FinancialTotals;reason:string};
