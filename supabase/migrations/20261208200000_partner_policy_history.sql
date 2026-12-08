@@ -4,7 +4,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if auth.uid() is null or public.partner_app_policy_in_scope(p_policy_id) is not true then raise exception 'Policy detail is unavailable' using errcode='42501'; end if;
  return coalesce((select jsonb_agg(jsonb_build_object(
- 'id',e.id,'created_at',e.created_at,'document_id',case when e.ordinal=1 then e.original_document_id else e.previous_document_id end,
+ 'id',e.id,'created_at',e.created_at,'latest_document_id',e.document_id,'document_id',case when e.ordinal=1 then e.original_document_id else e.previous_document_id end,
  'policy_number',e.before_details#>>'{policy,policy_no}',
  'business_line',e.before_details#>>'{policy,business_line}',
  'product',coalesce(e.before_details#>>'{policy,policy_product}',e.before_details#>>'{policy,policy_type}'),
