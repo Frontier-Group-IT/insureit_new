@@ -15,7 +15,7 @@ export default async function CustomerRenewalsPage({
   const params = searchParams ? await searchParams : {};
   const { account, accounts } = await resolveCustomerWebScope(params.account);
   const [renewals, vehicles] = await Promise.all([
-    loadCustomerRenewals(account.id, true),
+    loadCustomerRenewals(account.id, false),
     loadCustomerWebVehicles(account.id),
   ]);
   const renewalVehicleIds = new Set(renewals.items.map(item => item.vehicle_id));

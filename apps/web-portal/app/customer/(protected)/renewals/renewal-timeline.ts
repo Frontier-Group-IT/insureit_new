@@ -1,5 +1,5 @@
 export function renewalGroup(days: number): "overdue" | "due" | "upcoming" {
-  return days < 0 ? "overdue" : days <= 30 ? "due" : "upcoming";
+  return days < 0 ? "overdue" : days <= 45 ? "due" : "upcoming";
 }
 export function monthKey(date: string) { return date.slice(0,7); }
 export function shiftMonth(month: string, offset: number) {

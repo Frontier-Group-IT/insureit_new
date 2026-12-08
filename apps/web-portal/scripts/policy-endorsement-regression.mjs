@@ -38,7 +38,8 @@ assert.match(inline,/v_before #>> '\{premium,cpa_amount\}'/);
 assert.match(actions,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
 const form=read("../components/policy-unified-form.tsx");
 assert.match(form,/prepareEndorsementCopy\(/);
-assert.match(form,/confirmed:endorsementApproved,uploadedCopy/);
+assert.match(form,/confirmed:endorsementApproved,masterCorrectionConfirmed:!conversion&&isMotorPolicy,uploadedCopy/);
+assert.match(form,/not a transfer of ownership/);
 assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
 console.log("Inline endorsement upload and posted-premium source guards passed");
 
@@ -100,14 +101,16 @@ console.log("Ownership conflict endorsement routing and original-policy verifica
 const versionView=read("../components/policy-endorsement-history.tsx");
 const editRoute=read("../app/policies/[id]/edit/page.tsx");
 const standardEdit=read("../app/policies/[id]/edit/policy-edit-standard.tsx");
-assert.match(versionView,/selected\?"Endorsement Policy Details":"Old Policy Details"/);
+assert.match(versionView,/selected\?"Endorsement Policy Details":"Original Policy Detail"/);
 assert.match(versionView,/version\.before_details\.policy/);
 assert.match(versionView,/version\.before_details\.customer/);
 assert.match(versionView,/version\.before_details\.vehicle/);
 assert.match(versionView,/disabled[^>]*>Save Changes<\/button>/);
 assert.doesNotMatch(versionView,/updatePolicyOnboarding|JSON\.stringify|after_details/);
 assert.match(editRoute,/if\(query\?\.history&&policy&&!error\)/);
-assert.match(standardEdit,/historyActions=\{!endorsement&&history\.length\?<EndorsementVersionActions/);
+assert.match(standardEdit,/historyActions=\{history\.length\?<EndorsementVersionActions/);
+assert.match(versionView,/history\.map\(/);
+assert.match(versionView,/selected\|\|readOnly\|\|processing\|\|h\.id!==latest\.id/);
 assert.match(form,/endorsement_saved=1/);
 assert.match(inline,/v_before:=public\.policy_endorsement_snapshot_v1\(p\.id\)/);
 assert.match(inline,/v_after:=public\.policy_endorsement_snapshot_v1\(p\.id\)/);
@@ -133,6 +136,8 @@ assert.match(registerPage,/enrichPolicyRegisterVersions\(admin,data \?\? \[\]\)/
 assert.match(registerWorkspace,/matchPolicyVersion\(query,fields,identifiers,row.historyVersions\)/);
 assert.match(backofficeRegister,/matchPolicyVersion\(q,fields,identifiers,row.historyVersions\)/);
 assert.match(read("../app/policies/[id]/page.tsx"),/loadEndorsementHistory\(id,true\)/);
+assert.doesNotMatch(registerWorkspace,/Old Policy Details/);
+assert.doesNotMatch(backofficeRegister,/Old Policy Details/);
 console.log("Policy register old and current version search passed");
 
 const editEndorsementEntry=read("../app/policies/policy-edit-endorsement-actions.ts");

@@ -52,9 +52,35 @@ assert.match(css, /\.category\[aria-pressed="true"\]/);
 
 assert.match(register, /statusArtwork \? <Image src=\{statusArtwork\}/);
 assert.match(css, /\.category \{[^\n]*background:var\(--surface\)/);
-assert.match(css, /\.dueBadge \{ color:var\(--due-tone\); background:var\(--due-bg\); \}/);
+assert.match(css, /\.dueBadge \{ color:var\(--due-tone\); background:transparent; \}/);
 for (const name of ["due-warning-icon.webp","expired-alert-icon.webp"]) {
   const bytes = readFileSync(new URL("../public/assets/customer-renewals/"+name, import.meta.url));
   assert.equal(bytes.subarray(0,4).toString(),"RIFF");
   assert.equal(bytes.subarray(8,12).toString(),"WEBP");
 }
+
+// All summary count backgrounds are transparent, including selected and dark states.
+for (const selector of ['.categoryTotal','.categoryBadges','.expiredBadge','.dueBadge']) {
+  const rule = css.split('\n').find(line => line.startsWith(selector + ' {'));
+  assert.ok(rule?.includes('background:transparent'), selector + ' count background');
+}
+for (const line of css.split('\n').filter(line => line.includes(' .categoryTotal {') || line.startsWith(':global') && /\.(expiredBadge|dueBadge) \{/.test(line))) assert.ok(line.includes('background:transparent'), line);
+assert.ok(css.includes('color:var(--cardAccent); background:transparent'));
+assert.ok(css.includes('--tonebg:var(--expired-bg)'));
+assert.ok(css.includes('--tonebg:var(--due-bg)'));
+assert.ok(css.includes('background:var(--tonebg)'));
+
+// Reuse the exact mobile category artwork, without changing the status artwork.
+assert.ok(register.includes('insurance_policy: "/assets/customer-renewals/category-policy.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-policy.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/policy.png", import.meta.url)));
+assert.ok(register.includes('national_permit: "/assets/customer-renewals/category-national-permit.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-national-permit.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/national-permit.png", import.meta.url)));
+assert.ok(register.includes('local_permit: "/assets/customer-renewals/category-local-permit.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-local-permit.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/local-permit.png", import.meta.url)));
+assert.ok(register.includes('road_tax: "/assets/customer-renewals/category-road-tax.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-road-tax.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/road-tax.png", import.meta.url)));
+assert.ok(register.includes('puc: "/assets/customer-renewals/category-puc.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-puc.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/puc.png", import.meta.url)));
+assert.ok(register.includes('fitness: "/assets/customer-renewals/category-fitness.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-fitness.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/fitness.png", import.meta.url)));
+assert.ok(register.includes("src={categoryArtwork[cat.key]}"));

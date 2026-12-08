@@ -14,6 +14,8 @@ type SelectionContext = {
   vehicleType: string;
   product: string;
   setProduct: (value: string) => void;
+  insurer: string;
+  setInsurer: (value: string) => void;
 };
 const PolicySelectionContext = createContext<SelectionContext | null>(null);
 
@@ -24,6 +26,7 @@ export function CustomerPolicySelectionProvider({
     initial && vehicles.some(v => v.id === initial && !blocked.includes(v.id)) ? initial : "",
   );
   const [product, setProduct] = useState("");
+  const [insurer, setInsurer] = useState("");
   function setSelected(value: string) { setVehicle(value); setProduct(""); }
   const vehicle = useMemo(() => vehicles.find(v => v.id === selected), [vehicles, selected]);
   const vehicleType = vehicle?.vehicle_type ?? "";
@@ -31,12 +34,12 @@ export function CustomerPolicySelectionProvider({
     ? ["Package", "Third Party", "SAOD", "Bundled", "Long Term Package", "Long Term Third Party"]
     : ["Package", "Third Party", "SAOD"];
 
-  return <PolicySelectionContext.Provider value={{ vehicles, blocked, selected, setSelected, products, vehicleType, product, setProduct }}>
+  return <PolicySelectionContext.Provider value={{ vehicles, blocked, selected, setSelected, products, vehicleType, product, setProduct, insurer, setInsurer }}>
     {children}
   </PolicySelectionContext.Provider>;
 }
 
-function usePolicySelection() {
+export function usePolicySelection() {
   const value = useContext(PolicySelectionContext);
   if (!value) throw new Error("Policy selection fields require their provider.");
   return value;

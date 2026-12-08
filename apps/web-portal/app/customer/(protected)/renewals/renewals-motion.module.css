@@ -23,24 +23,25 @@
 .categoryTop { display:flex; align-items:center; gap:8px; width:100%; min-width:0; }
 .categoryIcon { display:grid; place-items:center; width:36px; height:36px; border-radius:11px; color:var(--cardAccent); background:color-mix(in srgb,var(--cardAccent) 12%,white); flex-shrink:0; }
 .categoryIcon svg { width:21px; height:21px; }
+.categoryIcon img { width:30px; height:30px; object-fit:contain; }
 .categoryTitle { flex:1; min-width:0; line-height:1.25; overflow-wrap:break-word; }
-.categoryTotal { display:grid; place-items:center; min-width:32px; height:32px; padding:0 7px; border-radius:13px; background:color-mix(in srgb,var(--cardAccent) 15%,white); color:var(--ink); font-size:21px; font-weight:800; font-variant-numeric:tabular-nums; flex-shrink:0; }
-.categoryBadges { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; padding:7px 6px; border-radius:10px; background:var(--surface); }
+.categoryTotal { display:grid; place-items:center; min-width:32px; height:32px; padding:0 7px; border-radius:13px; background:transparent; color:var(--ink); font-size:21px; font-weight:800; font-variant-numeric:tabular-nums; flex-shrink:0; }
+.categoryBadges { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; padding:7px 6px; border-radius:10px; background:transparent; }
 .expiredBadge,.dueBadge { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; min-width:0; padding:5px 7px; border-radius:99px; font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
-.expiredBadge { color:var(--past-due); background:var(--expired-bg); }
-.dueBadge { color:var(--due-tone); background:var(--due-bg); }
+.expiredBadge { color:var(--past-due); background:transparent; }
+.dueBadge { color:var(--due-tone); background:transparent; }
 .expiredBadge img,.dueBadge img,.status img { width:22px; height:22px; object-fit:contain; flex-shrink:0; }
 .category[aria-pressed="true"] { border:2px solid var(--cardAccent); padding:11px 9px 8px; box-shadow:0 0 0 2px color-mix(in srgb,var(--cardAccent) 14%,transparent),0 6px 14px #142c4722; }
-.category[aria-pressed="true"] .categoryTotal { color:#fff; background:var(--cardAccent); }
+.category[aria-pressed="true"] .categoryTotal { color:var(--cardAccent); background:transparent; }
 :global([data-customer-theme="dark"]) .category { --cardTint:#1b3547; background:var(--surface); }
-:global([data-customer-theme="dark"]) .categoryIcon,:global([data-customer-theme="dark"]) .categoryTotal { background:#29455d; color:var(--ink); }
-:global([data-customer-theme="dark"]) .category[aria-pressed="true"] .categoryTotal { background:var(--cardAccent); color:#fff; }
-:global([data-customer-theme="dark"]) .expiredBadge { background:#442634; color:#ffb6c3; }
-:global([data-customer-theme="dark"]) .dueBadge { background:var(--due-bg); color:var(--due-tone); }
+:global([data-customer-theme="dark"]) .categoryIcon { background:#29455d; color:var(--ink); }
+:global([data-customer-theme="dark"]) .categoryTotal { background:transparent; color:var(--ink); }
+:global([data-customer-theme="dark"]) .category[aria-pressed="true"] .categoryTotal { background:transparent; color:color-mix(in srgb,var(--cardAccent) 55%,white); }
+:global([data-customer-theme="dark"]) .expiredBadge { background:transparent; color:var(--past-due); }
+:global([data-customer-theme="dark"]) .dueBadge { background:transparent; color:var(--due-tone); }
 .timeline { display:flex; flex-direction:column; gap:0; margin-top:6px; min-width:0; }
 .group { --tone:var(--past-due); --tonebg:var(--expired-bg); display:grid; grid-template-columns:108px 22px minmax(0,1fr); gap:8px; position:relative; padding-bottom:10px; }
 .group[data-tone="due"] { --tone:var(--due-tone); --tonebg:var(--due-bg); }
-.group[data-tone="upcoming"] { --tone:#0879a4; --tonebg:#dceffb; }
 .groupLabel { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding-top:5px; }
 .groupLabel strong,.status { border-radius:99px; background:var(--tonebg); color:var(--tone); font-size:12px; font-weight:700; padding:5px 10px; white-space:nowrap; }
 .groupLabel small,.field small,.days small { color:var(--muted); font-size:11px; display:block; }

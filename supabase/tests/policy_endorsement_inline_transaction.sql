@@ -356,3 +356,102 @@ do $$begin
  if has_function_privilege('authenticated','public.save_policy_endorsement_with_auto_adjustment_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,uuid)','execute') or has_function_privilege('anon','public.save_policy_endorsement_with_auto_adjustment_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,uuid)','execute') then raise exception 'Client automatic endorsement permission leaked'; end if;
 end$$;
 \echo Automatic endorsement adjustment integration passed for Motor, Non-Motor, Life and Health.
+
+
+-- New common-master correction regression, isolated synthetic fixtures only.
+alter table public.customers add column profile_id uuid, add column updated_by uuid;
+alter table public.vehicles add column make text, add column model text, add column fuel_type text, add column year int, add column rto_state text, add column rto_name text, add column engine_capacity_cc numeric, add column seating_capacity int, add column gvw_kg numeric;
+\ir ../migrations/20261208170000_motor_endorsement_common_master_correction.sql
+-- Reconcile synthetic legacy overrides before testing the new behaviour.
+delete from public.policy_endorsed_customer_details;
+delete from public.policy_endorsed_vehicle_details;
+insert into storage.objects select 'policy-documents','endorsement-staging/'||id::text||'/direct/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000097.pdf' from public.policies where policy_no='AUTO16';
+insert into public.vehicles(id,vehicle_no,vehicle_no_normalized,chassis_no,engine_no) values('00000000-0000-0000-0000-000000000090','MP20ZZ9999','MP20ZZ9999','CONFLICTCHASSIS','CONFLICTENGINE');
+set role service_role;
+do $test$
+declare p public.policies%rowtype; payload jsonb; previous jsonb; result jsonb; c_revision timestamptz; v_revision timestamptz;
+begin
+ select * into strict p from public.policies where policy_no='AUTO16';
+ select updated_at into c_revision from public.customers where id=p.customer_id;
+ select updated_at into v_revision from public.vehicles where id=p.vehicle_id;
+ select jsonb_agg(to_jsonb(e) order by e.id) into previous from public.policy_endorsements e;
+ payload:=public.test_endorsement_payload(16);
+ payload:=jsonb_set(payload,'{policy,policyNumber}','"MASTER16"');
+ payload:=jsonb_set(payload,'{endorsement,direct}','true');
+ payload:=jsonb_set(payload,'{endorsement,masterCorrectionConfirmed}','true');
+ payload:=jsonb_set(payload,'{endorsement,customerRevision}',to_jsonb(c_revision));
+ payload:=jsonb_set(payload,'{endorsement,vehicleRevision}',to_jsonb(v_revision));
+ payload:=jsonb_set(payload,'{endorsement,uploadedCopy}',jsonb_build_object('storagePath','endorsement-staging/'||p.id::text||'/direct/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000097.pdf','fileName','master.pdf','size',200));
+ payload:=jsonb_set(payload,'{endorsement,master,specification}',jsonb_build_object('vehicle_class_code','PCP','make','Synthetic Make','model','Corrected Model','fuel_type','Diesel','year','2020','rto_state','MP','rto_name','Synthetic RTO','capacity','1200'));
+ payload:=jsonb_set(payload,'{endorsement,master,registration}','"MP20AA5678"');
+ begin
+   perform public.save_policy_endorsement_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',jsonb_set(payload,'{endorsement,master,registration}','"MP20ZZ9999"'),null);
+   raise exception 'Duplicate master registration accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_VEHICLE_IDENTITY_CONFLICT' then raise; end if; end;
+ if (select contact_name from public.customers where id=p.customer_id)<>'Original insured' then raise exception 'Failed transaction changed customer'; end if;
+ result:=public.save_policy_endorsement_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,null);
+ if result->>'ok' is distinct from 'true' then raise exception 'Master save failed'; end if;
+ if not exists(select 1 from public.customers where id=p.customer_id and contact_name='Corrected insured' and phone='9999999998' and address='Corrected address') then raise exception 'Common customer not updated'; end if;
+ if not exists(select 1 from public.vehicles where id=p.vehicle_id and vehicle_no='MP20AA5678' and model='Corrected Model' and engine_capacity_cc=1200) then raise exception 'Common vehicle not updated'; end if;
+ if exists(select 1 from public.policy_endorsed_customer_details where policy_id=p.id) or exists(select 1 from public.policy_endorsed_vehicle_details where policy_id=p.id) then raise exception 'Policy-local override retained'; end if;
+ if not exists(select 1 from public.policies x join public.vehicles v on v.id=x.vehicle_id join public.customers c on c.id=x.customer_id where x.id<>p.id and x.vehicle_id=p.vehicle_id and v.vehicle_no='MP20AA5678' and c.contact_name='Corrected insured') then raise exception 'Shared record did not reflect correction'; end if;
+ if (select jsonb_agg(to_jsonb(e) order by e.id) from public.policy_endorsements e where e.id in (select (j->>'id')::uuid from jsonb_array_elements(previous) j)) is distinct from previous then raise exception 'Previous history altered'; end if;
+ if not exists(select 1 from public.policy_endorsements where policy_id=p.id and after_details#>>'{policy,policy_no}'='MASTER16' and before_details#>>'{vehicle,vehicle_no}'='MP20AA1234' and after_details#>>'{vehicle,vehicle_no}'='MP20AA5678') then raise exception 'Master correction snapshots missing'; end if;
+end;
+$test$;
+reset role;
+\echo Common Motor master correction and rollback assertions passed.
+
+
+\ir ../migrations/20261208180000_endorsement_copy_revisions.sql
+insert into storage.objects select 'policy-documents','endorsement-copy-revisions/'||policy_id||'/'||document_id||'/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000096.pdf' from public.policy_endorsements limit 1;
+set role service_role;
+do $test$
+declare e public.policy_endorsements%rowtype; revision uuid; replacement uuid; path text; before_snapshot jsonb;
+begin
+ select * into e from public.policy_endorsements order by id limit 1;
+ -- Use the exact staged object from the synthetic fixture.
+ select name into path from storage.objects where name like 'endorsement-copy-revisions/%' limit 1;
+ select * into e from public.policy_endorsements where document_id=split_part(path,'/',3)::uuid;
+ before_snapshot:=to_jsonb(e);
+ revision:=public.manage_endorsement_copy_v1(e.policy_id,e.document_id,'00000000-0000-0000-0000-000000000001',null,'delete',null,null,null);
+ begin
+ perform public.manage_endorsement_copy_v1(e.policy_id,e.document_id,'00000000-0000-0000-0000-000000000001',null,'delete',null,null,null);
+ raise exception 'Stale revision accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_CHANGED' then raise; end if; end;
+ replacement:=public.manage_endorsement_copy_v1(e.policy_id,e.document_id,'00000000-0000-0000-0000-000000000001',revision,'replace',path,'replacement.pdf',200);
+ if not exists(select 1 from public.policy_endorsement_copy_revisions where id=replacement and storage_path=path) then raise exception 'Replacement missing'; end if;
+ if (select to_jsonb(x) from public.policy_endorsements x where id=e.id) is distinct from before_snapshot then raise exception 'History modified'; end if;
+ begin
+ delete from storage.objects where name=path;
+ raise exception 'Replacement evidence deleted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_STORAGE_IMMUTABLE' then raise; end if; end;
+ if has_function_privilege('authenticated','public.manage_endorsement_copy_v1(uuid,uuid,uuid,uuid,text,text,text,bigint)','execute') then raise exception 'Client management permission leaked'; end if;
+end;$test$;
+reset role;
+
+
+\ir ../migrations/20261208190000_lock_historical_endorsement_copies.sql
+set role service_role;
+do $test$
+declare p_id uuid; old_doc uuid; latest_doc uuid; original_doc uuid; expected uuid;
+begin
+ select policy_id into p_id from public.policy_endorsements group by policy_id having count(*)>1 limit 1;
+ if p_id is null then raise exception 'Sequential endorsement fixture missing'; end if;
+ select document_id,original_document_id into old_doc,original_doc from public.policy_endorsements where policy_id=p_id order by created_at,id limit 1;
+ select document_id into latest_doc from public.policy_endorsements where policy_id=p_id order by created_at desc,id desc limit 1;
+ if old_doc=latest_doc then raise exception 'Historical fixture invalid'; end if;
+ foreach old_doc in array array[old_doc,original_doc] loop
+ begin
+ perform public.manage_endorsement_copy_v1(p_id,old_doc,'00000000-0000-0000-0000-000000000001',null,'delete',null,null,null);
+ raise exception 'Historical copy deletion accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_HISTORICAL' then raise; end if; end;
+ begin
+ perform public.manage_endorsement_copy_v1(p_id,old_doc,'00000000-0000-0000-0000-000000000001',null,'replace','invalid','invalid.pdf',200);
+ raise exception 'Historical copy replacement accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_HISTORICAL' then raise; end if; end;
+ end loop;
+ select id into expected from public.policy_endorsement_copy_revisions where source_document_id=latest_doc order by created_at desc,id desc limit 1;
+ perform public.manage_endorsement_copy_v1(p_id,latest_doc,'00000000-0000-0000-0000-000000000001',expected,'delete',null,null,null);
+end;$test$;
+reset role;
