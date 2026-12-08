@@ -66,6 +66,7 @@ export type PolicyUnifiedInitialValues = {
   businessLine?: string;
   registrationNo?: string;
   insuredName?: string;
+  insuredAddress?: string;
   phoneNo?: string;
   vehicleClass?: string;
   make?: string;
@@ -238,7 +239,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   }
   const [adjustmentEnabled,setAdjustmentEnabled]=useState(false);
   const [adjustment,setAdjustment]=useState({premiumDelta:"0",payinDelta:"0",payoutDelta:"0",reason:""});
-  const [endorsementAddress,setEndorsementAddress]=useState(endorsement?.address??"");
+  const [endorsementAddress,setEndorsementAddress]=useState(endorsement?.address??initialValues?.insuredAddress??"");
   const [businessConflict,setBusinessConflict]=useState<PolicyBusinessConflict|null>(null);
   const [replacementConflict,setReplacementConflict]=useState<Extract<PolicyBusinessConflict,{type:"coverage_overlap"}>|null>(null);
   const [selectedExistingVehicleId,setSelectedExistingVehicleId]=useState<string|null>(preselectedVehicleId);
@@ -522,8 +523,8 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   const vehicleMeta=vehicleClassMap[form.vehicleClass];
   const policyProducts=form.vehicleClass==="PCP"||form.vehicleClass==="TWP"?["Package","Third Party","SAOD","Bundled","Long Term Package","Long Term Third Party"]:["Package","Third Party","SAOD"];
   const policyTypeOptions=isEdit&&(!endorsement||!commercialAccess)?[initialValues?.businessLine||"Motor"]:["Motor","Life","Non Motor","Health"];
-  const headerTitle=isEdit?"Edit Policy":"Policy Onboarding";
-  const submitText=isEdit?(endorsement?"Save Changes":"Save Policy Changes"):"Book Active Policy";
+  const headerTitle=isEdit?(historyActions&&!endorsement?"Endorsement Policy Details":"Edit Policy"):"Policy Onboarding";
+  const submitText=isEdit?(endorsement||historyActions?"Save Changes":"Save Policy Changes"):"Book Active Policy";
   const pendingText=isEdit?"Saving changes…":"Booking policy…";
   const currentInsurerLabel=insurers.find(item=>item.value===form.insurerId)?.label??"";
   const completion=Math.round(motorSectionProgress.reduce((sum,item)=>sum+item.filled,0)/Math.max(1,motorSectionProgress.reduce((sum,item)=>sum+item.total,0))*100);
@@ -594,7 +595,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
             {lookupError?<p className="mt-1 text-[8.5px] font-semibold text-red-600">{lookupError}</p>:null}{selectedExistingVehicleId?<div className="mt-1 flex items-center gap-2 text-[8.5px] font-semibold text-[#18794E]"><span>Existing vehicle selected</span><button type="button" onClick={()=>setSelectedExistingVehicleId(null)} className="text-[#315B9A] underline underline-offset-2">Use different vehicle</button></div>:null}
           </div>
           <Field label="Insured name" value={form.insuredName} onChange={e=>update("insuredName",e.target.value.toUpperCase())} placeholder="Customer / insured name" required disabled={!endorsement&&(isEdit||Boolean(selectedExistingVehicleId))}/>
-          {endorsement?<Field label="Insured address" value={endorsementAddress} onChange={e=>setEndorsementAddress(e.target.value)} placeholder="Insured address"/>:null}
+          {endorsement||historyActions?<Field label="Insured address" value={endorsementAddress} onChange={e=>setEndorsementAddress(e.target.value)} placeholder="Insured address" disabled={!endorsement}/>:null}
           <Field label="Phone number" value={form.phoneNo} onChange={e=>update("phoneNo",e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Mandatory 10 digit mobile" inputMode="numeric" required disabled={!endorsement&&(isEdit||Boolean(selectedExistingVehicleId))}/>
           <div><label className={labelClass}>Class {!isEdit&&!selectedExistingVehicleId?<Required/>:null}{vehicleMeta?<span className="ml-1 truncate text-[8.5px] font-semibold normal-case tracking-normal text-[#315B6B]">{vehicleMeta.description}</span>:null}</label><select className={inputClass} value={form.vehicleClass} onChange={e=>changeVehicleClass(e.target.value)} required disabled={!endorsement&&(isEdit||Boolean(selectedExistingVehicleId))}><option value="">Select class</option>{Object.keys(vehicleClassMap).map(option=><option key={option} value={option}>{option}</option>)}</select></div>
           {isEdit?<Field label="Make" value={form.make} onChange={e=>update("make",e.target.value)} placeholder="Manufacturer" disabled={!endorsement}/>:<Select label="Make" value={form.make} onChange={e=>update("make",e.target.value)} options={manufacturers} placeholder="Select manufacturer" disabled={Boolean(selectedExistingVehicleId)}/>}

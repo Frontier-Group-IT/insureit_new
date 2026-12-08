@@ -451,6 +451,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     businessLine: policy.business_line ?? "Motor",
     registrationNo: vehicleCorrection?.registration ?? vehicle.vehicle_no,
     insuredName: insuredCorrection?.insured_name ?? customer.contact_name,
+    insuredAddress: insuredCorrection ? insuredCorrection.insured_address ?? "" : customer.address ?? "",
     phoneNo: insuredCorrection?.insured_phone ?? customer.phone ?? "",
     vehicleClass,
     make: vehicleCorrection?.specification?.make ?? vehicle.make ?? "",
@@ -506,13 +507,14 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
 
   return (
     <AppShell title={endorsement?"Process as Endorsement":"Edit Policy"}>
-      {insuredCorrection && !endorsement ? <div className="mx-auto mb-3 max-w-[1480px] rounded-xl border bg-white p-3 text-sm"><strong>Endorsed insured address:</strong> {insuredCorrection.insured_address || "—"}</div>:null}
+      {insuredCorrection && !endorsement && !history.length ? <div className="mx-auto mb-3 max-w-[1480px] rounded-xl border bg-white p-3 text-sm"><strong>Endorsed insured address:</strong> {insuredCorrection.insured_address || "—"}</div>:null}
       {query?.endorsement_saved==="1"&&history.length?<p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs font-semibold text-emerald-700">Policy endorsement saved successfully.</p>:null}
       <PolicyRemarksActionStyle />
       <div data-policy-edit-form>
         <PolicyCommercialShell
-          key={masterRevisionKey}
+          key={`${masterRevisionKey}:${policy.updated_at??""}:${endorsement?.intakeId??"current"}`}
           endorsement={endorsement}
+          historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined}
           mode="edit"
           insurers={insurerOptions}
           rms={rmOptions}
