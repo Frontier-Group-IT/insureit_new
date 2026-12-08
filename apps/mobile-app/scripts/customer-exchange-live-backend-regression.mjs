@@ -268,3 +268,7 @@ if (!detailScreen.includes('onPress={() => void requestCallback()}') || !detailS
 for (const [source, needle] of [[screen, 'customerId={customerId}'], [screen, "tab === 'sell' && styles.sellNavBar"], [screen, 'styles.sellNavUnderline'], [sell, '<SellHero />'], [sell, 'styles.progressChipActive'], [sell, 'CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, customer_id: customerId'], [sell, 'disabled={vehicle.has_active_listing}'], [sell, 'selectedVehicle && !selectedVehicle.has_active_listing'], [sell, 'visibleFleet.map'], [sell, 'setFleetFilter(filter)'], [sell, 'name="lock-outline"'], [sell, 'onPress={() => onSelectVehicle(vehicle)}']]) {
   if (!source.includes(needle)) throw new Error('Missing Sell reference contract: ' + needle);
 }
+
+// Owner-supplied banner must be bundled byte-for-byte, not loaded from the web portal.
+if (!sell.includes("require('../../assets/exchange/sell-banner.jpeg')") || !sell.includes('style={styles.heroArtwork}')) throw new Error('Missing local owner Sell banner');
+if (!fs.readFileSync(path.join(root, 'apps/mobile-app/assets/exchange/sell-banner.jpeg')).equals(fs.readFileSync(path.join(root, 'apps/web-portal/public/assets/banner.jpeg')))) throw new Error('Sell banner differs from owner asset');
