@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 
-import Svg, { Defs, LinearGradient, Stop, Rect, Path } from 'react-native-svg';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import type { ExchangeSellableVehicle } from '@/lib/exchange';
 
@@ -559,13 +558,7 @@ function SellingModeCard({
 function SellHero() {
   return (
     <View style={styles.hero}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 136" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-        <Defs><LinearGradient id="sellHero" x1="0%" y1="0%" x2="100%" y2="45%"><Stop offset="0" stopColor="#07182F" /><Stop offset="0.67" stopColor="#204D7C" /><Stop offset="1" stopColor="#F4B184" /></LinearGradient></Defs>
-        <Rect width="360" height="136" fill="url(#sellHero)" />
-        <Path d="M150 136 L360 47 L360 136 Z" fill="#F49A58" opacity={0.38} />
-        <Path d="M155 136 Q265 105 360 113 L360 136 Z" fill="#596B7D" opacity={0.8} />
-      </Svg>
-      <Image source={require('../../assets/vehicles/gcv-truck.webp')} resizeMode="contain" style={styles.heroTruck} accessible={false} />
+      <Image source={require('../../assets/exchange/sell-banner.jpeg')} resizeMode="cover" style={styles.heroArtwork} accessible={false} />
       <View style={styles.heroCopy}>
         <Text style={styles.heroTitle}>Sell your{'\n'}commercial{'\n'}<Text style={styles.heroOrange}>vehicle</Text></Text>
         <Text style={styles.heroSubtitle}>List a vehicle from your fleet</Text>
@@ -684,7 +677,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
 
   hero: { minHeight: 136, aspectRatio: 2.75, borderRadius: 15, overflow: 'hidden', justifyContent: 'center', backgroundColor: '#10264B' },
-  heroTruck: { position: 'absolute', right: 0, width: '48%', height: '100%' },
+  heroArtwork: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   heroCopy: { width: '57%', paddingLeft: 17, paddingVertical: 10 },
   heroTitle: { color: '#FFFFFF', fontSize: 23, lineHeight: 23, fontWeight: '900' },
   heroOrange: { color: '#FFAA68' },
