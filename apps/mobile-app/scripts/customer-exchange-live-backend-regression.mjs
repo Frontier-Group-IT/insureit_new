@@ -283,3 +283,11 @@ for (const [style, color] of [['title', '#FFFFFF'], ['subtitle', '#F1E8FF'], ['h
   if (!rule || !rule.includes(`color: '${color}'`) || !rule.includes('textShadowColor:') || !rule.includes('textShadowRadius: 3')) throw new Error('My Exchange banner contrast missing: ' + style);
 }
 if (!activity.includes("eyebrow: { color: '#BC3158'")) throw new Error('My Exchange badge colour changed unexpectedly');
+
+// Exchange marketplace header follows the Vehicles action styling without changing navigation.
+for (const needle of ['<View style={styles.pageHeadingCopy}>', 'Buy, sell and exchange vehicles', 'pageSubtitle: { color: palette.slate', "pageHeadingCopy: { flex: 1, minWidth: 0 }", 'onPress={onSell}']) {
+  if (!home.includes(needle)) throw new Error('Exchange header refinement missing: ' + needle);
+}
+for (const needle of ['borderRadius: 8', 'minHeight: 40', 'paddingHorizontal: 13', 'backgroundColor: palette.navy']) {
+  if (!sellHeadingStyle.includes(needle)) throw new Error('Exchange sell action must match Vehicles button: ' + needle);
+}
