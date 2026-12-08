@@ -289,3 +289,14 @@ assert.doesNotMatch(recoverySql,/delete from/);
 assert.match(availability,/i\+=500/);
 assert.match(form,/OriginalCopyRecovery/);
 console.log("Original copy recovery and batched storage availability source safeguards passed");
+
+const compactConfirm=read("../components/endorsement-confirm-dialog.tsx");
+assert.match(form,/endorsement&&endorsementConfirmOpen\?<EndorsementConfirmDialog/);
+assert.match(form,/submitPolicy\(dateApprovalRequired,true\)/);
+assert.match(form,/financialBaseline\?\.previousAdjustment/);
+assert.match(compactConfirm,/max-w-\[360px\]/);
+assert.match(compactConfirm,/dialog\.showModal\(\)/);
+assert.match(compactConfirm,/cancelRef\.current\?\.focus\(\)/);
+assert.match(compactConfirm,/no ownership transfer/);
+assert.doesNotMatch(compactConfirm,/The original policy copy and endorsement history will be preserved/);
+console.log("Compact endorsement confirmation dialog regression passed");

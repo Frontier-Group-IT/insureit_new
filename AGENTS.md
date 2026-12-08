@@ -352,6 +352,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Compact endorsement confirmation:** replace the Motor/conversion confirmation popup with a dedicated 360px native modal, short confirmation question and Cancel/Confirm & Save. Preserve insurer-issued and same-customer/vehicle confirmation, cancellation, financial adjustment checks and submit handler. Existing normal edit flow after endorsement unchanged; other editor confirmation paths unchanged. CI and authenticated visual QA pending; no DB or deployment changes.
+
 - **2026-12-08 — Customer Exchange Sell selected vehicle artwork:** IMPLEMENTED on `fix/customer-exchange-selected-vehicle-artwork-20261208`: shared Details/Photos/Review summary now uses existing authenticated CustomerVehicleArtwork with selected account and vehicle IDs, category artwork fallback, compact 82×52 contain frame; identity, tick, banner and seller workflow unchanged. Existing Exchange regression extended; CI and installed-device QA UNVERIFIED; no merge/OTA/native build or DB change.
 
 - **2026-12-08 — Customer Web Add Policy dynamic hero refinement:** IMPLEMENTED on `ui/customer-web-add-policy-dynamic-hero-20261208`: remove separate Back row, place Back inside 210px hero, full-width three-stage navigation, remove embedded generic car, reuse Add Vehicle default and scoped model preview endpoint with keyed fallback; manufacturer and insurer header logos use canonical resolvers. Four-card layout, compact coverage, original server action and validations retained. CI and authenticated visual QA pending; no migration, merge or deployment.
