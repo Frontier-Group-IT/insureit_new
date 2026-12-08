@@ -147,3 +147,30 @@ do $$begin
 end$$;
 reset role;
 \echo Actual inline endorsement transaction regression passed.
+
+\ir ../migrations/20261208073500_extend_same_line_policy_endorsements.sql
+
+insert into public.policy_intake_requests(id,policy_type,status,assigned_to_profile_id,ocr_fields,storage_bucket,storage_path)
+select ('00000000-0000-0000-0000-0000000000'||(n+60))::uuid,case n when 11 then 'non_motor' when 12 then 'life' else 'health' end,'in_review','00000000-0000-0000-0000-000000000001',jsonb_build_array(jsonb_build_object('key','policy_number','value','TEST'||n)),'policy-documents','same/'||n||'.pdf' from generate_series(11,13) n;
+insert into public.policy_intake_documents(id,intake_id,is_current,storage_bucket,storage_path,file_name,mime_type,file_size)
+select ('00000000-0000-0000-0000-0000000000'||(n+80))::uuid,('00000000-0000-0000-0000-0000000000'||(n+60))::uuid,true,'policy-documents','same/'||n||'.pdf','same.pdf','application/pdf',200 from generate_series(11,13) n;
+insert into storage.objects select storage_bucket,storage_path from public.policy_intake_documents where storage_path like 'same/%';
+set role service_role;
+do $$declare n int; p public.policies%rowtype; payload jsonb; begin
+ for n in 11..13 loop
+ select * into p from public.policies where id=('00000000-0000-0000-0000-0000000000'||n)::uuid;
+ payload:=jsonb_build_object('policy',jsonb_build_object('businessLine',p.business_line,'policyNumber','NEW'||n,'remarks','Same line correction'),'endorsement',jsonb_build_object('customerRevision','2026-12-01 UTC','confirmed',true,'financialAuthorized',true,'master',jsonb_build_object('name','Same line insured','address','Same line address','registration','','chassis','','engine',''),'sameLine',case when n=11 then jsonb_build_object('riskTitle','Corrected warehouse','riskLocation','Corrected city','oldRiskTitle','Warehouse','oldRiskLocation','Test city') else jsonb_build_object('paymentMode','Cheque','oldPaymentMode','UPI') end));
+ perform public.save_policy_endorsement_v1(p.id,('00000000-0000-0000-0000-0000000000'||(n+60))::uuid,('00000000-0000-0000-0000-0000000000'||(n+80))::uuid,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,null);
+ end loop;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from public.policy_endorsements where before_details#>>'{policy,business_line}'=after_details#>>'{policy,business_line}' and before_details#>>'{policy,business_line}' in ('Non Motor','Life','Health'))<>3 then raise exception 'Same-line snapshots missing'; end if;
+ if exists(select 1 from public.policy_endorsements where before_details#>>'{policy,business_line}'=after_details#>>'{policy,business_line}' and before_details#>>'{policy,business_line}' in ('Non Motor','Life','Health') and (before_details->'premium' is distinct from after_details->'premium' or before_details->'payin' is distinct from after_details->'payin' or before_details->'payout' is distinct from after_details->'payout')) then raise exception 'Same-line financial data changed'; end if;
+ if not exists(select 1 from public.non_motor_policy_details where risk_title='Corrected warehouse') then raise exception 'Same-line risk change missing'; end if;
+ if (select count(*) from public.life_health_cases where payment_mode='Cheque')<>2 then raise exception 'Life/Health case corrections missing'; end if;
+ if (select count(*) from public.policy_documents where document_type='policy_copy')<>8 then raise exception 'Original PDF lost'; end if;
+ if (select count(*) from public.policy_documents where document_type='endorsement_copy')<>8 then raise exception 'Same-line PDF missing'; end if;
+ if (select contact_name from public.customers limit 1)<>'Original insured' then raise exception 'Shared customer changed'; end if;
+end$$;
+\echo Same-line Non-Motor, Life and Health transaction regression passed.

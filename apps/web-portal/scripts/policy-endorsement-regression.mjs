@@ -133,3 +133,50 @@ assert.match(registerWorkspace,/matchPolicyVersion\(query,fields,identifiers,row
 assert.match(backofficeRegister,/matchPolicyVersion\(q,fields,identifiers,row.historyVersions\)/);
 assert.match(read("../app/policies/[id]/page.tsx"),/loadEndorsementHistory\(id,true\)/);
 console.log("Policy register old and current version search passed");
+
+const editEndorsementEntry=read("../app/policies/policy-edit-endorsement-actions.ts");
+assert.match(standardEdit,/const canStartEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED/);
+assert.equal((standardEdit.match(/endorsementEnabled=\{canStartEndorsement&&!endorsement\}/g)??[]).length,2);
+assert.match(form,/isEdit&&endorsementEnabled&&initialValues\?\.policyId\?<button[^>]*onClick=\{openEndorsementEntry\}/);
+assert.match(form,/Process as Endorsement<\/button>:null\}\{isMotorPolicy\?<PolicyOcrImportPanel variant="header"/);
+assert.match(form,/resolvePolicyEditEndorsementIntake\(policyId,endorsementIntakeReference\)/);
+assert.match(form,/endorsement_intake=\$\{encodeURIComponent\(result.intakeId\)\}/);
+assert.match(editEndorsementEntry,/requirePolicyEditor\(policyId\)/);
+assert.match(editEndorsementEntry,/hasEffectiveCapability\(profile,"finalize_policy_intakes","approve"\)/);
+assert.match(editEndorsementEntry,/canAccessPolicy\(profile.id,profile.role,policyId,"view_policies",true\)/);
+assert.match(editEndorsementEntry,/getPartnerEmployeeIntakeReadScope/);
+assert.match(editEndorsementEntry,/await loadEndorsementContext\(policyId,data.id\)/);
+assert.doesNotMatch(editEndorsementEntry,/\.insert\(|\.update\(|\.delete\(|\.rpc\(/);
+console.log("Edit Policy header endorsement entry, intake scoping and canonical context reuse passed");
+
+const {canStartPolicyEditEndorsementForRole}=await import("../lib/policy-edit-endorsement-role.ts");
+const {appRoles}=await import("../lib/roles.ts");
+const allowedEditEndorsementRoles=["it_super_user","it_user","super_admin"];
+assert.deepEqual(appRoles.filter(canStartPolicyEditEndorsementForRole).sort(),allowedEditEndorsementRoles.sort());
+for(const role of [null,undefined,"","IT User","unknown"])assert.equal(canStartPolicyEditEndorsementForRole(role),false);
+assert.match(standardEdit,/canStartPolicyEditEndorsementForRole\(policyEditor.role\) && await hasEffectiveCapability\(policyEditor,"finalize_policy_intakes","approve"\)/);
+assert.match(editEndorsementEntry,/if\(!canStartPolicyEditEndorsementForRole\(profile.role\)\|\|!await hasEffectiveCapability/);
+console.log("Edit Policy header endorsement exact role allowlist passed");
+
+const lifeHealthEditForm=read("../components/life-health-issued-policy-edit-form.tsx");
+assert.match(standardEdit,/policy.business_line === "Motor" \|\| isNonMotor/);
+assert.match(form,/isMotorPolicy\|\|\(isEdit&&isNonMotorPolicy&&endorsementEnabled\)/);
+assert.match(form,/endorsement_same_line=1/);
+assert.match(editRoute,/const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED/);
+assert.match(editRoute,/canStartPolicyEditEndorsementForRole\(policyEditor.role\)/);
+assert.match(editRoute,/showEndorsement=\{canShowEndorsement\}/);
+assert.match(editRoute,/return <SameLineEndorsementPage/);
+assert.match(lifeHealthEditForm,/showEndorsement\?<PolicyEndorsementEntryButton/);
+assert.match(read("../components/same-line-endorsement-form.tsx"),/saveSameLineEndorsement\(policyId/);
+assert.match(server,/!\["Motor","Non Motor","Life","Health"\].includes\(p.data.business_line\)/);
+console.log("All four editor headers and same-line editor routing passed");
+
+const sameSql=read("../../../supabase/migrations/20261208073500_extend_same_line_policy_endorsements.sql");
+assert.match(sameSql,/v_same_line boolean/);
+assert.match(sameSql,/ENDORSEMENT_SAME_LINE_DENIED/);
+assert.match(sameSql,/update public.non_motor_policy_details set risk_title/);
+assert.match(sameSql,/update public.life_health_cases set payment_mode/);
+assert.match(sameSql,/insert into public.policy_endorsements/);
+assert.match(sameSql,/update public.policy_intake_requests set status='completed'/);
+assert.match(read("../app/policies/same-line-endorsement-actions.ts"),/admin.rpc\("save_policy_endorsement_v1"/);
+console.log("Same-line transaction wiring passed");

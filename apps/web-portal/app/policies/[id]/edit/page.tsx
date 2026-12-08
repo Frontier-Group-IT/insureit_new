@@ -4,11 +4,15 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell";
 import { LifeHealthIssuedPolicyEditForm, type LifeHealthIssuedEditSource } from "@/components/life-health-issued-policy-edit-form";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
+import { canStartPolicyEditEndorsementForRole } from "@/lib/policy-edit-endorsement-role";
+import { hasEffectiveCapability } from "@/lib/effective-permissions";
+import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getActiveInsuranceCompanyOptions } from "@/lib/reference-data-cache";
 import { loadPolicyActivityHistory } from "@/lib/policy-activity";
 import StandardPolicyEditPage from "./policy-edit-standard";
+import { SameLineEndorsementPage } from "./same-line-endorsement-page";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -22,7 +26,7 @@ type DocumentRow = { id:string; document_type:string; file_name:string; storage_
 type PayinRow = { commercial_status:string|null; commercial_basis:string|null; projected_commission_percent:number|null; projected_commission_amount:number|null; insurer_scheme_amount:number|null; total_projected_payin:number|null; payin_after_tds:number|null };
 type PayoutRow = { commercial_status:string|null; payout_basis:string|null; partner_payout_percent:number|null; partner_payout_amount:number|null; gross_payout:number|null; retention_amount:number|null };
 
-export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string }> }) {
+export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string; endorsement_same_line?:string }> }) {
   const resolvedParams = await params;
   const policyEditor = await requirePolicyEditor(resolvedParams.id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
@@ -37,7 +41,12 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     const insurer=snapshot?.insurance_company_id?await admin.from("insurance_companies").select("name").eq("id",snapshot.insurance_company_id).maybeSingle():null;
     return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={policy.id} history={history} selected={query.history} insurerName={insurer?.data?.name}/></AppShell>;
   }
+  if(!error&&policy&&query?.endorsement_intake&&(policy.business_line==="Life"||policy.business_line==="Health"||(policy.business_line==="Non Motor"&&query.endorsement_same_line==="1"))){
+    if(!canStartPolicyEditEndorsementForRole(policyEditor.role))notFound();
+    return <SameLineEndorsementPage policyId={policy.id} intakeId={query.endorsement_intake} businessLine={policy.business_line} commercialAccess={commercialAccess}/>;
+  }
   if (!error && policy && (policy.business_line === "Life" || policy.business_line === "Health")) {
+    const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED === "true" && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,policy.id,"view_policies",true);
     const { data: lifeHealthCase } = await admin.from("life_health_cases").select("id,business_line,sourcing_date,intermediary_id,intermediary_type,intermediary_code,lead_source,rm_employee_id,rm_name,rm_code,customer_id,insurance_company_id,product_name,proposal_number,premium_paying_term,policy_duration,payment_frequency,payment_mode,premium_amount,remarks").eq("final_policy_id", resolvedParams.id).order("converted_at", { ascending:false }).limit(1).maybeSingle<CaseEditRow>();
     if (!lifeHealthCase) notFound();
 
@@ -108,7 +117,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     const issuedSchedule = additional.issued_schedule && typeof additional.issued_schedule === "object" && !Array.isArray(additional.issued_schedule) ? additional.issued_schedule as Record<string,unknown> : {};
     return <AppShell title="Edit Policy">{query?.endorsement_saved==="1"&&history.length?<p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs font-semibold text-emerald-700">Policy endorsement saved successfully.</p>:null}<LifeHealthIssuedPolicyEditForm initial={{
       policyId:policy.id, caseId:lifeHealthCase.id, businessLine:lifeHealthCase.business_line, sourcingDate:policy.issuance_date || lifeHealthCase.sourcing_date || "", proposalDate:lifeHealthCase.sourcing_date || "", customerAddress:correction?correction.insured_address??"":customer.address||"", pptEndDate:String(issuedSchedule.ppt_end_date || ""), nextInstallmentDate:String(issuedSchedule.next_installment_date || ""), sourceId:lifeHealthCase.intermediary_id || sources[0]?.id || "", customerName:correction?.insured_name??(customer.company_name?.trim() || customer.contact_name), customerPhone:correction?.insured_phone??customer.phone, customerEmail:customer.email || "", insurerId:lifeHealthCase.insurance_company_id || policy.insurance_company_id || "", productName:lifeHealthCase.product_name, policyNumber:policy.policy_no || "", proposalNumber:lifeHealthCase.proposal_number, ppt:lifeHealthCase.premium_paying_term || "", pd:lifeHealthCase.policy_duration || "", paymentFrequency:lifeHealthCase.payment_frequency, premiumAmount:String(lifeHealthCase.premium_amount ?? ""), paymentMode:lifeHealthCase.payment_mode, remarks:policy.remarks || lifeHealthCase.remarks || "", startDate:policy.start_date || "", endDate:policy.end_date || "", finalPremium:String(policy.premium_amount ?? lifeHealthCase.premium_amount ?? ""), sumInsured:policy.insured_declared_value == null ? "" : String(policy.insured_declared_value),
-    }} insurers={insurers} sources={sources} activityItems={activityItems} documents={documents} commercialAccess={commercialAccess} commercialSummary={commercialSummary} historyActions={history.length?<EndorsementVersionActions policyId={policy.id} history={history}/>:undefined} /></AppShell>;
+    }} insurers={insurers} sources={sources} activityItems={activityItems} documents={documents} commercialAccess={commercialAccess} commercialSummary={commercialSummary} showEndorsement={canShowEndorsement} historyActions={history.length?<EndorsementVersionActions policyId={policy.id} history={history}/>:undefined} /></AppShell>;
   }
   return <StandardPolicyEditPage params={Promise.resolve(resolvedParams)} searchParams={searchParams} />;
 }
