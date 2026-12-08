@@ -16,6 +16,7 @@ import { needsPolicyDateApproval, policyDateDecision } from "@/lib/policy-date-r
 import { lookupPolicyRegistrationRc, type PolicyRcReview } from "@/app/policies/authbridge-rc-actions";
 import { findOwnershipEndorsementCandidates, type OwnershipEndorsementCandidate } from "@/app/policies/ownership-endorsement-actions";
 import { prepareEndorsementCopy } from "@/app/policies/endorsement-upload-actions";
+import { policyEndorsementHref } from "@/lib/policy-endorsement-route";
 import { resolvePolicyEditEndorsementIntake } from "@/app/policies/policy-edit-endorsement-actions";
 import { updatePolicyOnboarding, type PolicyEditPayload, type EndorsementConversion } from "@/app/policies/policy-edit-actions";
 import { type PolicyOcrField } from "@/app/policies/policy-ocr-actions";
@@ -242,7 +243,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
       try{
         const result=await resolvePolicyEditEndorsementIntake(policyId,endorsementIntakeReference);
         if(!result.ok){setEndorsementEntryError(result.error);return;}
-        router.push(`/policies/${encodeURIComponent(policyId)}/edit?endorsement_intake=${encodeURIComponent(result.intakeId)}${initialValues?.businessLine==="Non Motor"?"&endorsement_same_line=1":""}`);
+        router.push(policyEndorsementHref(policyId,result.intakeId));
         setEndorsementEntryOpen(false);
       }catch{setEndorsementEntryError("Unable to verify the intake. Please retry.");}
     });
@@ -458,7 +459,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   }
   function resolveBusinessConflict(action:"process_endorsement"|"view_existing"|"edit_existing_policy"|"use_existing_vehicle"|"edit_vehicle"|"edit_manufacturer"|"edit_policy_number"|"edit_dates"|"use_suggested_start"|"continue_gap"|"continue_active"|"continue_expired"|"replace_existing"){
     if(!businessConflict)return;
-    if(action==="process_endorsement"&&endorsementEnabled&&sourceIntakeId&&"existingPolicyId" in businessConflict&&businessConflict.source==="managed"){router.push(`/policies/${businessConflict.existingPolicyId}/edit?endorsement_intake=${encodeURIComponent(sourceIntakeId)}`);return;}
+    if(action==="process_endorsement"&&endorsementEnabled&&sourceIntakeId&&"existingPolicyId" in businessConflict&&businessConflict.source==="managed"){router.push(policyEndorsementHref(businessConflict.existingPolicyId,sourceIntakeId));return;}
     if(action==="view_existing"){if("existingPath" in businessConflict)window.open(businessConflict.existingPath,"_blank","noopener,noreferrer");return;}
     if(action==="edit_existing_policy"){if("existingPath" in businessConflict)window.open(`${businessConflict.existingPath}/edit`,"_blank","noopener,noreferrer");return;}
     if(action==="use_existing_vehicle"){selectExistingVehicleFromConflict();return;}
@@ -703,7 +704,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
     {commercialModal==="payout"?<PartnerPayoutModal form={form} update={update} calculations={calculations} onClose={()=>setCommercialModal(null)}/>:null}
     {!isEdit&&rcReview?<RcModal review={rcReview} groups={applyGroups} setGroups={setApplyGroups} manufacturers={manufacturers} selectedMake={rcReviewMake} setSelectedMake={setRcReviewMake} onCancel={()=>{setRcReview(null);setRcReviewMake("");}} onUse={useRcDetails}/>:null}
     {!isEdit&&customerCandidates?<CustomerMatchModal candidates={customerCandidates} onChoose={chooseCustomer} onCancel={()=>setCustomerCandidates(null)}/>:null}
-    {!isEdit&&ownershipConflict?<OwnershipModal conflict={ownershipConflict} onResolve={resolveOwnership} onCancel={()=>setOwnershipConflict(null)} endorsementIntakeId={endorsementEnabled?sourceIntakeId:null} onEndorse={policyId=>{if(sourceIntakeId)router.push(`/policies/${encodeURIComponent(policyId)}/edit?endorsement_intake=${encodeURIComponent(sourceIntakeId)}`);}}/>:null}
+    {!isEdit&&ownershipConflict?<OwnershipModal conflict={ownershipConflict} onResolve={resolveOwnership} onCancel={()=>setOwnershipConflict(null)} endorsementIntakeId={endorsementEnabled?sourceIntakeId:null} onEndorse={policyId=>{if(sourceIntakeId)router.push(policyEndorsementHref(policyId,sourceIntakeId));}}/>:null}
     {!isEdit&&businessConflict?<PolicyBusinessConflictModal allowEndorsement={endorsementEnabled&&Boolean(sourceIntakeId)} conflict={businessConflict} onAction={resolveBusinessConflict} onCancel={()=>setBusinessConflict(null)}/>:null}
     {!isEdit&&replacementConflict?<PolicyReplacementModal conflict={replacementConflict} defaultEffectiveDate={form.validFrom} onConfirm={confirmPolicyReplacement} onCancel={()=>setReplacementConflict(null)}/>:null}
   </div>;
