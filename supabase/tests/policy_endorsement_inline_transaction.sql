@@ -401,3 +401,31 @@ end;
 $test$;
 reset role;
 \echo Common Motor master correction and rollback assertions passed.
+
+
+\ir ../migrations/20261208180000_endorsement_copy_revisions.sql
+insert into storage.objects select 'policy-documents','endorsement-copy-revisions/'||policy_id||'/'||document_id||'/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000096.pdf' from public.policy_endorsements limit 1;
+set role service_role;
+do $test$
+declare e public.policy_endorsements%rowtype; revision uuid; replacement uuid; path text; before_snapshot jsonb;
+begin
+ select * into e from public.policy_endorsements order by id limit 1;
+ -- Use the exact staged object from the synthetic fixture.
+ select name into path from storage.objects where name like 'endorsement-copy-revisions/%' limit 1;
+ select * into e from public.policy_endorsements where document_id=split_part(path,'/',3)::uuid;
+ before_snapshot:=to_jsonb(e);
+ revision:=public.manage_endorsement_copy_v1(e.policy_id,e.document_id,'00000000-0000-0000-0000-000000000001',null,'delete',null,null,null);
+ begin
+ perform public.manage_endorsement_copy_v1(e.policy_id,e.document_id,'00000000-0000-0000-0000-000000000001',null,'delete',null,null,null);
+ raise exception 'Stale revision accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_CHANGED' then raise; end if; end;
+ replacement:=public.manage_endorsement_copy_v1(e.policy_id,e.document_id,'00000000-0000-0000-0000-000000000001',revision,'replace',path,'replacement.pdf',200);
+ if not exists(select 1 from public.policy_endorsement_copy_revisions where id=replacement and storage_path=path) then raise exception 'Replacement missing'; end if;
+ if (select to_jsonb(x) from public.policy_endorsements x where id=e.id) is distinct from before_snapshot then raise exception 'History modified'; end if;
+ begin
+ delete from storage.objects where name=path;
+ raise exception 'Replacement evidence deleted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_STORAGE_IMMUTABLE' then raise; end if; end;
+ if has_function_privilege('authenticated','public.manage_endorsement_copy_v1(uuid,uuid,uuid,uuid,text,text,text,bigint)','execute') then raise exception 'Client management permission leaked'; end if;
+end;$test$;
+reset role;
