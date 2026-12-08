@@ -1,11 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/first-look';
+import { UniversalBottomTabs } from '@/components/ui';
 import { prepareCustomerDocument, readPreparedCustomerDocument, removePreparedCustomerDocument, type PreparedCustomerDocument } from '@/components/ui/customer-kyc-document-file';
 import {
   getCurrentSession,
@@ -41,6 +43,7 @@ const fleetOptions: { value: FleetBand; label: string }[] = [
 
 export default function IndividualKycScreen() {
   const router = useRouter();
+  const pathname = usePathname();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [application, setApplication] = useState<CustomerOnboardingApplication | null>(null);
   const [documents, setDocuments] = useState<CustomerOnboardingDocument[]>([]);
@@ -265,11 +268,12 @@ export default function IndividualKycScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.replace('/customer/profile')} style={styles.backButton}><MaterialCommunityIcons name="chevron-left" size={27} color={palette.navy} /></Pressable>
-        <BrandLogo width={145} />
-        <View style={styles.headerSpacer} />
-      </View>
+      <StatusBar style="light" backgroundColor={palette.navy} />
+      <View style={styles.screenSurface}>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to profile" onPress={() => router.replace('/customer/profile')} style={styles.backButton}><MaterialCommunityIcons name="chevron-left" size={27} color="#FFFFFF" /></Pressable>
+          <BrandLogo width={145} inverse />
+        </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         <Text style={styles.screenTitle}>Complete Your KYC</Text>
@@ -309,6 +313,8 @@ export default function IndividualKycScreen() {
       </ScrollView>
       <View style={styles.footer}>{error ? <View style={styles.errorBox}><MaterialCommunityIcons name="alert-circle-outline" size={18} color="#B42318" /><Text style={styles.errorText}>{error}</Text></View> : null}<Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={[styles.submitButton, submitting && styles.submitDisabled]}>{submitting ? <><ActivityIndicator color="#FFFFFF" /><Text style={styles.submitText}>Submitting securely</Text></> : <><Text style={styles.submitText}>Review & Submit</Text><MaterialCommunityIcons name="arrow-right" size={20} color="#FFFFFF" /></>}</Pressable></View>
       </KeyboardAvoidingView>
+      <UniversalBottomTabs role="customer" pathname={pathname} bottomInset={0} inFlow />
+      </View>
       <SuccessModal visible={successVisible} onDone={() => router.replace('/customer/home')} />
     </SafeAreaView>
   );
@@ -388,15 +394,16 @@ function normalizePan(value: string) { const cleaned = value.replace(/[^a-z0-9]/
 function collapseDoubledTyping(value: string) { if (value.length >= 4 && value.length % 2 === 0) { let collapsed = ''; for (let index = 0; index < value.length; index += 2) { if (value[index] !== value[index + 1]) return value; collapsed += value[index]; } return collapsed; } return value; }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F5F8FC' },
+  safeArea: { flex: 1, backgroundColor: palette.navy },
+  screenSurface: { flex: 1, backgroundColor: '#F5F8FC' },
   keyboard: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }, loadingText: { color: '#5E6D80', fontSize: 13 },
-  header: { height: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#DFE6EF' },
-  backButton: { width: 42, height: 42, borderRadius: 12, borderWidth: 1, borderColor: '#D7E1EC', alignItems: 'center', justifyContent: 'center' }, headerSpacer: { width: 42 },
+  header: { height: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 12, backgroundColor: palette.navy, borderBottomWidth: 1, borderBottomColor: '#12305F' },
+  backButton: { width: 42, height: 42, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.20)', backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 15, paddingTop: 16, paddingBottom: 110 }, screenTitle: { color: palette.navy, fontSize: 21, fontWeight: Platform.OS === 'ios' ? '500' : '800' },
   stepper: { flexDirection: 'row', marginTop: 19, marginBottom: 20 }, stepItem: { flex: 1, alignItems: 'center', position: 'relative' }, stepCircle: { width: 31, height: 31, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', zIndex: 2 }, stepActive: { backgroundColor: '#0A3B8F', borderColor: '#0A3B8F' }, stepNumber: { color: '#8491A3', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '500' : '700' }, stepNumberActive: { color: '#FFFFFF' }, stepLabel: { marginTop: 6, color: '#8793A4', fontSize: 9.5 }, stepLabelActive: { color: palette.navy, fontWeight: Platform.OS === 'ios' ? '400' : '700' }, stepLine: { position: 'absolute', left: '66%', top: 15, width: '68%', height: 2, backgroundColor: '#D9E1EA' }, stepLineActive: { backgroundColor: '#7FA8E3' },
   errorBox: { borderRadius: 12, backgroundColor: '#FEF3F2', borderWidth: 1, borderColor: '#FECDCA', padding: 11, flexDirection: 'row', gap: 8, marginBottom: 12 }, errorText: { flex: 1, color: '#B42318', fontSize: 11.5, lineHeight: 16 },
-  section: { borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE5EF', marginBottom: 12, overflow: 'hidden', shadowColor: '#102A4C', shadowOpacity: 0.035, shadowRadius: 8, elevation: 1 }, sectionHeader: { minHeight: 64, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FBFDFF', borderBottomWidth: 1, borderBottomColor: '#E7EDF4' }, sectionNumber: { width: 31, height: 31, borderRadius: 10, backgroundColor: '#0A3B8F', alignItems: 'center', justifyContent: 'center' }, sectionNumberText: { color: '#FFFFFF', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800' }, sectionHeading: { flex: 1 }, sectionTitle: { color: palette.navy, fontSize: 15, fontWeight: Platform.OS === 'ios' ? '500' : '800' }, sectionSubtitle: { color: '#6D7B8D', fontSize: 10.5, lineHeight: 14, marginTop: 2 }, sectionBody: { padding: 13 },
+  section: { borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE5EF', marginBottom: 12, overflow: 'hidden', shadowColor: '#102A4C', shadowOpacity: 0.035, shadowRadius: 8, elevation: 1 }, sectionHeader: { minHeight: 64, padding: 13, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, backgroundColor: '#FBFDFF', borderBottomWidth: 1, borderBottomColor: '#E7EDF4' }, sectionNumber: { width: 31, height: 31, borderRadius: 10, backgroundColor: '#0A3B8F', alignItems: 'center', justifyContent: 'center' }, sectionNumberText: { color: '#FFFFFF', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800' }, sectionHeading: { flex: 1, alignItems: 'flex-start' }, sectionTitle: { textAlign: 'left', color: palette.navy, fontSize: 15, fontWeight: Platform.OS === 'ios' ? '500' : '800' }, sectionSubtitle: { textAlign: 'left', color: '#6D7B8D', fontSize: 10.5, lineHeight: 14, marginTop: 2 }, sectionBody: { padding: 13 },
   field: { marginBottom: 13 }, fieldLabel: { color: '#344054', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginBottom: 6 }, required: { color: '#D92D20' }, inputShell: { minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FFFFFF', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }, inputShellMultiline: { minHeight: 82, alignItems: 'flex-start' }, inputDisabled: { backgroundColor: '#F3F6FA' }, input: { flex: 1, minHeight: 48, color: '#172033', fontSize: 13.5, fontWeight: '400' }, inputMultiline: { minHeight: 76, paddingTop: 12, textAlignVertical: 'top' }, privacyNote: { color: '#557067', fontSize: 9.8, lineHeight: 14, backgroundColor: '#F0FAF6', borderRadius: 9, padding: 9, marginTop: -4 },
   locationList: { borderRadius: 12, borderWidth: 1, borderColor: '#D9E3EE', marginTop: -8, marginBottom: 13, overflow: 'hidden' }, locationOption: { minHeight: 52, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E9EEF4' }, locationCity: { color: palette.navy, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' }, locationMeta: { color: '#6D7A8B', fontSize: 9.8, marginTop: 2 }, locationRow: { flexDirection: 'row', gap: 9 }, readOnlyField: { flex: 1 }, readOnlyShell: { minHeight: 47, borderRadius: 11, backgroundColor: '#F3F6FA', borderWidth: 1, borderColor: '#E0E6EE', paddingHorizontal: 10, justifyContent: 'center' }, readOnlyText: { color: '#344054', fontSize: 11.5 }, readOnlyPlaceholder: { color: '#9AA6B5' },
   choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 15 }, choice: { width: '48.5%', minHeight: 42, borderRadius: 11, borderWidth: 1, borderColor: '#D9E2EC', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }, choiceActive: { borderColor: '#0A43A3', backgroundColor: '#ECF4FF' }, choiceText: { color: '#5F6E81', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '600' }, choiceTextActive: { color: '#0A43A3', fontWeight: Platform.OS === 'ios' ? '400' : '800' }, switchRow: { minHeight: 61, borderRadius: 12, backgroundColor: '#F7FAFD', borderWidth: 1, borderColor: '#E1E7EF', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', marginBottom: 13 }, switchCopy: { flex: 1 }, switchTitle: { color: palette.navy, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '700' }, switchSub: { color: '#708095', fontSize: 9.7, marginTop: 2 },
