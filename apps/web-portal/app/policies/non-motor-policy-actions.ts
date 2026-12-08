@@ -7,6 +7,7 @@ import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { resolvePolicyIntermediarySource } from "@/lib/policy-intermediary-source";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { recordPolicyActivity, capturePolicyEditSnapshot, describePolicyEditChanges, POLICY_ACTIVITY_ACTIONS } from "@/lib/policy-activity";
+import { saveFullPolicyEndorsement, type FullEndorsementReference } from "@/lib/full-policy-endorsement-server";
 import { consumePolicyDateApproval, recordPreviousMonthPolicyUpload, linkConsumedPolicyDateApproval } from "@/lib/policy-date-approval-server";
 
 export type NonMotorCommercialBasis = "NET_PREMIUM_PERCENT" | "FIXED_AMOUNT";
@@ -23,6 +24,7 @@ type NonMotorCommercialPayload = {
 
 export type NonMotorPolicyPayload = {
   sourceIntakeId?:string|null;
+  endorsement?:FullEndorsementReference|null;
   dateApprovalId?: string | null;
   source: { issuanceDate: string; intermediaryType: string; intermediaryCode: string; leadSource: string; rmName: string };
   customerId?: string;
@@ -155,6 +157,104 @@ export async function updateNonMotorPolicy(policyId: string, payload: NonMotorPo
   const risk = payload.risk ?? {};
   const additional = payload.additional ?? {};
 
+  if(payload.endorsement){
+    if(!Number.isFinite(netPremium)||!Number.isFinite(gstAmount)||grossPremium===null||Math.abs(grossPremium-netPremium-gstAmount)>0.011)return {ok:false,error:"Premium totals do not reconcile."};
+    const {data:insurer,error:insurerError}=await admin.from("insurance_companies").select("id").eq("id",insurerId).eq("is_active",true).eq("segment","general").maybeSingle();
+    if(insurerError||!insurer)return {ok:false,error:"Select an active general insurer."};
+    return saveFullPolicyEndorsement(id,payload.endorsement,"Non Motor",{name:clean(payload.customer.insuredName),address:clean(payload.customer.address),phone:normalizePhone(payload.customer.phone),email:clean(payload.customer.email)},{
+      policy:{
+    insurance_company_id:insurerId,
+    policy_no:policyNumber,
+    policy_no_normalized:normalizedPolicy,
+    policy_type:category,
+    policy_product:productName,
+    business_line:"Non Motor",
+    issuance_date:issuanceDate,
+    start_date:startDate,
+    end_date:endDate,
+    premium_amount:grossPremium,
+    insured_declared_value:sumInsured,
+    status:clean(payload.policy.status).toLowerCase()||"active",
+    intermediary_type:sourceResolution.source.intermediaryType,
+    intermediary_code:sourceResolution.source.intermediaryCode,
+    lead_source:sourceResolution.source.leadSource,
+    rm_name:clean(payload.source.rmName)||null,
+    remarks:clean(additional.remarks)||null,
+    calculation_version:"non_motor_commercial_v1",
+  },details:{
+    policy_id:id,
+    category,
+    risk_title:clean(risk.riskTitle)||clean(risk.cargoDescription)||clean(risk.projectName)||clean(risk.businessName)||null,
+    risk_location:clean(risk.riskLocation)||null,
+    occupancy_type:clean(risk.occupancyType)||null,
+    transit_from:clean(risk.transitFrom)||null,
+    transit_to:clean(risk.transitTo)||null,
+    transit_mode:clean(risk.transitMode)||null,
+    nature_of_business:clean(risk.natureOfBusiness)||null,
+    liability_type:clean(risk.liabilityType)||null,
+    employee_count:numberOrNull(risk.employeeCount),
+    annual_wages:numberOrNull(risk.annualWages),
+    annual_turnover:numberOrNull(risk.annualTurnover),
+    sum_insured:sumInsured,
+    deductible:numberOrNull(payload.policy.deductible),
+    proposal_number:clean(additional.proposalNumber)||null,
+    previous_insurer:clean(additional.previousInsurer)||null,
+    previous_policy_number:clean(additional.previousPolicyNumber)||null,
+    previous_claims:clean(additional.previousClaims)||null,
+    add_ons:clean(additional.addOns)||null,
+    warranties:clean(additional.warranties)||null,
+    special_conditions:clean(additional.specialConditions)||null,
+    endorsements:clean(additional.endorsements)||null,
+    remarks:clean(additional.remarks)||null,
+    risk_details:risk,
+    additional_details:additional,
+  },premium:{
+    policy_id:id,
+    od_premium:odPremium,
+    tp_premium:tpPremium, add_on_premium:addOnPremium,
+    cpa_opted:false,
+    cpa_amount:0,
+    net_premium:netPremium,
+    gst_amount:gstAmount,
+    gross_premium:grossPremium,
+    gst_rule:isCpm?"CPM 18% GST":"Manual Non-Motor entry",
+    calculation_version:"non_motor_commercial_v1",
+    calculation_overridden:false,
+  },
+      payin:{
+    policy_id:id,
+    payout_basis:null,
+    projected_od_percent:0,
+    projected_od_amount:0,
+    projected_tp_percent:0,
+    projected_tp_amount:0,
+    commercial_basis:payinEntered?commercial.payinBasis:null,
+    projected_commission_percent:payinEntered&&commercial.payinBasis==="NET_PREMIUM_PERCENT"?payinPercent:null,
+    projected_commission_amount:payinEntered?payinBaseAmount:null,
+    insurer_scheme_amount:schemeAmount,
+    total_projected_payin:totalProjectedPayin,
+    tds_percent:tdsPercent,
+    tds_amount:tdsAmount,
+    payin_after_tds:payinAfterTds,
+    calculation_version:"non_motor_commercial_v1",
+    commercial_status:payinEntered?"entered":"needs_review",
+  },payout:{
+    intermediary_type:sourceResolution.source.intermediaryType,
+    intermediary_code:sourceResolution.source.intermediaryCode,
+    payout_basis:payoutEntered?commercial.payoutBasis:null,
+    partner_payout_percent:payoutEntered&&commercial.payoutBasis==="NET_PREMIUM_PERCENT"?payoutPercent:null,
+    partner_payout_amount:payoutEntered?partnerPayoutAmount:null,
+    retention_amount:retentionAmount,
+    od_payout_percent:0,
+    od_payout_amount:0,
+    tp_payout_percent:0,
+    tp_payout_amount:0,
+    gross_payout:partnerPayoutAmount,
+    remarks:clean(additional.remarks)||null,
+    calculation_version:"non_motor_commercial_v1",
+    commercial_status:payoutEntered?"entered":"needs_review",}
+    },payload.dateApprovalId);
+  }
   const dateGuard = await consumePolicyDateApproval(admin, { requesterId: profile.id, issuanceDate, policyNumber, operation: "edit", existingPolicyId: id, originalIssuanceDate: existing.issuance_date, approvalId: payload.dateApprovalId });
   if (!dateGuard.ok) return { ok:false, error:dateGuard.error };
   const activityBefore = await capturePolicyEditSnapshot(admin, id).catch(() => null);

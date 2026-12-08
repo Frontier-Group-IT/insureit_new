@@ -5,6 +5,7 @@ import { validScheduleDate, canonicalPaymentFrequency } from "@/lib/life-health-
 import { requirePolicyEditor } from "@/lib/policy-access-server";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { saveFullPolicyEndorsement, type FullEndorsementReference } from "@/lib/full-policy-endorsement-server";
 import { consumePolicyDateApproval, recordPreviousMonthPolicyUpload, linkConsumedPolicyDateApproval } from "@/lib/policy-date-approval-server";
 import { recordPolicyActivity, capturePolicyEditSnapshot, describePolicyEditChanges, POLICY_ACTIVITY_ACTIONS } from "@/lib/policy-activity";
 
@@ -119,7 +120,7 @@ export async function deleteIssuedLifeHealthPolicyCopy(formData: FormData): Prom
   return { ok: true, document: null };
 }
 
-export async function updateIssuedLifeHealthPolicy(formData: FormData): Promise<LifeHealthIssuedPolicyEditResult> {
+export async function updateIssuedLifeHealthPolicy(formData: FormData, endorsement?:FullEndorsementReference|null): Promise<LifeHealthIssuedPolicyEditResult> {
   const policyId = clean(formData.get("policyId"));
   const profile = await requirePolicyEditor(policyId);
   const commercialAccess = canAccessPolicyCommercials(profile, profile.role === "operations_head_life");
@@ -210,6 +211,93 @@ export async function updateIssuedLifeHealthPolicy(formData: FormData): Promise<
     rmCode = caseRow.rm_code?.trim() || null;
   }
 
+  if(endorsement){
+    if(policy.business_line!==businessLine)return {ok:false,error:"Changing Life/Health business line requires a reviewed conversion."};
+    const {data:insurer,error:insurerError}=await admin.from("insurance_companies").select("id").eq("id",insurerId).eq("is_active",true).in("segment",businessLine==="Life"?["life"]:["general","health"]).maybeSingle();
+    if(insurerError||!insurer)return {ok:false,error:"Select an active insurer for this business line."};
+    const {data:existingDetails,error:detailsError}=await admin.from("life_health_policy_details").select("additional_details").eq("policy_id",policyId).maybeSingle<{additional_details:Record<string,unknown>|null}>();
+    if(detailsError||!existingDetails)return {ok:false,error:"Issued policy schedule unavailable."};
+    const savedAdditional=existingDetails.additional_details??{};
+    const savedSchedule=savedAdditional.issued_schedule&&typeof savedAdditional.issued_schedule==="object"&&!Array.isArray(savedAdditional.issued_schedule)?savedAdditional.issued_schedule as Record<string,unknown>:{};
+    const payinEntered = payinBasis === "FIXED_AMOUNT" ? payinFixedEntered || schemeEntered : payinPercentEntered || schemeEntered;
+    const payoutEntered = payoutBasis === "FIXED_AMOUNT" ? payoutFixedEntered : payoutPercentEntered;
+    const payinBase = payinBasis === "FIXED_AMOUNT" ? payinFixedAmount : finalPremium * payinPercent / 100;
+    const totalProjectedPayin = payinBase + insurerSchemeAmount;
+    const tdsPercent = 10;
+    const tdsAmount = totalProjectedPayin * tdsPercent / 100;
+    const payinAfterTds = totalProjectedPayin - tdsAmount;
+    const partnerPayoutAmount = payoutBasis === "FIXED_AMOUNT" ? payoutFixedAmount : finalPremium * payoutPercent / 100;
+    const retentionAmount = payinAfterTds - partnerPayoutAmount;
+
+    return saveFullPolicyEndorsement(policyId,endorsement,businessLine,{name:clean(formData.get("customerName")),address:clean(formData.get("customerAddress")),phone:clean(formData.get("customerPhone")),email:clean(formData.get("customerEmail"))},{
+      policy:{
+    insurance_company_id: insurerId,
+    policy_type: businessLine,
+    policy_product: productName,
+    business_line: businessLine,
+    issuance_date: sourcingDate,
+    ...(changingPolicyNumber ? { policy_no: requestedPolicyNumber, policy_no_normalized: normalizedPolicyNumber } : {}),
+    start_date: startDate,
+    end_date: endDate || null,
+    policy_term: pd || null,
+    premium_amount: finalPremium,
+    insured_declared_value: sumInsured,
+    intermediary_type: intermediaryType,
+    intermediary_code: intermediaryCode || null,
+    lead_source: leadSource,
+    rm_name: rmName,
+    rm_employee_id: rmEmployeeId,
+    updated_at: new Date().toISOString(),
+  ,policy_no:requestedPolicyNumber,remarks,source_intermediary_id:sourceId},case:{
+    business_line: businessLine,
+    sourcing_date: proposalDate,
+    insurance_company_id: insurerId,
+    product_name: productName,
+    proposal_number: proposalNumber,
+    premium_paying_term: ppt || null,
+    policy_duration: pd || null,
+    payment_frequency: paymentFrequency,
+    payment_mode: paymentMode,
+    premium_amount: premiumAmount,
+    intermediary_id: sourceId,
+    intermediary_type: intermediaryType,
+    intermediary_code: intermediaryCode || null,
+    lead_source: leadSource,
+    intermediary_mobile: source.mobile || null,
+    rm_employee_id: rmEmployeeId,
+    rm_name: rmName,
+    rm_code: rmCode,
+    updated_at: new Date().toISOString(),
+  },details:{
+    additional_details: { ...savedAdditional, issued_schedule: { ...savedSchedule, policy_start_date: startDate, policy_end_maturity_date: endDate || null, ppt_end_date: canonicalPaymentFrequency(paymentFrequency) === "One Time" || ppt.trim().toLowerCase().includes("single") ? null : pptEndDate || null, next_installment_date: canonicalPaymentFrequency(paymentFrequency) === "One Time" ? null : nextInstallmentDate || null } },
+    proposal_number: proposalNumber,
+    premium_paying_term: ppt || null,
+    policy_duration: pd || null,
+    payment_frequency: paymentFrequency,
+    payment_mode: paymentMode,
+  },premium:{net_premium:finalPremium,gross_premium:finalPremium},payin:{
+      commercial_basis: payinEntered ? payinBasis : null,
+      projected_commission_percent: payinEntered && payinBasis === "NET_PREMIUM_PERCENT" ? payinPercent : null,
+      projected_commission_amount: payinEntered ? payinBase : null,
+      insurer_scheme_amount: insurerSchemeAmount,
+      total_projected_payin: totalProjectedPayin,
+      tds_percent: tdsPercent,
+      tds_amount: tdsAmount,
+      payin_after_tds: payinAfterTds,
+      calculation_version: "life_health_case_v3",
+      commercial_status: payinEntered ? "entered" : "needs_review",
+      updated_at: new Date().toISOString(),},payout:{
+      intermediary_type: intermediaryType,
+      intermediary_code: intermediaryCode || null,
+      payout_basis: payoutEntered ? payoutBasis : null,
+      partner_payout_percent: payoutEntered && payoutBasis === "NET_PREMIUM_PERCENT" ? payoutPercent : null,
+      partner_payout_amount: payoutEntered ? partnerPayoutAmount : null,
+      retention_amount: retentionAmount,
+      gross_payout: partnerPayoutAmount,
+      calculation_version: "life_health_case_v3",
+      commercial_status: payoutEntered ? "entered" : "needs_review",}
+    },clean(formData.get("dateApprovalId")));
+  }
   const dateGuard = await consumePolicyDateApproval(admin,{requesterId:profile.id,issuanceDate:sourcingDate,policyNumber:policy.policy_no??"",operation:"edit",existingPolicyId:policyId,originalIssuanceDate:policy.issuance_date,approvalId:clean(formData.get("dateApprovalId"))});
   if(!dateGuard.ok)return{ok:false,error:dateGuard.error};
   const activityBefore = await capturePolicyEditSnapshot(admin, policyId).catch(() => null);
