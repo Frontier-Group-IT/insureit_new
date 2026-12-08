@@ -148,3 +148,12 @@ assert.match(editEndorsementEntry,/getPartnerEmployeeIntakeReadScope/);
 assert.match(editEndorsementEntry,/await loadEndorsementContext\(policyId,data.id\)/);
 assert.doesNotMatch(editEndorsementEntry,/\.insert\(|\.update\(|\.delete\(|\.rpc\(/);
 console.log("Edit Policy header endorsement entry, intake scoping and canonical context reuse passed");
+
+const {canStartPolicyEditEndorsementForRole}=await import("../lib/policy-edit-endorsement-role.ts");
+const {appRoles}=await import("../lib/roles.ts");
+const allowedEditEndorsementRoles=["it_super_user","it_user","super_admin"];
+assert.deepEqual(appRoles.filter(canStartPolicyEditEndorsementForRole).sort(),allowedEditEndorsementRoles.sort());
+for(const role of [null,undefined,"","IT User","unknown"])assert.equal(canStartPolicyEditEndorsementForRole(role),false);
+assert.match(standardEdit,/canStartPolicyEditEndorsementForRole\(policyEditor.role\) && await hasEffectiveCapability\(policyEditor,"finalize_policy_intakes","approve"\)/);
+assert.match(editEndorsementEntry,/if\(!canStartPolicyEditEndorsementForRole\(profile.role\)\|\|!await hasEffectiveCapability/);
+console.log("Edit Policy header endorsement exact role allowlist passed");

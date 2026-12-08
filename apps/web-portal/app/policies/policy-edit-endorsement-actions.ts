@@ -2,6 +2,7 @@
 
 import { requirePolicyEditor } from "@/lib/policy-access-server";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
+import { canStartPolicyEditEndorsementForRole } from "@/lib/policy-edit-endorsement-role";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
 import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-read-access";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -17,7 +18,7 @@ export async function resolvePolicyEditEndorsementIntake(policyId:string,referen
   if(!intakeNumber.test(normalized)&&!uuid.test(normalized))return {ok:false,error:"Enter a valid Policy Intake number."};
   try{
     const profile=await requirePolicyEditor(policyId);
-    if(profile.role!=="operations_head_life"&&!await hasEffectiveCapability(profile,"finalize_policy_intakes","approve"))return unavailable;
+    if(!canStartPolicyEditEndorsementForRole(profile.role)||!await hasEffectiveCapability(profile,"finalize_policy_intakes","approve"))return unavailable;
     if(!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies",true))return unavailable;
     const scope=await getPartnerEmployeeIntakeReadScope({actor_kind:"employee",profile_id:profile.id});
     if(scope.mode==="none")return unavailable;

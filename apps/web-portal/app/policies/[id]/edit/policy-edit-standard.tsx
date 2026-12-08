@@ -18,6 +18,7 @@ import { canAccessPolicy, getOperationsHeadDownlinePolicyScope } from "@/lib/pol
 import { loadPolicyPayinBilling } from "@/app/policies/policy-payin-billing-actions";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getCustomerManager } from "@/lib/master-data-server";
+import { canStartPolicyEditEndorsementForRole } from "@/lib/policy-edit-endorsement-role";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
 import { getActiveInsuranceCompanyOptions, getActiveVehicleManufacturerOptions } from "@/lib/reference-data-cache";
 
@@ -503,7 +504,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   const query = await searchParams;
   const endorsement = query?.endorsement_intake ? await loadEndorsementContext(id,query.endorsement_intake) : null;
   const history = process.env.POLICY_ENDORSEMENT_ENABLED === "true" ? await loadEndorsementHistory(id) : [];
-  const canStartEndorsement = !endorsement && process.env.POLICY_ENDORSEMENT_ENABLED === "true" && policy.business_line === "Motor" && (policyEditor.role === "operations_head_life" || await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve")) && await canAccessPolicy(policyEditor.id,policyEditor.role,id,"view_policies",true);
+  const canStartEndorsement = !endorsement && process.env.POLICY_ENDORSEMENT_ENABLED === "true" && policy.business_line === "Motor" && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,id,"view_policies",true);
   const masterRevisionKey = `${customer.updated_at ?? "customer"}:${vehicle.updated_at ?? "vehicle"}`;
 
   return (
