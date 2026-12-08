@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 
 import type { ExchangeActivity } from '@/lib/exchange';
 
 type ActivityTab = 'buying' | 'selling' | 'saved' | 'deals';
+type MarketplacePreview = { id: string; title: string; registration: string; year: number; location: string; image: ImageSourcePropType };
 
 function recordString(row: Record<string, unknown>, key: string) {
   const value = row[key];
@@ -34,6 +35,7 @@ function statusLabel(value: string) {
 
 export function ExchangeActivityCenter({
   activity,
+  marketplacePreview,
   refreshing,
   onRefresh,
   onBrowse,
@@ -46,6 +48,7 @@ export function ExchangeActivityCenter({
   onConfirmDeal,
 }: {
   activity: ExchangeActivity;
+  marketplacePreview: MarketplacePreview[];
   refreshing: boolean;
   onRefresh: () => void;
   onBrowse: () => void;
@@ -82,17 +85,24 @@ export function ExchangeActivityCenter({
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>MY EXCHANGE</Text>
-        <Text style={styles.title}>Your marketplace activity</Text>
-        <Text style={styles.subtitle}>Track what you are buying, selling, saving and closing without mixing every action into one feed.</Text>
-
-        <View style={styles.summary}>
-          <Summary value={activity.bids.length} label="Offers" />
-          <Summary value={activity.listings.length} label="Listings" />
-          <Summary value={activity.favorites.length} label="Saved" />
-          <Summary value={activity.deals.length} label="Deals" />
+      <ImageBackground source={require('../../assets/exchange/activity.jpeg')} resizeMode="cover" imageStyle={styles.heroArtwork} style={styles.hero}>
+        <View style={styles.heroCopy}>
+          <View style={styles.heroBadge}><Text style={styles.eyebrow}>My Exchange</Text></View>
+          <Text style={styles.title}>Exchange Your{ '\n' }Vehicle Easily</Text>
+          <Text style={styles.subtitle}>Track your exchange, offers and deals — all at one place.</Text>
+          <View style={styles.heroBenefits}>
+            <Text style={styles.heroBenefit}>↔ Best Exchange Value</Text>
+            <Text style={styles.heroBenefit}>♢ Verified Offers</Text>
+            <Text style={styles.heroBenefit}>ϟ Quick & Hassle-free</Text>
+          </View>
         </View>
+      </ImageBackground>
+
+      <View style={styles.summary}>
+        <Summary value={activity.bids.length} label="Offers" icon="swap-horizontal" />
+        <Summary value={activity.listings.length} label="Listings" icon="text-box-outline" />
+        <Summary value={activity.favorites.length} label="Saved" icon="bookmark-outline" />
+        <Summary value={activity.deals.length} label="Deals" icon="handshake-outline" />
       </View>
 
       <View style={styles.tabs}>
@@ -117,7 +127,25 @@ export function ExchangeActivityCenter({
         <View style={styles.section}>
           <SectionTitle title="Buying activity" copy="Offers, bids and buyer contact requests" />
           {activity.bids.length === 0 && buyingContacts.length === 0 ? (
-            <EmptyState icon="truck-outline" title="Nothing in Buying yet" copy="Explore verified commercial vehicles and make an offer when something fits." action="Browse vehicles" onPress={onBrowse} />
+            marketplacePreview.length ? (
+              <View style={styles.marketplacePreview}>
+                <Text style={styles.marketplaceCaption}>Explore vehicles · No buying offers yet</Text>
+                {marketplacePreview.map(vehicle => (
+                  <Pressable key={vehicle.id} accessibilityRole="button" accessibilityLabel={`View ${vehicle.title}`} onPress={() => onOpenListing(vehicle.id)} style={styles.marketplaceRow}>
+                    <Image source={vehicle.image} resizeMode="cover" style={styles.marketplaceImage} />
+                    <View style={styles.rowBody}>
+                      <Text numberOfLines={1} style={styles.marketplaceTitle}>{vehicle.title}</Text>
+                      <View style={styles.marketplaceMetaRow}><MaterialCommunityIcons name="card-text-outline" size={12} color="#34445C" /><Text numberOfLines={1} style={styles.marketplaceMeta}>{vehicle.registration || 'Registration masked'}  ·  {vehicle.year || 'Year pending'}</Text></View>
+                      <View style={styles.marketplaceMetaRow}><MaterialCommunityIcons name="map-marker-outline" size={12} color="#34445C" /><Text numberOfLines={1} style={styles.marketplaceMeta}>{vehicle.location}</Text></View>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right-circle-outline" size={23} color="#52627A" />
+                  </Pressable>
+                ))}
+                <Pressable onPress={onBrowse} style={styles.browseMore}><Text style={styles.browseMoreText}>Browse all vehicles</Text><MaterialCommunityIcons name="arrow-right" size={15} color="#B51D49" /></Pressable>
+              </View>
+            ) : (
+              <EmptyState icon="truck-outline" title="Nothing in Buying yet" copy="Explore verified commercial vehicles and make an offer when something fits." action="Browse vehicles" onPress={onBrowse} />
+            )
           ) : (
             <View style={styles.rows}>
               {activity.bids.map((row) => {
@@ -290,20 +318,21 @@ export function ExchangeActivityCenter({
   );
 }
 
-function Summary({ value, label }: { value: number; label: string }) {
+function Summary({ value, label, icon }: { value: number; label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }) {
   return (
     <View style={styles.summaryItem}>
-      <Text style={styles.summaryValue}>{value}</Text>
-      <Text style={styles.summaryLabel}>{label}</Text>
+      <View style={styles.summaryIcon}><MaterialCommunityIcons name={icon} size={17} color="#BA2852" /></View>
+      <View style={styles.summaryCopy}><Text style={styles.summaryValue}>{value}</Text><Text style={styles.summaryLabel}>{label}</Text></View>
     </View>
   );
 }
 
 function SectionTitle({ title, copy }: { title: string; copy: string }) {
   return (
-    <View>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <Text style={styles.sectionCopy}>{copy}</Text>
+    <View style={styles.sectionHeading}>
+      <View style={styles.headingAccent} />
+      <View style={styles.rowBody}><Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCopy}>{copy}</Text></View>
+      <View style={styles.filterIcon}><MaterialCommunityIcons name="tune-variant" size={18} color="#57667A" /></View>
     </View>
   );
 }
@@ -339,30 +368,49 @@ function RowIcon({ icon, tone }: { icon: 'gavel' | 'handshake-outline' | 'phone-
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 14, paddingBottom: 36, backgroundColor: '#F7F8FA' },
-  hero: { borderRadius: 22, padding: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
-  eyebrow: { color: '#164BB8', fontSize: 7.8, fontWeight: '900', letterSpacing: 0.8 },
-  title: { marginTop: 5, color: '#0F1D33', fontSize: 20, fontWeight: '900' },
-  subtitle: { marginTop: 6, color: '#748195', fontSize: 9, lineHeight: 13, fontWeight: '700' },
-  summary: { marginTop: 14, flexDirection: 'row', borderRadius: 15, overflow: 'hidden', backgroundColor: '#F7F8FA' },
-  summaryItem: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: '#E5E9EF' },
-  summaryValue: { color: '#0F1D33', fontSize: 14, fontWeight: '900' },
-  summaryLabel: { marginTop: 2, color: '#8793A4', fontSize: 7.2, fontWeight: '800' },
+  content: { padding: 10, paddingBottom: 32, backgroundColor: '#FAFAFC' },
+  hero: { height: 168, borderRadius: 17, overflow: 'hidden', justifyContent: 'center', backgroundColor: '#FCE9ED' },
+  heroArtwork: { borderRadius: 17 },
+  heroCopy: { width: '61%', paddingLeft: 15, paddingVertical: 12, justifyContent: 'center' },
+  heroBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.80)' },
+  eyebrow: { color: '#BC3158', fontSize: 8, fontWeight: '900' },
+  title: { marginTop: 5, color: '#12223B', fontSize: 20, lineHeight: 22, fontWeight: '900' },
+  subtitle: { marginTop: 5, maxWidth: 225, color: '#526074', fontSize: 9, lineHeight: 12.5, fontWeight: '600' },
+  heroBenefits: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  heroBenefit: { color: '#983953', fontSize: 6.5, fontWeight: '800' },
+  summary: { marginTop: 9, flexDirection: 'row', gap: 5 },
+  summaryItem: { flex: 1, minWidth: 0, minHeight: 53, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECE7EB' },
+  summaryIcon: { width: 24, height: 28, borderRadius: 8, backgroundColor: '#FFF0F4', alignItems: 'center', justifyContent: 'center' },
+  summaryCopy: { alignItems: 'center' },
+  summaryValue: { color: '#0F1D33', fontSize: 13, fontWeight: '900' },
+  summaryLabel: { marginTop: 1, color: '#69758A', fontSize: 7.5, fontWeight: '700' },
 
-  tabs: { marginTop: 12, minHeight: 48, borderRadius: 16, padding: 4, flexDirection: 'row', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
-  tab: { flex: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  tabActive: { backgroundColor: '#EEF4FF' },
-  tabText: { color: '#758296', fontSize: 8.5, fontWeight: '800' },
-  tabTextActive: { color: '#164BB8', fontWeight: '900' },
-  tabCount: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF1F4' },
-  tabCountActive: { backgroundColor: '#164BB8' },
-  tabCountText: { color: '#778497', fontSize: 6.8, fontWeight: '900' },
+  tabs: { marginTop: 10, height: 40, borderRadius: 19, padding: 3, flexDirection: 'row', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E9E4E9' },
+  tab: { flex: 1, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  tabActive: { backgroundColor: '#C52C55' },
+  tabText: { color: '#59677B', fontSize: 9.5, fontWeight: '800' },
+  tabTextActive: { color: '#FFFFFF', fontWeight: '900' },
+  tabCount: { minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2E9EC' },
+  tabCountActive: { backgroundColor: 'rgba(255,255,255,0.24)' },
+  tabCountText: { color: '#7F6270', fontSize: 7, fontWeight: '900' },
   tabCountTextActive: { color: '#FFFFFF' },
 
-  section: { marginTop: 12, borderRadius: 20, padding: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
-  sectionTitle: { color: '#0F1D33', fontSize: 13.5, fontWeight: '900' },
-  sectionCopy: { marginTop: 3, color: '#7A8799', fontSize: 8.3, fontWeight: '700' },
-  rows: { marginTop: 11, gap: 8 },
+  section: { marginTop: 12 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 9 },
+  headingAccent: { height: 30, width: 4, borderRadius: 4, backgroundColor: '#D12B57' },
+  filterIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: '#E7E9EF', backgroundColor: '#FFFFFF' },
+  sectionTitle: { color: '#0F1D33', fontSize: 14, fontWeight: '900' },
+  sectionCopy: { marginTop: 2, color: '#788498', fontSize: 8.2, fontWeight: '700' },
+  rows: { gap: 7 },
+  marketplacePreview: { gap: 6 },
+  marketplaceCaption: { color: '#9C6677', fontSize: 8.3, fontWeight: '700', marginBottom: 2 },
+  marketplaceRow: { minHeight: 79, padding: 7, gap: 9, borderRadius: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECE8ED' },
+  marketplaceImage: { width: 84, height: 64, borderRadius: 9, backgroundColor: '#EDF0F5' },
+  marketplaceTitle: { color: '#111D32', fontSize: 10, fontWeight: '900' },
+  marketplaceMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  marketplaceMeta: { flex: 1, color: '#657185', fontSize: 8, fontWeight: '600' },
+  browseMore: { alignSelf: 'flex-end', paddingHorizontal: 8, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  browseMoreText: { color: '#B51D49', fontSize: 9, fontWeight: '800' },
   row: { minHeight: 76, borderRadius: 15, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#F8F9FB', borderWidth: 1, borderColor: '#E5E9EF' },
   rowIcon: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1 },
@@ -382,14 +430,14 @@ const styles = StyleSheet.create({
   withdrawPill: { minHeight: 29, borderRadius: 15, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FCEEF2' },
   withdrawText: { color: '#B93A55', fontSize: 6.7, fontWeight: '900' },
 
-  empty: { marginTop: 11, padding: 22, borderRadius: 16, alignItems: 'center', backgroundColor: '#F8F9FB' },
+  empty: { marginTop: 8, padding: 16, borderRadius: 14, alignItems: 'center', backgroundColor: '#F8F9FB' },
   emptyIcon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },
   emptyTitle: { marginTop: 9, color: '#0F1D33', fontSize: 10.5, fontWeight: '900' },
   emptyCopy: { marginTop: 4, color: '#7B8798', textAlign: 'center', fontSize: 8.2, lineHeight: 11.5, fontWeight: '700' },
   emptyAction: { marginTop: 10, minHeight: 36, borderRadius: 18, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#164BB8' },
   emptyActionText: { color: '#FFFFFF', fontSize: 8.3, fontWeight: '900' },
 
-  supportCard: { marginTop: 12, borderRadius: 19, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#0F1D33' },
+  supportCard: { marginTop: 10, borderRadius: 16, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#0F1D33' },
   supportIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#164BB8' },
   supportTitle: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
   supportCopy: { marginTop: 3, color: '#B4BFCE', fontSize: 8, lineHeight: 11.5, fontWeight: '700' },
