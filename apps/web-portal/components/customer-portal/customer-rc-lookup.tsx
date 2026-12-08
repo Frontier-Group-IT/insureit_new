@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Search, LoaderCircle, CarFront, ShieldCheck, Zap } from "lucide-react";
 
@@ -72,8 +73,8 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
     finally{if(requestId===generation.current)setBusy(false);}
   }
   const search=<div className={account?"min-w-0":"min-w-0 sm:col-span-2"}>
-    <label className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>
-    <div className="mt-1 flex gap-2"><input name="registration" aria-label="Registration number" value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
+    <label htmlFor="customer-rc-registration" className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>
+    <div className="mt-1 flex gap-2"><input id="customer-rc-registration" name="registration" aria-label="Registration number" value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
     {notice&&<p role="alert" className="mt-1 text-[11px] text-[#A43B49]">{notice}</p>}
   </div>;
   if(!account)return search;
@@ -95,6 +96,6 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
       <p role="status">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
       {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
     </div>
-    {backHref&&<a href={backHref} className="vehicle-onboarding-back">Back</a>}
+    {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
   </section>;
 }
