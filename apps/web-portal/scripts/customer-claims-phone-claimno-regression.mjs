@@ -6,6 +6,12 @@ assert.match(source, /customerContact\?\.phone/, "Customer mobile column must di
 assert.doesNotMatch(source, /customerContact\?\.mobile|customerContact\.mobile|select\("id,mobile"\)/, "Legacy nonexistent mobile column must not be referenced");
 assert.doesNotMatch(source, /Insurer Claim No\. <span/, "Customer Claims cards must not show insurer claim number line");
 assert.match(source, /<Link href=\{stageHref\}/, "Track Claim must retain navigation to the existing journey stage");
+assert.match(source, /externalProjection\?\.current_stage\.index/, "External current stage comes from authorized milestones");
+assert.match(source, /internalProjection\?\.stageIndex/, "Internal current stage comes from canonical claim projection");
+assert.match(source, /internalProjection\?\.knownStatus/, "Unknown internal status cannot be displayed as a known stage");
+assert.match(source, /claim\.current_status\.trim\(\)\.toLowerCase\(\) === "rejected"/, "Rejected claim cannot misleadingly show stage 1");
+assert.match(source, /Stage unavailable/, "Unknown or rejected stage is explicit");
+assert.match(source, /<span className="claims-reference-stage" title=\{stageBadge\} aria-label=\{`Current claim stage: \$\{stageBadge\}`\}>\{stageBadge\}<\/span>/, "Show actual stage in the vehicle image top-left badge");
 assert.match(source, /claim\.claim_no \|\| "—"/, "Internal control number must remain unchanged");
 console.log("Customer Claims phone and missing insurer claim number regression passed");
 
@@ -28,6 +34,10 @@ assert.match(viewSource,/aria-pressed=\{view === "grid"\}/);
 assert.match(viewSource,/aria-pressed=\{view === "list"\}/);
 assert.match(viewSource,/onClick=\{\(\) => setView\("list"\)\}/);
 assert.ok(styles.includes('[data-customer-theme="dark"] .claims-reference-card'));
+assert.match(styles, /\.claims-reference-stage \{position:absolute;top:8px;left:8px;/, "Stage badge stays top-left");
+assert.match(styles, /\.claims-reference-art \{position:relative;/, "Stage badge is anchored to the vehicle image, not the page");
+assert.match(styles, /\[data-claims-view="list"\] \.claims-reference-stage/, "List view retains visible compact stage badge");
+assert.match(styles, /\[data-customer-theme="dark"\] \.claims-reference-stage/, "Dark mode has legible stage badge");
 
 const amountSource=readFileSync("app/customer/(protected)/claims/claim-register-amount.ts","utf8");
 assert.match(amountSource,/settled\?"payment_received_amount":"estimate_amount"/);

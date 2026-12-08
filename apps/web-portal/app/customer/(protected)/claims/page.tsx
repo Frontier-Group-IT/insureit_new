@@ -41,12 +41,22 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
     const internalProjection = external ? null : projectInternalClaim(claim.current_status);
     const stage = externalProjection?.current_stage.label || internalProjection?.stageLabel || claim.current_status;
     const completed = isCompletedCustomerClaim(claim, milestones);
+    // Reuse the same authorized workflow projection as Track Claim. A rejected or
+    // unrecognized internal status cannot be truthfully mapped to a numbered stage.
+    const stageNumber = claim.current_status.trim().toLowerCase() === "rejected" ||
+      (!external && !internalProjection?.knownStatus)
+      ? null
+      : external
+        ? (externalProjection?.current_stage.index ?? 0) + 1
+        : (internalProjection?.stageIndex ?? 0) + 1;
+    const stageTotal = external ? (externalProjection?.stages.length ?? 0) : INTERNAL_JOURNEY_STAGES.length;
+    const stageBadge = stageNumber && stageTotal ? `Stage ${stageNumber}/${stageTotal} · ${stage}` : "Stage unavailable";
     const currentStageKey = external
       ? externalProjection?.current_stage.key
       : INTERNAL_JOURNEY_STAGES[internalProjection?.stageIndex ?? 0]?.key;
     const targetStage = currentStageKey ?? INTERNAL_JOURNEY_STAGES[INTERNAL_JOURNEY_STAGES.length - 1].key;
     const stageHref = `/customer/claims/${encodeURIComponent(claim.id)}/stage/${targetStage}?account=${encodeURIComponent(account.id)}&mode=edit`;
-    return { claim, external, stage, completed, stageHref };
+    return { claim, external, stage, completed, stageBadge, stageHref };
   });
   // Status remains a card presentation concern, not a register visibility filter.
   const needsAction = (item: (typeof enriched)[number]) => customerClaimFilter(item.claim, "action", {
@@ -96,7 +106,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
           <div key={query + ":" + page} className="claims-motion-results claims-reference-results px-3 py-3 sm:px-4">
             <div className="claims-reference-grid">
               {rows.map((item) => {
-                const {claim, stage, stageHref, completed} = item;
+                const {claim, stage, stageBadge, stageHref, completed} = item;
                 const lossDate = claim.accident_at ? new Date(claim.accident_at) : null;
                 const rejected = claim.current_status.trim().toLowerCase()==="rejected";
                 const settled = claim.current_status.trim().toLowerCase()==="settled";
@@ -112,6 +122,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
                     <div className="claims-reference-status" data-tone={tone}><StatusIcon aria-hidden="true" size={12}/>{status}</div>
                     <div className="claims-reference-top">
                       <div className="claims-reference-art">
+                        <span className="claims-reference-stage" title={stageBadge} aria-label={`Current claim stage: ${stageBadge}`}>{stageBadge}</span>
                         {artwork[claim.vehicle_id]?<FittedVehicleArtwork src={artwork[claim.vehicle_id]} alt={[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" ")||"Vehicle"} className="h-full w-full object-contain"/>:<Fallback aria-hidden="true" className="h-14 w-14 opacity-60"/>}
                       </div>
                       <div className="claims-reference-copy">
