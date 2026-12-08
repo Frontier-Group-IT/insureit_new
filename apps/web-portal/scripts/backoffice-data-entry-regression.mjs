@@ -51,7 +51,8 @@ for (const [name, text, capability] of [["customer",customerDetail,"view_custome
 expect(policyDetail.includes("pay-in, billing, partner payout, retention, margin"), "Policy read-only detail must explicitly exclude sensitive finance controls.");
 
 expect(customerDetail.includes("if (await getCustomerManager(id)) redirect(`/customers/${id}/edit`)"), "Authorized customer editors should open the existing full profile");
-expect(policyDetail.includes("if (policyEditAuthorized) redirect(`/policies/${id}/edit`)"), "Authorized policy editors should open the existing full policy view/edit page");
+expect(policyDetail.includes('if (policyEditAuthorized) redirect(`/policies/${id}/edit${selected?`?history=${encodeURIComponent(selected)}`:""}`)'), "Authorized policy editors must retain historical version selection");
+expect(policyDetail.includes("loadEndorsementHistory(id,true)") && policyDetail.includes("readOnly/></AppShell>"), "Read-only history must use the scoped history loader and view");
 expect(policyDetail.includes('getEffectivePermission(profile.id, profile.role, "view_policies")'), "Policy redirects must check effective edit permissions");
 expect(policyDetail.includes('canAccessPolicy(profile.id, profile.role, id, "view_policies", true)'), "Policy edit redirect must also verify record scope");
 expect(customerDetail.includes('getAccessibleCustomerIds(profile.id, profile.role, "view_customers")'), "Customer read-only views must remain individually scoped");
@@ -63,7 +64,9 @@ const vehicleRegister = source("components/backoffice-vehicle-register.tsx");
 const policyRegister = source("components/backoffice-policy-register.tsx");
 expect(customerRegister.includes('href={`/customers/${row.id}`}'), "Backoffice customer register must open read-only customer details.");
 expect(vehicleRegister.includes('href={`/vehicles/${row.id}`}'), "Backoffice vehicle register must open read-only vehicle details.");
-expect(policyRegister.includes('href={`/policies/${row.id}`}'), "Backoffice policy register must open read-only policy details.");
+expect(policyRegister.includes("href={policyVersionHref(row.id,row.matchedHistory)}"), "Backoffice register must use the read-only policy route for current and historical matches.");
+const versionRoutes=source("lib/policy-register-version-search.ts");
+expect(versionRoutes.includes("currentEdit=false") && versionRoutes.includes('return version?'), "Register version links must default to read-only access.");
 
 const vehicleActions = source("app/vehicles/vehicle-master-actions.ts");
 expect(vehicleActions.includes('capability: "create_vehicles"'), "Vehicle creation must support the create-only vehicle permission.");

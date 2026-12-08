@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { enrichPolicyRegisterVersions, type PolicyRegisterVersionData } from "@/lib/policy-register-version-data";
 import { AppShell } from "@/components/shell";
 import { BackofficePolicyRegister } from "@/components/backoffice-policy-register";
 import { ItSuperUserDeletePanel } from "@/components/it-super-user-delete-panel";
@@ -14,7 +15,7 @@ import { logPortalRoutePerformance } from "@/lib/performance-observability";
 import { PolicyWorkspace } from "./policy-workspace";
 import { resolveRmPartnerPolicyAttribution } from "@/lib/rm-partner-hierarchy";
 
-type PolicyRow = {
+type PolicyRow = PolicyRegisterVersionData & {
   id: string;
   policy_no: string;
   policy_type: string;
@@ -39,7 +40,7 @@ type PolicyRow = {
   claims: { count: number }[];
 };
 
-type BackofficePolicyRow = {
+type BackofficePolicyRow = PolicyRegisterVersionData & {
   business_line: string | null;
   id: string;
   policy_no: string;
@@ -113,7 +114,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
 
     const { data, error } = await fetchAllPages<BackofficePolicyRow, unknown>((from, to) => admin
       .from("policies")
-      .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,business_line,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
+      .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,business_line,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name),lead_source,policy_endorsed_customer_details(insured_name),policy_endorsed_vehicle_details(registration,chassis,engine),policy_endorsements(id,created_at,policy_number:before_details->policy->>policy_no,business_line:before_details->policy->>business_line,policy_type:before_details->policy->>policy_type,policy_product:before_details->policy->>policy_product,insurer_id:before_details->policy->>insurance_company_id,rm_name:before_details->policy->>rm_name,intermediary_type:before_details->policy->>intermediary_type,intermediary_code:before_details->policy->>intermediary_code,source_name:before_details->policy->>lead_source,customer_name:before_details->customer->>contact_name,company_name:before_details->customer->>company_name,registration:before_details->vehicle->>vehicle_no,chassis:before_details->vehicle->>chassis_no,engine:before_details->vehicle->>engine_no,category:before_details->non_motor->>category,risk_title:before_details->non_motor->>risk_title,risk_location:before_details->non_motor->>risk_location,transit_from:before_details->non_motor->>transit_from,transit_to:before_details->non_motor->>transit_to,nature_of_business:before_details->non_motor->>nature_of_business,liability_type:before_details->non_motor->>liability_type,cargo:before_details->non_motor->risk_details->>cargoDescription,project:before_details->non_motor->risk_details->>projectName,business:before_details->non_motor->risk_details->>businessName)")
       .in("id", ownPolicyIds)
       .order("created_at", { ascending: false })
       .range(from, to)
@@ -127,7 +128,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
       total_ms: finishedAt - startedAt,
     });
 
-    return <AppShell title="Policies">{error ? <RegisterError /> : <BackofficePolicyRegister rows={data ?? []} />}</AppShell>;
+    return <AppShell title="Policies">{error ? <RegisterError /> : <BackofficePolicyRegister rows={await enrichPolicyRegisterVersions(admin,data ?? [])} />}</AppShell>;
   }
 
   const canTrackOwnPolicyIntakes = profile.role === "relationship_manager" && canViewPolicyIntakes;
@@ -164,7 +165,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
       fetchAllPages<BackofficePolicyRow, unknown>((from, to) => {
         let safeQuery = admin
           .from("policies")
-          .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,business_line,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name)")
+          .select("id,policy_no,policy_type,start_date,end_date,insured_declared_value,premium_amount,business_line,customers!inner(company_name,contact_name),vehicles(vehicle_no,chassis_no,engine_no,vehicle_type),insurance_companies(name),lead_source,policy_endorsed_customer_details(insured_name),policy_endorsed_vehicle_details(registration,chassis,engine),policy_endorsements(id,created_at,policy_number:before_details->policy->>policy_no,business_line:before_details->policy->>business_line,policy_type:before_details->policy->>policy_type,policy_product:before_details->policy->>policy_product,insurer_id:before_details->policy->>insurance_company_id,rm_name:before_details->policy->>rm_name,intermediary_type:before_details->policy->>intermediary_type,intermediary_code:before_details->policy->>intermediary_code,source_name:before_details->policy->>lead_source,customer_name:before_details->customer->>contact_name,company_name:before_details->customer->>company_name,registration:before_details->vehicle->>vehicle_no,chassis:before_details->vehicle->>chassis_no,engine:before_details->vehicle->>engine_no,category:before_details->non_motor->>category,risk_title:before_details->non_motor->>risk_title,risk_location:before_details->non_motor->>risk_location,transit_from:before_details->non_motor->>transit_from,transit_to:before_details->non_motor->>transit_to,nature_of_business:before_details->non_motor->>nature_of_business,liability_type:before_details->non_motor->>liability_type,cargo:before_details->non_motor->risk_details->>cargoDescription,project:before_details->non_motor->risk_details->>projectName,business:before_details->non_motor->risk_details->>businessName)")
           .order("created_at", { ascending: false })
           .range(from, to);
         if (accessibleRmEmployeeIds !== null) safeQuery = safeQuery.in("rm_employee_id", accessibleRmEmployeeIds);
@@ -180,7 +181,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
       data_ms: finishedAt - afterScope,
       total_ms: finishedAt - startedAt,
     });
-    return <AppShell title="Policies"><PolicyIntakePolicyRegisterLinksPortal summary={policyIntakeSummary} />{error ? <RegisterError /> : <BackofficePolicyRegister rows={data ?? []} />}</AppShell>;
+    return <AppShell title="Policies"><PolicyIntakePolicyRegisterLinksPortal summary={policyIntakeSummary} />{error ? <RegisterError /> : <BackofficePolicyRegister rows={await enrichPolicyRegisterVersions(admin,data ?? [])} />}</AppShell>;
   }
 
   if (accessibleRmEmployeeIds !== null && !accessibleRmEmployeeIds.length) {
@@ -209,7 +210,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
     fetchAllPages<PolicyRow, unknown>((from, to) => {
       let query = admin
         .from("policies")
-        .select("id, policy_no, policy_type, policy_product, business_line, issuance_date, created_at, start_date, end_date, status, insured_declared_value, intermediary_type, intermediary_code, rm_name, rm_employee_id, policy_premium_details(gross_premium), policy_documents(id, document_type, file_name), customers!inner(company_name, contact_name), vehicles(vehicle_no, chassis_no, engine_no, vehicle_type), insurance_companies(name), non_motor_policy_details(category, risk_title, risk_location, transit_from, transit_to, nature_of_business, liability_type, risk_details), claims(count)")
+        .select("id, policy_no, policy_type, policy_product, business_line, issuance_date, created_at, start_date, end_date, status, insured_declared_value, intermediary_type, intermediary_code, rm_name, rm_employee_id, policy_premium_details(gross_premium), policy_documents(id, document_type, file_name), customers!inner(company_name, contact_name), vehicles(vehicle_no, chassis_no, engine_no, vehicle_type), insurance_companies(name), non_motor_policy_details(category, risk_title, risk_location, transit_from, transit_to, nature_of_business, liability_type, risk_details), claims(count),lead_source,policy_endorsed_customer_details(insured_name),policy_endorsed_vehicle_details(registration,chassis,engine),policy_endorsements(id,created_at,policy_number:before_details->policy->>policy_no,business_line:before_details->policy->>business_line,policy_type:before_details->policy->>policy_type,policy_product:before_details->policy->>policy_product,insurer_id:before_details->policy->>insurance_company_id,rm_name:before_details->policy->>rm_name,intermediary_type:before_details->policy->>intermediary_type,intermediary_code:before_details->policy->>intermediary_code,source_name:before_details->policy->>lead_source,customer_name:before_details->customer->>contact_name,company_name:before_details->customer->>company_name,registration:before_details->vehicle->>vehicle_no,chassis:before_details->vehicle->>chassis_no,engine:before_details->vehicle->>engine_no,category:before_details->non_motor->>category,risk_title:before_details->non_motor->>risk_title,risk_location:before_details->non_motor->>risk_location,transit_from:before_details->non_motor->>transit_from,transit_to:before_details->non_motor->>transit_to,nature_of_business:before_details->non_motor->>nature_of_business,liability_type:before_details->non_motor->>liability_type,cargo:before_details->non_motor->risk_details->>cargoDescription,project:before_details->non_motor->risk_details->>projectName,business:before_details->non_motor->risk_details->>businessName)")
         .order("created_at", { ascending: false })
         .range(from, to);
       if (anjanaScope) {
@@ -230,7 +231,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
     total_ms: finishedAt - startedAt,
   });
   const { data, error } = policyResult;
-  const rows = data ?? [];
+  const rows = await enrichPolicyRegisterVersions(admin,data ?? []);
   // Canonical owner attribution is display/filter metadata only. Never rewrite
   // historic intermediary_code, policy values, or the original Branch identity.
   // Resolve only the policy IDs authorized by the existing RM ownership query.
