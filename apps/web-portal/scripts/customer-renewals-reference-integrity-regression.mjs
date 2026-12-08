@@ -52,9 +52,20 @@ assert.match(css, /\.category\[aria-pressed="true"\]/);
 
 assert.match(register, /statusArtwork \? <Image src=\{statusArtwork\}/);
 assert.match(css, /\.category \{[^\n]*background:var\(--surface\)/);
-assert.match(css, /\.dueBadge \{ color:var\(--due-tone\); background:var\(--due-bg\); \}/);
+assert.match(css, /\.dueBadge \{ color:var\(--due-tone\); background:transparent; \}/);
 for (const name of ["due-warning-icon.webp","expired-alert-icon.webp"]) {
   const bytes = readFileSync(new URL("../public/assets/customer-renewals/"+name, import.meta.url));
   assert.equal(bytes.subarray(0,4).toString(),"RIFF");
   assert.equal(bytes.subarray(8,12).toString(),"WEBP");
 }
+
+// All summary count backgrounds are transparent, including selected and dark states.
+for (const selector of ['.categoryTotal','.categoryBadges','.expiredBadge','.dueBadge']) {
+  const rule = css.split('\n').find(line => line.startsWith(selector + ' {'));
+  assert.ok(rule?.includes('background:transparent'), selector + ' count background');
+}
+for (const line of css.split('\n').filter(line => line.includes(' .categoryTotal {') || line.startsWith(':global') && /\.(expiredBadge|dueBadge) \{/.test(line))) assert.ok(line.includes('background:transparent'), line);
+assert.ok(css.includes('color:var(--cardAccent); background:transparent'));
+assert.ok(css.includes('--tonebg:var(--expired-bg)'));
+assert.ok(css.includes('--tonebg:var(--due-bg)'));
+assert.ok(css.includes('background:var(--tonebg)'));
