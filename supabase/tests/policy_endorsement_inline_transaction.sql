@@ -455,3 +455,36 @@ begin
  perform public.manage_endorsement_copy_v1(p_id,latest_doc,'00000000-0000-0000-0000-000000000001',expected,'delete',null,null,null);
 end;$test$;
 reset role;
+
+\ir ../migrations/20261208200000_all_endorsement_copy_actions.sql
+set role service_role;
+do $test$
+declare p_id uuid; src uuid; rev uuid; new_rev uuid; path text; actor uuid:='00000000-0000-0000-0000-000000000001'; before_history jsonb; before_docs jsonb; other uuid;
+begin
+ select policy_id into p_id from public.policy_endorsements group by policy_id having count(*)>1 limit 1;
+ select jsonb_agg(to_jsonb(e) order by id) into before_history from public.policy_endorsements e where policy_id=p_id;
+ select jsonb_agg(to_jsonb(d) order by id) into before_docs from public.policy_documents d where policy_id=p_id;
+ for src in select original_document_id from public.policy_endorsements where policy_id=p_id union select document_id from public.policy_endorsements where policy_id=p_id loop
+  select id into rev from public.policy_endorsement_copy_revisions where source_document_id=src order by created_at desc,id desc limit 1;
+  if not exists(select 1 from public.policy_endorsement_copy_revisions where id=rev and action='delete') then
+   rev:=public.manage_endorsement_copy_v1(p_id,src,actor,rev,'delete',null,null,null);
+  end if;
+  path:='endorsement-copy-revisions/'||p_id||'/'||src||'/'||actor||'/'||gen_random_uuid()||'.pdf';
+  insert into storage.objects values('policy-documents',path);
+  new_rev:=public.manage_endorsement_copy_v1(p_id,src,actor,rev,'replace',path,'corrected.pdf',200);
+  if not exists(select 1 from public.policy_endorsement_copy_revisions where id=new_rev and source_document_id=src and action='replace' and storage_path=path) then raise exception 'Copy replacement not recorded'; end if;
+  begin
+   perform public.manage_endorsement_copy_v1(p_id,src,actor,rev,'delete',null,null,null);
+   raise exception 'Stale copy update accepted';
+  exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_CHANGED' then raise; end if; end;
+ end loop;
+ select document_id into other from public.policy_endorsements where policy_id<>p_id limit 1;
+ begin
+  perform public.manage_endorsement_copy_v1(p_id,other,actor,null,'delete',null,null,null);
+  raise exception 'Cross-policy copy change accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_DENIED' then raise; end if; end;
+ if (select jsonb_agg(to_jsonb(e) order by id) from public.policy_endorsements e where policy_id=p_id) is distinct from before_history then raise exception 'Historical snapshots changed'; end if;
+ if (select jsonb_agg(to_jsonb(d) order by id) from public.policy_documents d where policy_id=p_id) is distinct from before_docs then raise exception 'Original evidence metadata changed'; end if;
+ if has_function_privilege('authenticated','public.manage_endorsement_copy_v1(uuid,uuid,uuid,uuid,text,text,text,bigint)','EXECUTE') then raise exception 'Client permission leaked'; end if;
+end;$test$;
+reset role;

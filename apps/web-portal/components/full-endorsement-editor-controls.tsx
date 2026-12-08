@@ -7,7 +7,7 @@ import { RefreshCw, Trash2 } from "lucide-react";
 import { prepareEndorsementCopy } from "@/app/policies/endorsement-upload-actions";
 import type { FullEndorsementReference } from "@/lib/full-policy-endorsement-server";
 export type FullEndorsementContext={intakeId:string;documentId:string;revision:string;customerRevision:string;originalCopyUrl:string|null;financiallySettled:boolean;financialBaseline?:EndorsementFinancialBaseline|null;fileName:string};
-export function useFullEndorsementEditor(policyId:string|undefined,context:FullEndorsementContext|null|undefined,commercialAccess:boolean,pending:boolean,revised:FinancialTotals){
+export function useFullEndorsementEditor(policyId:string|undefined,context:FullEndorsementContext|null|undefined,commercialAccess:boolean,pending:boolean,revised:FinancialTotals,hasHistory=false){
  const [pdf,setPdf]=useState<File|null>(null);
  const [recoveredOriginal,setRecoveredOriginal]=useState<string|null>(null);
  const originalCopyUrl=recoveredOriginal??context?.originalCopyUrl;
@@ -26,7 +26,7 @@ export function useFullEndorsementEditor(policyId:string|undefined,context:FullE
  }
  const controls=context?<div className="space-y-3 text-xs">
  <div className="flex flex-wrap items-center gap-2 font-semibold text-[#17365D]">
- {originalCopyUrl?<a href={originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Original Copy</a>:policyId?<OriginalCopyRecovery policyId={policyId} intakeId={context.intakeId} disabled={pending} onRecovered={setRecoveredOriginal}/>:<span>Original policy copy missing — save blocked</span>}
+ {hasHistory?null:originalCopyUrl?<a href={originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Original Copy</a>:policyId?<OriginalCopyRecovery policyId={policyId} intakeId={context.intakeId} disabled={pending} onRecovered={setRecoveredOriginal}/>:<span>Original policy copy missing — save blocked</span>}
  {context.intakeId!=="direct"?<Link href={`/policy-intakes/${encodeURIComponent(context.intakeId)}/document`} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Endorsement Copy</Link>:null}
  <div className="inline-flex min-w-0 max-w-[280px] items-stretch overflow-hidden rounded-xl border border-[#CBD5E1]">
  {pdf?<><span title={pdf.name} className="min-w-0 truncate px-3 py-2">{pdf.name}</span><button type="button" disabled={pending} title="Remove selected endorsement PDF" aria-label="Remove selected endorsement PDF" className="shrink-0 border-l border-[#CBD5E1] bg-red-50 px-3 text-red-600 disabled:opacity-50" onClick={()=>{setPdf(null);setPdfError(null);}}><Trash2 size={14}/></button></>:null}

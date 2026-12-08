@@ -2,9 +2,11 @@ import { ExchangeListingActions } from '@/components/exchange/ExchangeListingAct
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { palette } from '@/lib/theme';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import {
   Image,
+  Platform,
   Linking,
   Modal,
   useWindowDimensions,
@@ -374,7 +376,10 @@ export function ExchangeMarketplaceHome({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View style={styles.pageHeadingRow}>
-          <Text style={styles.pageTitle}>Exchange</Text>
+          <View style={styles.pageHeadingCopy}>
+            <Text style={styles.pageTitle}>Exchange</Text>
+            <Text style={styles.pageSubtitle}>Buy, sell and exchange vehicles</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Sell Commercial Vehicle"
@@ -783,10 +788,12 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingBottom: 92, backgroundColor: '#F8FAFD' },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
 
-  pageHeadingRow: { marginTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  pageHeadingRow: { marginTop: 6, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  pageHeadingCopy: { flex: 1, minWidth: 0 },
+  pageSubtitle: { color: palette.slate, fontSize: Platform.OS === 'ios' ? 9.6 : 12, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 3 },
   pageTitle: { flexShrink: 0, color: '#0A2146', fontSize: 19, fontWeight: '900' },
-  sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, minHeight: 35, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, borderWidth: 1, borderColor: '#081F48', backgroundColor: '#081F48' },
-  sellHeadingText: { flexShrink: 1, textAlign: 'center', fontSize: 10, lineHeight: 13, color: '#FFFFFF', fontWeight: '800' },
+  sellHeadingAction: { flexGrow: 0, flexShrink: 1, minWidth: 0, maxWidth: '59%', minHeight: 40, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', gap: 6, borderRadius: 8, backgroundColor: palette.navy },
+  sellHeadingText: { flexShrink: 1, textAlign: 'center', fontSize: 12, lineHeight: 14, color: '#FFFFFF', fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   selectedLocationRow: { flexShrink: 1, minWidth: 0, maxWidth: '48%', minHeight: 34, borderRadius: 17, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE2E9' },
   selectedLocationText: { flexShrink: 1, minWidth: 0, color: '#123F8F', fontSize: 12, fontWeight: '800' },
   addNewLocationButton: { marginTop: 10, minHeight: 49, backgroundColor: '#EDF6FF', borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
