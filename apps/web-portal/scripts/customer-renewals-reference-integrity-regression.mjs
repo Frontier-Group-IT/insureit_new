@@ -9,9 +9,11 @@ const page = read('../app/customer/(protected)/renewals/page.tsx');
 // never masquerades as a policy or document reference.
 assert.doesNotMatch(register, /Policy \/ Ref\. No\./);
 assert.doesNotMatch(register, /<b>\{item\.reference\s*\|\|\s*item\.vehicleNo\}<\/b>/);
-assert.match(register, /\{item\.reference\.trim\(\) \|\| "Reference not available"\}/);
+assert.doesNotMatch(register, /Reference not available/);
+assert.match(register, /const reference = item\.reference\.trim\(\)/);
+assert.match(register, /reference \? <>{referenceLabels\[item.key\].*<b>\{reference\}<\/b><\/> : <b>View Vehicle Details<\/b>/);
 assert.match(register, /<strong>\{item\.vehicleNo\}<\/strong>/);
-assert.match(register, /item\.key === "insurance_policy" && item\.reference/);
+assert.match(register, /item\.key === "insurance_policy" && reference/);
 for (const [key, label] of Object.entries({
   insurance_policy: 'Policy No.',
   national_permit: 'National permit ref.',
@@ -37,8 +39,8 @@ assert.match(register, /className=\{styles\.categoryIcon\}/);
 assert.match(register, /className=\{styles\.categoryTitle\}/);
 assert.match(register, /className=\{styles\.categoryTotal\}>\{counts\.get\(cat\.key\) \?\? 0\}/);
 assert.match(register, /className=\{styles\.categoryBadges\}/);
-assert.match(register, /className=\{styles\.expiredBadge\}[^\n]*<Clock3 aria-hidden="true"\/>\{expiredCounts\.get\(cat\.key\) \?\? 0\}/);
-assert.match(register, /className=\{styles\.dueBadge\}[^\n]*<CalendarDays aria-hidden="true"\/>\{dueCounts\.get\(cat\.key\) \?\? 0\}/);
+assert.match(register, /className=\{styles\.expiredBadge\}[^\n]*<Image src=\{expiredStatusIcon\} alt="" width=\{22\} height=\{22\} unoptimized\/>\{expiredCounts\.get\(cat\.key\) \?\? 0\}/);
+assert.match(register, /className=\{styles\.dueBadge\}[^\n]*<Image src=\{dueStatusIcon\} alt="" width=\{22\} height=\{22\} unoptimized\/>\{dueCounts\.get\(cat\.key\) \?\? 0\}/);
 assert.match(register, /item\.status === "expired"/);
 assert.match(register, /item\.status === "due"/);
 assert.match(register, /aria-label=\{`Expired \$\{expiredCounts\.get\(cat\.key\) \?\? 0\}`\}/);
@@ -47,3 +49,12 @@ const css = read('../app/customer/(protected)/renewals/renewals-motion.module.cs
 assert.match(css, /\.category \{[^\n]*min-height:112px/);
 assert.match(css, /\.categories \{[^\n]*repeat\(6,minmax\(0,1fr\)\)/);
 assert.match(css, /\.category\[aria-pressed="true"\]/);
+
+assert.match(register, /statusArtwork \? <Image src=\{statusArtwork\}/);
+assert.match(css, /\.category \{[^\n]*background:var\(--surface\)/);
+assert.match(css, /\.dueBadge \{ color:var\(--due-tone\); background:var\(--due-bg\); \}/);
+for (const name of ["due-warning-icon.webp","expired-alert-icon.webp"]) {
+  const bytes = readFileSync(new URL("../public/assets/customer-renewals/"+name, import.meta.url));
+  assert.equal(bytes.subarray(0,4).toString(),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString(),"WEBP");
+}
