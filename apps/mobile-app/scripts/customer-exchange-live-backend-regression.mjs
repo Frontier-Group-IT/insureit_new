@@ -292,3 +292,7 @@ for (const token of ['CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, 
 }
 if (selectedSummary.includes('vehicleIcon(vehicle)')) throw new Error('Selected summary must use artwork instead of generic icon');
 if (!sell.includes('selectedArtwork: { width: 82, height: 52, flexShrink: 0')) throw new Error('Selected vehicle artwork must remain compact and proportionate');
+
+// Exchange search reuses the existing navy customer Home navigation without changing its tab catalogue.
+for (const needle of ['<StatusBar style="light" backgroundColor="#071D49" />', "headerTitle: { color: '#FFFFFF'", "headerSubtitle: { marginTop: 2, color: '#D6E0EF'", 'name="arrow-left" size={21} color="#FFFFFF"', 'name="tune-variant" size={19} color="#FFFFFF"', 'setSelectedContext(context ?? null)', 'selectedContext && !keyboardVisible', 'pathname="/customer/exchange/search" bottomInset={insets.bottom} customerContext={selectedContext} inFlow', "Keyboard.addListener('keyboardDidShow'", "Keyboard.addListener('keyboardDidHide'", "listScroll: { flex: 1, backgroundColor: '#F7F8FA' }"]) if (!search.includes(needle)) throw new Error('Exchange search navy shell missing: ' + needle);
+if (!/\{compareIds\.length > 0 \? \([\s\S]*?<View style=\{styles\.compareBar\}>[\s\S]*?\) : null\}\s*\{selectedContext && !keyboardVisible \? <UniversalBottomTabs/.test(search)) throw new Error('Compare actions must remain above in-flow customer tabs');
