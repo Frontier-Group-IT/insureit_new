@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { automaticAdjustment, AUTOMATIC_ENDORSEMENT_REASON, hasFinancialDifference, validFinancialTotals, type EndorsementFinancialBaseline, type FinancialTotals } from "@/lib/automatic-endorsement-adjustment";
 import Link from "next/link";
+import { RefreshCw, Trash2 } from "lucide-react";
 import { prepareEndorsementCopy } from "@/app/policies/endorsement-upload-actions";
 import type { FullEndorsementReference } from "@/lib/full-policy-endorsement-server";
 export type FullEndorsementContext={intakeId:string;documentId:string;revision:string;customerRevision:string;originalCopyUrl:string|null;financiallySettled:boolean;financialBaseline?:EndorsementFinancialBaseline|null;fileName:string};
 export function useFullEndorsementEditor(policyId:string|undefined,context:FullEndorsementContext|null|undefined,commercialAccess:boolean,pending:boolean,revised:FinancialTotals){
  const [pdf,setPdf]=useState<File|null>(null);
+ const [pdfError,setPdfError]=useState<string|null>(null);
  const baseline=context?.financialBaseline;
  const request=baseline&&commercialAccess?automaticAdjustment(baseline,revised,AUTOMATIC_ENDORSEMENT_REASON):null;
  const changed=Boolean(request&&hasFinancialDifference(request.delta));
@@ -20,7 +22,17 @@ export function useFullEndorsementEditor(policyId:string|undefined,context:FullE
    return {ok:true,reference:{intakeId:context.intakeId,documentId:context.documentId,revision:context.revision,customerRevision:context.customerRevision,confirmed:true,uploadedCopy,automaticAdjustment:request}};
  }
  const controls=context?<div className="space-y-3 text-xs">
- <div className="flex flex-wrap items-center gap-3 font-semibold text-[#17365D]">{context.originalCopyUrl?<a href={context.originalCopyUrl} target="_blank" rel="noreferrer">View Original Copy</a>:<span>Original policy PDF missing — save blocked</span>}{context.intakeId!=="direct"?<Link href={`/policy-intakes/${encodeURIComponent(context.intakeId)}/document`} target="_blank" rel="noreferrer">View Endorsement Copy</Link>:null}<label className="cursor-pointer rounded-lg border px-3 py-2">Upload Endorsement Copy<input type="file" accept="application/pdf" className="hidden" disabled={pending} onChange={e=>setPdf(e.target.files?.[0]??null)}/></label><span>{pdf?.name??context.fileName}</span></div>
+ <div className="flex flex-wrap items-center gap-2 font-semibold text-[#17365D]">
+ {context.originalCopyUrl?<a href={context.originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Original Copy</a>:<span>Original policy PDF missing — save blocked</span>}
+ {context.intakeId!=="direct"?<Link href={`/policy-intakes/${encodeURIComponent(context.intakeId)}/document`} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Endorsement Copy</Link>:null}
+ <div className="inline-flex min-w-0 max-w-[280px] items-stretch overflow-hidden rounded-xl border border-[#CBD5E1]">
+ {pdf?<><span title={pdf.name} className="min-w-0 truncate px-3 py-2">{pdf.name}</span><button type="button" disabled={pending} title="Remove selected endorsement PDF" aria-label="Remove selected endorsement PDF" className="shrink-0 border-l border-[#CBD5E1] bg-red-50 px-3 text-red-600 disabled:opacity-50" onClick={()=>{setPdf(null);setPdfError(null);}}><Trash2 size={14}/></button></>:null}
+ <label className={`inline-flex shrink-0 cursor-pointer items-center px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500 ${pdf?"border-l border-[#CBD5E1] bg-blue-50 text-blue-600":""} ${pending?"cursor-not-allowed opacity-50":""}`} title={pdf?"Replace selected endorsement PDF":"Upload Endorsement Copy"}>
+ {pdf?<RefreshCw size={14}/>:<span>Upload Endorsement Copy</span>}
+ <input type="file" aria-label={pdf?"Replace selected endorsement PDF":"Upload Endorsement Copy"} accept="application/pdf,.pdf" className="sr-only" disabled={pending} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;if(!file.name.toLowerCase().endsWith(".pdf")||file.size<5||file.size>15728640){setPdfError("Select a PDF up to 15 MB.");return;}setPdfError(null);setPdf(file);}}/>
+ </label></div>
+ {pdfError?<span role="alert" className="text-red-600">{pdfError}</span>:null}
+ </div>
  </div>:null;
  return {prepare,controls};
 }
