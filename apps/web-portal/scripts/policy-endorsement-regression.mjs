@@ -269,3 +269,18 @@ for(const [source,setter] of [[form,"setEndorsementPdf"],[draftControls,"setPdf"
  assert.ok(source.includes('e.target.value="";if(!file)return;'));
 }
 console.log("Draft endorsement PDF remove/replace controls and picker cancellation regression passed");
+
+const recovery=read("../app/policies/original-copy-recovery-actions.ts");
+const recoverySql=read("../../../supabase/migrations/20261208154500_missing_original_policy_copy_recovery.sql");
+const availability=read("../lib/policy-copy-availability.ts");
+assert.match(recovery,/await requirePolicyEditor\(policyId\)/);
+assert.match(recovery,/await loadEndorsementContext\(policyId,intakeId\)/);
+assert.match(recoverySql,/ORIGINAL_RECOVERY_HISTORY_PROTECTED/);
+assert.match(recoverySql,/ORIGINAL_RECOVERY_ALREADY_AVAILABLE/);
+assert.match(recoverySql,/ORIGINAL_RECOVERY_STALE/);
+assert.match(recoverySql,/insert into public.policy_original_copy_recoveries/);
+assert.match(recoverySql,/from storage.objects/);
+assert.doesNotMatch(recoverySql,/delete from/);
+assert.match(availability,/i\+=500/);
+assert.match(form,/OriginalCopyRecovery/);
+console.log("Original copy recovery and batched storage availability source safeguards passed");
