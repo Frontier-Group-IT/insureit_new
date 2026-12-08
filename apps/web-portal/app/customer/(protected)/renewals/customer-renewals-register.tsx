@@ -22,6 +22,14 @@ const timelineGroups = [
   { key: "upcoming", label: "Upcoming", description: "Due in 31+ days", icon: CalendarDays },
 ] as const;
 const categoryIcons = { insurance_policy: ShieldCheck, national_permit: FileText, local_permit: FileText, road_tax: Route, puc: Leaf, fitness: ClipboardCheck };
+const referenceLabels: Record<string, string> = {
+  insurance_policy: "Policy No.",
+  national_permit: "National permit ref.",
+  local_permit: "Local permit ref.",
+  road_tax: "Road tax ref.",
+  puc: "PUC certificate no.",
+  fitness: "Fitness certificate no.",
+};
 
 export function CustomerRenewalsRegister({ accountId, items, categories }: {
   accountId: string; items: RenewalRegisterItem[]; categories: RenewalCategory[];
@@ -39,7 +47,13 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
   }), [items, query, vehicle, status]);
   const ranged = filtered.filter(item => inRenewalRange(item.expiryDate, item.daysUntil, currentMonth, range));
   const counts = new Map<string, number>();
-  for (const item of ranged) counts.set(item.key, (counts.get(item.key) ?? 0) + 1);
+  const expiredCounts = new Map<string, number>();
+  const dueCounts = new Map<string, number>();
+  for (const item of ranged) {
+    counts.set(item.key, (counts.get(item.key) ?? 0) + 1);
+    if (item.status === "expired") expiredCounts.set(item.key, (expiredCounts.get(item.key) ?? 0) + 1);
+    if (item.status === "due") dueCounts.set(item.key, (dueCounts.get(item.key) ?? 0) + 1);
+  }
   const records = ranged.filter(item => item.key === activeCategory).sort((a,b) => a.daysUntil - b.daysUntil);
   const options = items.flatMap(item => [item.vehicleNo, item.title, item.reference, item.insurerName || ""]);
   const groups = timelineGroups.map(group => ({ ...group, records: records.filter(item => renewalGroup(item.daysUntil) === group.key) })).filter(group => group.records.length);
@@ -61,7 +75,17 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
       {categories.map(cat => {
         const Icon = categoryIcons[cat.key as keyof typeof categoryIcons] ?? FileText;
         const selected = activeCategory === cat.key;
-        return <button key={cat.key} type="button" className={styles.category} aria-pressed={selected} onClick={() => setActiveCategory(cat.key)}><Icon aria-hidden="true"/><span>{cat.title}</span><strong>{counts.get(cat.key) ?? 0}</strong></button>;
+        return <button key={cat.key} type="button" className={styles.category} data-category={cat.key} aria-pressed={selected} aria-label={`${cat.title}: ${counts.get(cat.key) ?? 0} total, ${expiredCounts.get(cat.key) ?? 0} expired, ${dueCounts.get(cat.key) ?? 0} due`} onClick={() => setActiveCategory(cat.key)}>
+          <span className={styles.categoryTop}>
+            <span className={styles.categoryIcon}><Icon aria-hidden="true"/></span>
+            <span className={styles.categoryTitle}>{cat.title}</span>
+            <strong className={styles.categoryTotal}>{counts.get(cat.key) ?? 0}</strong>
+          </span>
+          <span className={styles.categoryBadges}>
+            <span className={styles.expiredBadge} aria-label={`Expired ${expiredCounts.get(cat.key) ?? 0}`}><Clock3 aria-hidden="true"/>{expiredCounts.get(cat.key) ?? 0}</span>
+            <span className={styles.dueBadge} aria-label={`Due ${dueCounts.get(cat.key) ?? 0}`}><CalendarDays aria-hidden="true"/>{dueCounts.get(cat.key) ?? 0}</span>
+          </span>
+        </button>;
       })}
     </div>
     <section aria-label="Renewal timeline" className={styles.timeline}>
@@ -75,7 +99,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
           const VehicleFallback = /^(TWP|TW|2W)/i.test(item.vehicleType ?? "") ? Bike : CarFront;
           const href = item.key === "insurance_policy" && item.reference ? { pathname: "/customer/policies", query: { account: accountId, q: item.reference } } : { pathname: `/customer/vehicles/${item.vehicleId}`, query: { account: accountId } };
           return <article className={styles.record} key={item.id}>
-            <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <FileText aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={item.reference || item.vehicleNo}>Policy / Ref. No.: <b>{item.reference || item.vehicleNo}</b></Link></div></div>
+            <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <FileText aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={item.reference || `View ${item.title.toLowerCase()} vehicle details`}>{referenceLabels[item.key] ?? "Document reference"}: <b>{item.reference.trim() || "Reference not available"}</b></Link></div></div>
             <div className={styles.field}><span className={styles.vehicleThumb}><FittedVehicleArtwork src={item.vehicleImageUrl ?? vehicleImageEndpoint} recoverySrc={vehicleImageEndpoint} alt="" className={styles.vehicleArtwork} fallback={<VehicleFallback aria-hidden="true"/>}/></span><div><small>Vehicle No.</small><strong>{item.vehicleNo}</strong></div></div>
             <div className={styles.field}><CalendarDays aria-hidden="true"/><div><small>Expiry Date</small><strong>{item.expiry}</strong></div></div>
             <span className={styles.status}><Icon aria-hidden="true"/>{group.label}</span>
