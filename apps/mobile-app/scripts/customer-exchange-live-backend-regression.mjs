@@ -257,7 +257,7 @@ if (!home.includes('intentCard: { aspectRatio: 16 / 9')) throw new Error('Exchan
 
 // Exchange listing detail shares Customer bottom navigation, with purchase actions above it.
 const detailScreen = fs.readFileSync(detailPath, 'utf8');
-if (!detailScreen.includes('backgroundColor: \'#081F48\'') || !detailScreen.includes('topBarTitle: { flex: 1, textAlign: \'center\', color: \'#FFFFFF\'')) throw new Error('Vehicle details must have a navy header and white centered title');
+if (!detailScreen.includes('backgroundColor: \'#081F48\'') || !detailScreen.includes('topBarTitle: { flex: 1, marginLeft: 12, textAlign: \'left\', color: \'#FFFFFF\'')) throw new Error('Vehicle details must have a navy header and white left-aligned title');
 if (!detailScreen.includes('<StatusBar style="light" backgroundColor="#081F48" />')) throw new Error('Vehicle details iOS/Android status bar must match navy header');
 if (!detailScreen.includes('UniversalBottomTabs role="customer" pathname="/customer/exchange" bottomInset={insets.bottom} customerContext={selectedContext} inFlow')) throw new Error('Vehicle details must use shared context-aware customer bottom navigation');
 if (detailScreen.includes("stickyBar: { position: 'absolute'")) throw new Error('Callback and offer actions must not overlap the bottom tabs');
@@ -292,3 +292,8 @@ for (const token of ['CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, 
 }
 if (selectedSummary.includes('vehicleIcon(vehicle)')) throw new Error('Selected summary must use artwork instead of generic icon');
 if (!sell.includes('selectedArtwork: { width: 82, height: 52, flexShrink: 0')) throw new Error('Selected vehicle artwork must remain compact and proportionate');
+
+// Both loading/error and loaded detail headers share the same left-aligned title and visible arrow.
+if ((detailScreen.match(/<Text style=\{styles\.topBarTitle\}>Vehicle details<\/Text>/g) || []).length !== 2) throw new Error('Retain both vehicle detail headers');
+if (detailScreen.includes('circleButtonSpacer') || detailScreen.includes('<View style={{ width: 40 }} />')) throw new Error('Remove balancing header spacers');
+if ((detailScreen.match(/name="arrow-left" size=\{21\} color="#FFFFFF"/g) || []).length !== 2) throw new Error('Both navy header back arrows must be white');
