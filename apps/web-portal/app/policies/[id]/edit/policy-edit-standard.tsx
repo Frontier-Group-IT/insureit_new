@@ -426,7 +426,7 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
             }
             commercialAccess={commercialAccess}
           />
-          {endorsement?<PolicyEditActionFooter protectedCopy={true}/>:<PolicyLinkedMasterActions
+          {endorsement?(fullSameLine?null:<PolicyEditActionFooter protectedCopy={true}/>):<PolicyLinkedMasterActions
             customerId={policy.customer_id}
             vehicleId={null}
             canEditCustomer={Boolean(customerManager)}

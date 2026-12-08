@@ -103,7 +103,7 @@ begin
  perform 1 from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
  if not found then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
  if v_full_mode then
-   if not v_same_line then raise exception 'ENDORSEMENT_FULL_EDIT_INVALID'; end if;
+   if not v_same_line or v_same->>'fullEditRequired' is distinct from '1' then raise exception 'ENDORSEMENT_FULL_EDIT_INVALID'; end if;
    perform 1 from public.non_motor_policy_details where policy_id=p.id for update;
    perform 1 from public.life_health_policy_details where policy_id=p.id for update;
    perform 1 from public.life_health_cases where final_policy_id=p.id for update;
@@ -161,6 +161,10 @@ begin
     or (v_before->'policy')->'intermediary_code' is distinct from to_jsonb(v_policy_patch)->'intermediary_code'
     or (v_before->'policy')->'lead_source' is distinct from to_jsonb(v_policy_patch)->'lead_source'
     or (v_before->'policy')->'rm_name' is distinct from to_jsonb(v_policy_patch)->'rm_name'
+    or (v_before->'policy')->'rm_employee_id' is distinct from to_jsonb(v_policy_patch)->'rm_employee_id'
+    or (v_before->'policy')->'source_intermediary_id' is distinct from to_jsonb(v_policy_patch)->'source_intermediary_id'
+    or (p.business_line='Non Motor' and v_policy_patch.status is distinct from p.status)
+    or (p.business_line in ('Life','Health') and v_policy_patch.policy_term is distinct from p.policy_term)
      then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
      if exists(select 1 from jsonb_each(v_full->'premium') e where e.key in ('od_premium','tp_premium','add_on_premium','cpa_opted','cpa_amount','net_premium','gst_amount','gross_premium') and e.value is distinct from coalesce(v_before->'premium'->e.key,'null'::jsonb)) then raise exception 'ENDORSEMENT_POSTED_PREMIUM_EDIT'; end if;
      if jsonb_typeof(v_full->'payin')='object' and exists(select 1 from jsonb_each(v_full->'payin') e where e.key in ('total_projected_payin','insurer_scheme_amount','payin_after_tds') and coalesce((e.value#>>'{}')::numeric,0) is distinct from coalesce((v_before->'payin'->>e.key)::numeric,0)) then raise exception 'ENDORSEMENT_FINANCIAL_REVIEW_REQUIRED'; end if;
