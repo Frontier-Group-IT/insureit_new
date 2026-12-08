@@ -7,10 +7,11 @@ import {
   BUSINESS_MIS_DATE_COLUMNS,
   BUSINESS_MIS_HEADERS,
   BUSINESS_MIS_PERCENT_COLUMNS,
-  type AccountsDashboardClientSnapshot,
+  type AccountsLocalDataset,
   type BusinessMisClientCell,
 } from "@/lib/accounts-business-mis-schema";
-import { loadAccountsSnapshotAction } from "./accounts-snapshot-actions";
+import { refreshAccountsLocalDatasetAction } from "./accounts-snapshot-actions";
+import { filterAccountsDataset, resolveLocalPeriod } from "@/lib/accounts-local-filter";
 import { AccountsPolicyReconciliationDrawer } from "./accounts-policy-reconciliation-drawer";
 import type { AccountsPolicyReconciliationLookup } from "./accounts-reconciliation-detail-actions";
 import { ReconciliationTools } from "./reconciliation-tools";
@@ -22,11 +23,9 @@ type Filters = {
   toDate: string;
   insurerId: string | null;
 };
-type Result = { filters: Filters; snapshot: AccountsDashboardClientSnapshot };
 
 type Props = {
   initialFilters: Filters;
-  initialSnapshot: AccountsDashboardClientSnapshot;
 };
 
 type ReconciliationState = "reconciled" | "partial" | "pending" | "variance" | "not_applicable";
@@ -68,13 +67,12 @@ const RECONCILIATION_QUEUES: Array<{ value: ReconciliationQueue; label: string }
   { value: "not_applicable", label: "N/A" },
 ];
 
-export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Props) {
+export function AccountsDashboardClient({ initialFilters }: Props) {
   const [filters, setFilters] = useState(initialFilters);
-  const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [from, setFrom] = useState(initialFilters.fromDate);
-  const [to, setTo] = useState(initialFilters.toDate);
+  const [dataset, setDataset] = useState<AccountsLocalDataset | null>(null);
+  const snapshot = useMemo(() => filterAccountsDataset(dataset ?? { policies: [], insurers: [], warnings: [] }, filters), [dataset, filters]);
   const [insurer, setInsurer] = useState(initialFilters.insurerId ?? "");
-  const [isPending, setIsPending] = useState(false);
+  const [isPending, setIsPending] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState(initialFilters.fromDate);
@@ -82,15 +80,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
   const [customError, setCustomError] = useState("");
   const [reconciliationLookup, setReconciliationLookup] = useState<AccountsPolicyReconciliationLookup | null>(null);
   const customRef = useRef<HTMLDivElement>(null);
-  const cache = useRef(new Map<string, Result>([
-    [cacheKey(initialFilters.period, initialFilters.fromDate, initialFilters.toDate, initialFilters.insurerId ?? ""), {
-      filters: initialFilters,
-      snapshot: initialSnapshot,
-    }],
-  ]));
-  const inflight = useRef(new Map<string, Promise<Result>>());
-  const insurersRef = useRef(initialSnapshot.insurers);
-  const cacheGeneration = useRef(0);
+  const refreshInFlight = useRef<Promise<void> | null>(null);
 
   const exportHref = useMemo(() => {
     const params = new URLSearchParams({
@@ -104,93 +94,34 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
 
   const reconciliation = useMemo(() => buildReconciliationOverview(snapshot.rows), [snapshot.rows]);
 
-  const normalizeResult = (result: Result): Result => {
-    const nextInsurers = result.snapshot.insurers.length ? result.snapshot.insurers : insurersRef.current;
-    if (result.snapshot.insurers.length) insurersRef.current = result.snapshot.insurers;
-    return { ...result, snapshot: { ...result.snapshot, insurers: nextInsurers } };
+  // Filter changes never invoke a server action or route navigation.
+  const fetchResult = (period: Period, nextFrom: string, nextTo: string, nextInsurer: string) => {
+    const next = resolveLocalPeriod(period, nextFrom, nextTo, nextInsurer);
+    setFilters(next);
+    setInsurer(next.insurerId ?? "");
+    if (typeof window !== "undefined") window.history.replaceState(window.history.state, "", accountsHref(period, next.fromDate, next.toDate, nextInsurer));
   };
 
-  const requestResult = (period: Period, nextFrom: string, nextTo: string, nextInsurer: string): Promise<Result> => {
-    const key = cacheKey(period, nextFrom, nextTo, nextInsurer);
-    const cached = cache.current.get(key);
-    if (cached) return Promise.resolve(cached);
-
-    const pending = inflight.current.get(key);
-    if (pending) return pending;
-
-    const generation = cacheGeneration.current;
-    const request = loadAccountsSnapshotAction({
-      period,
-      from: period === "custom" ? nextFrom : undefined,
-      to: period === "custom" ? nextTo : undefined,
-      insurer: nextInsurer || undefined,
-    }).then((raw) => {
-      const result = normalizeResult(raw as Result);
-      if (result.snapshot.warnings.length) throw new Error("Incomplete Accounts snapshot");
-      if (generation === cacheGeneration.current) cache.current.set(key, result);
-      return result;
+  const refreshReconciliationSnapshot = () => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    setIsPending(true);
+    setLoadError("");
+    const request = refreshAccountsLocalDatasetAction().then((fresh) => {
+      if (fresh.warnings.length) throw new Error("Incomplete Accounts dataset");
+      setDataset(fresh);
+    }).catch(() => {
+      setLoadError("Accounts data could not be refreshed. Previously loaded figures, if any, are unchanged. Use Refresh to retry.");
     }).finally(() => {
-      if (inflight.current.get(key) === request) inflight.current.delete(key);
+      refreshInFlight.current = null;
+      setIsPending(false);
     });
-
-    inflight.current.set(key, request);
+    refreshInFlight.current = request;
     return request;
   };
 
-  const applyResult = (result: Result, href: string) => {
-    setFilters(result.filters);
-    setSnapshot(result.snapshot);
-    setFrom(result.filters.fromDate);
-    setTo(result.filters.toDate);
-    setInsurer(result.filters.insurerId ?? "");
-    setLoadError("");
-    if (typeof window !== "undefined") window.history.replaceState(window.history.state, "", href);
-  };
-
-  const fetchResult = async (period: Period, nextFrom: string, nextTo: string, nextInsurer: string) => {
-    const href = accountsHref(period, nextFrom, nextTo, nextInsurer);
-    setIsPending(true);
-    setLoadError("");
-    try {
-      const result = await requestResult(period, nextFrom, nextTo, nextInsurer);
-      applyResult(result, href);
-    } catch {
-      setLoadError("Accounts data could not be refreshed. Your current figures are still shown.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const refreshReconciliationSnapshot = async () => {
-    const href = accountsHref(filters.period, filters.fromDate, filters.toDate, filters.insurerId ?? "");
-    setIsPending(true);
-    setLoadError("");
-    cacheGeneration.current += 1;
-    cache.current.clear();
-    inflight.current.clear();
-    try {
-      const raw = await loadAccountsSnapshotAction({
-        period: filters.period,
-        from: filters.period === "custom" ? filters.fromDate : undefined,
-        to: filters.period === "custom" ? filters.toDate : undefined,
-        insurer: filters.insurerId ?? undefined,
-      });
-      const result = normalizeResult(raw as Result);
-      if (result.snapshot.warnings.length) throw new Error("Incomplete Accounts snapshot");
-      cache.current.set(cacheKey(result.filters.period, result.filters.fromDate, result.filters.toDate, result.filters.insurerId ?? ""), result);
-      applyResult(result, href);
-    } catch {
-      setLoadError("Reconciliation was saved, but the dashboard could not refresh automatically. Apply the filters again to reload the latest figures.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const prefetchResult = (period: Period, nextFrom = from, nextTo = to, nextInsurer = insurer) => {
-    const key = cacheKey(period, nextFrom, nextTo, nextInsurer);
-    if (cache.current.has(key) || inflight.current.has(key)) return;
-    void requestResult(period, nextFrom, nextTo, nextInsurer).catch(() => undefined);
-  };
+  useEffect(() => {
+    void refreshReconciliationSnapshot();
+  }, []);
 
   const openCustomRange = () => {
     if (customOpen) {
@@ -213,7 +144,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
       return;
     }
     setCustomError("");
-    await fetchResult("custom", customFrom, customTo, insurer);
+    fetchResult("custom", customFrom, customTo, insurer);
     setCustomOpen(false);
   };
 
@@ -233,20 +164,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
     };
   }, [customOpen]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      for (const standardPeriod of ["last_month", "mtd"] as const) {
-        if (standardPeriod === filters.period) continue;
-        const key = cacheKey(standardPeriod, from, to, insurer);
-        if (cache.current.has(key) || inflight.current.has(key)) continue;
-
-        void requestResult(standardPeriod, from, to, insurer).catch(() => undefined);
-      }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [filters.period, insurer, from, to]);
-
-  const misLoadFailed = snapshot.warnings.length > 0 && snapshot.rows.length === 0;
+  const misLoadFailed = !dataset && Boolean(loadError);
 
   return <div className="mx-auto max-w-[1560px] space-y-2 pb-4">
     <section className="rounded-2xl border border-[#dbe3ee] bg-white px-3 py-2.5 shadow-sm">
@@ -258,12 +176,13 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
 
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <ReconciliationTools onImported={refreshReconciliationSnapshot} />
+          <button type="button" disabled={isPending} onClick={() => void refreshReconciliationSnapshot()} className="h-8 rounded-lg border border-[#dce4ee] bg-white px-3 text-[8px] font-bold text-[#17365D] disabled:opacity-50">Refresh</button>
           <span className="h-5 w-px bg-[#dce4ee]" aria-hidden="true" />
           <a href={exportHref} title="Export / download Business MIS" aria-label="Export / download Business MIS" className="grid h-8 w-8 place-items-center rounded-lg border border-[#17365D] bg-white text-[#17365D] shadow-sm transition hover:bg-[#f3f7fb]">
             <Download className="h-3.5 w-3.5" />
           </a>
           <div className="flex rounded-lg border border-[#dce4ee] bg-[#f8fafc] p-0.5">
-            {PRESET_PERIODS.map((item) => <button key={item.value} type="button" disabled={isPending} onMouseEnter={() => prefetchResult(item.value)} onFocus={() => prefetchResult(item.value)} onClick={() => { setCustomOpen(false); void fetchResult(item.value, from, to, insurer); }} className={`rounded-md px-2.5 py-1.5 text-[8px] font-bold transition ${filters.period === item.value ? "bg-[#17365D] text-white shadow-sm" : "text-[#667085] hover:bg-white hover:text-[#17365D]"} disabled:cursor-wait disabled:opacity-70`}>
+            {PRESET_PERIODS.map((item) => <button key={item.value} type="button" disabled={isPending} onClick={() => { setCustomOpen(false); fetchResult(item.value, filters.fromDate, filters.toDate, insurer); }} className={`rounded-md px-2.5 py-1.5 text-[8px] font-bold transition ${filters.period === item.value ? "bg-[#17365D] text-white shadow-sm" : "text-[#667085] hover:bg-white hover:text-[#17365D]"} disabled:cursor-wait disabled:opacity-70`}>
               {item.label}
             </button>)}
             <div ref={customRef} className="relative">
@@ -297,7 +216,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
         </div>
       </div>
 
-      <form onSubmit={(event) => { event.preventDefault(); void fetchResult(filters.period, filters.fromDate, filters.toDate, insurer); }} className="mt-2 basis-full grid gap-1.5 border-t border-[#edf1f5] pt-2 md:grid-cols-[minmax(220px,1fr)_minmax(220px,1fr)_32px]">
+      <form onSubmit={(event) => { event.preventDefault(); fetchResult(filters.period, filters.fromDate, filters.toDate, insurer); }} className="mt-2 basis-full grid gap-1.5 border-t border-[#edf1f5] pt-2 md:grid-cols-[minmax(220px,1fr)_minmax(220px,1fr)_32px]">
         <FilterField label="Insurer"><select name="insurer" value={insurer} onChange={(event) => setInsurer(event.target.value)} disabled={isPending} className="h-8 w-full rounded-lg border border-[#dce4ee] bg-white px-2 text-[8.5px] font-semibold text-[#344054] disabled:bg-[#f6f8fb] disabled:text-[#98a2b3]"><option value="">All insurers</option>{snapshot.insurers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></FilterField>
         <FilterField label="Branch"><select disabled className="h-8 w-full rounded-lg border border-dashed border-[#d8e1eb] bg-[#f7f9fc] px-2 text-[8.5px] font-semibold text-[#98a2b3]"><option>All branches · Coming soon</option></select></FilterField>
         <button type="submit" disabled={isPending} title="Apply business filters" aria-label="Apply business filters" className="mt-auto grid h-8 w-8 place-items-center rounded-lg bg-[#17365D] text-white shadow-sm hover:bg-[#234b7a] disabled:cursor-wait disabled:opacity-60">{isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}</button>
@@ -307,6 +226,8 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
     {loadError ? <section className="rounded-xl border border-[#f1d7a7] bg-[#fffaf0] px-3 py-1.5 text-[8.5px] font-semibold text-[#8a5a13]">{loadError}</section> : null}
     {snapshot.warnings.length ? <section className="rounded-xl border border-[#f1d7a7] bg-[#fffaf0] px-3 py-1.5 text-[8.5px] font-semibold text-[#8a5a13]">{snapshot.warnings.join(" ")}</section> : null}
 
+    {!dataset && isPending ? <section className="rounded-xl border border-[#dbe3ee] bg-white p-5 text-center text-[10px] text-[#667085]">Loading authorized Accounts data once…</section> : null}
+    {dataset ? <>
     <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
       <KpiCard icon={CalendarRange} label="Policies" value={integer(snapshot.policyCount)} />
       <KpiCard icon={ReceiptIndianRupee} label="Net premium" value={currency(snapshot.netPremium)} />
@@ -318,6 +239,7 @@ export function AccountsDashboardClient({ initialFilters, initialSnapshot }: Pro
     <ReconciliationOverviewPanel overview={reconciliation} policyCount={snapshot.rows.length} />
 
     <BusinessMisTable rows={snapshot.rows} loadFailed={misLoadFailed} onOpenReconciliation={setReconciliationLookup} />
+    </> : misLoadFailed ? <section className="rounded-xl border border-[#dbe3ee] bg-white p-5 text-center text-[10px] text-[#b42318]">Accounts data unavailable. Select Refresh to retry.</section> : null}
     <AccountsPolicyReconciliationDrawer lookup={reconciliationLookup} onClose={() => setReconciliationLookup(null)} onPosted={refreshReconciliationSnapshot} />
   </div>;
 }
@@ -584,10 +506,6 @@ function progress(projected: number, actual: number) {
 }
 
 function percentage(value: number) { return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)}%`; }
-
-function cacheKey(period: Period, from: string, to: string, insurer: string) {
-  return [period, period === "custom" ? from : "", period === "custom" ? to : "", insurer].join("|");
-}
 
 function accountsHref(period: Period, from: string, to: string, insurer: string) {
   const params = new URLSearchParams();
