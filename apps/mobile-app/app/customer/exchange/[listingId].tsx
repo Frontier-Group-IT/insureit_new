@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   topBar: { minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#081F48', borderBottomWidth: 1, borderBottomColor: '#12305F' },
   circleButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18345F', borderWidth: 1, borderColor: '#2E4870' },
   circleButtonSpacer: { width: 40, height: 40 },
-  topBarTitle: { flex: 1, textAlign: 'center', color: '#FFFFFF', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  topBarTitle: { flex: 1, textAlign: 'left', marginLeft: 12, color: '#FFFFFF', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
 
   centerState: { flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F8FA' },
   stateIcon: { width: 54, height: 54, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },

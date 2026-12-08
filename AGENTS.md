@@ -352,6 +352,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Customer Exchange Vehicle Details left-aligned title:** IMPLEMENTED on `fix/customer-exchange-detail-title-left-20261208`: shared normal/unavailable header title aligns left with 12dp gap after existing Back button; navy header, typography, Back behavior, gallery, actions and bottom tabs unchanged. Existing Exchange regression updated; CI and installed-device visual QA UNVERIFIED; no DB/native changes, merge or OTA requested.
+
 - **2026-12-08 — Original Policy Details wording:** pluralize the original-policy history navigation button and historical view heading; update existing endorsement regression. UI text only; normal policy editing, endorsement processing, immutable snapshots and document links unchanged. CI and visual verification pending; no database changes or deployment.
 
 - **2026-12-08 — Customer Exchange Sell selected vehicle artwork:** IMPLEMENTED on `fix/customer-exchange-selected-vehicle-artwork-20261208`: shared Details/Photos/Review summary now uses existing authenticated CustomerVehicleArtwork with selected account and vehicle IDs, category artwork fallback, compact 82×52 contain frame; identity, tick, banner and seller workflow unchanged. Existing Exchange regression extended; CI and installed-device QA UNVERIFIED; no merge/OTA/native build or DB change.
