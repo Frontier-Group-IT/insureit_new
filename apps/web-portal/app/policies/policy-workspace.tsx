@@ -607,7 +607,7 @@ function PolicyMobileCard({ policy }: { policy: PolicyRow & { status: string; da
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} className="block truncate text-[15px] font-extrabold text-[#12203B]">{policy.matchedHistory?.policyNumber||policy.policy_no}</Link>
-          {policy.matchedHistory?<p className="mt-1 text-[10px] font-semibold text-[#315B9A]">Old Policy Details · row summary is current</p>:null}<p className="mt-0.5 truncate text-[12px] text-[#66748A]">{policyBusinessLine(policy)} · {policyCategory(policy)}</p>
+          <p className="mt-0.5 truncate text-[12px] text-[#66748A]">{policyBusinessLine(policy)} · {policyCategory(policy)}</p>
         </div>
         <PolicyStatus policy={policy} />
       </div>
@@ -624,7 +624,7 @@ function PolicyMobileCard({ policy }: { policy: PolicyRow & { status: string; da
         </div>
       </div>
       <div className={`mt-3 grid gap-2 ${isNonMotor ? "grid-cols-1" : "grid-cols-2"}`}>
-        <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#111A35] px-3 text-[12px] font-bold text-white">{policy.matchedHistory?"Old Policy Details":"Open policy"}</Link>
+        <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#111A35] px-3 text-[12px] font-bold text-white">{policy.matchedHistory?"Original Policy Detail":"Open policy"}</Link>
         {!isNonMotor ? <Link prefetch={false} href="/claims/new" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#BFD3F7] bg-[#F0F6FF] px-3 text-[12px] font-bold text-[#174EA6]">Report claim</Link> : null}
       </div>
     </article>
@@ -648,7 +648,7 @@ function PolicyTypeLink({ policy, openingDocumentId, onOpenDocument }: { policy:
     <div className="flex min-w-0 items-center gap-2">
       <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} title={policy.matchedHistory?.policyNumber||policy.policy_no} className="min-w-0 text-[12px] text-[#0F172A] hover:text-[#17365D] hover:underline">
         <span className="block truncate"><span className="font-bold">{businessLine}</span><span aria-hidden="true" className="mx-1 text-[11px] font-normal">•</span><span className="font-normal">{category || "-"}</span></span>
-        {policy.matchedHistory?<span className="block truncate text-[9px] font-semibold text-[#315B9A]">Old Policy Details · {policy.matchedHistory.policyNumber}</span>:null}
+        
         {businessLine === "Motor" && product && product.toLowerCase() !== category.toLowerCase() ? <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{product}</span> : null}
       </Link>
       {policyCopy && !policy.matchedHistory ? (
