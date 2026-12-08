@@ -1,3 +1,4 @@
+import { PolicyEndorsementSuccessToast } from "@/components/policy-endorsement-success-toast";
 import { loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
 import { EndorsementVersionActions } from "@/components/policy-endorsement-history";
 import { notFound } from "next/navigation";
@@ -400,7 +401,7 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
 
     return (
       <AppShell title={endorsement?"Process as Endorsement":"Edit Policy"}>
-        {query?.endorsement_saved==="1"&&history.length?<p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs font-semibold text-emerald-700">Policy endorsement saved successfully.</p>:null}
+        {query?.endorsement_saved==="1"&&history.length?<PolicyEndorsementSuccessToast key={history[history.length-1].id}/>:null}
         <PolicyRemarksActionStyle />
         <div data-policy-edit-form>
           <PolicyCommercialShell
@@ -514,7 +515,7 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
   return (
     <AppShell title={endorsement?"Process as Endorsement":"Edit Policy"}>
       {insuredCorrection && !endorsement && !history.length ? <div className="mx-auto mb-3 max-w-[1480px] rounded-xl border bg-white p-3 text-sm"><strong>Endorsed insured address:</strong> {insuredCorrection.insured_address || "—"}</div>:null}
-      {query?.endorsement_saved==="1"&&history.length?<p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs font-semibold text-emerald-700">Policy endorsement saved successfully.</p>:null}
+      {query?.endorsement_saved==="1"&&history.length?<PolicyEndorsementSuccessToast key={history[history.length-1].id}/>:null}
       <PolicyRemarksActionStyle />
       <div data-policy-edit-form>
         <PolicyCommercialShell
