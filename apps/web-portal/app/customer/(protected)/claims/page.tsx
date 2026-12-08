@@ -119,6 +119,11 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
                 const amount = getRegisterClaimAmount(milestones_by_claim.get(claim.id)??[],settled&&!rejected);
                 return (
                   <article key={claim.id} className="claims-reference-card">
+                    <Link
+                      href={stageHref}
+                      className="claims-reference-card-hit-area"
+                      aria-label={`Open claim ${claim.claim_no || claim.vehicle_no || "details"} — ${stage}`}
+                    ><span className="sr-only">Open claim journey</span></Link>
                     <div className="claims-reference-status" data-tone={tone}><StatusIcon aria-hidden="true" size={12}/>{status}</div>
                     <div className="claims-reference-top">
                       <div className="claims-reference-art">

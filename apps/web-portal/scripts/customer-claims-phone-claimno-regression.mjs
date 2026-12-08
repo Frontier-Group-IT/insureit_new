@@ -6,6 +6,8 @@ assert.match(source, /customerContact\?\.phone/, "Customer mobile column must di
 assert.doesNotMatch(source, /customerContact\?\.mobile|customerContact\.mobile|select\("id,mobile"\)/, "Legacy nonexistent mobile column must not be referenced");
 assert.doesNotMatch(source, /Insurer Claim No\. <span/, "Customer Claims cards must not show insurer claim number line");
 assert.match(source, /<Link href=\{stageHref\}/, "Track Claim must retain navigation to the existing journey stage");
+assert.match(source, /<Link\s+href=\{stageHref\}\s+className="claims-reference-card-hit-area"/, "Entire claim card has an accessible native link to the same current stage");
+assert.match(source, /aria-label=\{`Open claim \$\{claim\.claim_no \|\| claim\.vehicle_no \|\| "details"\} — \$\{stage\}`\}/, "Card link describes the specific claim and current stage");
 assert.match(source, /externalProjection\?\.current_stage\.index/, "External current stage comes from authorized milestones");
 assert.match(source, /internalProjection\?\.stageIndex/, "Internal current stage comes from canonical claim projection");
 assert.match(source, /internalProjection\?\.knownStatus/, "Unknown internal status cannot be displayed as a known stage");
@@ -35,6 +37,9 @@ assert.match(viewSource,/aria-pressed=\{view === "list"\}/);
 assert.match(viewSource,/onClick=\{\(\) => setView\("list"\)\}/);
 assert.ok(styles.includes('[data-customer-theme="dark"] .claims-reference-card'));
 assert.match(styles, /\.claims-reference-stage \{position:absolute;top:8px;left:8px;/, "Stage badge stays top-left");
+assert.match(styles, /\.claims-reference-card-hit-area \{position:absolute;inset:0;z-index:3;border-radius:inherit;\}/, "Entire Grid/List card receives pointer and keyboard navigation");
+assert.match(styles, /\.claims-reference-track \{position:relative;z-index:4;/, "Visible Track Claim remains directly clickable above the full-card link");
+assert.match(styles, /\.claims-reference-card:focus-within \{outline:2px solid #1769dc;/, "Keyboard focus clearly identifies the whole card");
 assert.match(styles, /\.claims-reference-art \{position:relative;/, "Stage badge is anchored to the vehicle image, not the page");
 assert.match(styles, /\[data-claims-view="list"\] \.claims-reference-stage/, "List view retains visible compact stage badge");
 assert.match(styles, /\[data-customer-theme="dark"\] \.claims-reference-stage/, "Dark mode has legible stage badge");
