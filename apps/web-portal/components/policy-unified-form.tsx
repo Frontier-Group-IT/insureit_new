@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import motionStyles from "./policy-form-motion.module.css";
 import { displayPolicyMoney } from "@/lib/policy-money-precision";
 import { normalizePolicyIdentifier, normalizePolicyIdentifierFields } from "@/lib/policy-identifier-normalization";
-import { ArrowDownToLine, CheckCircle2, ChevronRight, HandCoins, IndianRupee, Phone } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, ChevronRight, HandCoins, IndianRupee, Phone, RefreshCw, Trash2 } from "lucide-react";
 import { savePolicyIntakeOnboardingDraft, type PolicyIntakeDraft } from "@/app/policy-intakes/handoff-actions";
 import type { NiaPrintedPremiumReference } from "@/lib/policy-n8n-onboarding-premium";
 import { PolicyDateApprovalDialog } from "@/components/policy-date-approval-dialog";
@@ -658,7 +658,13 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
         const documentActions=<div className="order-first mr-auto flex min-w-0 flex-wrap items-center gap-2 text-[10px]">
           {endorsement.originalCopyUrl?<a href={endorsement.originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Original Copy</a>:<span className="text-slate-500">Original copy unavailable</span>}
           {endorsement.intakeId!=="direct"?<a href={`/policy-intakes/${encodeURIComponent(endorsement.intakeId)}/document`} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Endorsement Copy</a>:null}
-          <label className="inline-flex max-w-[220px] cursor-pointer items-center gap-1 rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]" title={endorsement.intakeId==="direct"?"Required endorsement PDF, max 15 MB":"Optional endorsement PDF, max 15 MB"}><span className="truncate">{endorsementPdf?.name??"Upload Endorsement Copy"}</span><input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={isSubmitting} onChange={e=>{const file=e.target.files?.[0]??null;if(file&&(!file.name.toLowerCase().endsWith(".pdf")||file.size<5||file.size>15*1024*1024)){setEndorsementPdf(null);e.target.value="";setSubmitError("Select a PDF up to 15 MB.");return;}setSubmitError(null);setEndorsementPdf(file);}}/></label>
+          <div className="inline-flex min-w-0 max-w-[280px] items-stretch overflow-hidden rounded-xl border border-[#CBD5E1] font-semibold text-[#17365D]">
+            {endorsementPdf?<><span className="min-w-0 truncate px-3 py-2" title={endorsementPdf.name}>{endorsementPdf.name}</span><button type="button" disabled={isSubmitting} title="Remove selected endorsement PDF" aria-label="Remove selected endorsement PDF" className="shrink-0 border-l border-[#CBD5E1] bg-red-50 px-3 text-red-600 disabled:opacity-50" onClick={()=>{setEndorsementPdf(null);setSubmitError(null);}}><Trash2 size={14}/></button></>:null}
+            <label className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1 px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500 ${endorsementPdf?"border-l border-[#CBD5E1] bg-blue-50 text-blue-600":""} ${isSubmitting?"cursor-not-allowed opacity-50":""}`} title={endorsementPdf?"Replace selected endorsement PDF":"Upload Endorsement Copy"}>
+              {endorsementPdf?<RefreshCw size={14}/>:<span>Upload Endorsement Copy</span>}
+              <input type="file" aria-label={endorsementPdf?"Replace selected endorsement PDF":"Upload Endorsement Copy"} accept="application/pdf,.pdf" className="sr-only" disabled={isSubmitting} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;if(!file.name.toLowerCase().endsWith(".pdf")||file.size<5||file.size>15*1024*1024){setSubmitError("Select a PDF up to 15 MB.");return;}setSubmitError(null);setEndorsementPdf(file);}}/>
+            </label>
+          </div>
         </div>;
         return endorsementFooter?createPortal(documentActions,endorsementFooter):documentActions;
       })():null}
