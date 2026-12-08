@@ -20,8 +20,8 @@ const feedback = accountSection.indexOf('label="Feedback" onPress={openFeedback}
 const deletion = accountSection.indexOf('label="Request account deletion"');
 assert.ok(privacy >= 0 && privacy < feedback && feedback < deletion, 'Feedback follows Privacy and precedes deletion inside the same card');
 assert.doesNotMatch(page, /<SectionLabel>ACCOUNT<\/SectionLabel>|<SettingsRow[^>]*title="Feedback"/, 'No separate Account section or duplicate Feedback');
-const security = page.indexOf('<SectionLabel>Device Security</SectionLabel>');
-const help = page.indexOf('<SectionLabel>Help &amp; Support</SectionLabel>');
+const security = page.indexOf('<SectionHeader title="Device Security"');
+const help = page.indexOf('<SectionHeader title="Help &amp; Support"');
 const biometric = page.indexOf('title="Biometric re-entry"') >= 0 ? page.indexOf('title="Biometric re-entry"') : page.indexOf('accessibilityLabel="Biometric re-entry"');
 const pattern = page.indexOf('Set Pattern Lock');
 assert.ok(account >= 0 && account < security && security < biometric && biometric < pattern && pattern < help, 'Compact Settings keeps biometric and pattern together before help');
@@ -36,15 +36,15 @@ console.log('Customer Settings navy header and account-aware bottom navigation r
 const profileForSupport = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
 const supportMenu = readFileSync('apps/mobile-app/components/customer-help-safety-menu.tsx', 'utf8');
 assert.doesNotMatch(profileForSupport, /CustomerHelpSafetyMenu/, 'Profile must not duplicate Help & Support');
-assert.match(page, /<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography\s*\/>/, 'Settings hides only Customer Support');
+assert.match(page, /<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded\s*\/>/, 'Settings hides only Customer Support');
 for (const label of ['Customer Support', 'Help & FAQs', 'Report a Problem', 'Fraud Protection Centre']) assert.ok(supportMenu.includes(label), 'Preserve support action: ' + label);
 
-assert.match(page, /<SectionLabel>Help &amp; Support<\/SectionLabel>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography\s*\/>/, 'Single section heading precedes the three direct support rows');
+assert.match(page, /<View style=\{styles.card\}>\s*<SectionHeader title="Help &amp; Support" icon="headset" \/>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded\s*\/>/, 'Single section heading precedes the three direct support rows');
 assert.doesNotMatch(supportMenu, /setExpanded|styles\.heading|>Help & Support<|chevron-up/, 'No duplicate collapsible support heading');
 assert.match(supportMenu, /visibleItems\.map\(\(item,index\)=>/, 'Visible support actions are directly available');
-assert.match(supportMenu, /name=\{item.icon\} size=\{23\} color=\{roleTheme.customer.accent\}/, 'Support glyphs match account row size and color');
-assert.match(supportMenu, /icon:\{width:40,height:40,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:'#F1EDFF'\}/, 'Support icons reuse the account lavender tile dimensions and color');
-assert.match(page, /rowIcon: \{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' \}/, 'Account and device security tile reference remains unchanged');
+assert.match(supportMenu, /name=\{item.icon\} size=\{embedded\?19:23\} color=\{roleTheme.customer.accent\}/, 'Support glyphs match account row size and color');
+assert.match(supportMenu, /compactIcon:\{width:27,alignItems:'center'\}/, 'Profile support icons match Account transparent icon slots');
+assert.match(page, /rowIcon: \{ width: 27, alignItems: 'center' \}/, 'Device security uses Account transparent icon slots');
 for (const route of ['/customer/support','/customer/help-faqs','/customer/raise-support-ticket','/customer/fraud-protection']) assert.ok(supportMenu.includes(route),'Preserve support destination: '+route);
 
 assert.doesNotMatch(page, /APP INFORMATION|<InfoRow\b/, 'App information card is removed');
@@ -57,7 +57,7 @@ assert.match(typography, /customerProfileSectionTypography = \{\s*color: palette
 assert.match(typography, /customerProfileRowTypography = \{\s*color: palette\.ink,\s*fontSize: 11\.8,\s*fontWeight: Platform\.OS === 'ios' \? '400' : '700'/, 'Canonical Account row typography');
 assert.match(profile, /sectionTitle: \{ \.\.\.customerProfileSectionTypography \}/, 'Account heading uses canonical type');
 assert.match(profile, /rowLabel: \{ flex: 1, \.\.\.customerProfileRowTypography \}/, 'Account row uses canonical type');
-assert.match(page, /sectionLabel: \{[^}]*\.\.\.customerProfileSectionTypography/, 'Settings headings match Account');
+assert.match(page, /sectionTitle: \{[^}]*\.\.\.customerProfileSectionTypography/, 'Settings headings match Account');
 assert.match(page, /rowTitle: \{ \.\.\.customerProfileRowTypography \}/, 'Device rows match Account');
 assert.match(page, /updateTitle: \{ flex: 1, \.\.\.customerProfileRowTypography \}/, 'Update row matches Account');
 assert.match(supportMenu, /profileTypography = false/, 'Other Help menu consumers keep existing typography');
