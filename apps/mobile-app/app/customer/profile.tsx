@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
 import { CustomerProfileSettings } from '@/components/customer-profile-settings';
+import { customerProfileRowTypography, customerProfileSectionTypography } from '@/lib/customer-profile-typography';
 import { ensureCustomerForUser, getCurrentSession, getOnboardingApplicationForUser, getProfile } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { publishCustomerProfilePhoto } from '@/lib/customer-profile-photo';
@@ -465,19 +466,20 @@ export default function ProfileScreen() {
           </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Upload document" disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setUploadDialog(true); }} style={styles.kycUploadButton}>
-            <MaterialCommunityIcons name="cloud-upload-outline" size={21} color="#FFFFFF" />
+            <MaterialCommunityIcons name="cloud-upload-outline" size={21} color={palette.navy} />
           </Pressable>
 
         </View>
 
       </View> : null}
 
-      <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
-        <ActionRow icon="file-document-outline" label="Privacy & Legal Center" onPress={() => router.push('/customer/legal')} />
-        <ActionRow icon="account-remove-outline" label="Request account deletion" onPress={() => router.push('/customer/account-deletion')} />
-      </Section>
-
-      <CustomerProfileSettings />
+      <CustomerProfileSettings renderAccountPrivacy={(openFeedback) => (
+        <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
+          <ActionRow icon="file-document-outline" label="Privacy & Legal Center" onPress={() => router.push('/customer/legal')} />
+          <ActionRow icon="message-text-outline" label="Feedback" onPress={openFeedback} />
+          <ActionRow icon="account-remove-outline" label="Request account deletion" onPress={() => router.push('/customer/account-deletion')} />
+        </Section>
+      )} />
       </Screen>
 
       <Modal visible={documentListOpen || uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
@@ -632,8 +634,8 @@ const styles = StyleSheet.create({
   pageHeading: { marginTop: 0, marginBottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, pageTitle: { color: palette.ink, fontSize: 18, lineHeight: 23, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   hero: { minHeight: 122, marginHorizontal: -14, marginTop: 0, paddingHorizontal: 22, paddingTop: 0, paddingBottom: 4, backgroundColor: 'transparent', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 14 }, avatarStage: { width: 118, height: 118, position: 'relative', alignItems: 'center', justifyContent: 'center' }, avatarShell: { width: 112, height: 112, borderRadius: 56, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#EAF2FF', overflow: 'hidden', shadowColor: '#000000', shadowOpacity: .3, shadowRadius: 12, elevation: 5 }, avatarFallback: { backgroundColor: '#0B3D78', alignItems: 'center', justifyContent: 'center' }, avatarImage: { width: '100%', height: '100%' }, avatarInitials: { color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.2 }, avatarCamera: { position: 'absolute', right: 1, bottom: 5, width: 34, height: 34, borderRadius: 17, backgroundColor: '#0B63CE', borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 3, elevation: 7, shadowColor: '#000000', shadowOpacity: .22, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } }, avatarCameraDisabled: { opacity: .62 }, identity: { flex: 1, minWidth: 0 }, customerName: { color: palette.navy, fontSize: 21, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, customerId: { color: palette.slate, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 4 }, verified: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, backgroundColor: '#E2F5EC', paddingHorizontal: 8, paddingVertical: 5 }, verifiedText: { color: '#08734E', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' }, pendingVerification: { backgroundColor: '#FFF3D6' }, pendingVerificationText: { color: '#875B0E' },
   kycActionCard: { minHeight: 74, marginTop: 10, borderRadius: 16, backgroundColor: '#F1F7FF', borderWidth: 1, borderColor: '#CFE1F7', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, kycActionIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D4E6FA', alignItems: 'center', justifyContent: 'center' }, kycActionCopy: { flex: 1, minWidth: 0 }, kycActionTitle: { color: palette.navy, fontSize: 13.5, fontWeight: Platform.OS === 'ios' ? '500' : '800' }, kycActionText: { color: '#5E6E82', fontSize: 9.8, lineHeight: 14, marginTop: 3 }, reviewPill: { borderRadius: 99, backgroundColor: '#FFF3D6', paddingHorizontal: 8, paddingVertical: 5 }, reviewPillText: { color: '#875B0E', fontSize: 8.8, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
-  section: { borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 10, overflow: 'hidden', shadowColor: palette.ink, shadowOpacity: .035, shadowRadius: 8, elevation: 1 }, sectionHeader: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E8EEF5' }, sectionTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 9 }, sectionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F5F8FC', alignItems: 'center', justifyContent: 'center' }, cardHeaderArtwork: { width: 27, height: 27 }, cardHeaderArtworkLarge: { width: 37, height: 37 }, sectionTitle: { color: palette.navy, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, sectionAction: { minHeight: 30, paddingHorizontal: 5, justifyContent: 'center' }, sectionActionText: { color: '#0B63CE', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
-  actionRow: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#EEF2F6' }, rowIcon: { width: 27, alignItems: 'center' }, rowLabel: { flex: 1, color: palette.ink, fontSize: 11.8, fontWeight: Platform.OS === 'ios' ? '400' : '700' }, rowValue: { maxWidth: 105, color: palette.slate, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '500' : '800', textAlign: 'right' },
+  section: { borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 10, overflow: 'hidden', shadowColor: palette.ink, shadowOpacity: .035, shadowRadius: 8, elevation: 1 }, sectionHeader: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E8EEF5' }, sectionTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 9 }, sectionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F5F8FC', alignItems: 'center', justifyContent: 'center' }, cardHeaderArtwork: { width: 27, height: 27 }, cardHeaderArtworkLarge: { width: 37, height: 37 }, sectionTitle: { ...customerProfileSectionTypography }, sectionAction: { minHeight: 30, paddingHorizontal: 5, justifyContent: 'center' }, sectionActionText: { color: '#0B63CE', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  actionRow: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#EEF2F6' }, rowIcon: { width: 27, alignItems: 'center' }, rowLabel: { flex: 1, ...customerProfileRowTypography }, rowValue: { maxWidth: 105, color: palette.slate, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '500' : '800', textAlign: 'right' },
   editForm: { padding: 12 }, field: { marginBottom: 10 }, fieldLabel: { color: palette.slate, fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', textTransform: 'uppercase', letterSpacing: .3, marginBottom: 5 }, fieldInput: { minHeight: 42, borderRadius: 11, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#F8FBFF', color: palette.ink, paddingHorizontal: 10, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '700' }, saveButton: { height: 42, borderRadius: 12, backgroundColor: roleTheme.customer.accent, alignItems: 'center', justifyContent: 'center', marginTop: 2 }, saveButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, disabled: { opacity: .6 },
   fleetRow: { flexDirection: 'row', padding: 10, gap: 9 }, vehicleCard: { flex: 1, minWidth: 0, alignItems: 'center' }, vehicleImage: { width: '100%', height: 64 }, vehicleCopy: { alignSelf: 'stretch' }, vehicleName: { color: palette.ink, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '500' : '900', textAlign: 'center', marginTop: 2 }, vehicleNo: { alignSelf: 'center', color: '#0B63CE', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', backgroundColor: '#EEF5FF', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, marginTop: 4 }, policyState: { color: '#12805C', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '800', textAlign: 'center', marginTop: 4 }, policyDot: { color: '#2BA26A' }, emptyPanel: { minHeight: 65, margin: 10, borderRadius: 12, backgroundColor: '#F8FBFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14 }, emptyPanelText: { color: palette.slate, fontSize: 11, fontWeight: Platform.OS === 'ios' ? '400' : '800', flex: 1 },
   kycVaultCard: { borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 10, overflow: 'hidden', shadowColor: palette.ink, shadowOpacity: .045, shadowRadius: 10, elevation: 2 },
@@ -650,7 +652,7 @@ const styles = StyleSheet.create({
   kycUploadTop: { padding: 11, paddingBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   kycUploadLabel: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   kycUploadHint: { color: palette.slate, fontSize: 9.7, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
-  kycUploadButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: palette.navy, alignItems: 'center', justifyContent: 'center' },
+  kycUploadButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   kycVaultListTrigger: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
   kycUploadButtonDisabled: { opacity: .55 },
   kycUploadButtonText: { color: '#FFFFFF', fontSize: 10.7, fontWeight: Platform.OS === 'ios' ? '500' : '900' },

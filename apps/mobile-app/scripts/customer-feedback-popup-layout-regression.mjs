@@ -23,7 +23,7 @@ assert.match(screen, /Date\.now\(\) \+ 7 \* 86400000/, 'Reminder interval unchan
 assert.match(screen, /<CustomerSettingsActionPopup/, 'Feedback success and account dialogs retained');
 const profile = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
 const legacy = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
-assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
+assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s+renderAccountPrivacy=\{\(openFeedback\)\s*=>\s*\([\s\S]*?\)\}\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
 assert.doesNotMatch(profile, /router\.push\('\/customer\/settings-app-info'\)/, 'No separate settings menu');
 assert.match(legacy, /<Redirect href="\/customer\/profile"\s*\/>/, 'Old settings links redirect to Profile');
 
