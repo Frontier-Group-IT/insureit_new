@@ -7,6 +7,7 @@ import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwor
 import { OperationsArtworkCell } from "@/components/operations-artwork-cell";
 import { OperationsSearchAutocomplete } from "./operations-search-autocomplete";
 import Link from "next/link";
+import { matchPolicyVersion, policyVersionHref, type PolicySearchVersion } from "@/lib/policy-register-version-search";
 import { Eye, FileText, Plus, RotateCcw, Search } from "lucide-react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { useMemo, useState } from "react";
@@ -16,6 +17,9 @@ type Row = {
   business_line: string | null;
   id: string;
   policy_no: string;
+  lead_source?:string|null;
+  historyVersions?:PolicySearchVersion[];
+  matchedHistory?:PolicySearchVersion|null;
   policy_type: string;
   start_date: string;
   end_date: string | null;
@@ -44,21 +48,12 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
   const searched = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return enriched;
-    return enriched.filter((row) =>
-      [
-        row.policy_no,
-        row.policy_type,
-        row.customers?.contact_name,
-        row.vehicles?.vehicle_no,
-        row.vehicles?.chassis_no,
-        row.vehicles?.engine_no,
-        row.insurance_companies?.name,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(q),
-    );
+    return enriched.flatMap(row=>{
+      const fields=[row.policy_no,row.business_line,row.policy_type,row.customers?.contact_name,row.vehicles?.vehicle_no,row.vehicles?.chassis_no,row.vehicles?.engine_no,row.insurance_companies?.name,row.lead_source].filter((v):v is string=>typeof v==="string"&&Boolean(v));
+      const identifiers=[row.policy_no,row.vehicles?.vehicle_no,row.vehicles?.chassis_no,row.vehicles?.engine_no].filter((v):v is string=>typeof v==="string"&&Boolean(v));
+      const match=matchPolicyVersion(q,fields,identifiers,row.historyVersions);
+      return match.score>0?[{...row,matchedHistory:match.version}]:[];
+    });
   }, [enriched, query]);
 
   const stats = useMemo(() => ({
@@ -105,7 +100,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
             <label className="relative ml-1 min-w-0 flex-1 lg:max-w-[430px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B93AA]" />
               <OperationsSearchAutocomplete label="Search policies" value={query} onChange={value=>{setQuery(value);setPage(1);}}
-                options={rows.flatMap(r => [r.policy_no,r.policy_type,r.customers?.contact_name || "",r.vehicles?.vehicle_no || "",r.vehicles?.chassis_no || "",r.vehicles?.engine_no || "",r.insurance_companies?.name || ""])}
+                options={rows.flatMap(r => [r.policy_no,r.policy_type,r.customers?.contact_name || "",r.vehicles?.vehicle_no || "",r.vehicles?.chassis_no || "",r.vehicles?.engine_no || "",r.insurance_companies?.name || "",...(r.historyVersions??[]).flatMap(v=>v.fields)])}
                 placeholder="Search policy, customer, insurer, vehicle, chassis or engine"
                 hints={["Search policy number…","Search customer…","Search vehicle…","Search insurer…"]}
                 className="h-10 w-full rounded-xl border border-[#CBD5E1] bg-white pl-10 pr-3 text-[12px] text-[#0F172A] outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
@@ -162,8 +157,8 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                   />
                 ) : null}
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-bold text-[#17203A]">{row.policy_no}</p>
-                  <p className="mt-0.5 truncate text-[10px] text-[#64748B]">{pretty(row.policy_type)}</p>
+                  <p className="truncate text-[14px] font-bold text-[#17203A]">{row.matchedHistory?.policyNumber||row.policy_no}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-[#64748B]">{row.matchedHistory?"Old Policy Details":pretty(row.policy_type)}</p>
                 </div>
               </div>
               <PolicyStatus status={row.status} />
@@ -175,7 +170,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                 <span className="rounded-xl bg-[#F7F9FC] px-3 py-2 font-semibold">{validityHint(row.daysLeft)}</span>
               </div>
             </div>
-            <Link prefetch={false} href={`/policies/${row.id}`} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#111A35] px-3 text-[11px] font-bold text-white">
+            <Link prefetch={false} href={policyVersionHref(row.id,row.matchedHistory)} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#111A35] px-3 text-[11px] font-bold text-white">
               <Eye className="h-3.5 w-3.5" />View policy
             </Link>
           </article>
@@ -212,9 +207,9 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                         className="max-h-6 max-w-[28px] shrink-0 object-contain"
                       />
                     ) : null}
-                    <Link prefetch={false} href={`/policies/${row.id}`} className="block min-w-0 hover:text-[#17365D] hover:underline">
-                      <span className="block truncate font-bold text-[#0F172A]">{row.policy_no}</span>
-                      <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{pretty(row.policy_type)}</span>
+                    <Link prefetch={false} href={policyVersionHref(row.id,row.matchedHistory)} className="block min-w-0 hover:text-[#17365D] hover:underline">
+                      <span className="block truncate font-bold text-[#0F172A]">{row.matchedHistory?.policyNumber||row.policy_no}</span>
+                      <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{row.matchedHistory?"Old Policy Details":pretty(row.policy_type)}</span>
                     </Link>
                   </div>
                 </td>
@@ -225,7 +220,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                 <td className="px-2.5"><PolicyStatus status={row.status} /></td>
                 <td className="px-2.5 text-right font-semibold tabular-nums">{money(row.insured_declared_value)}</td>
                 <td className="px-2.5 text-right font-semibold tabular-nums">{money(row.premium_amount)}</td>
-                <td className="px-3 text-right"><Link prefetch={false} href={`/policies/${row.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#CFE0F2] bg-[#EFF6FF] px-3 font-bold text-[#315B9A]"><Eye className="h-3.5 w-3.5" />View</Link></td>
+                <td className="px-3 text-right"><Link prefetch={false} href={policyVersionHref(row.id,row.matchedHistory)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#CFE0F2] bg-[#EFF6FF] px-3 font-bold text-[#315B9A]"><Eye className="h-3.5 w-3.5" />View</Link></td>
               </tr>
             ))}
           </tbody>
