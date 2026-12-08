@@ -2,8 +2,8 @@
 export function policyEndorsementHref(policyId:string,intakeId:string){
  return `/policies/${encodeURIComponent(policyId)}/edit?endorsement_intake=${encodeURIComponent(intakeId)}`;
 }
-export function chooseEndorsementEditor(line:string,intakeType:string,explicitConversion=false):"motor"|"conversion"|"same-line"{
+export function chooseEndorsementEditor(line:string,intakeType:string,explicitConversion=false,allowSameLine=true):"motor"|"conversion"|"same-line"{
  if(line==="Motor")return "motor";
- if(line==="Non Motor")return explicitConversion||intakeType!=="non_motor"?"conversion":"same-line";
+ if(line==="Non Motor")return explicitConversion||!allowSameLine||intakeType!=="non_motor"?"conversion":"same-line";
  return "same-line";
 }

@@ -206,3 +206,5 @@ assert.match(fullSql,/insert into public.policy_endorsements/);
 assert.match(fullSql,/update public.policy_intake_requests set status='completed'/);
 assert.doesNotMatch(fullSql,/update public\.customers set|update public\.vehicles set/);
 console.log("Canonical route and full atomic endorsement editor contract passed");
+
+assert.equal(route.chooseEndorsementEditor("Non Motor","non_motor",false,false),"conversion");

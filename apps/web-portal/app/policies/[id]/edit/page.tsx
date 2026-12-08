@@ -43,7 +43,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   }
   // Both intake duplicate and Edit Policy header enter this same route.
   const endorsement=!error&&policy&&query?.endorsement_intake?await loadEndorsementContext(policy.id,query.endorsement_intake):null;
-  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,query?.endorsement_conversion==="1"):null;
+  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
   if(endorsementEditor==="same-line"&&!canStartPolicyEditEndorsementForRole(policyEditor.role))notFound();
   if (!error && policy && (policy.business_line === "Life" || policy.business_line === "Health")) {
     const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED === "true" && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,policy.id,"view_policies",true);

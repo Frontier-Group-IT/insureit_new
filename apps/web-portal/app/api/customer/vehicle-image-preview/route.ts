@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { vehicleArtworkBounds } from "@/lib/vehicle-artwork-bounds";
 import { createSupabaseWithAccessToken } from "@/lib/auth";
-import { getAuthenticatedProfile } from "@/lib/auth-server";
+import { getAuthenticatedProfile, getCustomerServerAccessToken } from "@/lib/auth-server";
 import { loadVehicleImageCatalog } from "@/lib/vehicle-image-catalog";
 import { resolveVehicleImage } from "@/lib/vehicle-image-match";
 import { resolveFamilyArtwork } from "@/lib/vehicle-image-family";
@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 const missing = () => new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
 // Catalog artwork only: no registration numbers, owner records, storage paths or RC provider calls.
 export async function GET(request: Request) {
- const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+ const authorization = request.headers.get("authorization");
+ const token = authorization === null ? await getCustomerServerAccessToken() : /^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
  if (!token) return missing();
  const auth = await getAuthenticatedProfile(token);
  if (!auth.user || !auth.profile?.is_active || auth.profile.role !== "customer") return missing();
