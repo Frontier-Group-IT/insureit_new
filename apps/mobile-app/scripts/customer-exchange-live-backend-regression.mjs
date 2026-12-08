@@ -276,3 +276,10 @@ for (const needle of ['Exchange Your', 'Vehicle Easily', "require('../../assets/
 if (!screen.includes('marketplacePreview={vehicles.slice(0, 4).map(vehicle =>')) throw new Error('My Exchange must use actual marketplace vehicles, not fake buying transactions');
 if (!screen.includes("light={tab === 'activity'}") || !screen.includes("tab === 'sell' || tab === 'activity'")) throw new Error('My Exchange white header and compact Exchange nav missing');
 if (activity.includes('Your marketplace activity')) throw new Error('Legacy oversized My Exchange hero still present');
+
+// My Exchange banner contrast against the existing dark purple activity artwork.
+for (const [style, color] of [['title', '#FFFFFF'], ['subtitle', '#F1E8FF'], ['heroBenefit', '#E9D5FF']]) {
+  const rule = activity.split('\n').find(line => line.trimStart().startsWith(style + ': {'));
+  if (!rule || !rule.includes(`color: '${color}'`) || !rule.includes('textShadowColor:') || !rule.includes('textShadowRadius: 3')) throw new Error('My Exchange banner contrast missing: ' + style);
+}
+if (!activity.includes("eyebrow: { color: '#BC3158'")) throw new Error('My Exchange badge colour changed unexpectedly');
