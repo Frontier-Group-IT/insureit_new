@@ -352,7 +352,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
-- **2026-12-08 — Customer Exchange Vehicle Details left-aligned title:** IMPLEMENTED on `fix/customer-exchange-detail-title-left-20261208`: shared normal/unavailable header title aligns left with 12dp gap after existing Back button; navy header, typography, Back behavior, gallery, actions and bottom tabs unchanged. Existing Exchange regression updated; CI and installed-device visual QA UNVERIFIED; no DB/native changes, merge or OTA requested.
+- **2026-12-08 — Customer Exchange Vehicle Details left-aligned title (PR #5720):** IMPLEMENTED on `fix/customer-exchange-detail-title-left-20261208`, reconciled against latest main without replacing unrelated changes: shared normal/unavailable header title aligns left with 12dp gap after existing Back button; navy header, typography, Back behavior, gallery, actions and bottom tabs unchanged. Existing Exchange regression updated; fresh CI and installed-device visual QA UNVERIFIED; no DB/native changes or OTA yet.
+
+- **2026-12-08 — Endorsement success feedback (PR #5705):** synchronized original toast implementation with current main, preserving all recent endorsement and customer portal changes. Three inline banners replaced by shared nonblocking upper-right toast, auto-dismiss 3,500 ms, consume only `endorsement_saved=1` while preserving query/hash/history state. Normal edit flow and save logic unchanged. Fresh CI and authenticated visual QA pending. No database changes or deployment.
 
 - **2026-12-08 — Original Policy Details wording:** pluralize the original-policy history navigation button and historical view heading; update existing endorsement regression. UI text only; normal policy editing, endorsement processing, immutable snapshots and document links unchanged. CI and visual verification pending; no database changes or deployment.
 
