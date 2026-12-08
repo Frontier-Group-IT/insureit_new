@@ -543,7 +543,7 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
           createdAt={policy.created_at}
           updatedAt={policy.updated_at}
         />
-        <PolicyEditActionFooter protectedCopy={Boolean(endorsement)||history.length>0} historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history} processing={Boolean(endorsement)}/>:undefined} />
+        <PolicyEditActionFooter protectedCopy={Boolean(endorsement)||history.length>0} historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined} />
       </div>
     </AppShell>
   );
