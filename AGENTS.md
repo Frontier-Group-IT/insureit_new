@@ -354,6 +354,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Customer Web Add Policy banner artwork:** IMPLEMENTED on `ui/customer-web-add-policy-banner-artwork-20261208`: use uploaded `BANNERCA2.jpeg` as CSS background, remove old SVG layer, top-align copy with 52px maximum heading, enlarge selected model/fallback frame to 45% width and 95% height on desktop; responsive mobile sizing retained. Existing policy form, account-scoped image lookup and save logic unchanged. Source regression extended; CI and authenticated visual QA UNVERIFIED; no merge/deployment or DB changes.
+
+
 - **2026-12-08 — Compact endorsement confirmation:** replace the Motor/conversion confirmation popup with a dedicated 360px native modal, short confirmation question and Cancel/Confirm & Save. Preserve insurer-issued and same-customer/vehicle confirmation, cancellation, financial adjustment checks and submit handler. Existing normal edit flow after endorsement unchanged; other editor confirmation paths unchanged. CI and authenticated visual QA pending; no DB or deployment changes.
 
 - **2026-12-08 — Endorsement success feedback (PR #5705):** synchronized original toast implementation with current main, preserving all recent endorsement and customer portal changes. Three inline banners replaced by shared nonblocking upper-right toast, auto-dismiss 3,500 ms, consume only `endorsement_saved=1` while preserving query/hash/history state. Normal edit flow and save logic unchanged. Fresh CI and authenticated visual QA pending. No database changes or deployment.

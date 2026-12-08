@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Layers, UploadCloud } from "lucide-react";
-import Image from "next/image";
 import { PolicyHeroVehicle, PolicyManufacturerIcon, PolicyInsurerIcon, PolicyInsurerField } from "./policy-hero-selection";
 import { OptionalPolicyAmount, PolicyCopyDropzone } from "./policy-reference-fields";
 import styles from "./add-policy-reference.module.css";
@@ -94,7 +93,6 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
         <h1>Add <span>Policy</span></h1>
         <p>Add an insurance policy for your vehicle and keep all your insurance records up to date.</p>
       </div>
-      <Image src="/customer-add-policy-art.svg" alt="" width={600} height={190} className={styles.art} priority/>
       <PolicyHeroVehicle accountId={account.id}/>
       <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className={styles.back}>Back</Link>
     </header>
