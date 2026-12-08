@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/20261208073500_extend_same_line_policy_endorsements.sql'
       - 'supabase/migrations/20261208100000_full_policy_endorsement_editor.sql'
       - 'supabase/migrations/20261208123000_direct_policy_endorsement.sql'
+      - 'supabase/migrations/20261208140000_automatic_endorsement_adjustment.sql'
       - 'supabase/tests/policy_endorsement_financial_isolation.sql'
       - 'supabase/tests/policy_endorsement_inline_transaction.sql'
       - 'supabase/tests/policy_endorsed_customer_isolation.sql'
