@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from 'react-native';
+import { Platform, ActivityIndicator, Alert, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
 import { Card, Screen } from '@/components/ui';
@@ -174,7 +174,10 @@ export default function AddVehicleScreen() {
       setRcLookupMessage('');
       return showError('Invalid registration number', 'Please enter the complete vehicle registration number.');
     }
-    if (lastFetchedRc === normalized && rcLookupState === 'success') return;
+    if (lastFetchedRc === normalized && rcLookupState === 'success') {
+      Keyboard.dismiss();
+      return;
+    }
 
     if (selectedCustomerId) {
       const { data: existingVehicles } = await supabase.from('vehicles').select('id,vehicle_no').eq('customer_id', selectedCustomerId).limit(250);
@@ -258,6 +261,7 @@ export default function AddVehicleScreen() {
 
       setLastFetchedRc(normalized);
       setRcLookupState('success');
+      Keyboard.dismiss();
       if (response.isStale) {
         setRcLookupMessage('Vehicle and policy details found from an earlier lookup. Please review before saving.');
       } else if (manufacturerNeedsConfirmation && insurerNeedsConfirmation) {
