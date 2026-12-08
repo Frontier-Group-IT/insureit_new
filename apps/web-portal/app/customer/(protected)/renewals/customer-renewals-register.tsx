@@ -16,6 +16,8 @@ export type RenewalRegisterItem = {
 };
 export type RenewalCategory = { key: string; title: string; count: number; due: number; expired: number };
 
+const expiredStatusIcon = "/assets/customer-renewals/expired-alert-icon.webp";
+const dueStatusIcon = "/assets/customer-renewals/due-warning-icon.webp";
 const timelineGroups = [
   { key: "overdue", label: "Overdue", description: "Past due date", icon: Clock3 },
   { key: "due", label: "Due Soon", description: "Due within 30 days", icon: Hourglass },
@@ -82,8 +84,8 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
             <strong className={styles.categoryTotal}>{counts.get(cat.key) ?? 0}</strong>
           </span>
           <span className={styles.categoryBadges}>
-            <span className={styles.expiredBadge} aria-label={`Expired ${expiredCounts.get(cat.key) ?? 0}`}><Clock3 aria-hidden="true"/>{expiredCounts.get(cat.key) ?? 0}</span>
-            <span className={styles.dueBadge} aria-label={`Due ${dueCounts.get(cat.key) ?? 0}`}><CalendarDays aria-hidden="true"/>{dueCounts.get(cat.key) ?? 0}</span>
+            <span className={styles.expiredBadge} aria-label={`Expired ${expiredCounts.get(cat.key) ?? 0}`}><Image src={expiredStatusIcon} alt="" width={22} height={22} unoptimized/>{expiredCounts.get(cat.key) ?? 0}</span>
+            <span className={styles.dueBadge} aria-label={`Due ${dueCounts.get(cat.key) ?? 0}`}><Image src={dueStatusIcon} alt="" width={22} height={22} unoptimized/>{dueCounts.get(cat.key) ?? 0}</span>
           </span>
         </button>;
       })}
@@ -95,15 +97,18 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
         <div className={styles.groupRecords}>{group.records.map(item => {
           const logo = item.key === "insurance_policy" ? getInsurerLogo(item.insurerName) : null;
           const Icon = group.icon;
+          const CategoryIcon = categoryIcons[item.key as keyof typeof categoryIcons] ?? FileText;
+          const statusArtwork = group.key === "overdue" ? expiredStatusIcon : group.key === "due" ? dueStatusIcon : null;
+          const reference = item.reference.trim();
           const vehicleImageEndpoint = `/api/customer/vehicle-image?account=${encodeURIComponent(accountId)}&vehicle=${encodeURIComponent(item.vehicleId)}`;
           const VehicleFallback = /^(TWP|TW|2W)/i.test(item.vehicleType ?? "") ? Bike : CarFront;
-          const href = item.key === "insurance_policy" && item.reference ? { pathname: "/customer/policies", query: { account: accountId, q: item.reference } } : { pathname: `/customer/vehicles/${item.vehicleId}`, query: { account: accountId } };
+          const href = item.key === "insurance_policy" && reference ? { pathname: "/customer/policies", query: { account: accountId, q: reference } } : { pathname: `/customer/vehicles/${item.vehicleId}`, query: { account: accountId } };
           return <article className={styles.record} key={item.id}>
-            <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <FileText aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={item.reference || `View ${item.title.toLowerCase()} vehicle details`}>{referenceLabels[item.key] ?? "Document reference"}: <b>{item.reference.trim() || "Reference not available"}</b></Link></div></div>
+            <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <CategoryIcon aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={reference || `View ${item.title.toLowerCase()} vehicle details`}>{reference ? <>{referenceLabels[item.key] ?? "Document reference"}: <b>{reference}</b></> : <b>View Vehicle Details</b>}</Link></div></div>
             <div className={styles.field}><span className={styles.vehicleThumb}><FittedVehicleArtwork src={item.vehicleImageUrl ?? vehicleImageEndpoint} recoverySrc={vehicleImageEndpoint} alt="" className={styles.vehicleArtwork} fallback={<VehicleFallback aria-hidden="true"/>}/></span><div><small>Vehicle No.</small><strong>{item.vehicleNo}</strong></div></div>
             <div className={styles.field}><CalendarDays aria-hidden="true"/><div><small>Expiry Date</small><strong>{item.expiry}</strong></div></div>
-            <span className={styles.status}><Icon aria-hidden="true"/>{group.label}</span>
-            <div className={styles.days} data-overdue={item.daysUntil < 0}><small>{item.daysUntil < 0 ? "Past due by" : "Due in"}</small><strong>{Math.abs(item.daysUntil).toLocaleString("en-IN")} {Math.abs(item.daysUntil) === 1 ? "day" : "days"}</strong></div>
+            <span className={styles.status}>{statusArtwork ? <Image src={statusArtwork} alt="" width={22} height={22} unoptimized/> : <Icon aria-hidden="true"/>}{group.label}</span>
+            <div className={styles.days} data-overdue={item.daysUntil < 0} data-due={group.key === "due"}><small>{item.daysUntil < 0 ? "Past due by" : "Due in"}</small><strong>{Math.abs(item.daysUntil).toLocaleString("en-IN")} {Math.abs(item.daysUntil) === 1 ? "day" : "days"}</strong></div>
           </article>;
         })}</div>
       </div>)}

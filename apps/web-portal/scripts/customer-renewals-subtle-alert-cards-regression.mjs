@@ -44,8 +44,8 @@ assert.ok(!register.includes('Track, plan, and manage'));
 assert.ok(!register.includes('Upcoming renewals by month'));
 assert.ok(!css.includes('.calendarTitle'));
 assert.ok(register.includes('data-overdue={item.daysUntil < 0}'));
-assert.ok(css.includes('--past-due:#c94d60'));
-assert.ok(css.includes('--past-due:#ff9aa8'));
+assert.ok(css.includes('--past-due:#b91c1c'));
+assert.ok(css.includes('--past-due:#ffb6c3'));
 assert.match(css, /\.days\[data-overdue="true"\] small,\.days\[data-overdue="true"\] strong \{ color:var\(--past-due\); \}/);
 assert.ok(register.includes('item.daysUntil < 0 ? "Past due by" : "Due in"'));
 assert.ok(css.includes('border:0 !important; box-shadow:none !important; outline:none !important; background-color:transparent !important'));
@@ -63,3 +63,7 @@ assert.ok(page.includes('vehicles.filter(vehicle => renewalVehicleIds.has(vehicl
 assert.ok(page.includes('loadCustomerHomeArtwork(renewalVehicles)'));
 assert.ok(page.includes('vehicleImageUrl: artworkById[item.vehicle_id] ?? null'));
 console.log("Customer Renewals calendar removal, overdue text-only color, preserved timeline, scoped artwork and date-range regression passed.");
+
+assert.ok(css.includes('.group[data-tone="due"] { --tone:var(--due-tone)'));
+assert.ok(css.includes('.days[data-due="true"]'));
+assert.ok(register.includes('data-due={group.key === "due"}'));
