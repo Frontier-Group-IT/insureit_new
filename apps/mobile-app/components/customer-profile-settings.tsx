@@ -139,11 +139,11 @@ export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccoun
   return (
     <>
         {renderAccountPrivacy(() => void openFeedback())}
-        <SectionLabel>Device Security</SectionLabel>
         <View style={styles.card}>
+          <SectionHeader title="Device Security" icon="shield-lock-outline" />
           <View style={[styles.securityRow,styles.divider]}>
             <View style={styles.rowIcon}>
-              <MaterialCommunityIcons name="fingerprint" size={24} color={roleTheme.customer.accent} />
+              <MaterialCommunityIcons name="fingerprint" size={19} color={roleTheme.customer.accent} />
             </View>
             <View style={styles.rowCopy}>
               <Text style={styles.rowTitle}>Biometric re-entry</Text>
@@ -164,8 +164,10 @@ export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccoun
           {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
-        <SectionLabel>Help &amp; Support</SectionLabel>
-        <CustomerHelpSafetyMenu showCustomerSupport={false} profileTypography />
+        <View style={styles.card}>
+          <SectionHeader title="Help &amp; Support" icon="headset" />
+          <CustomerHelpSafetyMenu showCustomerSupport={false} profileTypography embedded />
+        </View>
 
         <Pressable
           accessibilityRole="button"
@@ -175,10 +177,10 @@ export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccoun
           style={({ pressed }) => [styles.updateCard, pressed && styles.pressed, checkingUpdate && styles.disabled]}
         >
           <View style={styles.updateIcon}>
-            <MaterialCommunityIcons name="update" size={24} color={roleTheme.customer.accent} />
+            <MaterialCommunityIcons name="update" size={19} color={roleTheme.customer.accent} />
           </View>
           <Text style={styles.updateTitle}>{checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</Text>
-          <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE" />
+          <MaterialCommunityIcons name="chevron-right" size={19} color="#9BACBE" />
         </Pressable>
         {updateMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{updateMessage}</Text> : null}
       <Pressable accessibilityRole="button" onPress={() => setActionDialog('sign-out')} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
@@ -252,13 +254,13 @@ export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccoun
 
 function SettingsRow({icon,title,subtitle,onPress,last=false}:{icon:keyof typeof MaterialCommunityIcons.glyphMap;title:string;subtitle?:string;onPress:()=>void;last?:boolean}) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={[styles.securityRow,!last&&styles.divider]}>
-    <View style={styles.rowIcon}><MaterialCommunityIcons name={icon} size={23} color={roleTheme.customer.accent}/></View>
+    <View style={styles.rowIcon}><MaterialCommunityIcons name={icon} size={19} color={roleTheme.customer.accent}/></View>
     <View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text>{subtitle?<Text style={styles.rowSubtitle}>{subtitle}</Text>:null}</View>
-    <MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE"/>
+    <MaterialCommunityIcons name="chevron-right" size={19} color="#9BACBE"/>
   </Pressable>;
 }
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.sectionLabel}>{children}</Text>;
+function SectionHeader({ title, icon }: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }) {
+  return <View style={styles.sectionHeader}><View style={styles.sectionIcon}><MaterialCommunityIcons name={icon} size={23} color="#0B63CE" /></View><Text style={styles.sectionTitle}>{title}</Text></View>;
 }
 
 const styles = StyleSheet.create({
@@ -285,17 +287,19 @@ const styles = StyleSheet.create({
   feedbackFooter:{minHeight:38,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,marginTop:4},
   feedbackFooterText:{fontSize:12,fontWeight:Platform.OS==='ios'?'400':'700',color:'#617086'},
   feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
-  sectionLabel: { marginTop: 16, marginBottom: 8, ...customerProfileSectionTypography },
-  card: { overflow: 'hidden', borderRadius: 15, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
-  securityRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 7 },
-  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' },
+  sectionHeader: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#E8EEF5' },
+  sectionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F5F8FC', alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { ...customerProfileSectionTypography },
+  card: { borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 10, overflow: 'hidden', shadowColor: palette.ink, shadowOpacity: .035, shadowRadius: 8, elevation: 1 },
+  securityRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 7 },
+  rowIcon: { width: 27, alignItems: 'center' },
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { ...customerProfileRowTypography },
   patternCancelText: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   rowSubtitle: { marginTop: 4, color: palette.slate, fontSize: 11.5, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8EDF3' },
-  updateCard: { minHeight: 58, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
-  updateIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF' },
+  divider: { borderBottomWidth: 1, borderBottomColor: '#EEF2F6' },
+  updateCard: { minHeight: 48, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF' },
+  updateIcon: { width: 27, alignItems: 'center' },
   updateTitle: { flex: 1, ...customerProfileRowTypography },
   message: { marginTop: 8, paddingHorizontal: 4, color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   pressed: { opacity: 0.82 },

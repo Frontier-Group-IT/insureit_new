@@ -45,3 +45,18 @@ assert.match(tabs, /inFlow && styles\.bottomTabsInFlow/, 'Opt-in layout is appli
 assert.match(tabs, /bottomTabsInFlow: \{ position: 'relative', flexShrink: 0 \}/, 'Tabs reserve their actual height');
 assert.match(tabs, /paddingBottom: Math\.max\(bottomInset, 10\)/, 'Bottom inset preserved');
 console.log('Inline Profile feedback and confirmed sign-out regression passed; Language removed.');
+
+const help = readFileSync('apps/mobile-app/components/customer-help-safety-menu.tsx', 'utf8');
+assert.match(screen, /<View style=\{styles.card\}>\s*<SectionHeader title="Device Security" icon="shield-lock-outline"/, 'Security heading inside card');
+assert.match(screen, /<View style=\{styles.card\}>\s*<SectionHeader title="Help &amp; Support" icon="headset" \/>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded \/>/, 'Support header and embedded rows in one card');
+assert.match(screen, /rowIcon: \{ width: 27, alignItems: 'center' \}/);
+assert.match(screen, /updateIcon: \{ width: 27, alignItems: 'center' \}/);
+assert.match(screen, /name="fingerprint" size=\{19\}/);
+assert.match(screen, /name="update" size=\{19\}/);
+assert.match(screen, /securityRow: \{ minHeight: 48/);
+assert.match(help, /embedded = false/);
+assert.match(help, /size=\{embedded\?19:23\}/);
+assert.match(help, /compactIcon:\{width:27,alignItems:'center'\}/);
+assert.match(help, /embedded \? styles.embeddedCard : styles.card/);
+assert.match(screen, /onValueChange=\{\(value\) => void changeBiometricLock\(value\)\}/);
+assert.match(screen, /onPress=\{\(\) => void checkForUpdate\(\)\}/);
