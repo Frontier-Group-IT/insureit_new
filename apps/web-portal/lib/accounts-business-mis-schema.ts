@@ -54,3 +54,19 @@ export type AccountsDashboardClientSnapshot = {
   projectedRetention: number;
   warnings: string[];
 };
+
+/** One scoped policy row and its unrounded KPI contributions; never persist in browser storage. */
+export type AccountsLocalPolicy = {
+  date: string;
+  insurerId: string | null;
+  row: BusinessMisClientCell[];
+  netPremium: number;
+  netPayin: number;
+  payouts: Array<[number, number]>;
+};
+
+export type AccountsLocalDataset = {
+  policies: AccountsLocalPolicy[];
+  insurers: AccountsDashboardClientSnapshot["insurers"];
+  warnings: string[];
+};

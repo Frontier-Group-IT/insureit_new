@@ -8,7 +8,8 @@ import { Platform, Animated, Image, Linking, Modal, Pressable, ScrollView, Style
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
-import { ensureCustomerForUser, getCurrentSession, getOnboardingApplicationForUser, getProfile, signOut } from '@/lib/auth';
+import { CustomerProfileSettings } from '@/components/customer-profile-settings';
+import { ensureCustomerForUser, getCurrentSession, getOnboardingApplicationForUser, getProfile } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { publishCustomerProfilePhoto } from '@/lib/customer-profile-photo';
 import { palette, roleTheme } from '@/lib/theme';
@@ -473,11 +474,10 @@ export default function ProfileScreen() {
 
       <Section title="Account & Privacy" icon="shield-account-outline" iconSource={accountPrivacyIcon}>
         <ActionRow icon="file-document-outline" label="Privacy & Legal Center" onPress={() => router.push('/customer/legal')} />
-        <ActionRow icon="cog-outline" label="Settings & App Info" onPress={() => router.push('/customer/settings-app-info')} />
         <ActionRow icon="account-remove-outline" label="Request account deletion" onPress={() => router.push('/customer/account-deletion')} />
       </Section>
 
-      <Pressable accessibilityRole="button" onPress={() => void signOut(router)} style={styles.signOut}><MaterialCommunityIcons name="logout" size={18} color="#C43838" /><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
+      <CustomerProfileSettings />
       </Screen>
 
       <Modal visible={documentListOpen || uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
@@ -687,5 +687,5 @@ const styles = StyleSheet.create({
   documentModalPrimary: { backgroundColor: palette.navy },
   documentModalSecondaryText: { color: palette.navy, fontSize: 13, fontWeight: '800' },
   documentModalPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  preferenceToggle: { minHeight: 52, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, preferenceLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 }, signOut: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF7F7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, marginBottom: 8 }, signOutText: { color: '#C43838', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
+  preferenceToggle: { minHeight: 52, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, preferenceLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
 });

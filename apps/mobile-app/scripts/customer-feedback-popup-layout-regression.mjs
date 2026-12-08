@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const screen = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
+const screen = readFileSync('apps/mobile-app/components/customer-profile-settings.tsx', 'utf8');
 
 assert.match(screen, /<Modal visible=\{feedback && biometricLock\.ready && !biometricLock\.locked\}/, 'Biometric lock protection remains');
 assert.match(screen, /onRequestClose=\{\(\) => \{ if \(!sending\) setFeedback\(false\); \}\}/, 'Back dismissal blocked while sending');
@@ -21,7 +21,12 @@ assert.match(screen, /accessibilityLabel="Remind me after 7 days"/, 'Reminder pr
 assert.match(screen, /onPress=\{\(\) => void remindLater\(\)\}/, 'Reminder still schedules existing logic');
 assert.match(screen, /Date\.now\(\) \+ 7 \* 86400000/, 'Reminder interval unchanged');
 assert.match(screen, /<CustomerSettingsActionPopup/, 'Feedback success and account dialogs retained');
-assert.match(screen, /<UniversalBottomTabs role="customer"/, 'Bottom navigation preserved');
+const profile = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
+const legacy = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
+assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
+assert.doesNotMatch(profile, /router\.push\('\/customer\/settings-app-info'\)/, 'No separate settings menu');
+assert.match(legacy, /<Redirect href="\/customer\/profile"\s*\/>/, 'Old settings links redirect to Profile');
+
 assert.ok(!screen.includes("feedbackPill:"), 'Old oversized feedback pills removed');
 assert.ok(!screen.includes("feedbackHeader:{backgroundColor:'#0661DF'"), 'Bright blue header removed');
 console.log('Customer feedback compact two-choice popup regression passed.');
