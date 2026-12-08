@@ -12,8 +12,9 @@ async function target(policyId:string,sourceId:string){
  const profile=await requirePolicyEditor(policyId);
  if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"||!canStartPolicyEditEndorsementForRole(profile.role)||!await hasEffectiveCapability(profile,"finalize_policy_intakes","approve")||!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies",true))throw Error("Document management access denied.");
  const admin=createSupabaseAdminClient();
- const {data,error}=await admin.from("policy_endorsements").select("document_id").eq("policy_id",policyId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1);
- if(error||data?.[0]?.document_id!==sourceId)throw Error("Previous policy copies are view only.");
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId))throw Error("Invalid document reference.");
+ const {data,error}=await admin.from("policy_endorsements").select("id").eq("policy_id",policyId).or("original_document_id.eq."+sourceId+",document_id.eq."+sourceId).limit(1);
+ if(error||!data?.length)throw Error("Document does not belong to this policy history.");
  return {profile,admin};
 }
 export async function prepareEndorsedCopyReplacement(policyId:string,sourceId:string,file:FileMeta){

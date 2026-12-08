@@ -352,6 +352,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — All endorsed policy display copies:** supersedes latest-only copy-management restriction on explicit user instruction. Original, every numbered endorsement, policy history/detail and existing-history processing views use shared delete/replace controls for already authorized editors. Delete hides active display; replacement creates append-only revision; historical snapshots and source files unchanged. PDF replacements up to 15 MB; no changes to normal policy editing or role permissions. First-ever unbooked intake source/original workflow remains separate. Migration and fresh CI required before merge/deployment.
+
 - **2026-12-08 — Endorsement success feedback (PR #5705):** synchronized original toast implementation with current main, preserving all recent endorsement and customer portal changes. Three inline banners replaced by shared nonblocking upper-right toast, auto-dismiss 3,500 ms, consume only `endorsement_saved=1` while preserving query/hash/history state. Normal edit flow and save logic unchanged. Fresh CI and authenticated visual QA pending. No database changes or deployment.
 
 - **2026-12-08 — Original Policy Details wording:** pluralize the original-policy history navigation button and historical view heading; update existing endorsement regression. UI text only; normal policy editing, endorsement processing, immutable snapshots and document links unchanged. CI and visual verification pending; no database changes or deployment.
