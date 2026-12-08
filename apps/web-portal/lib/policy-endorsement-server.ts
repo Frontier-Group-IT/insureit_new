@@ -92,11 +92,16 @@ export async function loadEndorsementHistory(policyId:string):Promise<Endorsemen
  const profile=await requirePolicyEditor(policyId);
  if(!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies"))return [];
  const admin=createSupabaseAdminClient();
- const {data,error}=await admin.from("policy_endorsements").select("id,created_at,before_details,file_name,document_id,original_document_id,original_file_name").eq("policy_id",policyId).order("created_at",{ascending:true}).returns<EndorsementHistory[]>();
+ const {data,error}=await admin.from("policy_endorsements").select("id,created_at,before_details,file_name,document_id,original_document_id,original_file_name").eq("policy_id",policyId).order("created_at",{ascending:true}).order("id",{ascending:true}).returns<EndorsementHistory[]>();
  if(error){if(error.code==="42P01"||error.code==="PGRST205")return [];throw Error("Endorsement history unavailable");}
- return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,life_health_case,life_health,non_motor,...safe}=r.before_details;void payin;void payout;void life_health_case;void life_health;void non_motor;
+ return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,life_health_case,life_health,non_motor,...safe}=r.before_details;void payin;void payout;
+ const pick=(source:unknown,fields:string[])=>source&&typeof source==="object"&&!Array.isArray(source)?Object.fromEntries(Object.entries(source).filter(([k])=>fields.includes(k))):null;
+ const safeNonMotor=pick(non_motor,["category","risk_title","risk_location","occupancy_type","transit_from","transit_to","transit_mode","nature_of_business","liability_type","employee_count","annual_wages","annual_turnover","sum_insured","deductible","proposal_number","previous_insurer","previous_policy_number","previous_claims","add_ons","warranties","special_conditions","endorsements"]);
+ if(safeNonMotor&&non_motor&&typeof non_motor==="object")safeNonMotor.risk_details=pick((non_motor as Record<string,unknown>).risk_details,["cargoDescription","projectName","cpmMake","cpmModel","cpmFuel","cpmYear","cpmCapacity","cpmChassis","cpmEngine"]);
+ const safeLife=pick(life_health,["proposal_number","premium_paying_term","policy_duration","payment_frequency","payment_mode"]);
+ const safeCase=pick(life_health_case,["product_name","proposal_number","sourcing_date"]);
  const policy=safe.policy as Record<string,unknown>|null;
  // Policy-level history is an explicit public-to-editor allowlist, not a raw database row.
- const keys=["policy_no","policy_code","business_line","policy_type","insurance_company_id","start_date","end_date","issuance_date","idv","remarks","rm_name","intermediary_code"];
- return {...r,before_details:{...safe,policy:policy?Object.fromEntries(keys.filter(k=>k in policy).map(k=>[k,policy[k]])):null}};});
+ const keys=["policy_no","policy_code","business_line","policy_type","policy_product","insurance_company_id","start_date","end_date","issuance_date","idv","insured_declared_value","tp_valid_upto","cpa_valid_upto","premium_amount","remarks","rm_name","intermediary_code","intermediary_type","lead_source"];
+ return {...r,before_details:{...safe,non_motor:safeNonMotor,life_health:safeLife,life_health_case:safeCase,policy:policy?Object.fromEntries(keys.filter(k=>k in policy).map(k=>[k,policy[k]])):null}};});
 }
