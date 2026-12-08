@@ -372,3 +372,8 @@ assert(vehicleRc.includes('fetch("/api/customer/rc-lookup"') && vehicleRc.includ
 assert(vehicleRc.includes("/api/customer/vehicle-image-preview?") && vehicleRc.includes("imageFailed") && vehicleRc.includes("setArtwork(null)"), "Dynamic artwork and reset/fallback");
 assert(vehiclePreview.includes("getCustomerServerAccessToken()") && vehiclePreview.includes('auth.profile.role !== "customer"') && vehiclePreview.includes('get_accessible_customer_contexts') && vehiclePreview.includes("row.customer_id === account"), "Cookie and bearer preview retain account authorization");
 assert(vehiclePreview.includes("private, no-store"), "Artwork preview remains private");
+
+assert(vehicleRc.includes('data-default-artwork={!artwork||imageFailed}'), "Enlarge only the default artwork, not matched model images");
+assert(vehicleOnboardingCss.includes('object-view-box:inset(17% 0 23% 0)') && vehicleOnboardingCss.includes('object-fit:contain'), "Default artwork trims transparent padding without distortion");
+assert(vehicleOnboardingCss.includes('gap:6px;align-items:stretch') && vehicleOnboardingCss.includes('padding:4px 6px'), "Compact exterior card and progress spacing");
+assert(addVehiclePage.includes('customer-add-vehicle-page space-y-1.5') && addVehicleForm.includes('space-y-1.5 disabled:opacity-70'), "Compact page and form section spacing");

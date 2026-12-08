@@ -92,7 +92,7 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
     </div>
     <div className="vehicle-onboarding-art">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={artwork?.url??"default"} src={artwork&&!imageFailed?artwork.url:"/assets/exchange-vehicles/pcp-car.webp"} alt={artwork&&!imageFailed?artwork.name:"Illustrative vehicle artwork"} onError={()=>setImageFailed(true)}/>
+      <img data-default-artwork={!artwork||imageFailed} key={artwork?.url??"default"} src={artwork&&!imageFailed?artwork.url:"/assets/exchange-vehicles/pcp-car.webp"} alt={artwork&&!imageFailed?artwork.name:"Illustrative vehicle artwork"} onError={()=>setImageFailed(true)}/>
       <p role="status">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
       {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
     </div>

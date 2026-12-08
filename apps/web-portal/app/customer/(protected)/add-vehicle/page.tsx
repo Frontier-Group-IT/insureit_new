@@ -73,7 +73,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
   const field="mt-1 block h-9 w-full min-w-0 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]";
   const label="min-w-0 text-[11px] font-semibold text-[#445670]";
   const sections=["Vehicle Ownership","Vehicle Specification","Compliance & Permit"];
-  return <div className="customer-add-vehicle-page space-y-3">
+  return <div className="customer-add-vehicle-page space-y-1.5">
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-vehicle"/>
     <CustomerVehicleForm action={save}>
       <CustomerRcLookup account={account.id} backHref={"/customer/vehicles?account="+encodeURIComponent(account.id)}/>
