@@ -646,7 +646,7 @@ jobs:
       - name: Private voice dataset versioning regression
         run: node --experimental-strip-types scripts/private-voice-dataset-versioning-regression.ts
       - name: Accounts dashboard period performance regression
-        run: node scripts/accounts-dashboard-performance-regression.mjs
+        run: node --experimental-strip-types scripts/accounts-dashboard-performance-regression.mjs
       - name: Accounts XLSX 0.20.3 metadata and transaction round-trip regression
         run: node scripts/sheetjs-xlsx-0203-regression.mjs
       - name: Patched Sharp image and PostCSS CSS smoke regression

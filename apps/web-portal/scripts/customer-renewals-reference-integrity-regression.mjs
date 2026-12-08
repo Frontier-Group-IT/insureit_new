@@ -30,3 +30,20 @@ for (const key of ['national_permit', 'local_permit', 'road_tax', 'puc', 'fitnes
 }
 assert.match(page, /reference: item\.meta \|\| ""/);
 console.log('Renewal document references are category-specific, source-backed and never vehicle-number fallbacks.');
+
+// Summary layout: top icon + title + total, bottom icon/count-only urgency badges.
+assert.match(register, /className=\{styles\.categoryTop\}/);
+assert.match(register, /className=\{styles\.categoryIcon\}/);
+assert.match(register, /className=\{styles\.categoryTitle\}/);
+assert.match(register, /className=\{styles\.categoryTotal\}>\{counts\.get\(cat\.key\) \?\? 0\}/);
+assert.match(register, /className=\{styles\.categoryBadges\}/);
+assert.match(register, /className=\{styles\.expiredBadge\}[^\n]*<Clock3 aria-hidden="true"\/>\{expiredCounts\.get\(cat\.key\) \?\? 0\}/);
+assert.match(register, /className=\{styles\.dueBadge\}[^\n]*<CalendarDays aria-hidden="true"\/>\{dueCounts\.get\(cat\.key\) \?\? 0\}/);
+assert.match(register, /item\.status === "expired"/);
+assert.match(register, /item\.status === "due"/);
+assert.match(register, /aria-label=\{`Expired \$\{expiredCounts\.get\(cat\.key\) \?\? 0\}`\}/);
+assert.match(register, /aria-label=\{`Due \$\{dueCounts\.get\(cat\.key\) \?\? 0\}`\}/);
+const css = read('../app/customer/(protected)/renewals/renewals-motion.module.css');
+assert.match(css, /\.category \{[^\n]*min-height:112px/);
+assert.match(css, /\.categories \{[^\n]*repeat\(6,minmax\(0,1fr\)\)/);
+assert.match(css, /\.category\[aria-pressed="true"\]/);
