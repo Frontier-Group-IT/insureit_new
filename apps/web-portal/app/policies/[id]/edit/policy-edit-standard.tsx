@@ -14,10 +14,11 @@ import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
 import { resolveNonMotorCommercial } from "@/lib/non-motor-commercial-sync";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
-import { getOperationsHeadDownlinePolicyScope } from "@/lib/policy-access-scope";
+import { canAccessPolicy, getOperationsHeadDownlinePolicyScope } from "@/lib/policy-access-scope";
 import { loadPolicyPayinBilling } from "@/app/policies/policy-payin-billing-actions";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getCustomerManager } from "@/lib/master-data-server";
+import { canStartPolicyEditEndorsementForRole } from "@/lib/policy-edit-endorsement-role";
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
 import { getActiveInsuranceCompanyOptions, getActiveVehicleManufacturerOptions } from "@/lib/reference-data-cache";
 
@@ -109,6 +110,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   const policy = policyResult.data;
   const vehicleId = policy.vehicle_id;
   const isNonMotor = policy.business_line === "Non Motor";
+  const canStartEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED === "true" && (policy.business_line === "Motor" || isNonMotor) && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,id,"view_policies",true);
 
   const [customerManager, canEditVehicle] = await Promise.all([
     getCustomerManager(policy.customer_id),
@@ -401,7 +403,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
         <PolicyRemarksActionStyle />
         <div data-policy-edit-form>
           <PolicyCommercialShell
-            key={customer.updated_at ?? "customer"}
+            key={`${customer.updated_at ?? "customer"}:${policy.updated_at??""}:${endorsement?.intakeId??"current"}`}
             mode="edit"
             insurers={insurerOptions}
             manufacturers={manufacturers}
@@ -410,6 +412,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
             sources={sourceOptions}
             initialValues={endorsement?{...initialValues,policyNo:endorsement.incomingNumber||initialValues.policyNo}:initialValues}
             endorsement={endorsement}
+            endorsementEnabled={canStartEndorsement&&!endorsement}
             nonMotorInitialValues={nonMotorInitialValues}
             nonMotorExistingDocuments={existingDocuments}
             historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined}
@@ -503,6 +506,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   const query = await searchParams;
   const endorsement = query?.endorsement_intake ? await loadEndorsementContext(id,query.endorsement_intake) : null;
   const history = process.env.POLICY_ENDORSEMENT_ENABLED === "true" ? await loadEndorsementHistory(id) : [];
+
   const masterRevisionKey = `${customer.updated_at ?? "customer"}:${vehicle.updated_at ?? "vehicle"}`;
 
   return (
@@ -514,6 +518,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
         <PolicyCommercialShell
           key={`${masterRevisionKey}:${policy.updated_at??""}:${endorsement?.intakeId??"current"}`}
           endorsement={endorsement}
+          endorsementEnabled={canStartEndorsement&&!endorsement}
           historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined}
           mode="edit"
           insurers={insurerOptions}

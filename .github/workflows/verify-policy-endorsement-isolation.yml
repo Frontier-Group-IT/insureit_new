@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/migrations/20261207133000_policy_endorsement_history.sql'
       - 'supabase/migrations/20261207143000_inline_endorsement_details.sql'
+      - 'supabase/migrations/20261208073500_extend_same_line_policy_endorsements.sql'
       - 'supabase/tests/policy_endorsement_financial_isolation.sql'
       - 'supabase/tests/policy_endorsement_inline_transaction.sql'
       - 'supabase/tests/policy_endorsed_customer_isolation.sql'

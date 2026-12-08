@@ -16,6 +16,7 @@ import { needsPolicyDateApproval, policyDateDecision } from "@/lib/policy-date-r
 import { lookupPolicyRegistrationRc, type PolicyRcReview } from "@/app/policies/authbridge-rc-actions";
 import { findOwnershipEndorsementCandidates, type OwnershipEndorsementCandidate } from "@/app/policies/ownership-endorsement-actions";
 import { prepareEndorsementCopy } from "@/app/policies/endorsement-upload-actions";
+import { resolvePolicyEditEndorsementIntake } from "@/app/policies/policy-edit-endorsement-actions";
 import { updatePolicyOnboarding, type PolicyEditPayload, type EndorsementConversion } from "@/app/policies/policy-edit-actions";
 import { type PolicyOcrField } from "@/app/policies/policy-ocr-actions";
 import {
@@ -226,6 +227,26 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   const [customerCandidates,setCustomerCandidates]=useState<PolicyCustomerCandidate[]|null>(null);
   const [ownershipConflict,setOwnershipConflict]=useState<PolicyOwnershipConflict|null>(null);
   const [endorsementConfirmOpen,setEndorsementConfirmOpen]=useState(false);
+  const [endorsementEntryOpen,setEndorsementEntryOpen]=useState(false);
+  const [endorsementIntakeReference,setEndorsementIntakeReference]=useState("");
+  const [endorsementEntryError,setEndorsementEntryError]=useState<string|null>(null);
+  const [endorsementEntryPending,startEndorsementEntry]=useTransition();
+  function openEndorsementEntry(){
+    setEndorsementIntakeReference("");setEndorsementEntryError(null);setEndorsementEntryOpen(true);
+  }
+  function continueEndorsementEntry(){
+    const policyId=initialValues?.policyId;
+    if(!policyId||!endorsementIntakeReference.trim()||endorsementEntryPending)return;
+    setEndorsementEntryError(null);
+    startEndorsementEntry(async()=>{
+      try{
+        const result=await resolvePolicyEditEndorsementIntake(policyId,endorsementIntakeReference);
+        if(!result.ok){setEndorsementEntryError(result.error);return;}
+        router.push(`/policies/${encodeURIComponent(policyId)}/edit?endorsement_intake=${encodeURIComponent(result.intakeId)}${initialValues?.businessLine==="Non Motor"?"&endorsement_same_line=1":""}`);
+        setEndorsementEntryOpen(false);
+      }catch{setEndorsementEntryError("Unable to verify the intake. Please retry.");}
+    });
+  }
   const [endorsementPdf,setEndorsementPdf]=useState<File|null>(null);
   const [endorsementFooter,setEndorsementFooter]=useState<HTMLElement|null>(null);
   useEffect(()=>{if(!endorsement)return;const bind=()=>setEndorsementFooter(document.querySelector<HTMLElement>("[data-policy-edit-action-footer][data-endorsement-protected]"));bind();const observer=new MutationObserver(bind);observer.observe(document.body,{childList:true,subtree:true});return()=>observer.disconnect();},[endorsement]);
@@ -576,7 +597,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   return <div className={`${motionStyles.policyPage} mx-auto w-full max-w-[1480px] pb-6`}>
     <div className={`${motionStyles.policyHeader} overflow-hidden rounded-t-xl border border-b-0 border-[#D9E2F0] bg-white shadow-[0_8px_22px_rgba(15,23,42,.05)]`}>
       <div className="flex min-h-[52px] items-center bg-[linear-gradient(135deg,#071D49_0%,#123B75_60%,#315B9A_100%)] px-4 py-2 text-white sm:px-5">
-        <div className="flex w-full items-center justify-between gap-3"><h1 className="text-[15px] font-semibold tracking-[-0.01em]">{headerTitle}</h1>{isMotorPolicy&&!conversion&&!endorsement?<PolicyOcrImportPanel variant="header" context={ocrImportContext} onApply={applyPolicyOcrFields} onClearForm={clearPolicyForm}/>:null}</div>
+        <div className="flex w-full items-center justify-between gap-3"><h1 className="text-[15px] font-semibold tracking-[-0.01em]">{headerTitle}</h1>{!conversion&&!endorsement&&(isMotorPolicy||(isEdit&&isNonMotorPolicy&&endorsementEnabled))?<div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{isEdit&&endorsementEnabled&&initialValues?.policyId?<button type="button" onClick={openEndorsementEntry} disabled={isSubmitting} className="min-h-9 rounded-lg border border-white/40 bg-white/10 px-3 py-2 text-center text-[10px] font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60">Process as Endorsement</button>:null}{isMotorPolicy?<PolicyOcrImportPanel variant="header" context={ocrImportContext} onApply={applyPolicyOcrFields} onClearForm={clearPolicyForm}/>:null}</div>:null}</div>
       </div>
     </div>
     <nav aria-label="Policy sections" className={`${showSectionNav?"sticky top-[72px] z-50 mb-3 flex":"hidden"} min-h-[36px] items-stretch gap-4 overflow-x-auto rounded-b-xl border border-t-0 border-[#D9E2F0] bg-white/96 px-4 shadow-[0_5px_14px_rgba(15,23,42,.06)] backdrop-blur`}>{sectionLabels.map((section,index)=>{const progress=progressAt(index);const active=activeSection===index;return <button key={section} type="button" onClick={()=>goToSection(index)} title={progress.complete?`${section} complete`:`${progress.remaining} required item${progress.remaining===1?"":"s"} remaining`} aria-current={active?"step":undefined} className={`${motionStyles.policyNavStep} group relative flex min-w-fit items-center gap-1.5 border-b-2 px-0.5 py-2 text-[9px] font-semibold transition ${active?"border-[#4F46E5] text-[#3346B8]":"border-transparent text-[#667085] hover:border-[#CBD5E1] hover:text-[#344054]"}`}>{progress.complete?<svg aria-hidden="true" viewBox="0 0 20 20" className={`${motionStyles.policyCheck} h-3 w-3 shrink-0 text-[#159566]`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 10 3 3 7-7"/></svg>:<span className={`text-[8px] font-bold tabular-nums ${active?"text-[#4F46E5]":"text-[#98A2B3]"}`}>{String(index+1).padStart(2,"0")}</span>}<span>{section}</span></button>})}</nav>
@@ -659,6 +680,13 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
     </>:isLifeHealthPolicy?<div className="space-y-3">{sourceSection}<LifeHealthPolicyForm key={form.businessLine} policyType={form.businessLine as "Life"|"Health"} insurers={lifeHealthInsurers} source={{sourcingDate:form.issuanceDate,intermediaryType:form.intermediaryType,sourceId:selectedSourceId,leadSource:form.leadSource,intermediaryCode:form.intermediaryCode,rmName:form.rmName,rmCode:selectedSource?.rmCode??""}}/></div>:null}
 
     {dateApprovalOpen&&isMotorPolicy&&dateApprovalRequired?<PolicyDateApprovalDialog issuanceDate={form.issuanceDate} policyNumber={form.policyNo} operation={isEdit?"edit":"create"} existingPolicyId={isEdit?initialValues?.policyId:null} intermediaryCode={form.intermediaryCode} verifiedApprovalId={dateApprovalId} onApproved={setDateApprovalId} onClose={()=>setDateApprovalOpen(false)} onConfirm={()=>submitPolicy(true)} submitting={isSubmitting}/>:null}
+    {endorsementEntryOpen&&isEdit&&endorsementEnabled&&!endorsement?<ModalShell title="Process as Endorsement" subtitle="Select the Policy Intake containing the insurer-issued endorsement PDF for this policy." onClose={()=>{if(!endorsementEntryPending)setEndorsementEntryOpen(false);}} footer={<div className="flex flex-wrap justify-end gap-2"><button type="button" disabled={endorsementEntryPending} onClick={()=>setEndorsementEntryOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold disabled:opacity-60">Cancel</button><button type="button" disabled={endorsementEntryPending||!endorsementIntakeReference.trim()} onClick={continueEndorsementEntry} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">{endorsementEntryPending?"Verifying…":"Continue"}</button></div>}>
+      <label className="block text-xs font-semibold text-[#17365D]" htmlFor="endorsement-intake-reference">Policy Intake number</label>
+      <input id="endorsement-intake-reference" autoFocus value={endorsementIntakeReference} onChange={event=>{setEndorsementIntakeReference(event.target.value);setEndorsementEntryError(null);}} disabled={endorsementEntryPending} maxLength={64} placeholder="PIR-YYMMDD-XXXXXX" onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();continueEndorsementEntry();}}} className="mt-2 w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-xs text-[#17365D]"/>
+      <p className="mt-2 text-[10px] leading-4 text-slate-600">The intake must contain the current endorsement PDF and match this policy. Continuing opens the saved policy in endorsement mode; unsaved edits on this page are not carried over.</p>
+      <Link href="/policy-intakes" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[10px] font-semibold text-[#315B9A] underline">Open Policy Intakes</Link>
+      {endorsementEntryError?<p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2 text-[10px] font-semibold text-rose-700">{endorsementEntryError}</p>:null}
+    </ModalShell>:null}
     {endorsement&&endorsementConfirmOpen?<ModalShell title="Confirm endorsement" subtitle="Confirm that the changes are based on the insurer-issued endorsement." onClose={()=>setEndorsementConfirmOpen(false)} footer={<div className="flex justify-end gap-2"><button type="button" onClick={()=>setEndorsementConfirmOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold">Cancel</button><button type="button" disabled={isSubmitting} onClick={()=>{if(adjustmentEnabled&&endorsement.financiallySettled&&commercialAccess&&!conversion){const values=[adjustment.premiumDelta,adjustment.payinDelta,adjustment.payoutDelta];if(adjustment.reason.trim().length<5||values.some(v=>! /^-?[0-9]{1,10}([.][0-9]{1,2})?$/.test(v))||values.every(v=>Number(v)===0)){setEndorsementConfirmOpen(false);setSubmitError("Enter a valid non-zero financial difference and a reason of at least 5 characters.");return;}}setEndorsementConfirmOpen(false);submitPolicy(dateApprovalRequired,true);}} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">Confirm &amp; Save</button></div>}>
       <p className="text-xs text-[#475467]">The original policy copy and endorsement history will be preserved.</p>
       {endorsement.financiallySettled&&commercialAccess&&!conversion?<div className="mt-3 border-t border-[#E6EBF2] pt-3">
