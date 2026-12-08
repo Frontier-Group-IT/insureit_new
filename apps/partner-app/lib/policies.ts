@@ -259,3 +259,18 @@ export async function getPartnerPolicyIntermediaryName(policyId: string): Promis
   if (error) throw error;
   return typeof data === 'string' && data.trim() ? data.trim() : null;
 }
+
+export type PartnerHistoricalPolicy = {
+ id:string; created_at:string; document_id:string|null;
+ policy_number:string|null; business_line:string|null; product:string|null;
+ start_date:string|null; end_date:string|null; issuance_date:string|null;
+ insured_name:string|null; registration:string|null; make:string|null; model:string|null; year:string|null;
+ insurer_name:string|null; idv:string|null; net_premium:string|null; gross_premium:string|null;
+ od_premium:string|null; tp_premium:string|null; gst_amount:string|null; cpa_amount:string|null;
+};
+export async function getPartnerPolicyHistory(policyId:string):Promise<PartnerHistoricalPolicy[]> {
+ const {data,error}=await supabase.rpc('partner_app_policy_history_v1',{p_policy_id:policyId});
+ if(error)throw error;
+ if(!Array.isArray(data))throw new Error('Policy history unavailable.');
+ return data as PartnerHistoricalPolicy[];
+}
