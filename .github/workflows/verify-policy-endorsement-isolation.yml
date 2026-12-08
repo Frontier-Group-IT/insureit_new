@@ -8,6 +8,8 @@ on:
       - 'supabase/migrations/20261208100000_full_policy_endorsement_editor.sql'
       - 'supabase/migrations/20261208123000_direct_policy_endorsement.sql'
       - 'supabase/migrations/20261208140000_automatic_endorsement_adjustment.sql'
+      - 'supabase/migrations/20261208154500_missing_original_policy_copy_recovery.sql'
+      - 'supabase/tests/policy_original_copy_recovery.sql'
       - 'supabase/tests/policy_endorsement_financial_isolation.sql'
       - 'supabase/tests/policy_endorsement_inline_transaction.sql'
       - 'supabase/tests/policy_endorsed_customer_isolation.sql'
@@ -57,3 +59,10 @@ jobs:
         run: |
           createdb -h localhost -U postgres endorsement_inline_test
           psql -h localhost -U postgres -d endorsement_inline_test -v ON_ERROR_STOP=1 -f supabase/tests/policy_endorsement_inline_transaction.sql
+
+      - name: Execute missing original copy recovery tests
+        env:
+          PGPASSWORD: synthetic-test-only
+        run: |
+          createdb -h localhost -U postgres endorsement_original_recovery_test
+          psql -h localhost -U postgres -d endorsement_original_recovery_test -v ON_ERROR_STOP=1 -f supabase/tests/policy_original_copy_recovery.sql
