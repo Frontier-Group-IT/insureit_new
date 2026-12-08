@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Link, LinkProps, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { PropsWithChildren, isValidElement, useEffect, useRef, useState } from 'react';
+import { PropsWithChildren, type ReactNode, isValidElement, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, findNodeHandle, Pressable, PressableProps, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +23,7 @@ type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy' | 'customer-r
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
 type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
 
-export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null, showVerticalScrollIndicator = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean }>) {
+export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null, showVerticalScrollIndicator = false, fixedContentHeader }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean; fixedContentHeader?: ReactNode }>) {
   const router = useRouter();
   const pathname = usePathname();
   const routeParams = useLocalSearchParams();
@@ -41,6 +41,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
   const tabRole = profileRole ?? (pathname.startsWith('/customer') ? 'customer' : null);
   const connectedVehicleHero = connectCustomerHeader && customerHeader && !showTitleHeader;
   const profileTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
+  const hasFixedContentHeader = customerHeader && showProfile && fixedContentHeader != null;
   const dashboardLogoEnabled = pathname !== '/customer/start-claim';
   const stableKeyboardLayout = keyboardLayout === 'stable';
   const awareKeyboardLayout = keyboardLayout === 'aware';
@@ -183,15 +184,16 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
         </View>
       ) : null}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined} style={styles.keyboard}>
+        {hasFixedContentHeader ? <View style={[styles.fixedContentHeader, { marginTop: insets.top + 58 }]}>{fixedContentHeader}</View> : null}
         <ScrollView
           ref={scrollRef}
           style={styles.screen}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, hasFixedContentHeader && { paddingTop: 0 }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={showVerticalScrollIndicator}
-          contentInsetAdjustmentBehavior={connectedVehicleHero ? 'never' : undefined}
-          automaticallyAdjustContentInsets={connectedVehicleHero ? false : undefined}
+          contentInsetAdjustmentBehavior={connectedVehicleHero || hasFixedContentHeader ? 'never' : undefined}
+          automaticallyAdjustContentInsets={connectedVehicleHero || hasFixedContentHeader ? false : undefined}
           automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}
         >
           {!showProfile ? (
@@ -616,6 +618,7 @@ function backTargetFor(pathname: string, params: Record<string, string | string[
 
 export const styles = StyleSheet.create({
   keyboard: { flex: 1 },
+  fixedContentHeader: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 4, backgroundColor: '#EEF7FF', flexShrink: 0 },
   screen: { flex: 1, backgroundColor: 'transparent' },
   safeArea: { flex: 1, backgroundColor: '#EEF7FF' },
   backdropTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 270, backgroundColor: '#EAF5FF' },
