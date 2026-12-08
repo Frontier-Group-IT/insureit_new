@@ -11,7 +11,7 @@ export function automaticAdjustment(baseline:EndorsementFinancialBaseline,revise
    // Unchanged input calculations must not manufacture an adjustment for legacy rounded totals.
    if(roundFinancial(revised[k])!==roundFinancial(baseline.calculated[k]))delta[k]=roundFinancial(roundFinancial(revised[k])-roundFinancial(baseline.recorded[k]));
  }
- return {recorded:baseline.recorded,protected:baseline.protected,delta,reason:reason.trim()};
+ return {recorded:baseline.recorded,protected:baseline.protected,delta,reason};
 }
 export const hasFinancialDifference=(delta:FinancialTotals)=>financialKeys.some(k=>delta[k]!==0);
 export function validFinancialTotals(t:FinancialTotals){return financialKeys.every(k=>Number.isFinite(t[k])&&Math.abs(t[k])<=9999999999.99);}
@@ -47,4 +47,13 @@ export function financialBaselineFromSnapshot(snapshot:unknown,protectedValues:b
    calculated=roundTotals({premium,payin:(pi.commercial_basis==="NET_PREMIUM_PERCENT"?premium*n(pi.projected_commission_percent)/100:n(pi.projected_commission_amount))+n(pi.insurer_scheme_amount),payout:po.payout_basis==="NET_PREMIUM_PERCENT"?premium*n(po.partner_payout_percent)/100:n(po.partner_payout_amount??po.gross_payout)});
  }
  return {recorded,calculated,protected:protectedValues,previousAdjustment};
+}
+
+export function confirmAutomaticAdjustment(baseline:EndorsementFinancialBaseline|null,request:AutomaticAdjustmentRequest,proposed:FinancialTotals){
+ if(!baseline||!request||typeof request.reason!=="string"||!request.recorded||!request.delta||!validFinancialTotals(request.recorded)||!validFinancialTotals(request.delta)||!validFinancialTotals(proposed)||financialKeys.some(k=>proposed[k]<0))return {ok:false as const,error:"Financial values could not be verified. Reload before saving."};
+ const actual=automaticAdjustment(baseline,proposed,request.reason.trim());
+ if(request.protected!==baseline.protected||financialKeys.some(k=>request.recorded[k]!==baseline.recorded[k]||request.delta[k]!==actual.delta[k]))return {ok:false as const,error:"Financial records or calculated amounts changed. Reload and review the endorsement."};
+ if(hasFinancialDifference(actual.delta)&&baseline.previousAdjustment)return {ok:false as const,error:"Accounts must reconcile the earlier adjustment before another financial endorsement."};
+ if(hasFinancialDifference(actual.delta)&&(actual.reason.length<5||actual.reason.length>2000))return {ok:false as const,error:"Enter a reason for the calculated financial adjustment."};
+ return {ok:true as const,plan:{...actual,calculated:baseline.calculated,proposed:roundTotals(proposed)}};
 }
