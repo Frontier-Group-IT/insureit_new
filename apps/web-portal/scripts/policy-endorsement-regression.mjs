@@ -38,7 +38,8 @@ assert.match(inline,/v_before #>> '\{premium,cpa_amount\}'/);
 assert.match(actions,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
 const form=read("../components/policy-unified-form.tsx");
 assert.match(form,/prepareEndorsementCopy\(/);
-assert.match(form,/confirmed:endorsementApproved,uploadedCopy/);
+assert.match(form,/confirmed:endorsementApproved,masterCorrectionConfirmed:!conversion&&isMotorPolicy,uploadedCopy/);
+assert.match(form,/not a transfer of ownership/);
 assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
 console.log("Inline endorsement upload and posted-premium source guards passed");
 
