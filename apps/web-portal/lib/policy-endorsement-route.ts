@@ -7,3 +7,6 @@ export function chooseEndorsementEditor(line:string,intakeType:string,explicitCo
  if(line==="Non Motor")return explicitConversion||!allowSameLine||intakeType!=="non_motor"?"conversion":"same-line";
  return "same-line";
 }
+
+/** Direct Edit Policy entry; no intake is created or required. */
+export function directPolicyEndorsementHref(policyId:string){return `/policies/${encodeURIComponent(policyId)}/edit?endorsement_direct=1`;}
