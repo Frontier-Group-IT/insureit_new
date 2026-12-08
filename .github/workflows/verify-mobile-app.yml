@@ -97,6 +97,9 @@ jobs:
       - name: Customer Profile document popup regression
         run: node apps/mobile-app/scripts/customer-profile-document-popup-regression.mjs
 
+      - name: Customer Insurance Quote navy header and bottom tabs regression
+        run: node apps/mobile-app/scripts/customer-insurance-quote-header-tabs-regression.mjs
+
       - name: Customer shared profile photo avatar regression
         run: node apps/mobile-app/scripts/customer-header-profile-photo-regression.mjs
 
