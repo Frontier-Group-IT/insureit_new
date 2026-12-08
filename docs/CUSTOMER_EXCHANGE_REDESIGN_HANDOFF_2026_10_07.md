@@ -1530,3 +1530,8 @@ Before adding more major marketplace features:
 3. seed or create controlled real test listings through the actual seller flow
 4. only after behavioral acceptance decide whether to merge / publish production OTA
 5. keep valuation / intelligence deferred until evidence exists
+
+
+## 2026-12-08 — Customer Exchange Sell reference redesign
+
+**2026-12-08 — Customer App Exchange Sell reference redesign (branch-only):** compact navy/orange Sell tabs (Sell only), responsive truck hero using existing bundled category artwork, four-step horizontal progress, compact fleet cards using existing authenticated CustomerVehicleArtwork with selected account and vehicle IDs, real active-listing lock and functional local All/Available/Listed filter. Preserve draft, photo, review, Add Vehicle, refresh and submission contracts; no schema/API/native changes. Reference-specific standalone photo unavailable, and promotional copy avoids unsupported buyer/value guarantees. Mobile CI and installed iOS/Android visual/authenticated QA UNVERIFIED; no merge/OTA/native build without approval.
