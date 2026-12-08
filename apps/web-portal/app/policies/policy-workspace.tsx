@@ -651,11 +651,13 @@ function PolicyTypeLink({ policy, openingDocumentId, onOpenDocument }: { policy:
         
         {businessLine === "Motor" && product && product.toLowerCase() !== category.toLowerCase() ? <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{product}</span> : null}
       </Link>
-      {policyCopy && !policy.matchedHistory ? (
-        <button type="button" onClick={() => onOpenDocument(policyCopy)} disabled={openingDocumentId === policyCopy.id} aria-label={`Open policy copy for ${policy.policy_no}`} title={policyCopy.file_name ? `Open policy copy: ${policyCopy.file_name}` : "Open policy copy"} className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7c3aed] transition hover:bg-[#E9D5FF] hover:text-[#6D28D9] disabled:cursor-wait disabled:opacity-50">
+      {policyCopy ? (
+        <button type="button" onClick={() => onOpenDocument(policyCopy)} disabled={openingDocumentId === policyCopy.id} aria-label={`Open original policy copy for ${policy.policy_no}`} title="View Original Copy" className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7c3aed] transition hover:bg-[#E9D5FF] hover:text-[#6D28D9] disabled:cursor-wait disabled:opacity-50">
           <Files className="h-3.5 w-3.5" />
         </button>
       ) : null}
+
+      {(policy.historyVersions??[]).slice().reverse().map((version,index)=><Link key={version.id} prefetch={false} href={`/policies/endorsement-document/${encodeURIComponent(version.id)}`} target="_blank" rel="noreferrer" aria-label={`View endorsement ${index+1} copy`} title={`View endorsement ${index+1} copy`} className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#53D6D0] text-white transition hover:bg-[#30BDB7]"><Files className="h-3.5 w-3.5" /></Link>)}
     </div>
   );
 }
