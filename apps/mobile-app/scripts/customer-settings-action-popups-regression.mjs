@@ -47,8 +47,8 @@ assert.match(tabs, /paddingBottom: Math\.max\(bottomInset, 10\)/, 'Bottom inset 
 console.log('Inline Profile feedback and confirmed sign-out regression passed; Language removed.');
 
 const help = readFileSync('apps/mobile-app/components/customer-help-safety-menu.tsx', 'utf8');
-assert.match(screen, /<View style=\{styles.card\}>\s*<SectionHeader title="Device Security" icon="shield-lock-outline"/, 'Security heading inside card');
-assert.match(screen, /<View style=\{styles.card\}>\s*<SectionHeader title="Help &amp; Support" icon="headset" \/>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded \/>/, 'Support header and embedded rows in one card');
+assert.match(screen, /<View style=\{styles.card\}>\s*<SectionHeader title="Device Security" iconSource=\{deviceSecurityArtwork\}/, 'Security heading inside card');
+assert.match(screen, /<View style=\{styles.card\}>\s*<SectionHeader title="Help &amp; Support" iconSource=\{helpSupportArtwork\} \/>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded \/>/, 'Support header and embedded rows in one card');
 assert.match(screen, /rowIcon: \{ width: 27, alignItems: 'center' \}/);
 assert.match(screen, /updateIcon: \{ width: 27, alignItems: 'center' \}/);
 assert.match(screen, /name="fingerprint" size=\{19\}/);
@@ -60,3 +60,11 @@ assert.match(help, /compactIcon:\{width:27,alignItems:'center'\}/);
 assert.match(help, /embedded \? styles.embeddedCard : styles.card/);
 assert.match(screen, /onValueChange=\{\(value\) => void changeBiometricLock\(value\)\}/);
 assert.match(screen, /onPress=\{\(\) => void checkForUpdate\(\)\}/);
+
+assert.match(screen, /<Image source=\{iconSource\} style=\{styles.cardHeaderArtwork\} resizeMode="contain" \/>/);
+assert.match(screen, /cardHeaderArtwork: \{ width: 27, height: 27 \}/);
+for (const name of ['device-security.png', 'help-support.png']) {
+  const bytes = readFileSync('apps/mobile-app/assets/custom-icons/profile/' + name);
+  assert.equal(bytes.subarray(0,8).toString('hex'), '89504e470d0a1a0a', name + ' is PNG');
+}
+assert.deepEqual(readFileSync('apps/mobile-app/assets/custom-icons/profile/help-support.png'), readFileSync('apps/web-portal/public/assets/customer-3d-icons/help_and_support.png'), 'Reuse existing Help artwork unchanged');
