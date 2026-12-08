@@ -248,7 +248,7 @@ export async function updateIssuedLifeHealthPolicy(formData: FormData, endorseme
     rm_name: rmName,
     rm_employee_id: rmEmployeeId,
     updated_at: new Date().toISOString(),
-  ,policy_no:requestedPolicyNumber,remarks,source_intermediary_id:sourceId},case:{
+    policy_no:requestedPolicyNumber,remarks,source_intermediary_id:sourceId},case:{
     business_line: businessLine,
     sourcing_date: proposalDate,
     insurance_company_id: insurerId,

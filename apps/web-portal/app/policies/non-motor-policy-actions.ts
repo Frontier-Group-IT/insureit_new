@@ -161,8 +161,13 @@ export async function updateNonMotorPolicy(policyId: string, payload: NonMotorPo
     if(!Number.isFinite(netPremium)||!Number.isFinite(gstAmount)||grossPremium===null||Math.abs(grossPremium-netPremium-gstAmount)>0.011)return {ok:false,error:"Premium totals do not reconcile."};
     const {data:insurer,error:insurerError}=await admin.from("insurance_companies").select("id").eq("id",insurerId).eq("is_active",true).eq("segment","general").maybeSingle();
     if(insurerError||!insurer)return {ok:false,error:"Select an active general insurer."};
+    const {data:sourceRow,error:sourceError}=await admin.from("intermediaries").select("id,associate_employee_id").eq("intermediary_code",sourceResolution.source.intermediaryCode).eq("account_status","active").eq("intermediary_type",sourceResolution.source.intermediaryType==="POSP"?"posp":sourceResolution.source.intermediaryType==="MISP"?"misp":"partner").maybeSingle();
+    if(sourceError||!sourceRow)return {ok:false,error:"Lead source changed. Reload before saving."};
+    const employee=sourceRow.associate_employee_id?await admin.from("employees").select("full_name").eq("id",sourceRow.associate_employee_id).maybeSingle():null;
+    if(employee?.error)return {ok:false,error:"RM details unavailable."};
     return saveFullPolicyEndorsement(id,payload.endorsement,"Non Motor",{name:clean(payload.customer.insuredName),address:clean(payload.customer.address),phone:normalizePhone(payload.customer.phone),email:clean(payload.customer.email)},{
       policy:{
+    source_intermediary_id:sourceRow.id,rm_employee_id:sourceRow.associate_employee_id,
     insurance_company_id:insurerId,
     policy_no:policyNumber,
     policy_no_normalized:normalizedPolicy,
@@ -178,7 +183,7 @@ export async function updateNonMotorPolicy(policyId: string, payload: NonMotorPo
     intermediary_type:sourceResolution.source.intermediaryType,
     intermediary_code:sourceResolution.source.intermediaryCode,
     lead_source:sourceResolution.source.leadSource,
-    rm_name:clean(payload.source.rmName)||null,
+    rm_name:employee?.data?.full_name??(clean(payload.source.rmName)||null),
     remarks:clean(additional.remarks)||null,
     calculation_version:"non_motor_commercial_v1",
   },details:{
