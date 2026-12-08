@@ -1,14 +1,14 @@
 Partner production OTA trigger
-release=partner-vehicle-manufacturer-logo-removal
+release=partner-original-policy-history
 source=verified-merged-main
-source_pr=5637
-source_merge=e4f76c41beda003f796f2c363bf4578dc46c3f10
-reviewed_main=5188629ffd9e799365f10ba7a98b81dd399d49a7
-reason=publish-approved-manufacturer-logo-removal-after-automatic-release-review-gate
+source_pr=5718
+source_merge=075ba0cf5a5e6802d27932d2314bbbc684163fc4
+reviewed_main=a177a29fced53fe9bff3998d9bb1a139da4f2d5d
+reason=publish-approved-history-after-applied-migration-and-successful-preview
 channel=production
 runtime=0.2.0
-requested=2026-12-07
-backend_changes=false
+requested=2026-12-08
+backend_changes=already_applied_20261208120533
 no_native_build=true
 no_apk=true
 no_aab=true
