@@ -100,6 +100,9 @@ jobs:
       - name: Customer Insurance Quote navy header and bottom tabs regression
         run: node apps/mobile-app/scripts/customer-insurance-quote-header-tabs-regression.mjs
 
+      - name: Customer Pay Challan navy header and bottom tabs regression
+        run: node apps/mobile-app/scripts/customer-challan-header-tabs-regression.mjs
+
       - name: Customer shared profile photo avatar regression
         run: node apps/mobile-app/scripts/customer-header-profile-photo-regression.mjs
 
