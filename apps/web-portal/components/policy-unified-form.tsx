@@ -142,7 +142,7 @@ type Props = {
   authoritativeInitialValues?: boolean;
 };
 
-type FormState = Required<Omit<PolicyUnifiedInitialValues, "policyId" | "policyCode" | "payoutReceived" | "payoutPayments" | "payinReceipts">>;
+type FormState = Required<Omit<PolicyUnifiedInitialValues, "policyId" | "policyCode" | "payoutReceived" | "payoutPayments" | "payinReceipts" | "insuredAddress">>;
 type ApplyGroups = { ownerIdentity: boolean; ownerAddress: boolean; vehicleIdentity: boolean; technical: boolean; compliance: boolean; finance: boolean };
 type VehicleRegistrationMode = "registered" | "unregistered";
 type CommercialModal = "payin" | "payout" | null;
