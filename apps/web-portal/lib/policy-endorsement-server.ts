@@ -11,11 +11,16 @@ import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 function isMissingEndorsementColumn(error:{code:string;message:string},column:string){
  return ["42703","PGRST204"].includes(error.code)&&error.message.toLowerCase().includes(column);
 }
-type InsuredDetails={insured_name:string;insured_address:string|null;insured_phone:string|null};
+type InsuredDetails={insured_name:string;insured_address:string|null;insured_phone:string|null;insured_email?:string|null;email_overridden?:boolean};
 type VehicleDetails={registration:string;chassis:string;engine:string;specification:Record<string,string>};
 export async function loadEndorsedCustomerDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,customerId:string,strict=false){
- const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
+ const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone,insured_email,email_overridden").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
  if(!error)return data;
+ if(isMissingEndorsementColumn(error,"insured_email")||isMissingEndorsementColumn(error,"email_overridden")){
+   const previous=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
+   if(!previous.error)return previous.data;
+   if(!strict&&isMissingEndorsementColumn(previous.error,"insured_phone")){const legacy=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<Omit<InsuredDetails,"insured_phone">>();if(!legacy.error)return legacy.data?{...legacy.data,insured_phone:null}:null;}
+ }
  // A rolling deployment can encounter the old schema. Keep old endorsed values,
  // never replace them with master data; an endorsement write still fails closed.
  if(!strict&&isMissingEndorsementColumn(error,"insured_phone")){
@@ -87,7 +92,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
    if(checks.some(x=>x.error))throw Error("Endorsement financial status unavailable");
    financiallySettled=checks.some(x=>Boolean(x.data?.length));
  }
- return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
+ return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),intakePolicyType:String(i.data.policy_type),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
 export async function loadEndorsementHistory(policyId:string,readOnly=false):Promise<EndorsementHistory[]>{

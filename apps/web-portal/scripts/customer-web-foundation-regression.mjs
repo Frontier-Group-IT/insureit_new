@@ -359,3 +359,16 @@ assert(addVehicleForm.includes("Please check the details and try again.") && add
 assert(!addVehicleForm.includes('role="alert"'), "Remove inline vehicle save error banner");
 assert(addVehicleForm.includes("event.preventDefault()") && addVehicleForm.includes("new FormData(event.currentTarget)") && addVehicleForm.includes("startTransition(() => formAction(data))"), "Prevent automatic reset of entered fields on failed save");
 assert(addVehicleForm.includes("return { ...await action(previous, data) }"), "Identical repeated save errors must reopen the modal");
+
+
+const vehicleOnboardingCss = read("app/customer/(protected)/add-vehicle/vehicle-onboarding.css");
+const vehicleRc = read("components/customer-portal/customer-rc-lookup.tsx");
+const vehiclePreview = read("app/api/customer/vehicle-image-preview/route.ts");
+assert(addVehiclePage.includes("vehicle-onboarding-cards") && vehicleOnboardingCss.includes("repeat(3,minmax(0,1fr))"), "Add Vehicle desktop uses three equal cards");
+for (const field of ["make","model","year","registrationDate","class","chassis","engine","fuel","capacityGvw","capacityEngine","capacitySeating","fitnessDate","pucDate","roadTaxDate","nationalPermitDate","localPermitDate"]) assert(addVehiclePage.includes('"'+field+'"'), "Existing vehicle field retained: "+field);
+assert(addVehiclePage.includes("create_customer_vehicle_v2"), "Preserve canonical vehicle save RPC");
+assert(vehicleRc.includes('name="registration"') && vehicleRc.includes("vehicle-onboarding-registration-display"), "Single submitted registration with ownership display");
+assert(vehicleRc.includes('fetch("/api/customer/rc-lookup"') && vehicleRc.includes("requestId!==generation.current"), "RC lookup and stale response protection");
+assert(vehicleRc.includes("/api/customer/vehicle-image-preview?") && vehicleRc.includes("imageFailed") && vehicleRc.includes("setArtwork(null)"), "Dynamic artwork and reset/fallback");
+assert(vehiclePreview.includes("getCustomerServerAccessToken()") && vehiclePreview.includes('auth.profile.role !== "customer"') && vehiclePreview.includes('get_accessible_customer_contexts') && vehiclePreview.includes("row.customer_id === account"), "Cookie and bearer preview retain account authorization");
+assert(vehiclePreview.includes("private, no-store"), "Artwork preview remains private");

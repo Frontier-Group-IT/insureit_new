@@ -1,3 +1,4 @@
+import { policyEndorsementHref } from "@/lib/policy-endorsement-route";
 import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
@@ -187,7 +188,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           <p className="mt-1 text-[8px] leading-4 text-rose-700">Review and Policy Onboarding actions are disabled for this intake.</p>
           {(!automatic && (reviewer || finalizer) || canEndorse) ? <div data-duplicate-intake-actions className="mt-3 grid grid-cols-1 gap-2 min-[480px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
             <Link href={duplicateMatch.kind === "registered_policy" ? `/policies/${duplicateMatch.policyId}/edit` : `/policy-intakes/${duplicateMatch.intakeId}`} className="order-2 flex min-h-9 min-w-0 items-center justify-center rounded-lg border border-rose-200 bg-white px-2 py-2 text-center text-[9px] font-semibold leading-tight text-rose-800 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 min-[480px]:order-1">{duplicateMatch.kind === "registered_policy" ? "View Existing Policy" : "View Earlier Intake"}</Link>
-            {canEndorse && endorsementTarget ? <Link href={`/policies/${endorsementTarget}/edit?endorsement_intake=${encodeURIComponent(id)}`} className="order-1 flex min-h-9 min-w-0 items-center justify-center rounded-lg bg-[#17365D] px-2 py-2 text-center text-[9px] font-bold leading-tight text-white transition hover:bg-[#214A7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9CB9E6] min-[480px]:order-2">Process as Endorsement</Link> : null}
+            {canEndorse && endorsementTarget ? <Link href={policyEndorsementHref(endorsementTarget,id)} className="order-1 flex min-h-9 min-w-0 items-center justify-center rounded-lg bg-[#17365D] px-2 py-2 text-center text-[9px] font-bold leading-tight text-white transition hover:bg-[#214A7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9CB9E6] min-[480px]:order-2">Process as Endorsement</Link> : null}
           </div> : null}
         </section> : null}
         {!duplicateCheck.ok ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[8.5px] leading-4 text-amber-900">Duplicate protection could not be verified. Review and Policy Onboarding actions are temporarily disabled.</div> : null}

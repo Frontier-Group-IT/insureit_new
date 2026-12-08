@@ -99,7 +99,16 @@ assert.match(css,/\[data-customer-theme="dark"\] \.customer-claims-page \.claims
 
 const addVehicle = read("../app/customer/(protected)/add-vehicle/page.tsx");
 const homePage = read("../app/customer/(protected)/home/page.tsx");
-assert.equal((addVehicle.match(/customer-vehicle-form-grid grid/g)||[]).length,3,"All vehicle onboarding sections use workspace responsive grids");
+const onboardingCss = read("../app/customer/(protected)/add-vehicle/vehicle-onboarding.css");
+assert.equal((addVehicle.match(/className="vehicle-onboarding-fields"/g)||[]).length,3,"All three onboarding cards retain their own responsive field grids");
+assert.match(addVehicle,/className="vehicle-onboarding-cards"/,"Vehicle detail cards use a shared grid");
+assert.match(onboardingCss,/\.vehicle-onboarding-cards\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,"Desktop workspace uses three equal cards");
+assert.match(onboardingCss,/\.vehicle-onboarding-fields\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"Each detail card uses two field columns");
+assert.match(onboardingCss,/@container customer-workspace \(max-width:1050px\)\{\.vehicle-onboarding-cards\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"Medium workspace wraps cards");
+assert.match(onboardingCss,/@container customer-workspace \(max-width:650px\)\{[^\n]*\.vehicle-onboarding-cards\{grid-template-columns:minmax\(0,1fr\)/,"Narrow workspace stacks cards");
+assert.match(onboardingCss,/@container customer-workspace \(max-width:360px\)\{\.vehicle-onboarding-fields\{grid-template-columns:minmax\(0,1fr\)/,"Very narrow workspace stacks fields");
+assert.match(onboardingCss,/\.vehicle-onboarding-card\{[^}]*min-width:0/,"Cards cannot force horizontal overflow");
+assert.doesNotMatch(addVehicle,/customer-vehicle-form-grid grid/,"Old full-width five-column grids must not override the new layout");
 assert.match(css,/container-name:customer-workspace;/);
 assert.match(css,/container-type:inline-size;/);
 assert.match(css,/\.customer-viewport-content\s*\{\s*box-sizing:border-box;\s*width:100%;\s*min-width:0;\s*max-width:100%;/);

@@ -174,3 +174,62 @@ do $$begin
  if (select contact_name from public.customers limit 1)<>'Original insured' then raise exception 'Shared customer changed'; end if;
 end$$;
 \echo Same-line Non-Motor, Life and Health transaction regression passed.
+
+
+-- Complete editor transaction fixture: extend synthetic schema only, never production.
+alter table public.policies add column status text default 'active', add column policy_term text;
+alter table public.non_motor_policy_details add column annual_turnover numeric, add column deductible numeric, add column proposal_number text, add column previous_insurer text, add column previous_policy_number text, add column previous_claims text, add column add_ons text, add column warranties text, add column special_conditions text, add column endorsements text, add column remarks text, add column additional_details jsonb;
+alter table public.life_health_cases add column intermediary_mobile text, add column rm_code text;
+alter table public.policy_payin_details add column tds_percent numeric, add column tds_amount numeric, add column payin_after_tds numeric;
+alter table public.policy_intermediary_payouts add column intermediary_type text, add column intermediary_code text, add column retention_amount numeric;
+create table public.policy_date_otp_approvals(id uuid primary key,requester_id uuid,operation text,existing_policy_id uuid,issuance_date date,policy_number text,verified_at timestamptz,consumed_at timestamptz,resulting_policy_id uuid);
+grant select,update on public.policy_date_otp_approvals to service_role;
+
+\ir ../migrations/20261208100000_full_policy_endorsement_editor.sql
+
+insert into public.policy_intake_requests(id,policy_type,status,assigned_to_profile_id,ocr_fields,storage_bucket,storage_path)
+select ('00000000-0000-0000-0000-000000000'||(n+100))::uuid,case n when 11 then 'non_motor' when 12 then 'life' else 'health' end,'in_review','00000000-0000-0000-0000-000000000001',jsonb_build_array(jsonb_build_object('key','policy_number','value','NEW'||n)),'policy-documents','full/'||n||'.pdf' from generate_series(11,13) n;
+insert into public.policy_intake_documents(id,intake_id,is_current,storage_bucket,storage_path,file_name,mime_type,file_size)
+select ('00000000-0000-0000-0000-000000000'||(n+120))::uuid,('00000000-0000-0000-0000-000000000'||(n+100))::uuid,true,'policy-documents','full/'||n||'.pdf','full.pdf','application/pdf',200 from generate_series(11,13) n;
+insert into storage.objects select storage_bucket,storage_path from public.policy_intake_documents where storage_path like 'full/%';
+-- Keep dates valid even when CI is replayed months later.
+update public.policies set issuance_date=(now() at time zone 'Asia/Kolkata')::date where policy_no in ('NEW11','NEW12','NEW13');
+set role service_role;
+do $$declare n int; p public.policies%rowtype; patch jsonb; details jsonb; case_patch jsonb; premium jsonb; payload jsonb; iid uuid; did uuid;
+begin
+ for n in 11..13 loop
+ select * into p from public.policies where id=('00000000-0000-0000-0000-0000000000'||n)::uuid;
+ iid:=('00000000-0000-0000-0000-000000000'||(n+100))::uuid;
+ did:=('00000000-0000-0000-0000-000000000'||(n+120))::uuid;
+ patch:=to_jsonb(p)||jsonb_build_object('policy_no','FULL'||n,'policy_product','Endorsed product '||n,'premium_amount',2200,'insured_declared_value',450000,'end_date',p.end_date+1);
+ select to_jsonb(pr)||jsonb_build_object('net_premium',2200,'gross_premium',2200,'gst_amount',0) into premium from public.policy_premium_details pr where pr.policy_id=p.id;
+ if n=11 then
+   select to_jsonb(d)||jsonb_build_object('risk_title','Full risk','risk_location','Updated location','sum_insured',450000,'warranties','Updated warranty') into details from public.non_motor_policy_details d where d.policy_id=p.id;
+   case_patch:=null;
+ else
+   select to_jsonb(d)||jsonb_build_object('payment_mode','UPI','payment_frequency','Monthly','proposal_number','FULLPROP'||n) into details from public.life_health_policy_details d where d.policy_id=p.id;
+   select to_jsonb(c)||jsonb_build_object('payment_mode','UPI','payment_frequency','Monthly','proposal_number','FULLPROP'||n,'product_name','Endorsed product '||n,'premium_amount',2200) into case_patch from public.life_health_cases c where c.final_policy_id=p.id;
+ end if;
+ payload:=jsonb_build_object('policy',jsonb_build_object('businessLine',p.business_line,'policyNumber','FULL'||n,'remarks','Full edit'),'endorsement',jsonb_build_object('customerRevision','2026-12-01 UTC','confirmed',true,'financialAuthorized',true,'master',jsonb_build_object('name','Full insured '||n,'address','New address','phone','9999999998','registration','','chassis','','engine',''),'sameLine',jsonb_build_object('fullEditRequired','1'),'fullEdit',jsonb_build_object('policy',patch,'details',details,'case',case_patch,'premium',premium,'email','full@example.test')));
+ -- Stale revision must never change the row or complete the intake.
+ begin
+ perform public.save_policy_endorsement_v1(p.id,iid,did,p.updated_at-interval '1 second','00000000-0000-0000-0000-000000000001',payload,null);
+ raise exception 'Stale full endorsement accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_POLICY_CHANGED' then raise; end if; end;
+ perform public.save_policy_endorsement_v1(p.id,iid,did,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,null);
+ end loop;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from public.policies where policy_no in ('FULL11','FULL12','FULL13') and premium_amount=2200 and insured_declared_value=450000)<>3 then raise exception 'Full current policies missing'; end if;
+ if (select count(*) from public.policy_endorsements where before_details#>>'{policy,policy_no}' in ('NEW11','NEW12','NEW13') and after_details#>>'{policy,policy_no}' in ('FULL11','FULL12','FULL13'))<>3 then raise exception 'Full immutable history missing'; end if;
+ if (select count(*) from public.policy_endorsement_numbers where normalized_number in ('TEST11','TEST12','TEST13','NEW11','NEW12','NEW13','FULL11','FULL12','FULL13'))<>9 then raise exception 'Prior/current aliases missing'; end if;
+ if (select count(*) from public.policy_intake_requests where status='completed' and storage_path like 'full/%')<>3 then raise exception 'Full intakes not completed'; end if;
+ if not exists(select 1 from public.non_motor_policy_details where risk_title='Full risk' and warranties='Updated warranty') then raise exception 'Full risk detail missing'; end if;
+ if (select count(*) from public.life_health_cases where payment_frequency='Monthly' and proposal_number like 'FULLPROP%')<>2 then raise exception 'Full Life/Health case data missing'; end if;
+ if (select count(*) from public.policy_endorsed_customer_details where insured_email='full@example.test' and email_overridden)<>3 then raise exception 'Policy-local email missing'; end if;
+ if (select contact_name from public.customers limit 1)<>'Original insured' then raise exception 'Shared master mutated'; end if;
+ if (select count(*) from public.policy_documents where document_type='policy_copy')<>8 or (select count(*) from public.policy_documents where document_type='endorsement_copy')<>11 then raise exception 'Document version count incorrect'; end if;
+ if has_function_privilege('authenticated','public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid)','execute') then raise exception 'Client endorsement permission leaked'; end if;
+end$$;
+\echo Full Non-Motor, Life and Health endorsement regression passed.
