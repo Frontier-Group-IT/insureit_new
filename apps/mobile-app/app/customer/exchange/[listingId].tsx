@@ -274,7 +274,6 @@ export default function ExchangeVehicleDetailScreen() {
             <MaterialCommunityIcons name="arrow-left" size={21} color="#FFFFFF" />
           </Pressable>
           <Text style={styles.topBarTitle}>Vehicle details</Text>
-          <View style={styles.circleButtonSpacer} />
         </View>
         <View style={styles.centerState}>
           <View style={styles.stateIcon}><MaterialCommunityIcons name="alert-circle-outline" size={28} color="#A36A0A" /></View>
@@ -316,10 +315,9 @@ export default function ExchangeVehicleDetailScreen() {
       <StatusBar style="light" backgroundColor="#081F48" />
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.circleButton}>
-          <MaterialCommunityIcons name="arrow-left" size={21} color="#0F1D33" />
+          <MaterialCommunityIcons name="arrow-left" size={21} color="#FFFFFF" />
         </Pressable>
         <Text style={styles.topBarTitle}>Vehicle details</Text>
-        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -610,8 +608,7 @@ const styles = StyleSheet.create({
 
   topBar: { minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#081F48', borderBottomWidth: 1, borderBottomColor: '#12305F' },
   circleButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18345F', borderWidth: 1, borderColor: '#2E4870' },
-  circleButtonSpacer: { width: 40, height: 40 },
-  topBarTitle: { flex: 1, textAlign: 'center', color: '#FFFFFF', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  topBarTitle: { flex: 1, marginLeft: 12, textAlign: 'left', color: '#FFFFFF', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
 
   centerState: { flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F8FA' },
   stateIcon: { width: 54, height: 54, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },
