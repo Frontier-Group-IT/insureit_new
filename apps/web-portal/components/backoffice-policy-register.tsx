@@ -158,7 +158,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                 ) : null}
                 <div className="min-w-0">
                   <p className="truncate text-[14px] font-bold text-[#17203A]">{row.matchedHistory?.policyNumber||row.policy_no}</p>
-                  <p className="mt-0.5 truncate text-[10px] text-[#64748B]">{row.matchedHistory?"Old Policy Details":pretty(row.policy_type)}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-[#64748B]">{pretty(row.policy_type)}</p>
                 </div>
               </div>
               <PolicyStatus status={row.status} />
@@ -209,7 +209,7 @@ export function BackofficePolicyRegister({ rows }: { rows: Row[] }) {
                     ) : null}
                     <Link prefetch={false} href={policyVersionHref(row.id,row.matchedHistory)} className="block min-w-0 hover:text-[#17365D] hover:underline">
                       <span className="block truncate font-bold text-[#0F172A]">{row.matchedHistory?.policyNumber||row.policy_no}</span>
-                      <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{row.matchedHistory?"Old Policy Details":pretty(row.policy_type)}</span>
+                      <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{pretty(row.policy_type)}</span>
                     </Link>
                   </div>
                 </td>
