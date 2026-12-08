@@ -73,8 +73,11 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
     finally{if(requestId===generation.current)setBusy(false);}
   }
   const search=<div className={account?"min-w-0":"min-w-0 sm:col-span-2"}>
-    <label htmlFor="customer-rc-registration" className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>
-    <div className="mt-1 flex gap-2"><input id="customer-rc-registration" name="registration" aria-label="Registration number" value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
+    {account?<div className="vehicle-onboarding-search-heading">
+      <span className="vehicle-onboarding-search-icon"><CarFront aria-hidden="true"/></span>
+      <div className="min-w-0"><label htmlFor="customer-rc-registration">Find Vehicle by RC Number <span aria-hidden="true">*</span></label><p id="customer-rc-help">Fetch your vehicle details automatically</p></div>
+    </div>:<label htmlFor="customer-rc-registration" className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>}
+    <div className="mt-1 flex gap-2"><input id="customer-rc-registration" name="registration" aria-label="Registration number" aria-describedby={account?"customer-rc-help":undefined} value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
     {notice&&<p role="alert" className="mt-1 text-[11px] text-[#A43B49]">{notice}</p>}
   </div>;
   if(!account)return search;

@@ -13,7 +13,21 @@
 .vehicle-onboarding-benefits svg{grid-row:span 2;width:23px;height:23px;color:#d74656}
 .vehicle-onboarding-benefits>div:nth-child(2) svg{color:#07867e}.vehicle-onboarding-benefits>div:nth-child(3) svg{color:#245c87}
 .vehicle-onboarding-benefits strong{font-size:11px;line-height:1.2}.vehicle-onboarding-benefits small{font-size:10px;color:#475569}
-.vehicle-onboarding-search{background:#fff;border:1px solid #e9edf1;padding:6px 8px;border-radius:10px;box-shadow:0 3px 10px #12263f0b;max-width:580px}
+.vehicle-onboarding-search{background:#eaf2fc;border:1px solid #a4bedd;padding:8px 10px;border-radius:10px;box-shadow:0 3px 12px #15364e12;max-width:580px}
+.vehicle-onboarding-search-heading{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.vehicle-onboarding-search-icon{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:7px;background:#d3e4f8;color:#17365f}
+.vehicle-onboarding-search-icon svg{width:18px;height:18px}
+.customer-add-vehicle-page .vehicle-onboarding-search-heading label{display:block;font-size:12px;line-height:1.3;font-weight:750;color:#17365f;cursor:text}
+.vehicle-onboarding-search-heading label span{color:#be3450}
+.vehicle-onboarding-search-heading p{margin:1px 0 0;font-size:10px;line-height:1.3;color:#475569}
+.customer-add-vehicle-page .vehicle-onboarding-search input[name="registration"]{background:#fff;border-color:#829fbe;font-weight:600;letter-spacing:.025em}
+.customer-add-vehicle-page .vehicle-onboarding-search input[name="registration"]:focus-visible{outline:2px solid #3478c6;outline-offset:1px;border-color:#3478c6}
+.vehicle-onboarding-search:focus-within{border-color:#5289ca}
+.customer-compact[data-customer-theme="dark"] .customer-add-vehicle-page .vehicle-onboarding-search{border-color:#638bb7;box-shadow:none}
+.customer-compact[data-customer-theme="dark"] .customer-add-vehicle-page .vehicle-onboarding-search-heading label{color:var(--customer-dark-text)}
+.customer-compact[data-customer-theme="dark"] .vehicle-onboarding-search-heading p{color:var(--customer-dark-muted)}
+.customer-compact[data-customer-theme="dark"] .customer-add-vehicle-page .vehicle-onboarding-search input[name="registration"]{background:var(--customer-dark-surface);color:var(--customer-dark-text);border-color:#638bb7}
+.customer-compact[data-customer-theme="dark"] .vehicle-onboarding-search-heading label span{color:#ff9cae}
 .vehicle-onboarding-art{position:relative;text-align:center;min-width:0;align-self:center;padding-top:0}
 .vehicle-onboarding-art img{width:100%;height:clamp(150px,20vw,255px);object-fit:contain;filter:drop-shadow(0 12px 9px #172b3b24)}
 .vehicle-onboarding-art img[data-default-artwork="true"]{width:min(100%,520px);height:clamp(180px,23cqw,270px);object-fit:contain;object-view-box:inset(17% 0 23% 0);margin-inline:auto}
