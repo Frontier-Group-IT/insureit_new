@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ActivityIndicator, Alert, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from 'react-native';
+import { Platform, ActivityIndicator, Alert, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
 import { Card, Screen } from '@/components/ui';
@@ -31,6 +31,8 @@ type ComplianceKey = 'fitness' | 'puc' | 'road_tax' | 'national_permit' | 'local
 type ErrorPopupState = { title: string; message: string; actionLabel?: string; onAction?: () => void } | null;
 
 export default function AddVehicleScreen() {
+  const { width: windowWidth } = useWindowDimensions();
+  const heroHeight = Math.min(210, Math.max(170, (windowWidth - 28) * 0.54));
   const router = useRouter();
   const params = useLocalSearchParams<{ fromExchange?: string | string[] }>();
   const fromExchangeParam = Array.isArray(params.fromExchange) ? params.fromExchange[0] : params.fromExchange;
@@ -464,13 +466,14 @@ export default function AddVehicleScreen() {
   }
 
   return (
-    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware">
+    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware" fixedContentHeader={
+      <View style={styles.heroCopy}>
+        <Text style={styles.compactTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Add Vehicle</Text>
+        <Text style={styles.modalSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Register and protect your vehicle.</Text>
+      </View>
+    }>
       <View style={styles.vehicleHero}>
-        <View style={styles.heroCopy}>
-          <Text style={styles.compactTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Add Vehicle</Text>
-          <Text style={styles.modalSub}>Register your vehicle and manage its protection in one place.</Text>
-        </View>
-        <View pointerEvents="none" style={styles.heroArtwork}>
+        <View pointerEvents="none" style={[styles.heroArtwork, { height: heroHeight }]}>
           <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} />
         </View>
       </View>
@@ -793,9 +796,9 @@ function formatDisplayDate(value: string) { const parsed = parseDate(value); ret
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  vehicleHero: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 16, backgroundColor: '#EAF3FF', paddingHorizontal: 10, paddingTop: 0, paddingBottom: 2, marginBottom: 4 },
-  heroCopy: { flex: 1, minWidth: 0, paddingBottom: 0 },
-  heroArtwork: { width: '42%', height: 100, alignItems: 'center', justifyContent: 'center' },
+  vehicleHero: { alignItems: 'center', width: '100%', paddingTop: 0, paddingBottom: 0, marginBottom: 4 },
+  heroCopy: { width: '100%', minWidth: 0 },
+  heroArtwork: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   heroImage: { width: '100%', height: '100%' },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   cancelButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -803,7 +806,7 @@ const styles = StyleSheet.create({
   cancelText: { color: '#475569', fontSize: 14, fontWeight: '600' },
   saveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   actionDim: { opacity: 0.65 },
-  modalSub: { color: palette.slate, fontSize: 10, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2, maxWidth: 290 },
+  modalSub: { color: palette.slate, fontSize: 10, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 0 },
   modalClose: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   compactTitle: { color: palette.navy, fontSize: 18, fontWeight: '800', marginBottom: 3, marginTop: 0, letterSpacing: 0 },
   formCard: { borderRadius: 16, padding: 0, gap: 9, backgroundColor: '#FFFFFF', borderWidth: 0, shadowOpacity: 0, elevation: 0 },

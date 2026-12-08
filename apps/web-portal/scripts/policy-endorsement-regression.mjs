@@ -39,7 +39,7 @@ assert.match(actions,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
 const form=read("../components/policy-unified-form.tsx");
 assert.match(form,/prepareEndorsementCopy\(/);
 assert.match(form,/confirmed:endorsementApproved,masterCorrectionConfirmed:!conversion&&isMotorPolicy,uploadedCopy/);
-assert.match(form,/not a transfer of ownership/);
+assert.match(read("../components/endorsement-confirm-dialog.tsx"),/no ownership transfer/);
 assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
 console.log("Inline endorsement upload and posted-premium source guards passed");
 
@@ -305,3 +305,14 @@ assert.match(successToast,/replaceState\(window\.history\.state,"",url\.pathname
 assert.match(successToast,/clearTimeout\(timer\)/);
 assert.match(successToast,/role="status" aria-live="polite"/);
 console.log("Endorsement right-side one-shot success toast regression passed");
+
+const compactConfirm=read("../components/endorsement-confirm-dialog.tsx");
+assert.match(form,/endorsement&&endorsementConfirmOpen\?<EndorsementConfirmDialog/);
+assert.match(form,/submitPolicy\(dateApprovalRequired,true\)/);
+assert.match(form,/financialBaseline\?\.previousAdjustment/);
+assert.match(compactConfirm,/max-w-\[360px\]/);
+assert.match(compactConfirm,/dialog\.showModal\(\)/);
+assert.match(compactConfirm,/cancelRef\.current\?\.focus\(\)/);
+assert.match(compactConfirm,/no ownership transfer/);
+assert.doesNotMatch(compactConfirm,/The original policy copy and endorsement history will be preserved/);
+console.log("Compact endorsement confirmation dialog regression passed");
