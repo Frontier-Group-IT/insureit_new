@@ -289,6 +289,8 @@ end$$;
 
 
 \ir ../migrations/20261208140000_automatic_endorsement_adjustment.sql
+\ir ../migrations/20261208160000_fix_endorsement_specification_json_operator_precedence.sql
+\ir ../migrations/20261208160000_fix_endorsement_specification_json_operator_precedence.sql
 insert into public.accounts_invoice_lines(policy_id)
 select id from public.policies where id in ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000016');
 insert into storage.objects
@@ -308,6 +310,7 @@ do $$declare n int; p public.policies%rowtype; snap jsonb; aftersnap jsonb; payl
   if n>=15 then
    payload:=jsonb_set(public.test_endorsement_payload(n),'{policy,policyNumber}',to_jsonb('AUTO'||n));
    payload:=jsonb_set(payload,'{premium,od}',to_jsonb(case when n=15 then '1100' else '1000' end));
+   payload:=jsonb_set(payload,'{endorsement,master,specification}',jsonb_build_object('vehicle_class_code','PCP','make','Synthetic Make','model','Synthetic Model','fuel_type','Diesel','year','2020','rto_state','MP','rto_name','Synthetic RTO','capacity','5'));
    payload:=jsonb_set(payload,'{endorsement,direct}','true');
    payload:=jsonb_set(payload,'{endorsement,uploadedCopy}',copy);
   else
@@ -325,7 +328,14 @@ do $$declare n int; p public.policies%rowtype; snap jsonb; aftersnap jsonb; payl
    perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,jsonb_set(plan,'{recorded,premium}',to_jsonb((booked->>'premium')::numeric+1)),null);
    raise exception 'Stale financial baseline accepted';
   exception when raise_exception then if sqlerrm<>'ENDORSEMENT_AUTO_ADJUSTMENT_CHANGED' then raise; end if; end;
+  if n>=15 then
+   begin
+    perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',jsonb_set(payload,'{endorsement,master,specification,unauthorized_field}','"unexpected"'::jsonb),plan,null);
+    raise exception 'Unauthorized specification accepted';
+   exception when raise_exception then if sqlerrm<>'ENDORSEMENT_MASTER_INVALID' then raise; end if; end;
+  end if;
   perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,plan,null);
+  if n>=15 and not exists(select 1 from public.policy_endorsed_vehicle_details where policy_id=p.id and specification=payload#>'{endorsement,master,specification}') then raise exception 'Motor specification not persisted for %',n; end if;
   aftersnap:=public.policy_endorsement_snapshot_v1(p.id);
   if aftersnap->'premium' is distinct from snap->'premium' or aftersnap->'payin' is distinct from snap->'payin' or aftersnap->'payout' is distinct from snap->'payout' then raise exception 'Protected financial data changed for %',n; end if;
   if n<>16 and not exists(select 1 from public.policy_endorsement_financial_adjustments where policy_id=p.id and premium_delta=change_amount and payout_delta=(delta->>'payout')::numeric and status='Pending review' and proposed_financial_details->'revised'=revised) then raise exception 'Automatic adjustment missing for %',n; end if;
