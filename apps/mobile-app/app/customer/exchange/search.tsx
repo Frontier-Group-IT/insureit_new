@@ -1,9 +1,12 @@
+import { UniversalBottomTabs } from '@/components/ui';
+import { StatusBar } from 'expo-status-bar';
 import { ExchangeListingActions } from '@/components/exchange/ExchangeListingActions';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform,
+  Keyboard,
   Image,
   Modal,
   Pressable,
@@ -13,9 +16,9 @@ import { Platform,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getSelectedCustomerContext } from '@/lib/customer-context';
+import { getSelectedCustomerContext, type CustomerAccountContext } from '@/lib/customer-context';
 import { getExchangeMarketplaceFeed, toggleExchangeFavorite, type ExchangeFeedRow } from '@/lib/exchange';
 
 type FeedRow = ExchangeFeedRow & { cover_url: string | null };
@@ -57,11 +60,14 @@ function matchesBudget(row: FeedRow, budget: Budget) {
 
 export default function ExchangeSearchScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ query?: string | string[]; category?: string | string[] }>();
   const initialQuery = Array.isArray(params.query) ? params.query[0] : params.query;
   const initialCategory = Array.isArray(params.category) ? params.category[0] : params.category;
 
-  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [selectedContext, setSelectedContext] = useState<CustomerAccountContext | null>(null);
+  const customerId = selectedContext?.customer_id ?? null;
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
   const [rows, setRows] = useState<FeedRow[]>([]);
   const [query, setQuery] = useState(initialQuery ?? '');
   const [category, setCategory] = useState(initialCategory || 'All');
@@ -80,12 +86,18 @@ export default function ExchangeSearchScreen() {
     void load();
   }, []);
 
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+
   async function load(asRefresh = false) {
     if (asRefresh) setRefreshing(true);
     else setLoading(true);
     try {
       const context = await getSelectedCustomerContext();
-      setCustomerId(context?.customer_id ?? null);
+      setSelectedContext(context ?? null);
       const data = await getExchangeMarketplaceFeed({ limit: 100 });
       setRows(data as FeedRow[]);
     } finally {
@@ -140,17 +152,18 @@ export default function ExchangeSearchScreen() {
   const activeFilterCount = [category !== 'All', make !== 'All', model !== 'All', year !== 'All', location !== 'All', budget !== 'all'].filter(Boolean).length;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={selectedContext ? ['top'] : ['top', 'bottom']}>
+      <StatusBar style="light" backgroundColor="#071D49" />
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.headerButton}>
-          <MaterialCommunityIcons name="arrow-left" size={21} color="#0F1D33" />
+          <MaterialCommunityIcons name="arrow-left" size={21} color="#FFFFFF" />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>Find a commercial vehicle</Text>
           <Text style={styles.headerSubtitle}>{rows.length} live vehicles loaded</Text>
         </View>
         <Pressable onPress={() => setSheet('filters')} style={styles.headerButton}>
-          <MaterialCommunityIcons name="tune-variant" size={19} color="#0F1D33" />
+          <MaterialCommunityIcons name="tune-variant" size={19} color="#FFFFFF" />
           {activeFilterCount ? <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{activeFilterCount}</Text></View> : null}
         </Pressable>
       </View>
@@ -179,7 +192,7 @@ export default function ExchangeSearchScreen() {
       </View>
 
       <ScrollView
-        style={styles.flex}
+        style={styles.listScroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}
@@ -269,6 +282,8 @@ export default function ExchangeSearchScreen() {
           </Pressable>
         </View>
       ) : null}
+
+      {selectedContext && !keyboardVisible ? <UniversalBottomTabs role="customer" pathname="/customer/exchange/search" bottomInset={insets.bottom} customerContext={selectedContext} inFlow /> : null}
 
       <FilterSheet
         visible={sheet === 'filters'}
@@ -415,13 +430,14 @@ function SortSheet({ visible, value, onChange, onClose }: { visible: boolean; va
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F8FA' },
+  safe: { flex: 1, backgroundColor: '#071D49' },
   flex: { flex: 1 },
-  header: { minHeight: 68, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E9EF' },
-  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F6F8' },
+  listScroll: { flex: 1, backgroundColor: '#F7F8FA' },
+  header: { minHeight: 68, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: '#071D49', borderBottomWidth: 1, borderBottomColor: '#12305F' },
+  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18345F' },
   headerCopy: { flex: 1, paddingHorizontal: 10 },
-  headerTitle: { color: '#0F1D33', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
-  headerSubtitle: { marginTop: 2, color: '#8793A4', fontSize: 7.8, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
+  headerTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  headerSubtitle: { marginTop: 2, color: '#D6E0EF', fontSize: 7.8, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
   filterBadge: { position: 'absolute', top: -2, right: -1, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#164BB8' },
   filterBadgeText: { color: '#FFFFFF', fontSize: 6.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
 

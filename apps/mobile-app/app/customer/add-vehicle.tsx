@@ -32,7 +32,7 @@ type ErrorPopupState = { title: string; message: string; actionLabel?: string; o
 
 export default function AddVehicleScreen() {
   const { width: windowWidth } = useWindowDimensions();
-  const heroHeight = Math.min(210, Math.max(170, (windowWidth - 28) * 0.54));
+  const heroHeight = Math.min(174, Math.max(136, (windowWidth - 28) * 0.44));
   const router = useRouter();
   const params = useLocalSearchParams<{ fromExchange?: string | string[] }>();
   const fromExchangeParam = Array.isArray(params.fromExchange) ? params.fromExchange[0] : params.fromExchange;
@@ -466,9 +466,9 @@ export default function AddVehicleScreen() {
   }
 
   return (
-    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware" fixedContentHeader={
+    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware" whiteContentBackground fixedContentHeader={
       <View style={styles.heroCopy}>
-        <Text style={styles.compactTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Add Vehicle</Text>
+        <Text accessibilityRole="header" style={styles.compactTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Add Vehicle</Text>
         <Text style={styles.modalSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Register and protect your vehicle.</Text>
       </View>
     }>
