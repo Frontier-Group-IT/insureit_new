@@ -26,7 +26,7 @@ type DocumentRow = { id:string; document_type:string; file_name:string; storage_
 type PayinRow = { commercial_status:string|null; commercial_basis:string|null; projected_commission_percent:number|null; projected_commission_amount:number|null; insurer_scheme_amount:number|null; total_projected_payin:number|null; payin_after_tds:number|null };
 type PayoutRow = { commercial_status:string|null; payout_basis:string|null; partner_payout_percent:number|null; partner_payout_amount:number|null; gross_payout:number|null; retention_amount:number|null };
 
-export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string; endorsement_same_line?:string; endorsement_conversion?:string }> }) {
+export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string; endorsement_same_line?:string; endorsement_conversion?:string; endorsement_direct?:string }> }) {
   const resolvedParams = await params;
   const policyEditor = await requirePolicyEditor(resolvedParams.id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
@@ -42,8 +42,9 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={policy.id} history={history} selected={query.history} insurerName={insurer?.data?.name}/></AppShell>;
   }
   // Both intake duplicate and Edit Policy header enter this same route.
-  const endorsement=!error&&policy&&query?.endorsement_intake?await loadEndorsementContext(policy.id,query.endorsement_intake):null;
-  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
+  const endorsementReference=query?.endorsement_direct==="1"?"direct":query?.endorsement_intake;
+  const endorsement=!error&&policy&&endorsementReference?await loadEndorsementContext(policy.id,endorsementReference):null;
+  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,endorsement.intakeId!=="direct"&&query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
   if(endorsementEditor==="same-line"&&!canStartPolicyEditEndorsementForRole(policyEditor.role))notFound();
   if (!error && policy && (policy.business_line === "Life" || policy.business_line === "Health")) {
     const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED === "true" && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,policy.id,"view_policies",true);

@@ -95,7 +95,7 @@ function vehicleCapacity(vehicle: VehicleRow, vehicleClass: string) {
   return stringValue(vehicle.engine_capacity_cc || vehicle.gvw_kg || vehicle.seating_capacity);
 }
 
-export default async function EditPolicyPage({ params, searchParams, fullSameLine=false }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string }>; fullSameLine?:boolean }) {
+export default async function EditPolicyPage({ params, searchParams, fullSameLine=false }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string; endorsement_direct?:string }>; fullSameLine?:boolean }) {
   const { id } = await params;
   const policyEditor = await requirePolicyEditor(id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
@@ -278,7 +278,8 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
 
   if (isNonMotor) {
     const query=await searchParams;
-    const endorsement=query?.endorsement_intake?await loadEndorsementContext(id,query.endorsement_intake):null;
+    const endorsementReference=query?.endorsement_direct==="1"?"direct":query?.endorsement_intake;
+    const endorsement=endorsementReference?await loadEndorsementContext(id,endorsementReference):null;
     const history=process.env.POLICY_ENDORSEMENT_ENABLED==="true"?await loadEndorsementHistory(id):[];
     const correction=await loadEndorsedCustomerDetails(admin,id,customer.id);
     const manufacturers = (await getActiveVehicleManufacturerOptions()).map(option => option.value);
@@ -504,7 +505,8 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
   };
 
   const query = await searchParams;
-  const endorsement = query?.endorsement_intake ? await loadEndorsementContext(id,query.endorsement_intake) : null;
+  const endorsementReference=query?.endorsement_direct==="1"?"direct":query?.endorsement_intake;
+  const endorsement=endorsementReference?await loadEndorsementContext(id,endorsementReference):null;
   const history = process.env.POLICY_ENDORSEMENT_ENABLED === "true" ? await loadEndorsementHistory(id) : [];
 
   const masterRevisionKey = `${customer.updated_at ?? "customer"}:${vehicle.updated_at ?? "vehicle"}`;
