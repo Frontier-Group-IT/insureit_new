@@ -22,6 +22,14 @@ const timelineGroups = [
   { key: "upcoming", label: "Upcoming", description: "Due in 31+ days", icon: CalendarDays },
 ] as const;
 const categoryIcons = { insurance_policy: ShieldCheck, national_permit: FileText, local_permit: FileText, road_tax: Route, puc: Leaf, fitness: ClipboardCheck };
+const referenceLabels: Record<string, string> = {
+  insurance_policy: "Policy No.",
+  national_permit: "National permit ref.",
+  local_permit: "Local permit ref.",
+  road_tax: "Road tax ref.",
+  puc: "PUC certificate no.",
+  fitness: "Fitness certificate no.",
+};
 
 export function CustomerRenewalsRegister({ accountId, items, categories }: {
   accountId: string; items: RenewalRegisterItem[]; categories: RenewalCategory[];
@@ -75,7 +83,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
           const VehicleFallback = /^(TWP|TW|2W)/i.test(item.vehicleType ?? "") ? Bike : CarFront;
           const href = item.key === "insurance_policy" && item.reference ? { pathname: "/customer/policies", query: { account: accountId, q: item.reference } } : { pathname: `/customer/vehicles/${item.vehicleId}`, query: { account: accountId } };
           return <article className={styles.record} key={item.id}>
-            <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <FileText aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={item.reference || item.vehicleNo}>Policy / Ref. No.: <b>{item.reference || item.vehicleNo}</b></Link></div></div>
+            <div className={styles.identity}><span className={styles.logo}>{logo ? <Image src={logo} alt={item.insurerName || "Insurer"} width={36} height={36} unoptimized/> : <FileText aria-hidden="true"/>}</span><div className={styles.reference}><span>{item.title}</span><Link href={href} title={item.reference || `View ${item.title.toLowerCase()} vehicle details`}>{referenceLabels[item.key] ?? "Document reference"}: <b>{item.reference.trim() || "Reference not available"}</b></Link></div></div>
             <div className={styles.field}><span className={styles.vehicleThumb}><FittedVehicleArtwork src={item.vehicleImageUrl ?? vehicleImageEndpoint} recoverySrc={vehicleImageEndpoint} alt="" className={styles.vehicleArtwork} fallback={<VehicleFallback aria-hidden="true"/>}/></span><div><small>Vehicle No.</small><strong>{item.vehicleNo}</strong></div></div>
             <div className={styles.field}><CalendarDays aria-hidden="true"/><div><small>Expiry Date</small><strong>{item.expiry}</strong></div></div>
             <span className={styles.status}><Icon aria-hidden="true"/>{group.label}</span>
