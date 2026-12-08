@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/first-look';
+import { UniversalBottomTabs } from '@/components/ui';
 import { getCurrentSession, getCustomerForUser, getProfile } from '@/lib/auth';
 import {
   requestGuestEnquiryOtp,
@@ -19,6 +21,7 @@ import type { Customer, Profile, Vehicle } from '@/lib/types';
 
 export default function EChallanScreen() {
   const router = useRouter();
+  const pathname = usePathname();
   const { source: routeSource } = useLocalSearchParams<{ source?: ServiceEnquirySource }>();
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -170,11 +173,13 @@ export default function EChallanScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable hitSlop={10} onPress={goBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]}><MaterialCommunityIcons name="chevron-left" size={24} color={palette.navy} /></Pressable>
-        <View style={styles.brand}><BrandLogo width={142} /></View>
-        <View style={styles.headerSpacer} />
-      </View>
+      <StatusBar style="light" backgroundColor={palette.navy} />
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={goBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]}><MaterialCommunityIcons name="chevron-left" size={24} color="#FFFFFF" /></Pressable>
+          <View style={styles.brand}><BrandLogo width={142} inverse /></View>
+          <View style={styles.headerSpacer} />
+        </View>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
@@ -231,6 +236,8 @@ export default function EChallanScreen() {
           <Pressable disabled={busy} onPress={() => void submit()} style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed, busy && styles.disabled]}><Text style={styles.primaryButtonText}>{busy ? 'Sending request…' : 'Get Challan Assistance'}</Text></Pressable>
         )}
       </ScrollView>
+        {isSignedIn ? <UniversalBottomTabs role="customer" pathname={pathname} bottomInset={0} inFlow /> : null}
+      </View>
     </SafeAreaView>
   );
 }
@@ -250,9 +257,10 @@ function formatVehicleNo(value: string) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F4FAFF' },
-  header: { height: 62, paddingHorizontal: 10, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E4EBF3', flexDirection: 'row', alignItems: 'center' },
-  back: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7FAFD' },
+  safe: { flex: 1, backgroundColor: palette.navy },
+  content: { flex: 1, backgroundColor: '#F4FAFF' },
+  header: { height: 62, paddingHorizontal: 10, backgroundColor: palette.navy, borderBottomWidth: 1, borderBottomColor: '#12305F', flexDirection: 'row', alignItems: 'center' },
+  back: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
   brand: { flex: 1, alignItems: 'center' }, headerSpacer: { width: 40 },
   body: { padding: 14, gap: 10, paddingBottom: 30 },
   hero: { minHeight: 176, borderRadius: 22, backgroundColor: palette.navy, padding: 18, overflow: 'hidden', justifyContent: 'center' },
