@@ -725,9 +725,9 @@ export default function ExchangeMarketplaceScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" backgroundColor="#081F48" />
+      <StatusBar style={tab === 'activity' ? 'dark' : 'light'} backgroundColor={tab === 'activity' ? '#FFFFFF' : '#081F48'} />
         <View style={styles.shell}>
-          <PremiumHeader onBack={() => router.replace('/customer/home')} />
+          <PremiumHeader light={tab === 'activity'} onBack={() => router.replace('/customer/home')} />
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
             <CustomerPageSkeleton pathname="/customer/exchange" label="Loading Exchange" />
           </ScrollView>
@@ -744,8 +744,8 @@ export default function ExchangeMarketplaceScreen() {
         <PremiumHeader onBack={() => router.replace('/customer/home')} />
 
         {tab !== 'buy' ? (
-          <View style={[styles.navBar, tab === 'sell' && styles.sellNavBar]}>
-            <NavTab referenceStyle={tab === 'sell'} label="Explore" icon="compass-outline" active={false} onPress={() => setTab('buy')} />
+          <View style={[styles.navBar, (tab === 'sell' || tab === 'activity') && styles.sellNavBar]}>
+            <NavTab referenceStyle={tab === 'sell' || tab === 'activity'} label="Explore" icon="compass-outline" active={false} onPress={() => setTab('buy')} />
             <NavTab referenceStyle={tab === 'sell'} label="Sell" icon="sale" active={tab === 'sell'} onPress={() => setTab('sell')} />
             <NavTab referenceStyle={tab === 'sell'} label="My Exchange" icon="gavel" active={tab === 'activity'} onPress={() => setTab('activity')} />
           </View>
@@ -806,6 +806,7 @@ export default function ExchangeMarketplaceScreen() {
         {tab === 'activity' ? (
           <ExchangeActivityCenter
             activity={activity}
+            marketplacePreview={vehicles.slice(0, 4).map(vehicle => ({ id: vehicle.id, title: vehicle.title, registration: vehicle.registration, year: vehicle.year, location: vehicle.location, image: vehicle.image }))}
             refreshing={refreshing}
             onRefresh={() => void loadExchange(true)}
             onBrowse={() => setTab('buy')}
@@ -852,7 +853,7 @@ function exchangeError(error: unknown) {
   return 'Please try again.';
 }
 
-function PremiumHeader({ onBack }: { onBack: () => void }) {
+function PremiumHeader({ onBack, light = false }: { onBack: () => void; light?: boolean }) {
   const [profileInitial, setProfileInitial] = useState('I');
   useEffect(() => {
     let active = true;
@@ -871,14 +872,14 @@ function PremiumHeader({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <View style={styles.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
-        <MaterialCommunityIcons name="chevron-left" size={25} color="#FFFFFF" />
+    <View style={[styles.header, light && styles.headerMarketplace]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.headerAction, light && styles.headerActionMarketplace, pressed && styles.pressed]}>
+        <MaterialCommunityIcons name="chevron-left" size={25} color={light ? '#10233F' : '#FFFFFF'} />
       </Pressable>
       <View style={styles.headerCopy}>
-        <BrandLogo width={132} inverse />
+        <BrandLogo width={132} inverse={!light} />
       </View>
-      <View style={styles.headerBell}><NotificationBell color="#FFFFFF" /></View>
+      <View style={styles.headerBell}><NotificationBell color={light ? '#10233F' : '#FFFFFF'} /></View>
       <CustomerAccountSwitcherButton initial={profileInitial} />
     </View>
   );

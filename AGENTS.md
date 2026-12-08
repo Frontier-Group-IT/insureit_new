@@ -342,6 +342,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Customer My Exchange reference-layout redesign:** compact My Exchange hero using existing bundled `activity.jpeg` banner with overlay copy, four icon-led genuine Offers/Listings/Saved/Deals counters, pink activity segmented tab, compact accent heading and live marketplace vehicle preview cards when Buying has no activity (explicitly labeled Explore, no fake offers). White header and shared pill navigation only in activity tab; existing transaction callbacks, role scopes, activity counts, empty-state fallback and universal bottom navigation preserved. Extend existing live Exchange regression. **Feature PR pending CI, visual QA, merge and OTA.**
+
 - **2026-12-08 — Customer Web Renewals reference identity and summary emphasis (PR #5682):** IMPLEMENTED on `fix/customer-renewals-document-reference-labels-20261208`: category-specific document labels, `Reference not available` rather than vehicle registration substituted as reference, policy numbers preserved. Prominent six-across responsive KPI summary: icon/title/total top and icon + number-only expired/due badges bottom, category selection/accessibility/filters preserved, no fabricated document numbers. Web CI checks added; latest-main reconciliation, CI, merge, deployment and live verification pending.
 
 
