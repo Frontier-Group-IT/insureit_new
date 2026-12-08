@@ -101,7 +101,7 @@ console.log("Ownership conflict endorsement routing and original-policy verifica
 const versionView=read("../components/policy-endorsement-history.tsx");
 const editRoute=read("../app/policies/[id]/edit/page.tsx");
 const standardEdit=read("../app/policies/[id]/edit/policy-edit-standard.tsx");
-assert.match(versionView,/selected\?"Endorsement Policy Details":"Old Policy Details"/);
+assert.match(versionView,/selected\?"Endorsement Policy Details":"Original Policy Detail"/);
 assert.match(versionView,/version\.before_details\.policy/);
 assert.match(versionView,/version\.before_details\.customer/);
 assert.match(versionView,/version\.before_details\.vehicle/);
