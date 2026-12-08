@@ -7,7 +7,8 @@ const popup = readFileSync('apps/mobile-app/components/customer-settings-action-
 
 assert.match(screen, /<CustomerSettingsActionPopup/, 'Settings must render unified popup');
 assert.doesNotMatch(screen, /title="Language"|setActionDialog\('language'\)/, 'Language setting and action are absent');
-assert.match(screen, /<SettingsRow icon="message-text-outline" title="Feedback"/, 'Feedback is the first Account row');
+assert.doesNotMatch(screen, /<SectionLabel>ACCOUNT<\/SectionLabel>|<SettingsRow[^>]*title="Feedback"/, 'No duplicate standalone Account or Feedback row');
+assert.match(screen, /renderAccountPrivacy\(\(\) => void openFeedback\(\)\)/, 'Account Feedback uses the existing popup handler');
 assert.match(screen, /onPress=\{\(\) => setActionDialog\('sign-out'\)\}/, 'Logout requests confirmation');
 assert.match(screen, /onClose=\{\(\) => setActionDialog\(null\)\}/, 'Cancel and dismiss do not sign out');
 assert.match(screen, /onConfirmSignOut=\{\(\) => \{ setActionDialog\(null\); void signOut\(router\); \}\}/, 'Sign out occurs only after confirmation');
@@ -24,7 +25,7 @@ assert.match(popup, /onPress=\{onClose\}/, 'Cancel dismisses dialog');
 assert.match(popup, /onPress=\{onConfirmSignOut\}/, 'Sign Out action is separately confirmed');
 const profile = readFileSync('apps/mobile-app/app/customer/profile.tsx', 'utf8');
 const legacy = readFileSync('apps/mobile-app/app/customer/settings-app-info.tsx', 'utf8');
-assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
+assert.match(profile, /<Screen title="Profile"[^>]*>[\s\S]*?<CustomerProfileSettings\s+renderAccountPrivacy=\{\(openFeedback\)\s*=>\s*\([\s\S]*?\)\}\s*\/>[\s\S]*?<\/Screen>/, 'Settings inside shared Profile scroll and navigation');
 assert.doesNotMatch(profile, /router\.push\('\/customer\/settings-app-info'\)/, 'No separate settings menu');
 assert.match(legacy, /<Redirect href="\/customer\/profile"\s*\/>/, 'Old settings links redirect to Profile');
 
@@ -36,7 +37,7 @@ assert.match(popup, /rowButton: \{ flex: 1 \}/, 'Sign-out row buttons remain equ
 assert.match(popup, /styles\.button, styles\.primaryButton, styles\.fullButton/, 'Single action uses full button style');
 assert.match(popup, /styles\.button, styles\.primaryButton, styles\.rowButton/, 'Sign-out primary action uses row sizing');
 assert.match(popup, /styles\.button, styles\.secondaryButton, styles\.rowButton/, 'Sign-out cancel uses row sizing');
-for (const label of ['ACCOUNT</SectionLabel>', 'DEVICE SECURITY', 'HELP &amp; SUPPORT', 'Check for updates', '{updateMessage ?']) assert.ok(screen.includes(label), label + ' stays inline');
+for (const label of ['Device Security', 'Help &amp; Support', 'Check for updates', '{updateMessage ?']) assert.ok(screen.includes(label), label + ' stays inline');
 assert.match(tabs, /<ScrollView[\s\S]*?\{children\}[\s\S]*?<\/ScrollView>/, 'Shared Screen scrolls inline settings');
 assert.doesNotMatch(screen, /<ScrollView|<UniversalBottomTabs/, 'No nested screen or tabs');
 assert.match(tabs, /inFlow = false/, 'Other routes retain default overlay behavior');
