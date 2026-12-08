@@ -7,6 +7,7 @@ import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwor
 import { OperationsArtworkCell } from "@/components/operations-artwork-cell";
 import { PolicyCategoryImage } from "@/components/policy-category-image";
 import Link from "next/link";
+import { matchPolicyVersion, policyVersionHref, type PolicySearchVersion } from "@/lib/policy-register-version-search";
 import { CalendarDays, ChevronDown, Files, FileText, Plus, RotateCcw, Search, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,6 +34,9 @@ type NonMotorDetails = { category: string | null; risk_title: string | null; ris
 type PolicyRow = {
   id: string;
   policy_no: string;
+  lead_source?:string|null;
+  historyVersions?:PolicySearchVersion[];
+  matchedHistory?:PolicySearchVersion|null;
   policy_type: string;
   policy_product: string | null;
   business_line: string | null;
@@ -335,16 +339,17 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
     }
   }, [rm, source, visibleSourceOptions]);
 
-  const controlFiltered = useMemo(() => enriched.filter((row) => {
-    const haystack = [row.policy_no, row.business_line, row.policy_type, row.policy_product, row.insurance_companies?.name, row.rm_name, row.vehicles?.vehicle_no, row.vehicles?.chassis_no, row.vehicles?.engine_no, row.customers?.company_name, row.customers?.contact_name, row.intermediary_type, row.intermediary_code, row.source_name, policyCategory(row), riskAssetPrimary(row), riskAssetSecondary(row)].filter(Boolean).join(" ").toLowerCase();
+  const controlFiltered = useMemo(() => enriched.flatMap((row) => {
+    const fields = [row.policy_no, row.business_line, row.policy_type, row.policy_product, row.insurance_companies?.name, row.rm_name, row.vehicles?.vehicle_no, row.vehicles?.chassis_no, row.vehicles?.engine_no, row.customers?.company_name, row.customers?.contact_name, row.intermediary_type, row.intermediary_code, row.source_name, row.lead_source, row.branch_source_code, policyCategory(row), riskAssetPrimary(row), riskAssetSecondary(row)].filter((v):v is string=>typeof v==="string"&&Boolean(v));
+    const identifiers=[row.policy_no,row.vehicles?.vehicle_no,row.vehicles?.chassis_no,row.vehicles?.engine_no,row.intermediary_code,row.branch_source_code].filter((v):v is string=>typeof v==="string"&&Boolean(v));
+    const match=matchPolicyVersion(query,fields,identifiers,row.historyVersions);
     const matchesBusiness = business === "all" || policyBusinessLine(row) === business;
     const matchesSource = source === "all" || policySourceKey(row) === source;
     const matchesRm = isRelationshipManager || rm === "all" || row.rm_name?.trim() === rm;
     const businessDate = policyBusinessDate(row);
     const matchesFromDate = !fromDate || businessDate >= fromDate;
     const matchesToDate = !toDate || businessDate <= toDate;
-    const matchesQuery = !query.trim() || haystack.includes(query.trim().toLowerCase());
-    return matchesBusiness && matchesSource && matchesRm && matchesFromDate && matchesToDate && matchesQuery;
+    return matchesBusiness && matchesSource && matchesRm && matchesFromDate && matchesToDate && match.score>0 ? [{...row,matchedHistory:match.version}] : [];
   }), [business, enriched, fromDate, isRelationshipManager, query, rm, source, toDate]);
 
   const mtdFiltered = useMemo(
@@ -450,7 +455,7 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
     <section
       className="mx-auto max-w-[1480px] overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white shadow-[0_18px_55px_rgba(15,23,42,0.07)]"
       onClickCapture={(event) => {
-        const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="/policies/"][href$="/edit"]') : null;
+        const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="/policies/"][href$="/edit"],a[href^="/policies/"][href*="?history="]') : null;
         if (target) rememberReturnState();
       }}
     >
@@ -601,8 +606,8 @@ function PolicyMobileCard({ policy }: { policy: PolicyRow & { status: string; da
     <article className="mobile-record-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link prefetch={false} href={`/policies/${policy.id}/edit`} className="block truncate text-[15px] font-extrabold text-[#12203B]">{policy.policy_no}</Link>
-          <p className="mt-0.5 truncate text-[12px] text-[#66748A]">{policyBusinessLine(policy)} · {policyCategory(policy)}</p>
+          <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} className="block truncate text-[15px] font-extrabold text-[#12203B]">{policy.matchedHistory?.policyNumber||policy.policy_no}</Link>
+          {policy.matchedHistory?<p className="mt-1 text-[10px] font-semibold text-[#315B9A]">Old Policy Details · row summary is current</p>:null}<p className="mt-0.5 truncate text-[12px] text-[#66748A]">{policyBusinessLine(policy)} · {policyCategory(policy)}</p>
         </div>
         <PolicyStatus policy={policy} />
       </div>
@@ -619,7 +624,7 @@ function PolicyMobileCard({ policy }: { policy: PolicyRow & { status: string; da
         </div>
       </div>
       <div className={`mt-3 grid gap-2 ${isNonMotor ? "grid-cols-1" : "grid-cols-2"}`}>
-        <Link prefetch={false} href={`/policies/${policy.id}/edit`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#111A35] px-3 text-[12px] font-bold text-white">Open policy</Link>
+        <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#111A35] px-3 text-[12px] font-bold text-white">{policy.matchedHistory?"Old Policy Details":"Open policy"}</Link>
         {!isNonMotor ? <Link prefetch={false} href="/claims/new" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#BFD3F7] bg-[#F0F6FF] px-3 text-[12px] font-bold text-[#174EA6]">Report claim</Link> : null}
       </div>
     </article>
@@ -641,11 +646,12 @@ function PolicyTypeLink({ policy, openingDocumentId, onOpenDocument }: { policy:
   const policyCopy = policy.policy_documents?.find((document) => document.document_type === "policy_copy") ?? null;
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Link prefetch={false} href={`/policies/${policy.id}/edit`} title={policy.policy_no} className="min-w-0 text-[12px] text-[#0F172A] hover:text-[#17365D] hover:underline">
+      <Link prefetch={false} href={policyVersionHref(policy.id,policy.matchedHistory,true)} title={policy.matchedHistory?.policyNumber||policy.policy_no} className="min-w-0 text-[12px] text-[#0F172A] hover:text-[#17365D] hover:underline">
         <span className="block truncate"><span className="font-bold">{businessLine}</span><span aria-hidden="true" className="mx-1 text-[11px] font-normal">•</span><span className="font-normal">{category || "-"}</span></span>
+        {policy.matchedHistory?<span className="block truncate text-[9px] font-semibold text-[#315B9A]">Old Policy Details · {policy.matchedHistory.policyNumber}</span>:null}
         {businessLine === "Motor" && product && product.toLowerCase() !== category.toLowerCase() ? <span className="block truncate text-[8.5px] leading-3.5 text-[#7C899B]">{product}</span> : null}
       </Link>
-      {policyCopy ? (
+      {policyCopy && !policy.matchedHistory ? (
         <button type="button" onClick={() => onOpenDocument(policyCopy)} disabled={openingDocumentId === policyCopy.id} aria-label={`Open policy copy for ${policy.policy_no}`} title={policyCopy.file_name ? `Open policy copy: ${policyCopy.file_name}` : "Open policy copy"} className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7c3aed] transition hover:bg-[#E9D5FF] hover:text-[#6D28D9] disabled:cursor-wait disabled:opacity-50">
           <Files className="h-3.5 w-3.5" />
         </button>

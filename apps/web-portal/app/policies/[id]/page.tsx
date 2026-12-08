@@ -1,4 +1,5 @@
-import { loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
+import { EndorsementHistoryPanel, EndorsementVersionActions } from "@/components/policy-endorsement-history";
+import { loadEndorsementHistory, loadEndorsedCustomerDetails, loadEndorsedVehicleDetails } from "@/lib/policy-endorsement-server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Eye, FileText, ShieldCheck } from "lucide-react";
@@ -39,7 +40,7 @@ type PolicyIntakeDocument = { id: string; file_name: string };
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default async function PolicyReadOnlyPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PolicyReadOnlyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?:Promise<{history?:string}> }) {
   const profile = await requireCapability("view_policies");
   if (!profile?.id || !isAppRole(profile.role)) redirect("/access-denied");
   const { id } = await params;
@@ -59,7 +60,16 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
   if (error || !data) notFound();
 
   // Reuse the existing full view/edit page only for an authorized editor.
-  if (policyEditAuthorized) redirect(`/policies/${id}/edit`);
+  const query=await searchParams;
+  const selected=query?.history;
+  if (policyEditAuthorized) redirect(`/policies/${id}/edit${selected?`?history=${encodeURIComponent(selected)}`:""}`);
+  const history=await loadEndorsementHistory(id,true);
+  if(selected){
+    const version=selected==="original"?history[0]:history.find(h=>h.id===selected);
+    const snapshot=version?.before_details.policy as {insurance_company_id?:string}|undefined;
+    const insurer=snapshot?.insurance_company_id?await admin.from("insurance_companies").select("name").eq("id",snapshot.insurance_company_id).maybeSingle():null;
+    return <AppShell title="Old Policy Details" backHref="/policies"><EndorsementHistoryPanel policyId={id} history={history} selected={selected} insurerName={insurer?.data?.name} readOnly/></AppShell>;
+  }
 
   const insuredCorrection = await loadEndorsedCustomerDetails(admin,id,data.customer_id);
   const vehicleCorrection = data.vehicle_id ? await loadEndorsedVehicleDetails(admin,id,data.vehicle_id) : null;
@@ -107,6 +117,7 @@ export default async function PolicyReadOnlyPage({ params }: { params: Promise<{
           <Info label="Intermediary code" value={data.intermediary_code} />
         </div>
         {policyCopy ? <div className="border-t border-[#E5ECF5] bg-white px-5 py-3"><div className="flex flex-col items-start gap-1"><Link href={`/policies/${id}/document`} target="_blank" className="inline-flex items-center gap-2 rounded-xl border border-[#BFD4F5] bg-[#F8FBFF] px-3.5 py-2.5 text-[10px] font-bold text-[#174EA6] transition hover:border-[#8FB4EC] hover:bg-[#EEF5FF]"><FileText className="h-3.5 w-3.5" />View Policy</Link><span className="max-w-[360px] truncate text-[8.5px] text-[#7A8799]">{policyCopy.file_name}</span></div></div> : null}
+        {history.length?<div className="border-t border-[#E5ECF5] px-5 py-3"><EndorsementVersionActions policyId={id} history={history} readOnly/></div>:null}
         <div className="border-t border-[#E5ECF5] bg-[#FBFCFE] px-5 py-4 text-[9.5px] text-[#64748B]">Insurer pay-in, billing, partner payout, retention, margin and settlement controls are intentionally excluded from this read-only view.<Link href="/policies" className="ml-2 font-bold text-[#315B9A] hover:underline">Back to Policy Register</Link></div>
       </section>
     </AppShell>

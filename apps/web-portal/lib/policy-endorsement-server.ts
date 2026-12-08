@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
 import { requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
@@ -88,13 +89,13 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),targetVehicles:eligibleVehicles,intakeId,documentId:String(d.data.id),revision:String(p.data.updated_at),fileName:String(d.data.file_name),incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
-export async function loadEndorsementHistory(policyId:string):Promise<EndorsementHistory[]>{
- const profile=await requirePolicyEditor(policyId);
+export async function loadEndorsementHistory(policyId:string,readOnly=false):Promise<EndorsementHistory[]>{
+ const profile=readOnly?await requireCapability("view_policies"):await requirePolicyEditor(policyId);
  if(!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies"))return [];
  const admin=createSupabaseAdminClient();
  const {data,error}=await admin.from("policy_endorsements").select("id,created_at,before_details,file_name,document_id,original_document_id,original_file_name").eq("policy_id",policyId).order("created_at",{ascending:true}).order("id",{ascending:true}).returns<EndorsementHistory[]>();
  if(error){if(error.code==="42P01"||error.code==="PGRST205")return [];throw Error("Endorsement history unavailable");}
- return (data??[]).map(r=>{if(canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,life_health_case,life_health,non_motor,...safe}=r.before_details;void payin;void payout;
+ return (data??[]).map(r=>{if(!readOnly&&canAccessPolicyCommercials(profile,profile.role==="operations_head_life"))return r;const {payin,payout,life_health_case,life_health,non_motor,...safe}=r.before_details;void payin;void payout;
  const pick=(source:unknown,fields:string[])=>source&&typeof source==="object"&&!Array.isArray(source)?Object.fromEntries(Object.entries(source).filter(([k])=>fields.includes(k))):null;
  const safeNonMotor=pick(non_motor,["category","risk_title","risk_location","occupancy_type","transit_from","transit_to","transit_mode","nature_of_business","liability_type","employee_count","annual_wages","annual_turnover","sum_insured","deductible","proposal_number","previous_insurer","previous_policy_number","previous_claims","add_ons","warranties","special_conditions","endorsements"]);
  if(safeNonMotor&&non_motor&&typeof non_motor==="object")safeNonMotor.risk_details=pick((non_motor as Record<string,unknown>).risk_details,["cargoDescription","projectName","cpmMake","cpmModel","cpmFuel","cpmYear","cpmCapacity","cpmChassis","cpmEngine"]);
