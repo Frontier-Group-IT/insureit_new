@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Search, LoaderCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, LoaderCircle, CarFront, ShieldCheck, Zap } from "lucide-react";
 
 type Details = {
   registrationNumber?:string; registrationDate?:string|null; manufacturer?:string|null;
@@ -20,6 +20,10 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
   const [imageFailed,setImageFailed]=useState(false);
   const [fetched,setFetched]=useState(false);
   const generation=useRef(0);
+  useEffect(()=>{
+    const mirror=document.getElementById("vehicle-onboarding-registration-display");
+    if(mirror instanceof HTMLInputElement)mirror.value=reg;
+  },[reg]);
   function changeRegistration(value:string) {
     generation.current++;
     setReg(value.toUpperCase());setArtwork(null);setImageFailed(false);setFetched(false);setNotice("");setBusy(false);
@@ -67,7 +71,7 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
     }catch(e){if(requestId===generation.current)setNotice(e instanceof Error?e.message:"Vehicle lookup failed. Enter details manually.");}
     finally{if(requestId===generation.current)setBusy(false);}
   }
-  const search=<div className="min-w-0">
+  const search=<div className={account?"min-w-0":"min-w-0 sm:col-span-2"}>
     <label className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>
     <div className="mt-1 flex gap-2"><input name="registration" aria-label="Registration number" value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
     {notice&&<p role="alert" className="mt-1 text-[11px] text-[#A43B49]">{notice}</p>}
@@ -79,9 +83,9 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
       <h1>Vehicle Onboarding</h1>
       <p>Add a new vehicle, capture details, and get it compliant for insurance in a few simple steps.</p>
       <div className="vehicle-onboarding-benefits">
-        <div><strong>3 Easy Steps</strong><small>Quick &amp; guided</small></div>
-        <div><strong>Compliant</strong><small>As per regulations</small></div>
-        <div><strong>Faster Onboarding</strong><small>Get insured sooner</small></div>
+        <div><CarFront aria-hidden="true"/><strong>3 Easy Steps</strong><small>Quick &amp; guided</small></div>
+        <div><ShieldCheck aria-hidden="true"/><strong>Compliant</strong><small>As per regulations</small></div>
+        <div><Zap aria-hidden="true"/><strong>Faster Onboarding</strong><small>Get insured sooner</small></div>
       </div>
       <div className="vehicle-onboarding-search">{search}</div>
     </div>
