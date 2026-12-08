@@ -135,9 +135,9 @@ export default function PolicyDetailScreen() {
             <Text style={styles.quickSectionHeading}>Quick Actions</Text>
             <View style={styles.quickGrid}>
               <QuickAction iconKind="policy-document" label="Policy Document" onPress={() => void openFirstDocument()} />
-              <QuickAction disabled={Boolean(historical)} iconKind="renew-policy" label="Renew Policy" onPress={() => router.push('/renewals' as never)} />
-              <QuickAction disabled={Boolean(historical)} iconKind="raise-claim" label="Raise Claim" onPress={() => router.push('/claims' as never)} />
-              <QuickAction disabled={Boolean(historical)} iconKind="customer-details" label="Customer Details" onPress={() => data.customer.id ? router.push(`/customer/${data.customer.id}` as never) : undefined} />
+              <QuickAction iconKind="renew-policy" label="Renew Policy" onPress={() => router.push('/renewals' as never)} disabled={Boolean(historical)} />
+              <QuickAction iconKind="raise-claim" label="Raise Claim" onPress={() => router.push('/claims' as never)} disabled={Boolean(historical)} />
+              <QuickAction iconKind="customer-details" label="Customer Details" onPress={() => data.customer.id ? router.push(`/customer/${data.customer.id}` as never) : undefined} disabled={Boolean(historical)} />
             </View>
           </View>
 
