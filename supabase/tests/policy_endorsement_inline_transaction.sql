@@ -429,3 +429,29 @@ begin
  if has_function_privilege('authenticated','public.manage_endorsement_copy_v1(uuid,uuid,uuid,uuid,text,text,text,bigint)','execute') then raise exception 'Client management permission leaked'; end if;
 end;$test$;
 reset role;
+
+
+\ir ../migrations/20261208190000_lock_historical_endorsement_copies.sql
+set role service_role;
+do $test$
+declare p_id uuid; old_doc uuid; latest_doc uuid; original_doc uuid; expected uuid;
+begin
+ select policy_id into p_id from public.policy_endorsements group by policy_id having count(*)>1 limit 1;
+ if p_id is null then raise exception 'Sequential endorsement fixture missing'; end if;
+ select document_id,original_document_id into old_doc,original_doc from public.policy_endorsements where policy_id=p_id order by created_at,id limit 1;
+ select document_id into latest_doc from public.policy_endorsements where policy_id=p_id order by created_at desc,id desc limit 1;
+ if old_doc=latest_doc then raise exception 'Historical fixture invalid'; end if;
+ foreach old_doc in array array[old_doc,original_doc] loop
+ begin
+ perform public.manage_endorsement_copy_v1(p_id,old_doc,'00000000-0000-0000-0000-000000000001',null,'delete',null,null,null);
+ raise exception 'Historical copy deletion accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_HISTORICAL' then raise; end if; end;
+ begin
+ perform public.manage_endorsement_copy_v1(p_id,old_doc,'00000000-0000-0000-0000-000000000001',null,'replace','invalid','invalid.pdf',200);
+ raise exception 'Historical copy replacement accepted';
+ exception when raise_exception then if sqlerrm<>'ENDORSEMENT_COPY_HISTORICAL' then raise; end if; end;
+ end loop;
+ select id into expected from public.policy_endorsement_copy_revisions where source_document_id=latest_doc order by created_at desc,id desc limit 1;
+ perform public.manage_endorsement_copy_v1(p_id,latest_doc,'00000000-0000-0000-0000-000000000001',expected,'delete',null,null,null);
+end;$test$;
+reset role;

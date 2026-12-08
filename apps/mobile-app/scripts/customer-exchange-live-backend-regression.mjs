@@ -284,6 +284,15 @@ for (const [style, color] of [['title', '#FFFFFF'], ['subtitle', '#F1E8FF'], ['h
 }
 if (!activity.includes("eyebrow: { color: '#BC3158'")) throw new Error('My Exchange badge colour changed unexpectedly');
 
+// All three post-selection Sell steps must show account-scoped model artwork, not the generic icon.
+const selectedSummary = sell.slice(sell.indexOf('function SelectedVehicleSummary('), sell.indexOf('function ReadOnlyField('));
+if (sell.split('<SelectedVehicleSummary customerId={customerId} vehicle={selectedVehicle} draft={draft} />').length !== 4) throw new Error('Details, Photos and Review must pass the selected account to vehicle artwork');
+for (const token of ['CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, customer_id: customerId, make: vehicle.make, model: vehicle.model, year: vehicle.year, vehicle_type: vehicle.vehicle_type }}', 'customerVehicleFallback(', 'resizeMode="contain"', 'styles.selectedArtwork', 'styles.fleetArtworkImage', 'draft.registration || vehicle.vehicle_no', 'draft.year || vehicle.year', 'name="check-circle"']) {
+  if (!selectedSummary.includes(token)) throw new Error('Selected vehicle artwork contract missing: ' + token);
+}
+if (selectedSummary.includes('vehicleIcon(vehicle)')) throw new Error('Selected summary must use artwork instead of generic icon');
+if (!sell.includes('selectedArtwork: { width: 82, height: 52, flexShrink: 0')) throw new Error('Selected vehicle artwork must remain compact and proportionate');
+
 // Exchange search reuses the existing navy customer Home navigation without changing its tab catalogue.
 for (const needle of ['<StatusBar style="light" backgroundColor="#071D49" />', "headerTitle: { color: '#FFFFFF'", "headerSubtitle: { marginTop: 2, color: '#D6E0EF'", 'name="arrow-left" size={21} color="#FFFFFF"', 'name="tune-variant" size={19} color="#FFFFFF"', 'setSelectedContext(context ?? null)', 'selectedContext && !keyboardVisible', 'pathname="/customer/exchange/search" bottomInset={insets.bottom} customerContext={selectedContext} inFlow', "Keyboard.addListener('keyboardDidShow'", "Keyboard.addListener('keyboardDidHide'", "listScroll: { flex: 1, backgroundColor: '#F7F8FA' }"]) if (!search.includes(needle)) throw new Error('Exchange search navy shell missing: ' + needle);
 if (!/\{compareIds\.length > 0 \? \([\s\S]*?<View style=\{styles\.compareBar\}>[\s\S]*?\) : null\}\s*\{selectedContext && !keyboardVisible \? <UniversalBottomTabs/.test(search)) throw new Error('Compare actions must remain above in-flow customer tabs');
