@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const page=readFileSync(new URL("../apps/web-portal/app/customer/(protected)/add-policy/page.tsx",import.meta.url),"utf8");
+const fields=readFileSync(new URL("../apps/web-portal/app/customer/(protected)/add-policy/policy-reference-fields.tsx",import.meta.url),"utf8");
+const selection=readFileSync(new URL("../apps/web-portal/components/customer-portal/customer-policy-selections.tsx",import.meta.url),"utf8");
+for(const label of ["Vehicle Information","Coverage Plan","Policy Details","Upload Policy Copy","CustomerPolicyVehicleField numberOnly","create_customer_external_policy","resolveCustomerWebScope(accountId)","This vehicle already has an active policy"]) assert.ok(page.includes(label),label);
+for(const value of ["Package","Third Party","SAOD","Bundled","Long Term Package","Long Term Third Party"]) assert.ok(selection.includes(value),value);
+assert.ok(selection.includes('name="type" value={product}'));
+assert.ok(selection.includes('type="button" aria-pressed={active}'));
+assert.ok(fields.includes('name="copy"'));
+assert.ok(fields.includes('disabled={!enabled}'));
+assert.ok(fields.includes('input.current.files=transfer.files'));
+console.log("Customer Web Add Policy reference source regression passed");

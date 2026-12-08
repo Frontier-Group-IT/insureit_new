@@ -348,6 +348,10 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Customer Web Add Policy reference redesign:** IMPLEMENTED on feature branch `ui/customer-web-add-policy-reference-20261208`: pastel illustrated hero (local SVG approximation), section anchors, four-card responsive layout, vehicle number only, existing product values synchronized with three coverage choices, optional amounts and drag/drop policy copy. Existing save action, account scope, active-policy guard, RPC and server upload validation retained. CI and authenticated visual QA UNVERIFIED; no migration, merge or deployment.
+
+
+
 - 2026-12-08 — Endorsement draft PDF remove/replace: compact delete and replace icons for locally selected PDF across Motor and full Non Motor/Life/Health endorsement editors; cancellation and invalid replacement preserve prior valid selection, input resets for same-file reselection. Existing original and intake source documents stay immutable; no historical document removal or original-copy correction implemented. Branch `fix/endorsement-draft-document-controls-20261208`; CI and authenticated QA pending. No migration or deployment.
 
 - **2026-12-08 — Customer My Exchange reference-layout redesign:** compact My Exchange hero using existing bundled `activity.jpeg` banner with overlay copy, four icon-led genuine Offers/Listings/Saved/Deals counters, pink activity segmented tab, compact accent heading and live marketplace vehicle preview cards when Buying has no activity (explicitly labeled Explore, no fake offers). White header and shared pill navigation only in activity tab; existing transaction callbacks, role scopes, activity counts, empty-state fallback and universal bottom navigation preserved. Extend existing live Exchange regression. **Feature PR pending CI, visual QA, merge and OTA.**
