@@ -258,3 +258,14 @@ assert.match(autoSql,/ENDORSEMENT_AUTO_ADJUSTMENT_PREVIOUS/);
 assert.match(autoSql,/proposed_financial_details/);
 assert.match(autoSql,/where policy_id=p.id for update/);
 console.log("Automatic financial differences, unchanged amounts, positive and negative deltas, and server revalidation passed");
+
+// Draft-only document actions must not mutate booked or source intake documents.
+const draftControls=read("../components/full-endorsement-editor-controls.tsx");
+for(const [source,setter] of [[form,"setEndorsementPdf"],[draftControls,"setPdf"]]){
+ assert.ok(source.includes("Remove selected endorsement PDF"));
+ assert.ok(source.includes("Replace selected endorsement PDF"));
+ assert.ok(source.includes("<Trash2 size={14}/>")&&source.includes("<RefreshCw size={14}/>"));
+ assert.ok(source.includes(setter+"(null)")&&source.includes(setter+"(file)"));
+ assert.ok(source.includes('e.target.value="";if(!file)return;'));
+}
+console.log("Draft endorsement PDF remove/replace controls and picker cancellation regression passed");
