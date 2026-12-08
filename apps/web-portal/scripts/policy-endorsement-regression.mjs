@@ -290,6 +290,22 @@ assert.match(availability,/i\+=500/);
 assert.match(form,/OriginalCopyRecovery/);
 console.log("Original copy recovery and batched storage availability source safeguards passed");
 
+const successToast=read("../components/policy-endorsement-success-toast.tsx");
+for(const editorPath of ["../app/policies/[id]/edit/page.tsx","../app/policies/[id]/edit/policy-edit-standard.tsx"]){
+ const editor=read(editorPath);
+ assert.match(editor,/query\?\.endorsement_saved==="1"&&history\.length\?<PolicyEndorsementSuccessToast/);
+ assert.doesNotMatch(editor,/Policy endorsement saved successfully\./);
+}
+assert.match(successToast,/setTimeout\(\(\)=>setVisible\(false\),3500\)/);
+assert.match(successToast,/fixed right-4 top-20/);
+assert.match(successToast,/createPortal\(/);
+assert.match(successToast,/document\.body/);
+assert.match(successToast,/searchParams\.delete\("endorsement_saved"\)/);
+assert.match(successToast,/replaceState\(window\.history\.state,"",url\.pathname\+url\.search\+url\.hash\)/);
+assert.match(successToast,/clearTimeout\(timer\)/);
+assert.match(successToast,/role="status" aria-live="polite"/);
+console.log("Endorsement right-side one-shot success toast regression passed");
+
 const compactConfirm=read("../components/endorsement-confirm-dialog.tsx");
 assert.match(form,/endorsement&&endorsementConfirmOpen\?<EndorsementConfirmDialog/);
 assert.match(form,/submitPolicy\(dateApprovalRequired,true\)/);
