@@ -10,7 +10,7 @@ const data = read("../lib/customer-web-phase2-data.ts");
 const helper = read("../app/customer/(protected)/renewals/renewal-timeline.ts");
 const compiled = ts.transpileModule(helper, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const { renewalGroup, monthKey, shiftMonth, inRenewalRange } = await import("data:text/javascript," + encodeURIComponent(compiled));
-for (const [days, expected] of [[-1,"overdue"],[0,"due"],[30,"due"],[31,"upcoming"],[45,"upcoming"],[180,"upcoming"]]) assert.equal(renewalGroup(days),expected);
+for (const [days, expected] of [[-1,"overdue"],[0,"due"],[30,"due"],[31,"due"],[45,"due"],[46,"upcoming"],[180,"upcoming"]]) assert.equal(renewalGroup(days),expected);
 assert.equal(shiftMonth("2026-12",1),"2027-01");
 assert.equal(shiftMonth("2027-01",-1),"2026-12");
 assert.equal(monthKey("2027-05-31"),"2027-05");
@@ -31,7 +31,7 @@ assert.ok(css.includes("repeat(6,minmax(0,1fr))"));
 assert.ok(css.includes('.category[aria-pressed="true"]'));
 assert.ok(css.includes('prefers-reduced-motion:no-preference'));
 assert.ok(page.includes("resolveCustomerWebScope(params.account)"));
-assert.ok(page.includes("loadCustomerRenewals(account.id, true)"));
+assert.ok(page.includes("loadCustomerRenewals(account.id, false)"));
 assert.ok(page.includes("expiryDate: item.expiry_date"));
 assert.ok(data.includes("includeUpcoming = false"));
 assert.ok(data.includes("CUSTOMER_RENEWAL_DUE_WINDOW_DAYS = 45"));
@@ -67,3 +67,8 @@ console.log("Customer Renewals calendar removal, overdue text-only color, preser
 assert.ok(css.includes('.group[data-tone="due"] { --tone:var(--due-tone)'));
 assert.ok(css.includes('.days[data-due="true"]'));
 assert.ok(register.includes('data-due={group.key === "due"}'));
+
+assert.ok(register.includes('item.status === "expired" || item.status === "due"'));
+assert.ok(!register.includes('<option value="upcoming">'));
+assert.ok(!register.includes('key: "upcoming"'));
+assert.ok(register.includes("Due within 45 days"));

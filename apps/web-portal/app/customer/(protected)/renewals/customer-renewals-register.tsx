@@ -20,10 +20,17 @@ const expiredStatusIcon = "/assets/customer-renewals/expired-alert-icon.webp";
 const dueStatusIcon = "/assets/customer-renewals/due-warning-icon.webp";
 const timelineGroups = [
   { key: "overdue", label: "Overdue", description: "Past due date", icon: Clock3 },
-  { key: "due", label: "Due Soon", description: "Due within 30 days", icon: Hourglass },
-  { key: "upcoming", label: "Upcoming", description: "Due in 31+ days", icon: CalendarDays },
+  { key: "due", label: "Due Soon", description: "Due within 45 days", icon: Hourglass },
 ] as const;
 const categoryIcons = { insurance_policy: ShieldCheck, national_permit: FileText, local_permit: FileText, road_tax: Route, puc: Leaf, fitness: ClipboardCheck };
+const categoryArtwork: Record<string, string> = {
+  insurance_policy: "/assets/customer-renewals/category-policy.png",
+  national_permit: "/assets/customer-renewals/category-national-permit.png",
+  local_permit: "/assets/customer-renewals/category-local-permit.png",
+  road_tax: "/assets/customer-renewals/category-road-tax.png",
+  puc: "/assets/customer-renewals/category-puc.png",
+  fitness: "/assets/customer-renewals/category-fitness.png",
+};
 const referenceLabels: Record<string, string> = {
   insurance_policy: "Policy No.",
   national_permit: "National permit ref.",
@@ -42,11 +49,12 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
   const [range, setRange] = useState("6");
   const [currentMonth] = useState(() => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 7));
   const [activeCategory, setActiveCategory] = useState<string>(() => categories.reduce<RenewalCategory | undefined>((best, cat) => !best || cat.count > best.count ? cat : best, undefined)?.key ?? "insurance_policy");
-  const vehicles = useMemo(() => Array.from(new Map(items.map(item => [item.vehicleId, item.vehicleNo])).entries()).sort((a,b) => a[1].localeCompare(b[1])), [items]);
-  const filtered = useMemo(() => items.filter(item => {
+  const pendingItems = useMemo(() => items.filter(item => item.status === "expired" || item.status === "due"), [items]);
+  const vehicles = useMemo(() => Array.from(new Map(pendingItems.map(item => [item.vehicleId, item.vehicleNo])).entries()).sort((a,b) => a[1].localeCompare(b[1])), [pendingItems]);
+  const filtered = useMemo(() => pendingItems.filter(item => {
     const matches = [item.vehicleNo, item.title, item.reference, item.expiry, item.insurerName || ""].some(value => value.toLowerCase().includes(query.trim().toLowerCase()));
     return matches && (vehicle === "all" || item.vehicleId === vehicle) && (status === "all" || renewalGroup(item.daysUntil) === status);
-  }), [items, query, vehicle, status]);
+  }), [pendingItems, query, vehicle, status]);
   const ranged = filtered.filter(item => inRenewalRange(item.expiryDate, item.daysUntil, currentMonth, range));
   const counts = new Map<string, number>();
   const expiredCounts = new Map<string, number>();
@@ -57,7 +65,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
     if (item.status === "due") dueCounts.set(item.key, (dueCounts.get(item.key) ?? 0) + 1);
   }
   const records = ranged.filter(item => item.key === activeCategory).sort((a,b) => a.daysUntil - b.daysUntil);
-  const options = items.flatMap(item => [item.vehicleNo, item.title, item.reference, item.insurerName || ""]);
+  const options = pendingItems.flatMap(item => [item.vehicleNo, item.title, item.reference, item.insurerName || ""]);
   const groups = timelineGroups.map(group => ({ ...group, records: records.filter(item => renewalGroup(item.daysUntil) === group.key) })).filter(group => group.records.length);
 
   return <section className={`customer-renewals-page customer-register-panel ${styles.page}`}>
@@ -69,7 +77,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
     <div className={styles.filters}>
       <label className={`customer-register-control ${styles.control}`}><Search aria-hidden="true"/><CustomerSearchAutocomplete label="Search renewals" value={query} onChange={setQuery} options={options} hints={["Search policy, vehicle no., or ref. no…"]} className="min-w-0 w-full text-[12px]"/></label>
       <label className={styles.control}><CarFront aria-hidden="true"/><select aria-label="Filter by vehicle" value={vehicle} onChange={e => setVehicle(e.target.value)}><option value="all">All Vehicles</option>{vehicles.map(([id,no]) => <option key={id} value={id}>{no}</option>)}</select></label>
-      <label className={styles.control}><Layers aria-hidden="true"/><select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All Status</option><option value="overdue">Overdue</option><option value="due">Due Soon</option><option value="upcoming">Upcoming</option></select></label>
+      <label className={styles.control}><Layers aria-hidden="true"/><select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All Status</option><option value="overdue">Overdue</option><option value="due">Due Soon</option></select></label>
       <label className={styles.control}><CalendarDays aria-hidden="true"/><select aria-label="Filter by date range" value={range} onChange={e => setRange(e.target.value)}><option value="3">Next 3 Months</option><option value="6">Next 6 Months</option><option value="12">Next 12 Months</option><option value="all">All Dates</option></select></label>
     </div>
     </div>
@@ -79,7 +87,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
         const selected = activeCategory === cat.key;
         return <button key={cat.key} type="button" className={styles.category} data-category={cat.key} aria-pressed={selected} aria-label={`${cat.title}: ${counts.get(cat.key) ?? 0} total, ${expiredCounts.get(cat.key) ?? 0} expired, ${dueCounts.get(cat.key) ?? 0} due`} onClick={() => setActiveCategory(cat.key)}>
           <span className={styles.categoryTop}>
-            <span className={styles.categoryIcon}><Icon aria-hidden="true"/></span>
+            <span className={styles.categoryIcon}>{categoryArtwork[cat.key] ? <Image src={categoryArtwork[cat.key]} alt="" width={30} height={30} unoptimized/> : <Icon aria-hidden="true"/>}</span>
             <span className={styles.categoryTitle}>{cat.title}</span>
             <strong className={styles.categoryTotal}>{counts.get(cat.key) ?? 0}</strong>
           </span>
