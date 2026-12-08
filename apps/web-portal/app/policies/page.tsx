@@ -1,3 +1,4 @@
+import { availablePolicyCopyIds } from "@/lib/policy-copy-availability";
 import { redirect } from "next/navigation";
 import { enrichPolicyRegisterVersions, type PolicyRegisterVersionData } from "@/lib/policy-register-version-data";
 import { AppShell } from "@/components/shell";
@@ -247,6 +248,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
     return type && code ? sourceLookupKey(type, code) : "";
   }).filter(Boolean));
   const { sourceNameByKey, sourceOptions } = buildPolicySourceOptions(sourceResult.error ? [] : (sourceResult.data ?? []), allowedSourceKeys);
+  const availableCopies = await availablePolicyCopyIds(admin, rows.flatMap(policy => (policy.policy_documents ?? []).filter(document => document.document_type === "policy_copy").map(document => document.id)));
   const workspaceRows = rows.map((policy) => {
     const sourceType = policySourceDatabaseType(policy.intermediary_type);
     const attribution = parentByPolicy.get(policy.id);
@@ -255,7 +257,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
       ...policy,
       intermediary_code: sourceCode,
       branch_source_code: attribution?.branchCode ?? null,
-      policy_documents: (policy.policy_documents ?? []).filter((document) => document.document_type === "policy_copy"),
+      policy_documents: (policy.policy_documents ?? []).filter((document) => document.document_type === "policy_copy" && availableCopies?.has(document.id)),
       gross_premium: policy.policy_premium_details?.gross_premium ?? null,
       source_name: sourceType && sourceCode ? sourceNameByKey.get(sourceLookupKey(sourceType, sourceCode)) ?? null : null,
     };
@@ -264,6 +266,7 @@ export default async function PoliciesPage({ searchParams }: { searchParams?: Pr
   return <AppShell title="Policies">
     {profile.role === "it_super_user" && !error ? <ItSuperUserDeletePanel entity="policy" title="Delete policy master record" records={rows.map((policy) => ({ id: policy.id, label: policy.policy_no, detail: [policy.vehicles?.vehicle_no, policy.customers?.contact_name, policy.insurance_companies?.name].filter(Boolean).join(" • ") }))} /> : null}
     <PolicyIntakePolicyRegisterLinksPortal summary={policyIntakeSummary} />
+    {!error && availableCopies===null?<p role="status" className="mb-2 text-xs text-amber-700">Policy copy availability could not be verified. Refresh to retry.</p>:null}
     {error ? <RegisterError /> : <PolicyWorkspace rows={workspaceRows} sourceOptions={sourceOptions} isRelationshipManager={profile.role === "relationship_manager"} />}
   </AppShell>;
 }
