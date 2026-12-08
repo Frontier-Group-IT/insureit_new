@@ -69,3 +69,18 @@ assert.ok(css.includes('color:var(--cardAccent); background:transparent'));
 assert.ok(css.includes('--tonebg:var(--expired-bg)'));
 assert.ok(css.includes('--tonebg:var(--due-bg)'));
 assert.ok(css.includes('background:var(--tonebg)'));
+
+// Reuse the exact mobile category artwork, without changing the status artwork.
+assert.ok(register.includes('insurance_policy: "/assets/customer-renewals/category-policy.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-policy.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/policy.png", import.meta.url)));
+assert.ok(register.includes('national_permit: "/assets/customer-renewals/category-national-permit.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-national-permit.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/national-permit.png", import.meta.url)));
+assert.ok(register.includes('local_permit: "/assets/customer-renewals/category-local-permit.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-local-permit.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/local-permit.png", import.meta.url)));
+assert.ok(register.includes('road_tax: "/assets/customer-renewals/category-road-tax.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-road-tax.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/road-tax.png", import.meta.url)));
+assert.ok(register.includes('puc: "/assets/customer-renewals/category-puc.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-puc.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/puc.png", import.meta.url)));
+assert.ok(register.includes('fitness: "/assets/customer-renewals/category-fitness.png"'));
+assert.deepEqual(readFileSync(new URL("../public/assets/customer-renewals/category-fitness.png", import.meta.url)), readFileSync(new URL("../../mobile-app/assets/custom-icons/renewals/fitness.png", import.meta.url)));
+assert.ok(register.includes("src={categoryArtwork[cat.key]}"));
