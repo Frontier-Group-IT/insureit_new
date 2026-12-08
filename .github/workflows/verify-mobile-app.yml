@@ -103,6 +103,9 @@ jobs:
       - name: Customer Pay Challan navy header and bottom tabs regression
         run: node apps/mobile-app/scripts/customer-challan-header-tabs-regression.mjs
 
+      - name: Customer Individual KYC navy header and bottom navigation regression
+        run: node apps/mobile-app/scripts/customer-individual-kyc-navigation-regression.mjs
+
       - name: Customer shared profile photo avatar regression
         run: node apps/mobile-app/scripts/customer-header-profile-photo-regression.mjs
 
