@@ -1038,7 +1038,7 @@ requireText(policyDetail, ".replace(/\\s+insurance$/i, '')", 'Unknown insurer na
 requireText(policyDetail, 'return compact || fullName;', 'Unknown insurer labels retain their original name if shortening would erase it.');
 requireText(policyDetail, 'styles.insurerMiniInfo', 'Insurer summary must use a compact tile.');
 requireText(policyDetail, 'styles.miniInfo, styles.insurerMiniInfo', 'Insurer field must share flat Policy Number field styling.');
-requireText(policyDetail, '<MiniInfo label="Policy status" value={humanize(data.policy.status || data.policy.lifecycle_status)} threeColumn />', 'Policy status must share one row with the validity dates.');
+requireText(policyDetail, '<MiniInfo label="Policy status" value={historical?"Historical · View only":humanize(data.policy.status || data.policy.lifecycle_status)} threeColumn />', 'Policy status must share one row with the validity dates.');
 requireText(policyDetail, '<MiniInfo label="Start date" value={formatDate(data.policy.start_date)} threeColumn />', 'Start date must sit beside the status without changing the value.');
 requireText(policyDetail, '<MiniInfo label="End date" value={formatDate(data.policy.end_date)} threeColumn />', 'End date must sit beside the start date without changing the value.');
 requireText(policyDetail, "detailCell: { flex: 1, minWidth: 0 }", 'Status and validity dates must fit in equal responsive cells.');
@@ -1083,7 +1083,7 @@ for (const [label, kind, route] of [
   requireText(policyDetail, `iconKind="${kind}"`, `Policy Details must retain its ${label} icon.`);
   requireText(policyDetail, route, `Policy Details must preserve the original ${label} route.`);
 }
-requireText(policyDetail, 'style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}', 'Quick Actions retain accessible press handling without color variants');
+requireText(policyDetail, 'style={({ pressed }) => [styles.quickAction, (pressed||disabled) && styles.pressed]}', 'Quick Actions retain accessible press handling without color variants');
 requireText(policyDetail, 'numberOfLines={1} adjustsFontSizeToFit', 'Action labels must use single-line auto fitting.');
 requireText(policyDetail, 'styles.quickActionIcon', 'Existing 3D icons must render inside transparent action areas.');
 for (const asset of ['policy-document', 'customer-details']) {
@@ -1738,7 +1738,7 @@ if (/styles\.tile(?:Blue|Green|Amber|Slate)|styles\.unifiedDetails|styles\.unifi
 const policyDocumentsSection = read('components/partner-policy-documents.tsx');
 const policyDocumentsClient = read('lib/policy-documents.ts');
 const policyDocumentsMigration = fs.readFileSync(path.resolve(root, '../../supabase/migrations/20261125170000_partner_policy_documents_direct_supabase.sql'), 'utf8');
-for (const marker of ['<PartnerPolicyDocuments policyId={data.policy.id} />', 'onPress={() => void openFirstDocument()}', "listPartnerPolicyDocuments(id)", "openPartnerPolicyDocument(id, file)"]) requireText(policyDetail, marker, 'Policy details document access: ' + marker);
+for (const marker of ['<PartnerPolicyDocuments policyId={data.policy.id} historicalDocumentId={historical?historical.document_id:undefined} />', 'onPress={() => void openFirstDocument()}', "listPartnerPolicyDocuments(id)", "openPartnerPolicyDocument(id, file)"]) requireText(policyDetail, marker, 'Policy details document access: ' + marker);
 for (const marker of ['No documents available for this policy.', 'Policy attachments', 'styles.fileTop', 'styles.downloadAction', 'download-outline', 'open(file)', 'open(file, true)', 'partnerAlert', 'listPartnerPolicyDocuments(policyId)', 'openPartnerPolicyDocument(policyId, file, download)', 'styles.file', 'file: { paddingVertical: 8', 'borderTopWidth: StyleSheet.hairlineWidth']) requireText(policyDocumentsSection, marker, 'Document section design and functionality: ' + marker);
 for (const marker of ["import { supabase }", "supabase.rpc('partner_app_policy_documents'", "supabase.rpc('partner_app_policy_document_preview_ref'", "supabase.storage.from(ref.bucket).createSignedUrl(", "120, download ?", "document.source", "error.code === '42501'"]) requireText(policyDocumentsClient, marker, 'Direct Supabase document transport: ' + marker);
 if (['fetch(', 'EXPO_PUBLIC_PORTAL_URL', '/api/partner/policies'].some(marker => policyDocumentsClient.includes(marker))) throw new Error('Policy Documents must not depend on the Operations Portal API.');
