@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EndorsedCopyActions } from "@/components/endorsed-copy-actions";
 import type { ReactNode } from "react";
 import { FileText, History, LockKeyhole } from "lucide-react";
 import type { EndorsementHistory } from "@/lib/policy-endorsement-server";
@@ -9,8 +10,8 @@ export function EndorsementVersionActions({policyId,history,selected,readOnly=fa
  const first=history[0],latest=history.at(-1);
  if(!first||!latest)return null;
  return <div data-endorsement-version-actions className="order-first mr-auto flex min-w-0 flex-wrap items-center gap-2">
-   <Link className={linkClass} href={`/policies/documents/${first.original_document_id}/open`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Original Copy</Link>
-   <Link className={linkClass} href={`/policies/endorsement-document/${latest.id}`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Endorsement Copy</Link>
+   {selected||readOnly?<Link className={linkClass} href={`/policies/documents/${first.original_document_id}/open`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Original Copy</Link>:<EndorsedCopyActions policyId={policyId} sourceId={first.original_document_id} label="Original" fallback={`/policies/documents/${first.original_document_id}/open`}/>}
+   {selected||readOnly?<Link className={linkClass} href={`/policies/endorsement-document/${latest.id}`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Endorsement Copy</Link>:<EndorsedCopyActions policyId={policyId} sourceId={latest.document_id} label="Endorsement" fallback={`/policies/endorsement-document/${latest.id}`}/>}
    <Link className={linkClass} href={selected?root(policyId,readOnly):`${root(policyId,readOnly)}?history=original`}><History className="h-3.5 w-3.5"/>{selected?"Endorsement Policy Details":"Old Policy Details"}</Link>
  </div>;
 }
