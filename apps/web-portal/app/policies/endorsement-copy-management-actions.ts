@@ -12,8 +12,8 @@ async function target(policyId:string,sourceId:string){
  const profile=await requirePolicyEditor(policyId);
  if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"||!canStartPolicyEditEndorsementForRole(profile.role)||!await hasEffectiveCapability(profile,"finalize_policy_intakes","approve")||!await canAccessPolicy(profile.id,profile.role,policyId,"view_policies",true))throw Error("Document management access denied.");
  const admin=createSupabaseAdminClient();
- const {data,error}=await admin.from("policy_endorsements").select("id").eq("policy_id",policyId).or("original_document_id.eq."+sourceId+",document_id.eq."+sourceId).limit(1);
- if(error||!data?.length)throw Error("Document unavailable.");
+ const {data,error}=await admin.from("policy_endorsements").select("document_id").eq("policy_id",policyId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1);
+ if(error||data?.[0]?.document_id!==sourceId)throw Error("Previous policy copies are view only.");
  return {profile,admin};
 }
 export async function prepareEndorsedCopyReplacement(policyId:string,sourceId:string,file:FileMeta){
@@ -35,7 +35,7 @@ export async function commitEndorsedCopyChange(policyId:string,sourceId:string,e
  if(error||!blob||blob.size!==replacement.file.size||await blob.slice(0,5).text()!=="%PDF-")throw Error("Uploaded PDF could not be verified.");
  }else if(action!=="delete"||replacement)throw Error("Invalid document action.");
  const {error}=await admin.rpc("manage_endorsement_copy_v1",{p_policy_id:policyId,p_source_id:sourceId,p_actor:profile.id,p_expected_revision:expected,p_action:action,p_path:replacement?.path??null,p_name:replacement?.file.name??null,p_size:replacement?.file.size??null});
- if(error)throw Error(error.message.includes("ENDORSEMENT_COPY_CHANGED")?"Document changed. Refresh and retry.":"Document change could not be saved.");
+ if(error)throw Error(error.message.includes("ENDORSEMENT_COPY_HISTORICAL")?"Previous policy copies are view only.":error.message.includes("ENDORSEMENT_COPY_CHANGED")?"Document changed. Refresh and retry.":"Document change could not be saved.");
  revalidatePath("/policies/"+policyId);revalidatePath("/policies/"+policyId+"/edit");
  return {ok:true as const};
  }catch(e){return {ok:false as const,error:e instanceof Error?e.message:"Document change failed."};}
