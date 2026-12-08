@@ -348,7 +348,7 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
-- **2026-12-08 — Customer Web Add Policy reference redesign:** IMPLEMENTED on feature branch `ui/customer-web-add-policy-reference-20261208`: pastel illustrated hero (local SVG approximation), section anchors, four-card responsive layout, vehicle number only, existing product values synchronized with three coverage choices, optional amounts and drag/drop policy copy. Existing save action, account scope, active-policy guard, RPC and server upload validation retained. CI and authenticated visual QA UNVERIFIED; no migration, merge or deployment.
+- **2026-12-08 — Customer Web Add Policy reference redesign:** IMPLEMENTED on feature branch `ui/customer-web-add-policy-reference-20261208`: pastel illustrated hero (local SVG approximation), section anchors, four-card responsive layout, vehicle number only, existing product values synchronized with three coverage choices, optional amounts and drag/drop policy copy. Existing save action, account scope, active-policy guard, RPC and server upload validation retained. CI and authenticated visual QA UNVERIFIED; no migration, merge or deployment. Compact coverage follow-up: descriptions and radio marks removed, 18px centered icons and 11px labels, 61px option body target, desktop coverage-only stretch for alignment; Vehicle Information unchanged. Exact browser height and responsive visual QA pending.
 
 
 

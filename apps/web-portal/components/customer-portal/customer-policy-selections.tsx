@@ -59,18 +59,17 @@ export function CustomerPolicyVehicleField({ numberOnly = false }: { numberOnly?
 export function CustomerPolicyCoverageCards() {
   const { product, products, setProduct } = usePolicySelection();
   const plans = [
-    { value: "Package", label: "Comprehensive", description: "Full protection (Own + Third Party)", icon: ShieldCheck, matches: ["Package", "Bundled", "Long Term Package"] },
-    { value: "Third Party", label: "Third Party", description: "Mandatory cover (Legal liability only)", icon: CarFront, matches: ["Third Party", "Long Term Third Party"] },
-    { value: "SAOD", label: "Standalone OD", description: "Own damage cover only", icon: ShieldPlus, matches: ["SAOD"] },
+    { value: "Package", label: "Comprehensive", icon: ShieldCheck, matches: ["Package", "Bundled", "Long Term Package"] },
+    { value: "Third Party", label: "Third Party", icon: CarFront, matches: ["Third Party", "Long Term Third Party"] },
+    { value: "SAOD", label: "Standalone OD", icon: ShieldPlus, matches: ["SAOD"] },
   ];
-  return <div role="group" aria-label="Coverage plan" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+  return <div role="group" aria-label="Coverage plan" className="grid grid-cols-3 gap-1.5">
     {plans.map(plan => {
       const active = plan.matches.includes(product);
       const Icon = plan.icon;
-      return <button key={plan.value} type="button" aria-pressed={active} disabled={!products.includes(plan.value)} onClick={() => { if (!active) setProduct(plan.value); }} className={`min-w-0 rounded-xl border p-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c81035] ${active ? "border-[#c81035] bg-[#fff1f3]" : "border-[#dce1e9] bg-[#fafbfc]"}`}>
-        <span className="flex items-center justify-between gap-1"><Icon size={22} className={active ? "text-[#c81035]" : "text-[#14213e]"}/><span aria-hidden="true" className={`h-4 w-4 shrink-0 rounded-full border ${active ? "border-[#c81035] bg-[#c81035] ring-2 ring-inset ring-white" : "border-[#a6afbd] bg-white"}`}/></span>
-        <span className="mt-2 block text-xs font-bold text-[#14213e]">{plan.label}</span>
-        <span className="mt-1 block text-[11px] leading-4 text-[#657085]">{plan.description}</span>
+      return <button key={plan.value} type="button" aria-pressed={active} disabled={!products.includes(plan.value)} onClick={() => { if (!active) setProduct(plan.value); }} className={`flex min-w-0 min-h-[61px] flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c81035] ${active ? "border-[#c81035] bg-[#fff1f3]" : "border-[#dce1e9] bg-white"}`}>
+        <Icon size={18} aria-hidden="true" className={active ? "text-[#c81035]" : "text-[#14213e]"}/>
+        <span className={`block break-words text-[11px] leading-[13px] font-semibold ${active ? "text-[#c81035]" : "text-[#14213e]"}`}>{plan.label}</span>
       </button>;
     })}
   </div>;

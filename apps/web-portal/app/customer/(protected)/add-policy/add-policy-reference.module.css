@@ -21,3 +21,6 @@
 .dropzone:focus-within,.dragging{outline:2px solid #c81035;background:#fff1f3}
 @media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr)}.heroCopy{width:53%}}
 @media(max-width:620px){.hero{min-height:145px}.heroCopy{width:65%;padding:14px}.hero p{font-size:11px}.art{width:45%;opacity:.85}.steps{justify-content:flex-start;overflow-x:auto;gap:3px;padding:6px}.steps a{font-size:10px;padding:5px;gap:4px}.steps>span{display:none}.three,.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the vehicle card intrinsic; compact coverage options match its ordinary 61px field block. */
+@media(min-width:1101px){.grid>#policy-step-coverage{align-self:stretch;display:flex;flex-direction:column}.grid>#policy-step-coverage>.fields{flex:1;align-content:center}}
