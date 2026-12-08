@@ -14,7 +14,7 @@ import { PartnerCaseBottomNavigation } from '@/components/partner-case-bottom-na
 import { PartnerStateView } from '@/components/ui/partner-state-view';
 import { PartnerInsurerLogo } from '@/components/ui/partner-insurer-logo';
 import { PartnerPolicyDetailIcon, type PartnerPolicyDetailIconKind } from '@/components/ui/partner-policy-detail-icon';
-import { getPartnerPolicyDetail, getPartnerPolicyIntermediaryName, type PartnerPolicyDetail } from '@/lib/policies';
+import { getPartnerPolicyDetail, getPartnerPolicyIntermediaryName, getPartnerPolicyHistory, type PartnerHistoricalPolicy, type PartnerPolicyDetail } from '@/lib/policies';
 import { formatIndianCurrency } from '@/lib/format';
 import { PartnerAssets } from '@/lib/partner-assets';
 import { partnerTheme } from '@/lib/theme';
@@ -24,6 +24,9 @@ export default function PolicyDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<PartnerPolicyDetail | null>(null);
+  const [history, setHistory] = useState<PartnerHistoricalPolicy[]>([]);
+  const [historyIndex, setHistoryIndex] = useState<number|null>(null);
+  const [historyError, setHistoryError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [intermediaryName, setIntermediaryName] = useState<string | null>(null);
@@ -41,9 +44,11 @@ export default function PolicyDetailScreen() {
     if (!id) return;
     setLoading(true);
     setError('');
+    setHistory([]);setHistoryIndex(null);setHistoryError(false);
     try {
       const detail = await getPartnerPolicyDetail(id);
       setData(detail);
+      try { setHistory(await getPartnerPolicyHistory(id)); } catch { setHistoryError(true); }
       setIntermediaryName(null);
       if (detail.commercial.intermediary_code) {
         // Name lookup is scoped by the same policy access check as policy details.
@@ -72,7 +77,7 @@ export default function PolicyDetailScreen() {
     if (!id) return;
     try {
       const documents = await listPartnerPolicyDocuments(id);
-      const file = documents.find(item => item.type === 'policy_copy') || documents[0];
+      const file = documents.find(item => item.type === 'endorsement_copy') || documents.find(item => item.type === 'policy_copy') || documents[0];
       if (!file) { partnerAlert('Policy Document', 'No documents available for this policy.'); return; }
       await Linking.openURL(await openPartnerPolicyDocument(id, file));
     } catch (cause) {
@@ -105,6 +110,15 @@ export default function PolicyDetailScreen() {
         <View style={styles.stateWrap}><PartnerStateView state="loading" title="Loading policy" /></View>
       ) : error || !data ? (
         <View style={styles.stateWrap}><PartnerStateView state="error" title="Policy unavailable" message={error || 'This policy could not be loaded.'} actionLabel="Try again" onAction={() => void load()} /></View>
+      ) : historyIndex!==null && history[historyIndex] ? (
+        <View style={styles.contentWrap}>
+          <Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(null)}><Ionicons name="arrow-back" size={18} color="#FFFFFF"/><Text style={styles.historyButtonText}>Current Policy Details</Text></Pressable>
+          <Text style={styles.cardTitle}>{historyIndex===0?'Original Policy Detail':`Endorsement ${historyIndex} Detail`} · View only</Text>
+          <View style={styles.historyTabs}>{history.map((version,index)=><Pressable key={version.id} accessibilityRole="button" accessibilityState={{selected:index===historyIndex}} style={[styles.historyTab,index===historyIndex&&styles.historyTabSelected]} onPress={()=>setHistoryIndex(index)}><Text style={[styles.cardTitle,index===historyIndex&&{color:'#FFFFFF'}]}>{index===0?'Original':`Endorsement ${index}`}</Text></Pressable>)}</View>
+          <HistoricalDetails version={history[historyIndex]} onOpen={async version=>{
+            try {const docs=await listPartnerPolicyDocuments(id);const doc=docs.find(d=>d.id===version.document_id);if(!doc)throw Error('Historical copy unavailable.');await Linking.openURL(await openPartnerPolicyDocument(id,doc));}catch(cause){partnerAlert('Policy Document',cause instanceof Error?cause.message:'Unable to open historical copy.');}
+          }}/>
+        </View>
       ) : (
         <View style={styles.contentWrap}>
           <View style={styles.summaryCard}>
@@ -132,6 +146,8 @@ export default function PolicyDetailScreen() {
               <QuickAction iconKind="customer-details" label="Customer Details" onPress={() => data.customer.id ? router.push(`/customer/${data.customer.id}` as never) : undefined} />
             </View>
           </View>
+
+          {history.length>0?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(0)}><Ionicons name="time-outline" size={19} color="#FFFFFF"/><Text style={styles.historyButtonText}>Original Policy Detail</Text><Ionicons name="chevron-forward" size={18} color="#FFFFFF"/></Pressable>:historyError?<Pressable onPress={()=>void load()}><Text style={styles.cardTitle}>Policy history unavailable · Retry</Text></Pressable>:null}
 
           <View style={styles.externalSection}>
             <View style={styles.externalSectionHeading}><CardHeader title="Customer & Vehicle Details" /></View>
@@ -247,6 +263,11 @@ export default function PolicyDetailScreen() {
       )}
     </PartnerScreen>
   );
+}
+
+function HistoricalDetails({version:v,onOpen}:{version:PartnerHistoricalPolicy;onOpen:(v:PartnerHistoricalPolicy)=>void}){
+ const rows:[string,string|null][]=[['Policy number',v.policy_number],['Category',v.business_line],['Product',v.product],['Insurer',v.insurer_name],['Insured name',v.insured_name],['Registration',v.registration],['Make',v.make],['Model',v.model],['Year',v.year],['Issuance date',formatDate(v.issuance_date)],['Start date',formatDate(v.start_date)],['End date',formatDate(v.end_date)],['IDV / sum insured',nullableMoney(v.idv)],['Net premium',nullableMoney(v.net_premium)],['Gross premium',nullableMoney(v.gross_premium)],['OD premium',nullableMoney(v.od_premium)],['TP premium',nullableMoney(v.tp_premium)],['GST',nullableMoney(v.gst_amount)],['CPA',nullableMoney(v.cpa_amount)]];
+ return <Card><View style={styles.detailGrid}>{rows.map(([label,value])=><DetailRow key={label}><MiniInfo label={label} value={value||'Not recorded'}/></DetailRow>)}</View>{v.document_id?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>onOpen(v)}><Ionicons name="document-text-outline" color="#FFFFFF" size={18}/><Text style={styles.historyButtonText}>View Policy Copy</Text></Pressable>:null}</Card>;
 }
 
 function Card({ children, onPress, accessibilityLabel, highlighted = false }: { children: ReactNode; onPress?: () => void; accessibilityLabel?: string; highlighted?: boolean }) {
@@ -379,6 +400,11 @@ function formatDate(value: string | null) { return formatAppDate(value, '—'); 
 function nullableMoney(value: number | string | null) { return value == null ? 'Not recorded' : formatIndianCurrency(value); }
 
 const styles = StyleSheet.create({
+  historyButton:{backgroundColor:'#0A234A',borderRadius:12,padding:12,flexDirection:'row',alignItems:'center',gap:8,marginVertical:4},
+  historyButtonText:{flex:1,color:'#FFFFFF',fontWeight:'700',fontSize:13},
+  historyTabs:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  historyTab:{padding:9,borderRadius:8,backgroundColor:'#EAF3FF'},
+  historyTabSelected:{backgroundColor:'#0A234A'},
   pageHeader: { height: 52, marginHorizontal: -partnerTheme.spacing.lg, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#0A234A', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#244269' },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerBackButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
