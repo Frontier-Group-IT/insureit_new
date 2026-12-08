@@ -744,10 +744,10 @@ export default function ExchangeMarketplaceScreen() {
         <PremiumHeader onBack={() => router.replace('/customer/home')} />
 
         {tab !== 'buy' ? (
-          <View style={styles.navBar}>
-            <NavTab label="Explore" icon="compass-outline" active={false} onPress={() => setTab('buy')} />
-            <NavTab label="Sell" icon="sale" active={tab === 'sell'} onPress={() => setTab('sell')} />
-            <NavTab label="My Exchange" icon="gavel" active={tab === 'activity'} onPress={() => setTab('activity')} />
+          <View style={[styles.navBar, tab === 'sell' && styles.sellNavBar]}>
+            <NavTab referenceStyle={tab === 'sell'} label="Explore" icon="compass-outline" active={false} onPress={() => setTab('buy')} />
+            <NavTab referenceStyle={tab === 'sell'} label="Sell" icon="sale" active={tab === 'sell'} onPress={() => setTab('sell')} />
+            <NavTab referenceStyle={tab === 'sell'} label="My Exchange" icon="gavel" active={tab === 'activity'} onPress={() => setTab('activity')} />
           </View>
         ) : null}
 
@@ -785,6 +785,7 @@ export default function ExchangeMarketplaceScreen() {
 
         {tab === 'sell' ? (
           <SellExperience
+            customerId={customerId}
             draft={sellDraft}
             draftSaved={Boolean(savedListingId)}
             sellableVehicles={sellableVehicles}
@@ -884,11 +885,13 @@ function PremiumHeader({ onBack }: { onBack: () => void }) {
 }
 
 function NavTab({
+  referenceStyle = false,
   label,
   icon,
   active,
   onPress,
 }: {
+  referenceStyle?: boolean;
   label: string;
   icon: 'compass-outline' | 'sale' | 'gavel';
   active: boolean;
@@ -899,10 +902,11 @@ function NavTab({
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={({ pressed }) => [styles.navTab, active && styles.navTabActive, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.navTab, active && styles.navTabActive, referenceStyle && styles.sellNavTab, referenceStyle && active && styles.sellNavTabActive, pressed && styles.pressed]}
     >
-      <MaterialCommunityIcons name={icon} size={16} color={active ? '#0B1320' : '#7A8698'} />
-      <Text style={[styles.navTabText, active && styles.navTabTextActive]}>{label}</Text>
+      <MaterialCommunityIcons name={icon} size={16} color={referenceStyle ? (active ? '#FFFFFF' : '#536176') : (active ? '#0B1320' : '#7A8698')} />
+      <Text numberOfLines={1} style={[styles.navTabText, active && styles.navTabTextActive, referenceStyle && styles.sellNavText, referenceStyle && active && styles.sellNavTextActive]}>{label}</Text>
+      {referenceStyle && active ? <View style={styles.sellNavUnderline} /> : null}
     </Pressable>
   );
 }
@@ -974,6 +978,7 @@ function BuyExperience({
 }
 
 function SellExperience({
+  customerId,
   draft,
   draftSaved,
   sellableVehicles,
@@ -989,6 +994,7 @@ function SellExperience({
   onSave,
   onAddVehicle,
 }: {
+  customerId: string | null;
   draft: SellDraft;
   draftSaved: boolean;
   sellableVehicles: ExchangeSellableVehicle[];
@@ -1006,6 +1012,7 @@ function SellExperience({
 }) {
   return (
     <ExchangeSellJourney
+      customerId={customerId}
       draft={draft}
       draftSaved={draftSaved}
       sellableVehicles={sellableVehicles}
@@ -1152,6 +1159,12 @@ const styles = StyleSheet.create({
   navTabActive: { backgroundColor: '#FFFFFF' },
   navTabText: { color: '#7A8698', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
   navTabTextActive: { color: '#0B1320' },
+  sellNavBar: { height: 46, marginHorizontal: 12, marginTop: 8, paddingHorizontal: 4, paddingVertical: 4, borderRadius: 23, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8ECF1', shadowColor: '#253B58', shadowOpacity: 0.07, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  sellNavTab: { borderRadius: 19, gap: 4, overflow: 'hidden' },
+  sellNavTabActive: { backgroundColor: '#10264B' },
+  sellNavText: { color: '#536176', fontSize: 11, fontWeight: '700' },
+  sellNavTextActive: { color: '#FFFFFF' },
+  sellNavUnderline: { position: 'absolute', bottom: 0, width: '56%', height: 2, borderRadius: 2, backgroundColor: '#F59B50' },
 
   buyContent: { paddingBottom: 34 },
   discoveryHero: {
