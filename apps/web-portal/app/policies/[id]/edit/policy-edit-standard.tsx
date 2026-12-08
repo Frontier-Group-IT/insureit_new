@@ -416,7 +416,7 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
             endorsementEnabled={canStartEndorsement&&!endorsement}
             nonMotorInitialValues={nonMotorInitialValues}
             nonMotorExistingDocuments={existingDocuments}
-            historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined}
+            historyActions={history.length?<EndorsementVersionActions policyId={id} history={history} processing={Boolean(endorsement)}/>:undefined}
             nonMotorActivityStatus={
               <PolicyActivityStatus
               policyId={policy.id}
@@ -521,7 +521,7 @@ export default async function EditPolicyPage({ params, searchParams, fullSameLin
           key={`${masterRevisionKey}:${policy.updated_at??""}:${endorsement?.intakeId??"current"}`}
           endorsement={endorsement}
           endorsementEnabled={canStartEndorsement&&!endorsement}
-          historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined}
+          historyActions={history.length?<EndorsementVersionActions policyId={id} history={history} processing={Boolean(endorsement)}/>:undefined}
           mode="edit"
           insurers={insurerOptions}
           rms={rmOptions}
