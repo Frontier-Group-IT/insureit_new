@@ -14,7 +14,7 @@ import { loadPospMispAssociates } from "@/lib/posp-misp-associates";
 import { resolveNonMotorCommercial } from "@/lib/non-motor-commercial-sync";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
-import { getOperationsHeadDownlinePolicyScope } from "@/lib/policy-access-scope";
+import { canAccessPolicy, getOperationsHeadDownlinePolicyScope } from "@/lib/policy-access-scope";
 import { loadPolicyPayinBilling } from "@/app/policies/policy-payin-billing-actions";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { getCustomerManager } from "@/lib/master-data-server";
@@ -503,6 +503,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   const query = await searchParams;
   const endorsement = query?.endorsement_intake ? await loadEndorsementContext(id,query.endorsement_intake) : null;
   const history = process.env.POLICY_ENDORSEMENT_ENABLED === "true" ? await loadEndorsementHistory(id) : [];
+  const canStartEndorsement = !endorsement && process.env.POLICY_ENDORSEMENT_ENABLED === "true" && policy.business_line === "Motor" && (policyEditor.role === "operations_head_life" || await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve")) && await canAccessPolicy(policyEditor.id,policyEditor.role,id,"view_policies",true);
   const masterRevisionKey = `${customer.updated_at ?? "customer"}:${vehicle.updated_at ?? "vehicle"}`;
 
   return (
@@ -514,6 +515,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
         <PolicyCommercialShell
           key={`${masterRevisionKey}:${policy.updated_at??""}:${endorsement?.intakeId??"current"}`}
           endorsement={endorsement}
+          endorsementEnabled={canStartEndorsement}
           historyActions={!endorsement&&history.length?<EndorsementVersionActions policyId={id} history={history}/>:undefined}
           mode="edit"
           insurers={insurerOptions}

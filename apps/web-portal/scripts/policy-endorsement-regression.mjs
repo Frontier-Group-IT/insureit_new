@@ -133,3 +133,18 @@ assert.match(registerWorkspace,/matchPolicyVersion\(query,fields,identifiers,row
 assert.match(backofficeRegister,/matchPolicyVersion\(q,fields,identifiers,row.historyVersions\)/);
 assert.match(read("../app/policies/[id]/page.tsx"),/loadEndorsementHistory\(id,true\)/);
 console.log("Policy register old and current version search passed");
+
+const editEndorsementEntry=read("../app/policies/policy-edit-endorsement-actions.ts");
+assert.match(standardEdit,/const canStartEndorsement = !endorsement && process.env.POLICY_ENDORSEMENT_ENABLED/);
+assert.match(standardEdit,/endorsementEnabled=\{canStartEndorsement\}/);
+assert.match(form,/isEdit&&endorsementEnabled&&initialValues\?\.policyId\?<button[^>]*onClick=\{openEndorsementEntry\}/);
+assert.match(form,/Process as Endorsement<\/button>:null\}<PolicyOcrImportPanel variant="header"/);
+assert.match(form,/resolvePolicyEditEndorsementIntake\(policyId,endorsementIntakeReference\)/);
+assert.match(form,/endorsement_intake=\$\{encodeURIComponent\(result.intakeId\)\}/);
+assert.match(editEndorsementEntry,/requirePolicyEditor\(policyId\)/);
+assert.match(editEndorsementEntry,/hasEffectiveCapability\(profile,"finalize_policy_intakes","approve"\)/);
+assert.match(editEndorsementEntry,/canAccessPolicy\(profile.id,profile.role,policyId,"view_policies",true\)/);
+assert.match(editEndorsementEntry,/getPartnerEmployeeIntakeReadScope/);
+assert.match(editEndorsementEntry,/await loadEndorsementContext\(policyId,data.id\)/);
+assert.doesNotMatch(editEndorsementEntry,/\.insert\(|\.update\(|\.delete\(|\.rpc\(/);
+console.log("Edit Policy header endorsement entry, intake scoping and canonical context reuse passed");
