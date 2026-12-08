@@ -7,9 +7,9 @@ create table storage.objects(bucket_id text,name text,primary key(bucket_id,name
 \ir ../migrations/20261208154500_missing_original_policy_copy_recovery.sql
 insert into public.policies values ('00000000-0000-4000-8000-000000000001');
 insert into public.policy_documents(id,policy_id,document_type,file_name,storage_bucket,storage_path) values('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','policy_copy','missing.pdf','policy-documents','missing.pdf');
-insert into storage.objects values('policy-documents','original-recovery/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000004');
+insert into storage.objects values('policy-documents','00000000-0000-4000-8000-000000000001/original-recovery-00000000-0000-4000-8000-000000000003-00000000-0000-4000-8000-000000000004');
 do $$
-declare p uuid:='00000000-0000-4000-8000-000000000001'; d uuid:='00000000-0000-4000-8000-000000000002'; u uuid:='00000000-0000-4000-8000-000000000003'; path text:='original-recovery/'||p||'/'||u||'/00000000-0000-4000-8000-000000000004';
+declare p uuid:='00000000-0000-4000-8000-000000000001'; d uuid:='00000000-0000-4000-8000-000000000002'; u uuid:='00000000-0000-4000-8000-000000000003'; path text:=p||'/original-recovery-'||u||'-00000000-0000-4000-8000-000000000004';
 begin
  if exists(select 1 from public.available_policy_copy_ids_v1(array[d])) then raise exception 'false available'; end if;
  if public.recover_missing_original_policy_copy_v1(p,u,d,'missing.pdf',path,'restored.pdf','application/pdf',10)<>d then raise exception 'wrong document'; end if;

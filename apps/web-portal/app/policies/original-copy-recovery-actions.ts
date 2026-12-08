@@ -32,7 +32,7 @@ export async function prepareMissingOriginalCopy(policyId:string,intakeId:string
  if(!valid(file))return {ok:false as const,error:"Choose a PDF, JPG, PNG or WEBP up to 15 MB."};
  try{
   const {profile,admin,original}=await recoveryTarget(policyId,intakeId);
-  const path=`original-recovery/${policyId}/${profile.id}/${crypto.randomUUID()}`;
+  const path=`${policyId}/original-recovery-${profile.id}-${crypto.randomUUID()}`;
   const {data,error}=await admin.storage.from(bucket).createSignedUploadUrl(path,{upsert:false});
   if(error||!data?.signedUrl)return {ok:false as const,error:"Unable to prepare original copy upload."};
   return {ok:true as const,path,signedUrl:data.signedUrl,expectedId:original?.id??null,expectedPath:original?.storage_path??null};
@@ -42,8 +42,10 @@ export async function finalizeMissingOriginalCopy(policyId:string,intakeId:strin
  if(!valid(file))return {ok:false as const,error:"Invalid original copy."};
  try{
   const {profile,admin,original}=await recoveryTarget(policyId,intakeId);
-  const prefix=`original-recovery/${policyId}/${profile.id}/`;
-  if(!path.startsWith(prefix)||!/^[0-9a-f-]{36}$/i.test(path.slice(prefix.length))||(original?.id??null)!==expectedId||(original?.storage_path??null)!==expectedPath)return {ok:false as const,error:"Original copy changed. Refresh before retrying."};
+  const prefix=`${policyId}/original-recovery-${profile.id}-`;
+  if(!path.startsWith(prefix)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path.slice(prefix.length))||(original?.id??null)!==expectedId||(original?.storage_path??null)!==expectedPath)return {ok:false as const,error:"Original copy changed. Refresh before retrying."};
+  const {data:info,error:infoError}=await admin.storage.from(bucket).info(path);
+  if(infoError||!info||info.size!==file.size||info.contentType!==file.type)return {ok:false as const,error:"Uploaded file metadata could not be verified."};
   const {data:blob,error:downloadError}=await admin.storage.from(bucket).download(path);
   if(downloadError||!blob||blob.size!==file.size||blob.size>15728640)return {ok:false as const,error:"Uploaded original copy could not be verified."};
   const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
