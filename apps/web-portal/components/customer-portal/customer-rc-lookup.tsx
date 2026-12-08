@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Search, LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Search, LoaderCircle, CarFront, ShieldCheck, Zap } from "lucide-react";
 
 type Details = {
   registrationNumber?:string; registrationDate?:string|null; manufacturer?:string|null;
@@ -12,14 +13,27 @@ type Details = {
   nationalPermitExpiryDate?:string|null; localPermitExpiryDate?:string|null;
 };
 
-export function CustomerRcLookup() {
+export function CustomerRcLookup({ account, backHref }: { account?: string; backHref?: string } = {}) {
   const [reg,setReg]=useState("");
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
+  const [artwork,setArtwork]=useState<{url:string;name:string}|null>(null);
+  const [imageFailed,setImageFailed]=useState(false);
+  const [fetched,setFetched]=useState(false);
+  const generation=useRef(0);
+  useEffect(()=>{
+    const mirror=document.getElementById("vehicle-onboarding-registration-display");
+    if(mirror instanceof HTMLInputElement)mirror.value=reg;
+  },[reg]);
+  function changeRegistration(value:string) {
+    generation.current++;
+    setReg(value.toUpperCase());setArtwork(null);setImageFailed(false);setFetched(false);setNotice("");setBusy(false);
+  }
   async function lookup() {
     const clean=reg.trim().replace(/[^a-zA-Z0-9]/g,"").toUpperCase();
     if(!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{1,4}$/.test(clean)) {setNotice("Enter a complete registration number.");return;}
-    setBusy(true);setNotice("");
+    const requestId=++generation.current;
+    setBusy(true);setNotice("");setArtwork(null);setImageFailed(false);setFetched(false);
     try {
       // Customer Portal sessions live in secure cookies. Let the API verify the
       // authenticated customer rather than relying on a second browser session.
@@ -31,6 +45,7 @@ export function CustomerRcLookup() {
       try { payload=await response.json() as typeof payload; }
       catch { throw Error("Vehicle details service returned an invalid response. Please try again or enter details manually."); }
       if(!response.ok||payload.status!=="success"||!payload.details)throw Error(payload.error||"RC details unavailable. Enter details manually.");
+      if(requestId!==generation.current)return;
       const root=document.getElementById("customer-add-vehicle-form");
       const d=payload.details;
       const values:Record<string,string|undefined|null>={
@@ -46,13 +61,41 @@ export function CustomerRcLookup() {
         if(input){input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));}
       }
       setReg(d.registrationNumber||clean);
+      setFetched(true);
+      if(account&&d.manufacturer&&d.model){
+        const params=new URLSearchParams({account,make:d.manufacturer,model:d.model});
+        if(d.manufacturingYear)params.set("year",d.manufacturingYear);
+        if(d.vehicleClass)params.set("type",d.vehicleClass);
+        setArtwork({url:`/api/customer/vehicle-image-preview?${params}`,name:`${d.manufacturer} ${d.model}`});
+      }
       setNotice("");
-    }catch(e){setNotice(e instanceof Error?e.message:"Vehicle lookup failed. Enter details manually.");}
-    finally{setBusy(false);}
+    }catch(e){if(requestId===generation.current)setNotice(e instanceof Error?e.message:"Vehicle lookup failed. Enter details manually.");}
+    finally{if(requestId===generation.current)setBusy(false);}
   }
-  return <div className="min-w-0 sm:col-span-2">
-    <label className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>
-    <div className="mt-1 flex gap-2"><input name="registration" value={reg} onChange={e=>setReg(e.target.value.toUpperCase())} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#0B3884] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
+  const search=<div className={account?"min-w-0":"min-w-0 sm:col-span-2"}>
+    <label htmlFor="customer-rc-registration" className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>
+    <div className="mt-1 flex gap-2"><input id="customer-rc-registration" name="registration" aria-label="Registration number" value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
     {notice&&<p role="alert" className="mt-1 text-[11px] text-[#A43B49]">{notice}</p>}
   </div>;
+  if(!account)return search;
+  return <section className="vehicle-onboarding-hero">
+    <div className="vehicle-onboarding-intro">
+      <span className="vehicle-onboarding-eyebrow">ADD VEHICLE</span>
+      <h1>Vehicle Onboarding</h1>
+      <p>Add a new vehicle, capture details, and get it compliant for insurance in a few simple steps.</p>
+      <div className="vehicle-onboarding-benefits">
+        <div><CarFront aria-hidden="true"/><strong>3 Easy Steps</strong><small>Quick &amp; guided</small></div>
+        <div><ShieldCheck aria-hidden="true"/><strong>Compliant</strong><small>As per regulations</small></div>
+        <div><Zap aria-hidden="true"/><strong>Faster Onboarding</strong><small>Get insured sooner</small></div>
+      </div>
+      <div className="vehicle-onboarding-search">{search}</div>
+    </div>
+    <div className="vehicle-onboarding-art">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={artwork?.url??"default"} src={artwork&&!imageFailed?artwork.url:"/assets/exchange-vehicles/pcp-car.webp"} alt={artwork&&!imageFailed?artwork.name:"Illustrative vehicle artwork"} onError={()=>setImageFailed(true)}/>
+      <p role="status">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
+      {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
+    </div>
+    {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
+  </section>;
 }

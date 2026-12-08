@@ -1,3 +1,5 @@
+import { UserRound, CarFront, ShieldCheck, Info } from "lucide-react";
+import "./vehicle-onboarding.css";
 import Link from "next/link";
 import { resolveCustomerVehicleManufacturer } from "@/lib/customer-vehicle-manufacturer-server";
 import { redirect } from "next/navigation";
@@ -68,38 +70,32 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
     }
     redirect("/customer/vehicles?account="+encodeURIComponent(authorized.id)+"&added=1");
   }
-  const field="mt-1 block h-10 w-full rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]";
+  const field="mt-1 block h-9 w-full min-w-0 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]";
   const label="min-w-0 text-[11px] font-semibold text-[#445670]";
   const sections=["Vehicle Ownership","Vehicle Specification","Compliance & Permit"];
   return <div className="customer-add-vehicle-page space-y-3">
-    <div className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
-      <div className="flex items-center justify-between bg-[#1E416D] px-4 py-3 text-white">
-        <h1 className="text-[17px] font-semibold">Vehicle Onboarding</h1>
-        <Link href={{pathname:"/customer/vehicles",query:{account:account.id}}} className="rounded-lg border border-white/30 px-4 py-2 text-[11px] font-semibold hover:bg-white/10">Back</Link>
-      </div>
-      <div className="grid grid-cols-3 divide-x divide-[#DFE8F3] bg-[#F8FAFD]">
-        {sections.map((name,i)=><div key={name} className="flex items-center justify-center gap-2 px-2 py-3 text-center text-[11px] text-[#425772]">
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ECF3FA] text-[10px] font-semibold">{String(i+1).padStart(2,"0")}</span>{name}
-        </div>)}
-      </div>
-    </div>
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-vehicle"/>
     <CustomerVehicleForm action={save}>
+      <CustomerRcLookup account={account.id} backHref={"/customer/vehicles?account="+encodeURIComponent(account.id)}/>
+      <div className="vehicle-onboarding-steps" aria-label="Vehicle onboarding sections">
+        {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+i} key={name}><span>{i+1}</span>{name}</a>)}
+      </div>
       <input type="hidden" name="account" value={account.id}/>
-      <section className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
-        <div className="flex items-center gap-3 border-b border-[#DFE8F3] px-3 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365F] text-[11px] font-bold text-white">01</span><h2 className="text-[13px] font-semibold">Vehicle Ownership</h2></div>
-        <div className="customer-vehicle-form-grid grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+      <div className="vehicle-onboarding-cards">
+      <section id="vehicle-onboarding-section-0" className="vehicle-onboarding-card vehicle-onboarding-ownership">
+        <div className="vehicle-onboarding-card-header"><span><UserRound aria-hidden="true"/></span><div><h2>Vehicle Ownership</h2><p>Owner and registration details</p></div></div>
+        <div className="vehicle-onboarding-fields">
           <label className={label}>Customer<input value={account.customer_name||account.contact_name||"Customer"} readOnly className={field+" bg-[#F4F7FB]"}/></label>
-          <CustomerRcLookup/>
+          <label className={label}>Registration number *<input readOnly id="vehicle-onboarding-registration-display" aria-label="Fetched registration number" className={field+" bg-[#F4F7FB]"}/></label>
           <label className={label}>Registration date<input name="registrationDate" type="date" className={field}/></label>
           <label className={label}>Manufacturer *<input name="make" required maxLength={100} className={field}/></label>
           <label className={label}>MFG Year *<input name="year" type="number" required min="1950" max={new Date().getFullYear()+1} className={field}/></label>
           <label className={label}>Model *<input name="model" required maxLength={100} className={field}/></label>
         </div>
       </section>
-      <section className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
-        <div className="flex items-center gap-3 border-b border-[#DFE8F3] px-3 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365F] text-[11px] font-bold text-white">02</span><h2 className="text-[13px] font-semibold">Vehicle Specification</h2></div>
-        <div className="customer-vehicle-form-grid grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+      <section id="vehicle-onboarding-section-1" className="vehicle-onboarding-card vehicle-onboarding-specification">
+        <div className="vehicle-onboarding-card-header"><span><CarFront aria-hidden="true"/></span><div><h2>Vehicle Specification</h2><p>Vehicle class, chassis and capacity details</p></div></div>
+        <div className="vehicle-onboarding-fields">
           <label className={label}>Class *<select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
           <label className={label}>Chassis number<input name="chassis" maxLength={50} className={field}/></label>
           <label className={label}>Engine number<input name="engine" maxLength={50} className={field}/></label>
@@ -109,15 +105,17 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
           <label className={label}>Seating capacity (PCV)<input name="capacitySeating" type="number" min="1" className={field}/></label>
         </div>
       </section>
-      <section className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
-        <div className="flex items-center gap-3 border-b border-[#DFE8F3] px-3 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365F] text-[11px] font-bold text-white">03</span><h2 className="text-[13px] font-semibold">Compliance & Permit</h2></div>
-        <div className="customer-vehicle-form-grid grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
+      <section id="vehicle-onboarding-section-2" className="vehicle-onboarding-card vehicle-onboarding-compliance">
+        <div className="vehicle-onboarding-card-header"><span><ShieldCheck aria-hidden="true"/></span><div><h2>Compliance & Permit</h2><p>Regulatory and permit information</p></div></div>
+        <div className="vehicle-onboarding-fields">
           {([["fitnessDate","Fitness expiry"],["pucDate","PUC expiry"],["roadTaxDate","Road tax expiry"],["nationalPermitDate","National permit expiry"],["localPermitDate","Local permit expiry"]] as const).map(([name,title])=><label key={name} className={label}>{title}<input name={name} type="date" className={field}/></label>)}
         </div>
+        <div className="vehicle-onboarding-note"><Info aria-hidden="true"/><span>Add applicable compliance and permit details for commercial or regulated vehicles.</span></div>
       </section>
+      </div>
       <section aria-label="Vehicle form actions" className="flex min-h-[68px] items-center justify-end gap-2 rounded-xl border border-[#DCE4EE] bg-white px-4 py-3">
         <Link href={{pathname:"/customer/vehicles",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#CBD8E8] bg-white px-5 text-[12px] font-semibold text-[#17365F] transition hover:bg-[#F1F6FD]">Cancel</Link>
-        <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#17365F] px-5 text-[12px] font-semibold text-white">Save Vehicle</button>
+        <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#E94D5C] px-5 text-[12px] font-semibold text-white">Save Vehicle</button>
       </section>
     </CustomerVehicleForm>
   </div>;
