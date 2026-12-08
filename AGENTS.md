@@ -348,6 +348,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Customer My Exchange banner contrast:** IMPLEMENTED on `fix/customer-my-exchange-banner-contrast-20261208`: white title, off-white subtitle and light lavender benefits with subtle dark text shadow over unchanged activity artwork; keep badge, dimensions, typography, navigation and transaction logic unchanged. Existing Exchange regression extended. CI and installed-device visual QA UNVERIFIED; no merge/OTA authorized.
+
 - 2026-12-08 — Endorsement draft PDF remove/replace: compact delete and replace icons for locally selected PDF across Motor and full Non Motor/Life/Health endorsement editors; cancellation and invalid replacement preserve prior valid selection, input resets for same-file reselection. Existing original and intake source documents stay immutable; no historical document removal or original-copy correction implemented. Branch `fix/endorsement-draft-document-controls-20261208`; CI and authenticated QA pending. No migration or deployment.
 
 - **2026-12-08 — Customer My Exchange reference-layout redesign:** compact My Exchange hero using existing bundled `activity.jpeg` banner with overlay copy, four icon-led genuine Offers/Listings/Saved/Deals counters, pink activity segmented tab, compact accent heading and live marketplace vehicle preview cards when Buying has no activity (explicitly labeled Explore, no fake offers). White header and shared pill navigation only in activity tab; existing transaction callbacks, role scopes, activity counts, empty-state fallback and universal bottom navigation preserved. Extend existing live Exchange regression. **Feature PR pending CI, visual QA, merge and OTA.**
