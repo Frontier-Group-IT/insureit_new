@@ -18,7 +18,7 @@ export type LifeHealthIssuedEditInitial = { policyId:string; caseId:string; busi
 type CommercialBasis = "NET_PREMIUM_PERCENT"|"FIXED_AMOUNT";
 type CommercialModal = "payin"|"payout"|null;
 export type LifeHealthCommercialSummary = { payinEntered:boolean; payoutEntered:boolean; payinBasis:CommercialBasis; payinPercent:number; payinFixedAmount:number; insurerSchemeAmount:number; payoutBasis:CommercialBasis; payoutPercent:number; payoutFixedAmount:number; insurerPayin:number; partnerPayout:number; payinAfterTds:number; retention:number };
-type Props = { initial:LifeHealthIssuedEditInitial; insurers:Array<{value:string;label:string}>; sources:LifeHealthIssuedEditSource[]; activityItems:StandardActivityItem[]; documents:LifeHealthIssuedDocument[]; commercialAccess:boolean; commercialSummary:LifeHealthCommercialSummary; historyActions?:ReactNode };
+type Props = { initial:LifeHealthIssuedEditInitial; insurers:Array<{value:string;label:string}>; sources:LifeHealthIssuedEditSource[]; activityItems:StandardActivityItem[]; documents:LifeHealthIssuedDocument[]; commercialAccess:boolean; commercialSummary:LifeHealthCommercialSummary; historyActions?:ReactNode; showEndorsement?:boolean };
 const inputClass = "h-9 min-w-0 w-full rounded-lg border border-[#D8DEE9] bg-white px-3 text-[11px] font-medium text-[#17203A] outline-none transition placeholder:text-[#98A2B3] hover:border-[#B8C2D1] focus:border-[#315B9A] focus:ring-2 focus:ring-[#DCE8FA] disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#64748B]";
 const labelClass = "mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.055em] text-[#475467]";
 const frequencies = ["Monthly","Quarterly","Half Yearly","Annually","One Time"];
@@ -26,7 +26,7 @@ const modes = ["Cash","Cheque","NEFT/RTGS","UPI","Credit/Debit Card","Net Bankin
 const years = Array.from({length:100},(_,i)=>`${i+1} Year${i?"s":""}`);
 const documentLabels: Array<[LifeHealthIssuedDocumentType,string]> = [["policy_copy","Policy Copy"],["proposal_form","Proposal Form"],["benefit_illustration","Illustration Form"],["premium_receipt","Payment Receipt"],["other_document","Other Form"]];
 
-export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, activityItems, documents, commercialAccess, commercialSummary, historyActions }: Props) {
+export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, activityItems, documents, commercialAccess, commercialSummary, historyActions, showEndorsement=false }: Props) {
   const router = useRouter();
   const [form,setForm] = useState(initial);
   const [infoTab,setInfoTab] = useState<"activity"|"remarks">("activity");
@@ -191,7 +191,7 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
   }
 
   return <div className="mx-auto max-w-[1480px] pb-8">
-    <div className="rounded-xl bg-[#17365D] px-4 py-3.5 text-white shadow-sm"><h1 className="text-[18px] font-bold">Edit Policy</h1><p className="mt-1 text-[14px] font-semibold">{form.policyNumber || "Policy number pending"}</p><p className="mt-1 text-[11px] font-medium text-white/85">{form.businessLine} · ISSUED · {form.customerName}</p></div>
+    <div className="rounded-xl bg-[#17365D] px-4 py-3.5 text-white shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-[18px] font-bold">Edit Policy</h1>{showEndorsement?<div className="flex flex-col items-end gap-1"><button type="button" disabled aria-describedby="life-health-endorsement-unavailable" className="min-h-9 rounded-lg border border-white/40 bg-white/10 px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70">Process as Endorsement</button><p id="life-health-endorsement-unavailable" className="text-[10px] text-white/90">Endorsement processing is not yet supported for {form.businessLine}.</p></div>:null}</div><p className="mt-1 text-[14px] font-semibold">{form.policyNumber || "Policy number pending"}</p><p className="mt-1 text-[11px] font-medium text-white/85">{form.businessLine} · ISSUED · {form.customerName}</p></div>
     <div className="mt-3 space-y-3">
         <Section number="01" title="Policy source & ownership">
           <div className="col-span-full grid gap-2.5 md:grid-cols-2 xl:grid-cols-5">

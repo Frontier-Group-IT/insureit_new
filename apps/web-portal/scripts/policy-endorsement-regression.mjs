@@ -135,10 +135,10 @@ assert.match(read("../app/policies/[id]/page.tsx"),/loadEndorsementHistory\(id,t
 console.log("Policy register old and current version search passed");
 
 const editEndorsementEntry=read("../app/policies/policy-edit-endorsement-actions.ts");
-assert.match(standardEdit,/const canStartEndorsement = !endorsement && process.env.POLICY_ENDORSEMENT_ENABLED/);
-assert.match(standardEdit,/endorsementEnabled=\{canStartEndorsement\}/);
+assert.match(standardEdit,/const canStartEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED/);
+assert.equal((standardEdit.match(/endorsementEnabled=\{canStartEndorsement&&!endorsement\}/g)??[]).length,2);
 assert.match(form,/isEdit&&endorsementEnabled&&initialValues\?\.policyId\?<button[^>]*onClick=\{openEndorsementEntry\}/);
-assert.match(form,/Process as Endorsement<\/button>:null\}<PolicyOcrImportPanel variant="header"/);
+assert.match(form,/Process as Endorsement<\/button>:null\}\{isMotorPolicy\?<PolicyOcrImportPanel variant="header"/);
 assert.match(form,/resolvePolicyEditEndorsementIntake\(policyId,endorsementIntakeReference\)/);
 assert.match(form,/endorsement_intake=\$\{encodeURIComponent\(result.intakeId\)\}/);
 assert.match(editEndorsementEntry,/requirePolicyEditor\(policyId\)/);
@@ -157,3 +157,16 @@ for(const role of [null,undefined,"","IT User","unknown"])assert.equal(canStartP
 assert.match(standardEdit,/canStartPolicyEditEndorsementForRole\(policyEditor.role\) && await hasEffectiveCapability\(policyEditor,"finalize_policy_intakes","approve"\)/);
 assert.match(editEndorsementEntry,/if\(!canStartPolicyEditEndorsementForRole\(profile.role\)\|\|!await hasEffectiveCapability/);
 console.log("Edit Policy header endorsement exact role allowlist passed");
+
+const lifeHealthEditForm=read("../components/life-health-issued-policy-edit-form.tsx");
+assert.match(standardEdit,/policy.business_line === "Motor" \|\| isNonMotor/);
+assert.match(form,/isMotorPolicy\|\|\(isEdit&&isNonMotorPolicy&&endorsementEnabled\)/);
+assert.match(form,/Same-line endorsements are not yet supported/);
+assert.match(editRoute,/const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED/);
+assert.match(editRoute,/canStartPolicyEditEndorsementForRole\(policyEditor.role\)/);
+assert.match(editRoute,/showEndorsement=\{canShowEndorsement\}/);
+assert.match(editRoute,/if\(query\?\.endorsement_intake\)notFound\(\)/);
+assert.match(lifeHealthEditForm,/showEndorsement\?<div[^>]*><button type="button" disabled/);
+assert.match(lifeHealthEditForm,/Endorsement processing is not yet supported for/);
+assert.match(server,/!\["Motor","Non Motor"\].includes\(p.data.business_line\)/);
+console.log("All four editor headers: existing supported entry and fail-closed Life/Health visibility passed");
