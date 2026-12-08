@@ -77,13 +77,13 @@ export default function PolicyDetailScreen() {
     if (!id) return;
     try {
       const documents = await listPartnerPolicyDocuments(id);
-      const file = documents.find(item => item.type === 'endorsement_copy') || documents.find(item => item.type === 'policy_copy') || documents[0];
+      const file = documents.find(item => item.id === history.at(-1)?.latest_document_id) || documents.find(item => item.type === 'policy_copy') || documents[0];
       if (!file) { partnerAlert('Policy Document', 'No documents available for this policy.'); return; }
       await Linking.openURL(await openPartnerPolicyDocument(id, file));
     } catch (cause) {
       partnerAlert('Policy Document', cause instanceof Error ? cause.message : 'Could not open the policy document.');
     }
-  }, [id]);
+  }, [id,history]);
   const category = data ? policyCategory(data) : 'Policy';
   const policyNumber = data?.policy.policy_no || data?.policy.policy_code || 'Policy';
   const isVerified = data ? ['active', 'issued', 'in_force', 'in force'].includes((data.policy.status || data.policy.lifecycle_status || '').toLowerCase().replaceAll('-', '_')) : false;
