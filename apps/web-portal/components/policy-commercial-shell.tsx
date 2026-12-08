@@ -26,6 +26,7 @@ export type PolicyCommercialShellProps = {
   nonMotorInitialValues?: NonMotorUnifiedInitialValues;
   nonMotorExistingDocuments?: ExistingNonMotorDocuments;
   nonMotorActivityStatus?: ReactNode;
+  historyActions?: ReactNode;
   commercialAccess: boolean;
   preselectedCustomerId?: string | null;
   preselectedVehicleId?: string | null;
@@ -53,6 +54,7 @@ export function PolicyCommercialShell(props: PolicyCommercialShellProps) {
         nonMotorInitialValues={props.nonMotorInitialValues}
         nonMotorExistingDocuments={props.nonMotorExistingDocuments}
         nonMotorActivityStatus={props.nonMotorActivityStatus}
+        historyActions={props.historyActions}
         commercialAccess={props.commercialAccess}
         preselectedCustomerId={props.preselectedCustomerId}
         preselectedVehicleId={props.preselectedVehicleId}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 function findOriginalSaveButton() {
@@ -12,7 +13,7 @@ function findOriginalSaveButton() {
   }) ?? null;
 }
 
-export function PolicyEditActionFooter({ protectedCopy = false }: { protectedCopy?: boolean }) {
+export function PolicyEditActionFooter({ protectedCopy = false, historyActions }: { protectedCopy?: boolean; historyActions?: ReactNode }) {
   const [label, setLabel] = useState("Save Policy Changes");
   const [disabled, setDisabled] = useState(false);
 
@@ -46,6 +47,7 @@ export function PolicyEditActionFooter({ protectedCopy = false }: { protectedCop
       `}</style>
       <div className="mt-3 border-t border-[#D9E2F0] bg-white px-4 py-3 shadow-[0_-4px_18px_rgba(15,23,42,.04)]">
         <div data-policy-edit-action-footer data-endorsement-protected={protectedCopy ? "" : undefined} className="mx-auto flex max-w-[1480px] items-center justify-end gap-2">
+          {historyActions}
           <Link href="/policies" className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold text-[#334155] transition hover:bg-[#F8FAFC]">
             Cancel
           </Link>

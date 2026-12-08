@@ -1,5 +1,5 @@
 import { loadEndorsementHistory, loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
-import { EndorsementHistoryPanel } from "@/components/policy-endorsement-history";
+import { EndorsementHistoryPanel, EndorsementVersionActions } from "@/components/policy-endorsement-history";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell";
 import { LifeHealthIssuedPolicyEditForm, type LifeHealthIssuedEditSource } from "@/components/life-health-issued-policy-edit-form";
@@ -22,13 +22,21 @@ type DocumentRow = { id:string; document_type:string; file_name:string; storage_
 type PayinRow = { commercial_status:string|null; commercial_basis:string|null; projected_commission_percent:number|null; projected_commission_amount:number|null; insurer_scheme_amount:number|null; total_projected_payin:number|null; payin_after_tds:number|null };
 type PayoutRow = { commercial_status:string|null; payout_basis:string|null; partner_payout_percent:number|null; partner_payout_amount:number|null; gross_payout:number|null; retention_amount:number|null };
 
-export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string }> }) {
+export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string }> }) {
   const resolvedParams = await params;
   const policyEditor = await requirePolicyEditor(resolvedParams.id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
   const admin = createSupabaseAdminClient();
   const { data: policy, error } = await admin.from("policies").select("id,business_line,customer_id,insurance_company_id,issuance_date,start_date,end_date,premium_amount,insured_declared_value,remarks,policy_no,rm_name,rm_employee_id,created_by,created_at,updated_at").eq("id", resolvedParams.id).maybeSingle<PolicyRouteRow>();
 
+  const query=await searchParams;
+  if(query?.history&&policy&&!error){
+    const history=await loadEndorsementHistory(policy.id);
+    const version=query.history==="original"?history[0]:history.find(h=>h.id===query.history);
+    const snapshot=version?.before_details.policy as {insurance_company_id?:string}|undefined;
+    const insurer=snapshot?.insurance_company_id?await admin.from("insurance_companies").select("name").eq("id",snapshot.insurance_company_id).maybeSingle():null;
+    return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={policy.id} history={history} selected={query.history} insurerName={insurer?.data?.name}/></AppShell>;
+  }
   if (!error && policy && (policy.business_line === "Life" || policy.business_line === "Health")) {
     const { data: lifeHealthCase } = await admin.from("life_health_cases").select("id,business_line,sourcing_date,intermediary_id,intermediary_type,intermediary_code,lead_source,rm_employee_id,rm_name,rm_code,customer_id,insurance_company_id,product_name,proposal_number,premium_paying_term,policy_duration,payment_frequency,payment_mode,premium_amount,remarks").eq("final_policy_id", resolvedParams.id).order("converted_at", { ascending:false }).limit(1).maybeSingle<CaseEditRow>();
     if (!lifeHealthCase) notFound();
@@ -45,10 +53,8 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       commercialAccess ? admin.from("policy_intermediary_payouts").select("commercial_status,payout_basis,partner_payout_percent,partner_payout_amount,gross_payout,retention_amount").eq("policy_id", policy.id).order("created_at", { ascending:false }).limit(1).maybeSingle<PayoutRow>() : Promise.resolve({ data:null as PayoutRow|null, error:null }),
     ]);
     if (!customer) notFound();
-    const query=await searchParams;
     const history=process.env.POLICY_ENDORSEMENT_ENABLED==="true"?await loadEndorsementHistory(policy.id):[];
     const correction=await loadEndorsedCustomerDetails(admin,policy.id,policy.customer_id);
-    if(query?.history&&history.length)return <AppShell title="Old Policy Details"><EndorsementHistoryPanel policyId={policy.id} history={history} selected={query.history}/></AppShell>;
     if (payinResult.error) throw new Error(`Unable to load Life/Health PayIn summary: ${payinResult.error.message}`);
     if (payoutResult.error) throw new Error(`Unable to load Life/Health payout summary: ${payoutResult.error.message}`);
 
@@ -100,9 +106,9 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
 
     const additional = issuedDetails?.additional_details ?? {};
     const issuedSchedule = additional.issued_schedule && typeof additional.issued_schedule === "object" && !Array.isArray(additional.issued_schedule) ? additional.issued_schedule as Record<string,unknown> : {};
-    return <AppShell title="Edit Policy">{history.length?<EndorsementHistoryPanel policyId={policy.id} history={history}/>:null}<LifeHealthIssuedPolicyEditForm initial={{
+    return <AppShell title="Edit Policy">{query?.endorsement_saved==="1"&&history.length?<p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs font-semibold text-emerald-700">Policy endorsement saved successfully.</p>:null}<LifeHealthIssuedPolicyEditForm initial={{
       policyId:policy.id, caseId:lifeHealthCase.id, businessLine:lifeHealthCase.business_line, sourcingDate:policy.issuance_date || lifeHealthCase.sourcing_date || "", proposalDate:lifeHealthCase.sourcing_date || "", customerAddress:correction?correction.insured_address??"":customer.address||"", pptEndDate:String(issuedSchedule.ppt_end_date || ""), nextInstallmentDate:String(issuedSchedule.next_installment_date || ""), sourceId:lifeHealthCase.intermediary_id || sources[0]?.id || "", customerName:correction?.insured_name??(customer.company_name?.trim() || customer.contact_name), customerPhone:correction?.insured_phone??customer.phone, customerEmail:customer.email || "", insurerId:lifeHealthCase.insurance_company_id || policy.insurance_company_id || "", productName:lifeHealthCase.product_name, policyNumber:policy.policy_no || "", proposalNumber:lifeHealthCase.proposal_number, ppt:lifeHealthCase.premium_paying_term || "", pd:lifeHealthCase.policy_duration || "", paymentFrequency:lifeHealthCase.payment_frequency, premiumAmount:String(lifeHealthCase.premium_amount ?? ""), paymentMode:lifeHealthCase.payment_mode, remarks:policy.remarks || lifeHealthCase.remarks || "", startDate:policy.start_date || "", endDate:policy.end_date || "", finalPremium:String(policy.premium_amount ?? lifeHealthCase.premium_amount ?? ""), sumInsured:policy.insured_declared_value == null ? "" : String(policy.insured_declared_value),
-    }} insurers={insurers} sources={sources} activityItems={activityItems} documents={documents} commercialAccess={commercialAccess} commercialSummary={commercialSummary} /></AppShell>;
+    }} insurers={insurers} sources={sources} activityItems={activityItems} documents={documents} commercialAccess={commercialAccess} commercialSummary={commercialSummary} historyActions={history.length?<EndorsementVersionActions policyId={policy.id} history={history}/>:undefined} /></AppShell>;
   }
   return <StandardPolicyEditPage params={Promise.resolve(resolvedParams)} searchParams={searchParams} />;
 }
