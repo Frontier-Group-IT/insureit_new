@@ -136,6 +136,8 @@ assert.match(registerPage,/enrichPolicyRegisterVersions\(admin,data \?\? \[\]\)/
 assert.match(registerWorkspace,/matchPolicyVersion\(query,fields,identifiers,row.historyVersions\)/);
 assert.match(backofficeRegister,/matchPolicyVersion\(q,fields,identifiers,row.historyVersions\)/);
 assert.match(read("../app/policies/[id]/page.tsx"),/loadEndorsementHistory\(id,true\)/);
+assert.doesNotMatch(registerWorkspace,/Old Policy Details/);
+assert.doesNotMatch(backofficeRegister,/Old Policy Details/);
 console.log("Policy register old and current version search passed");
 
 const editEndorsementEntry=read("../app/policies/policy-edit-endorsement-actions.ts");
