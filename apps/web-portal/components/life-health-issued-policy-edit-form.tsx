@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PolicyEndorsementEntryButton } from "@/components/policy-endorsement-entry-button";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
@@ -191,7 +192,7 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
   }
 
   return <div className="mx-auto max-w-[1480px] pb-8">
-    <div className="rounded-xl bg-[#17365D] px-4 py-3.5 text-white shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-[18px] font-bold">Edit Policy</h1>{showEndorsement?<div className="flex flex-col items-end gap-1"><button type="button" disabled aria-describedby="life-health-endorsement-unavailable" className="min-h-9 rounded-lg border border-white/40 bg-white/10 px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70">Process as Endorsement</button><p id="life-health-endorsement-unavailable" className="text-[10px] text-white/90">Endorsement processing is not yet supported for {form.businessLine}.</p></div>:null}</div><p className="mt-1 text-[14px] font-semibold">{form.policyNumber || "Policy number pending"}</p><p className="mt-1 text-[11px] font-medium text-white/85">{form.businessLine} · ISSUED · {form.customerName}</p></div>
+    <div className="rounded-xl bg-[#17365D] px-4 py-3.5 text-white shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-[18px] font-bold">Edit Policy</h1>{showEndorsement?<PolicyEndorsementEntryButton policyId={initial.policyId} disabled={pending||documentPending}/>:null}</div><p className="mt-1 text-[14px] font-semibold">{form.policyNumber || "Policy number pending"}</p><p className="mt-1 text-[11px] font-medium text-white/85">{form.businessLine} · ISSUED · {form.customerName}</p></div>
     <div className="mt-3 space-y-3">
         <Section number="01" title="Policy source & ownership">
           <div className="col-span-full grid gap-2.5 md:grid-cols-2 xl:grid-cols-5">

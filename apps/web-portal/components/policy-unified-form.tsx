@@ -242,7 +242,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
       try{
         const result=await resolvePolicyEditEndorsementIntake(policyId,endorsementIntakeReference);
         if(!result.ok){setEndorsementEntryError(result.error);return;}
-        router.push(`/policies/${encodeURIComponent(policyId)}/edit?endorsement_intake=${encodeURIComponent(result.intakeId)}`);
+        router.push(`/policies/${encodeURIComponent(policyId)}/edit?endorsement_intake=${encodeURIComponent(result.intakeId)}${initialValues?.businessLine==="Non Motor"?"&endorsement_same_line=1":""}`);
         setEndorsementEntryOpen(false);
       }catch{setEndorsementEntryError("Unable to verify the intake. Please retry.");}
     });
@@ -681,7 +681,6 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
 
     {dateApprovalOpen&&isMotorPolicy&&dateApprovalRequired?<PolicyDateApprovalDialog issuanceDate={form.issuanceDate} policyNumber={form.policyNo} operation={isEdit?"edit":"create"} existingPolicyId={isEdit?initialValues?.policyId:null} intermediaryCode={form.intermediaryCode} verifiedApprovalId={dateApprovalId} onApproved={setDateApprovalId} onClose={()=>setDateApprovalOpen(false)} onConfirm={()=>submitPolicy(true)} submitting={isSubmitting}/>:null}
     {endorsementEntryOpen&&isEdit&&endorsementEnabled&&!endorsement?<ModalShell title="Process as Endorsement" subtitle="Select the Policy Intake containing the insurer-issued endorsement PDF for this policy." onClose={()=>{if(!endorsementEntryPending)setEndorsementEntryOpen(false);}} footer={<div className="flex flex-wrap justify-end gap-2"><button type="button" disabled={endorsementEntryPending} onClick={()=>setEndorsementEntryOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold disabled:opacity-60">Cancel</button><button type="button" disabled={endorsementEntryPending||!endorsementIntakeReference.trim()} onClick={continueEndorsementEntry} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">{endorsementEntryPending?"Verifying…":"Continue"}</button></div>}>
-      {isNonMotorPolicy?<p role="note" className="mb-3 rounded-lg bg-amber-50 p-2 text-[10px] font-medium text-amber-900">The current Non-Motor endorsement workflow supports changing the business line only. Same-line endorsements are not yet supported.</p>:null}
       <label className="block text-xs font-semibold text-[#17365D]" htmlFor="endorsement-intake-reference">Policy Intake number</label>
       <input id="endorsement-intake-reference" autoFocus value={endorsementIntakeReference} onChange={event=>{setEndorsementIntakeReference(event.target.value);setEndorsementEntryError(null);}} disabled={endorsementEntryPending} maxLength={64} placeholder="PIR-YYMMDD-XXXXXX" onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();continueEndorsementEntry();}}} className="mt-2 w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-xs text-[#17365D]"/>
       <p className="mt-2 text-[10px] leading-4 text-slate-600">The intake must contain the current endorsement PDF and match this policy. Continuing opens the saved policy in endorsement mode; unsaved edits on this page are not carried over.</p>
