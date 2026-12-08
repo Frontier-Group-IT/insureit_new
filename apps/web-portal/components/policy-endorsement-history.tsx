@@ -12,7 +12,7 @@ export function EndorsementVersionActions({policyId,history,selected,readOnly=fa
  return <div data-endorsement-version-actions className="order-first mr-auto flex min-w-0 flex-wrap items-center gap-2">
    {selected||readOnly?<Link className={linkClass} href={`/policies/documents/${first.original_document_id}/open`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Original Copy</Link>:<EndorsedCopyActions policyId={policyId} sourceId={first.original_document_id} label="Original" fallback={`/policies/documents/${first.original_document_id}/open`}/>}
    {selected||readOnly?<Link className={linkClass} href={`/policies/endorsement-document/${latest.id}`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Endorsement Copy</Link>:<EndorsedCopyActions policyId={policyId} sourceId={latest.document_id} label="Endorsement" fallback={`/policies/endorsement-document/${latest.id}`}/>}
-   <Link className={linkClass} href={selected?root(policyId,readOnly):`${root(policyId,readOnly)}?history=original`}><History className="h-3.5 w-3.5"/>{selected?"Endorsement Policy Details":"Original Policy Detail"}</Link>
+   <Link className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white hover:bg-[#23466F]" href={selected?root(policyId,readOnly):`${root(policyId,readOnly)}?history=original`}><History className="h-3.5 w-3.5"/>{selected?"Endorsement Policy Details":"Original Policy Detail"}</Link>
  </div>;
 }
 type RecordValue=Record<string,unknown>;
