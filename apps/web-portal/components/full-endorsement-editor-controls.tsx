@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { OriginalCopyRecovery } from "@/components/original-copy-recovery";
 import { automaticAdjustment, AUTOMATIC_ENDORSEMENT_REASON, hasFinancialDifference, validFinancialTotals, type EndorsementFinancialBaseline, type FinancialTotals } from "@/lib/automatic-endorsement-adjustment";
 import Link from "next/link";
 import { RefreshCw, Trash2 } from "lucide-react";
@@ -8,12 +9,14 @@ import type { FullEndorsementReference } from "@/lib/full-policy-endorsement-ser
 export type FullEndorsementContext={intakeId:string;documentId:string;revision:string;customerRevision:string;originalCopyUrl:string|null;financiallySettled:boolean;financialBaseline?:EndorsementFinancialBaseline|null;fileName:string};
 export function useFullEndorsementEditor(policyId:string|undefined,context:FullEndorsementContext|null|undefined,commercialAccess:boolean,pending:boolean,revised:FinancialTotals){
  const [pdf,setPdf]=useState<File|null>(null);
+ const [recoveredOriginal,setRecoveredOriginal]=useState<string|null>(null);
+ const originalCopyUrl=recoveredOriginal??context?.originalCopyUrl;
  const [pdfError,setPdfError]=useState<string|null>(null);
  const baseline=context?.financialBaseline;
  const request=baseline&&commercialAccess?automaticAdjustment(baseline,revised,AUTOMATIC_ENDORSEMENT_REASON):null;
  const changed=Boolean(request&&hasFinancialDifference(request.delta));
  async function prepare():Promise<{ok:true;reference:FullEndorsementReference}|{ok:false;error:string}>{
-   if(!context||!policyId||!context.originalCopyUrl)return {ok:false,error:"Original policy copy or endorsement context is missing."};
+   if(!context||!policyId||!originalCopyUrl)return {ok:false,error:"Original policy copy or endorsement context is missing."};
    if(context.intakeId==="direct"&&!pdf)return {ok:false,error:"Upload the insurer-issued endorsement PDF before saving."};
    if(changed&&request&&(!validFinancialTotals(request.delta)||baseline?.previousAdjustment))return {ok:false,error:baseline?.previousAdjustment?"Accounts must reconcile the earlier adjustment before another financial endorsement.":"Financial values could not be verified. Review the policy amounts before saving."};
    if(!window.confirm("Save these changes as an endorsement? Original policy details and documents will be permanently preserved."))return {ok:false,error:"Endorsement not confirmed."};
@@ -23,7 +26,7 @@ export function useFullEndorsementEditor(policyId:string|undefined,context:FullE
  }
  const controls=context?<div className="space-y-3 text-xs">
  <div className="flex flex-wrap items-center gap-2 font-semibold text-[#17365D]">
- {context.originalCopyUrl?<a href={context.originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Original Copy</a>:<span>Original policy PDF missing — save blocked</span>}
+ {originalCopyUrl?<a href={originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Original Copy</a>:policyId?<OriginalCopyRecovery policyId={policyId} intakeId={context.intakeId} disabled={pending} onRecovered={setRecoveredOriginal}/>:<span>Original policy copy missing — save blocked</span>}
  {context.intakeId!=="direct"?<Link href={`/policy-intakes/${encodeURIComponent(context.intakeId)}/document`} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2">View Endorsement Copy</Link>:null}
  <div className="inline-flex min-w-0 max-w-[280px] items-stretch overflow-hidden rounded-xl border border-[#CBD5E1]">
  {pdf?<><span title={pdf.name} className="min-w-0 truncate px-3 py-2">{pdf.name}</span><button type="button" disabled={pending} title="Remove selected endorsement PDF" aria-label="Remove selected endorsement PDF" className="shrink-0 border-l border-[#CBD5E1] bg-red-50 px-3 text-red-600 disabled:opacity-50" onClick={()=>{setPdf(null);setPdfError(null);}}><Trash2 size={14}/></button></>:null}
