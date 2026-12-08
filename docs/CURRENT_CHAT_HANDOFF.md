@@ -1,3 +1,7 @@
+## 2026-12-08 — Owner-supplied Exchange Sell banner
+
+**2026-12-08 — Customer Exchange Sell exact owner banner (branch-only):** Replace PR #5691's composed gradient/category-truck hero with the owner-uploaded `apps/web-portal/public/assets/banner.jpeg` (commit f4dddda), copied byte-identically into `apps/mobile-app/assets/exchange/sell-banner.jpeg` (blob 397c99fabb9ecbf13e4bd868e44040a4f3427e21). Keep native overlay copy, sizing, seller actions and other UI unchanged; local asset is OTA-safe and independent of Vercel. Full source image visual inspection unavailable via binary connector; Android/iOS crop/text contrast and CI UNVERIFIED. No merge/OTA/native build without approval.
+
 ## 2026-12-08 — Customer Exchange Sell reference redesign
 
 **2026-12-08 — Customer App Exchange Sell reference redesign (branch-only):** compact navy/orange Sell tabs (Sell only), responsive truck hero using existing bundled category artwork, four-step horizontal progress, compact fleet cards using existing authenticated CustomerVehicleArtwork with selected account and vehicle IDs, real active-listing lock and functional local All/Available/Listed filter. Preserve draft, photo, review, Add Vehicle, refresh and submission contracts; no schema/API/native changes. Reference-specific standalone photo unavailable, and promotional copy avoids unsupported buyer/value guarantees. Mobile CI and installed iOS/Android visual/authenticated QA UNVERIFIED; no merge/OTA/native build without approval.
