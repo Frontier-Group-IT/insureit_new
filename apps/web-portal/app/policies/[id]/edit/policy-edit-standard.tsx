@@ -95,7 +95,7 @@ function vehicleCapacity(vehicle: VehicleRow, vehicleClass: string) {
   return stringValue(vehicle.engine_capacity_cc || vehicle.gvw_kg || vehicle.seating_capacity);
 }
 
-export default async function EditPolicyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string }> }) {
+export default async function EditPolicyPage({ params, searchParams, fullSameLine=false }: { params: Promise<{ id: string }>; searchParams?: Promise<{ endorsement_intake?:string; history?:string; endorsement_saved?:string }>; fullSameLine?:boolean }) {
   const { id } = await params;
   const policyEditor = await requirePolicyEditor(id);
   const commercialAccess = canAccessPolicyCommercials(policyEditor, policyEditor.role === "operations_head_life");
@@ -312,9 +312,9 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       insuredName: correction?.insured_name ?? (customer.company_name?.trim() || customer.contact_name),
       contactName: correction?.insured_name ?? customer.contact_name,
       phone: correction?.insured_phone ?? customer.phone ?? "",
-      email: customer.email ?? "",
+      email: correction?.email_overridden ? correction.insured_email??"" : customer.email ?? "",
       address: correction ? correction.insured_address ?? "" : customer.address ?? "",
-      policyNumber: policy.policy_no,
+      policyNumber: endorsement?.incomingNumber||policy.policy_no,
       insurerId: policy.insurance_company_id,
       productName: policy.policy_product ?? policy.policy_type,
       category: details?.category ?? policy.policy_type,
@@ -398,7 +398,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
     };
 
     return (
-      <AppShell title="Edit Policy">
+      <AppShell title={endorsement?"Process as Endorsement":"Edit Policy"}>
         {query?.endorsement_saved==="1"&&history.length?<p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs font-semibold text-emerald-700">Policy endorsement saved successfully.</p>:null}
         <PolicyRemarksActionStyle />
         <div data-policy-edit-form>
@@ -411,7 +411,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
             rms={rmOptions}
             sources={sourceOptions}
             initialValues={endorsement?{...initialValues,policyNo:endorsement.incomingNumber||initialValues.policyNo}:initialValues}
-            endorsement={endorsement}
+            endorsement={endorsement?{...endorsement,fullSameLine}:null}
             endorsementEnabled={canStartEndorsement&&!endorsement}
             nonMotorInitialValues={nonMotorInitialValues}
             nonMotorExistingDocuments={existingDocuments}

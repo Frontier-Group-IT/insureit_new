@@ -11,11 +11,16 @@ import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 function isMissingEndorsementColumn(error:{code:string;message:string},column:string){
  return ["42703","PGRST204"].includes(error.code)&&error.message.toLowerCase().includes(column);
 }
-type InsuredDetails={insured_name:string;insured_address:string|null;insured_phone:string|null};
+type InsuredDetails={insured_name:string;insured_address:string|null;insured_phone:string|null;insured_email?:string|null;email_overridden?:boolean};
 type VehicleDetails={registration:string;chassis:string;engine:string;specification:Record<string,string>};
 export async function loadEndorsedCustomerDetails(admin:ReturnType<typeof createSupabaseAdminClient>,policyId:string,customerId:string,strict=false){
- const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
+ const {data,error}=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone,insured_email,email_overridden").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
  if(!error)return data;
+ if(isMissingEndorsementColumn(error,"insured_email")||isMissingEndorsementColumn(error,"email_overridden")){
+   const previous=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address,insured_phone").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<InsuredDetails>();
+   if(!previous.error)return previous.data;
+   if(!strict&&isMissingEndorsementColumn(previous.error,"insured_phone")){const legacy=await admin.from("policy_endorsed_customer_details").select("insured_name,insured_address").eq("policy_id",policyId).eq("customer_id",customerId).maybeSingle<Omit<InsuredDetails,"insured_phone">>();if(!legacy.error)return legacy.data?{...legacy.data,insured_phone:null}:null;}
+ }
  // A rolling deployment can encounter the old schema. Keep old endorsed values,
  // never replace them with master data; an endorsement write still fails closed.
  if(!strict&&isMissingEndorsementColumn(error,"insured_phone")){

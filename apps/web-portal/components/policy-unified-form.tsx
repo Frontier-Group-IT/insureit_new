@@ -137,7 +137,7 @@ type Props = {
   preselectedVehicleId?: string | null;
   sourceIntakeId?: string | null;
   endorsementEnabled?: boolean;
-  endorsement?: { financiallySettled:boolean; originalCopyUrl:string|null; sourceBusinessLine?:string; targetVehicles?:Array<{id:string;label:string;revision:string;vehicleClass:string}>; intakeId:string; documentId:string; revision:string; fileName:string; incomingNumber:string; name:string; address:string; customerRevision:string; vehicleRevision:string; registration:string; chassis:string; engine:string } | null;
+  endorsement?: { financiallySettled:boolean; originalCopyUrl:string|null; sourceBusinessLine?:string; fullSameLine?:boolean; targetVehicles?:Array<{id:string;label:string;revision:string;vehicleClass:string}>; intakeId:string; documentId:string; revision:string; fileName:string; incomingNumber:string; name:string; address:string; customerRevision:string; vehicleRevision:string; registration:string; chassis:string; engine:string } | null;
   returnToAiStudio?: boolean;
   initialDraftRevision?: number | null;
   initialRegistrationMode?: VehicleRegistrationMode;
@@ -270,8 +270,8 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   const [isLookingUp,startLookup]=useTransition();
   const [isSubmitting,startSubmit]=useTransition();
   const isEdit=mode==="edit";
-  const isMotorPolicy=form.businessLine==="Motor"||Boolean(endorsement);
-  const isNonMotorPolicy=form.businessLine==="Non Motor"&&!endorsement;
+  const isMotorPolicy=form.businessLine==="Motor"||Boolean(endorsement&&(!endorsement.fullSameLine||conversion));
+  const isNonMotorPolicy=form.businessLine==="Non Motor"&&(!endorsement||(endorsement.fullSameLine&&!conversion));
   const isLifeHealthPolicy=form.businessLine==="Life"||form.businessLine==="Health";
   const dateApprovalRequired=needsPolicyDateApproval(form.issuanceDate,isEdit?initialValues?.issuanceDate:null);
   const dateIsInvalid=["invalid","future"].includes(policyDateDecision(form.issuanceDate));
@@ -545,7 +545,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
   const vehicleMeta=vehicleClassMap[form.vehicleClass];
   const policyProducts=form.vehicleClass==="PCP"||form.vehicleClass==="TWP"?["Package","Third Party","SAOD","Bundled","Long Term Package","Long Term Third Party"]:["Package","Third Party","SAOD"];
   const policyTypeOptions=isEdit&&(!endorsement||!commercialAccess)?[initialValues?.businessLine||"Motor"]:["Motor","Life","Non Motor","Health"];
-  const headerTitle=isEdit?(historyActions&&!endorsement?"Endorsement Policy Details":"Edit Policy"):"Policy Onboarding";
+  const headerTitle=isEdit?(endorsement?"Process as Endorsement":historyActions?"Endorsement Policy Details":"Edit Policy"):"Policy Onboarding";
   const submitText=isEdit?(endorsement||historyActions?"Save Changes":"Save Policy Changes"):"Book Active Policy";
   const pendingText=isEdit?"Saving changes…":"Booking policy…";
   const currentInsurerLabel=insurers.find(item=>item.value===form.insurerId)?.label??"";
@@ -603,7 +603,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
     </div>
     <nav aria-label="Policy sections" className={`${showSectionNav?"sticky top-[72px] z-50 mb-3 flex":"hidden"} min-h-[36px] items-stretch gap-4 overflow-x-auto rounded-b-xl border border-t-0 border-[#D9E2F0] bg-white/96 px-4 shadow-[0_5px_14px_rgba(15,23,42,.06)] backdrop-blur`}>{sectionLabels.map((section,index)=>{const progress=progressAt(index);const active=activeSection===index;return <button key={section} type="button" onClick={()=>goToSection(index)} title={progress.complete?`${section} complete`:`${progress.remaining} required item${progress.remaining===1?"":"s"} remaining`} aria-current={active?"step":undefined} className={`${motionStyles.policyNavStep} group relative flex min-w-fit items-center gap-1.5 border-b-2 px-0.5 py-2 text-[9px] font-semibold transition ${active?"border-[#4F46E5] text-[#3346B8]":"border-transparent text-[#667085] hover:border-[#CBD5E1] hover:text-[#344054]"}`}>{progress.complete?<svg aria-hidden="true" viewBox="0 0 20 20" className={`${motionStyles.policyCheck} h-3 w-3 shrink-0 text-[#159566]`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 10 3 3 7-7"/></svg>:<span className={`text-[8px] font-bold tabular-nums ${active?"text-[#4F46E5]":"text-[#98A2B3]"}`}>{String(index+1).padStart(2,"0")}</span>}<span>{section}</span></button>})}</nav>
 
-    {isNonMotorPolicy?<NonMotorUnifiedMode mode={mode} policyId={initialValues?.policyId} initialValues={nonMotorInitialValues} existingDocuments={nonMotorExistingDocuments} activityStatus={nonMotorActivityStatus} historyActions={historyActions} originalIssuanceDate={isEdit?initialValues?.issuanceDate:null} sourceSection={sourceSection} source={{issuanceDate:form.issuanceDate,intermediaryType:form.intermediaryType,sourceId:selectedSourceId,leadSource:form.leadSource,intermediaryCode:form.intermediaryCode,rmName:form.rmName}} insurers={insurers} customers={customers} manufacturers={manufacturers} sources={sources} onProgressChange={setNonMotorProgress}/>:isMotorPolicy?<>
+    {isNonMotorPolicy?<NonMotorUnifiedMode mode={mode} policyId={initialValues?.policyId} endorsement={endorsement?.fullSameLine?endorsement:null} initialValues={nonMotorInitialValues} existingDocuments={nonMotorExistingDocuments} activityStatus={nonMotorActivityStatus} historyActions={historyActions} originalIssuanceDate={isEdit?initialValues?.issuanceDate:null} sourceSection={sourceSection} source={{issuanceDate:form.issuanceDate,intermediaryType:form.intermediaryType,sourceId:selectedSourceId,leadSource:form.leadSource,intermediaryCode:form.intermediaryCode,rmName:form.rmName}} insurers={insurers} customers={customers} manufacturers={manufacturers} sources={sources} onProgressChange={setNonMotorProgress}/>:isMotorPolicy?<>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_336px]"><div className="space-y-4">
         {sourceSection}
         {conversion||endorsement?.sourceBusinessLine==="Non Motor"?<Section number="02" title="Insured identity"><Field label="Insured name" value={form.insuredName} onChange={e=>update("insuredName",e.target.value.toUpperCase())} required/><Field label="Phone number" value={form.phoneNo} onChange={e=>update("phoneNo",e.target.value.replace(/\D/g,"").slice(0,10))} required/><Field label="Insured address" value={endorsementAddress} onChange={e=>setEndorsementAddress(e.target.value)}/><Field label="Policy number" value={form.policyNo} onChange={e=>update("policyNo",e.target.value)} required/></Section>:<>
