@@ -1,10 +1,9 @@
 .page{color:#14213e}
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:210px;display:flex;align-items:center;border:1px solid #fff;border-radius:15px;background:linear-gradient(110deg,#fff 5%,#fbf5f7 47%,#f8dce3);box-shadow:0 3px 12px #172b4d08}
-.heroCopy{position:relative;z-index:1;width:49%;padding:18px 24px}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:210px;display:flex;align-items:flex-start;border:1px solid #fff;border-radius:15px;background:#fbf5f7 url('/assets/BANNERCA2.jpeg') center / cover no-repeat;box-shadow:0 3px 12px #172b4d08}
+.heroCopy{position:relative;z-index:1;width:49%;padding:16px 24px}
 .eyebrow{display:inline-flex;gap:6px;align-items:center;background:#fce5e9;color:#b81534;border-radius:20px;padding:5px 10px;font-size:11px;font-weight:700}
-.hero h1{font-size:clamp(26px,3vw,40px);line-height:1.1;font-weight:900;margin:8px 0;color:#14213e}
-.hero h1 span{color:#c81035}.hero p{font-size:13px;line-height:1.5;color:#475569;max-width:420px}
-.art{position:absolute;right:0;bottom:0;width:62%;height:100%;object-fit:contain;object-position:right bottom;pointer-events:none}
+.hero h1{font-size:clamp(30px,4vw,52px);line-height:1.1;font-weight:900;margin:6px 0;color:#14213e}
+.hero h1 span{color:#c81035}.hero p{font-size:14px;line-height:1.5;color:#475569;max-width:420px}
 .steps{display:flex;align-items:center;justify-content:space-between;gap:14px;background:white;border:1px solid #e4e6ed;border-radius:12px;padding:10px 16px}
 .steps a{display:flex;flex:1;justify-content:center;align-items:center;gap:8px;color:#14213e;font-size:12px;font-weight:700;padding:6px 10px;border-radius:22px;white-space:nowrap}
 .steps a:first-child,.steps a:focus-visible{background:#fce5e9;color:#c81035}.steps b{display:grid;place-items:center;width:27px;height:27px;background:#e9edf3;border-radius:50%}.steps a:first-child b{background:#c81035;color:white}.steps>span{height:1px;flex:0 1 10%;min-width:12px;background:#d5dbe4}
@@ -20,11 +19,11 @@
 .dropzone{min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;padding:12px;border:1px dashed #b9c2cf;background:#fafbfc;border-radius:10px;cursor:pointer}
 .dropzone:focus-within,.dragging{outline:2px solid #c81035;background:#fff1f3}
 @media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr)}.heroCopy{width:53%}}
-@media(max-width:620px){.hero{min-height:145px}.heroCopy{width:65%;padding:14px}.hero p{font-size:11px}.art{width:45%;opacity:.85}.steps{justify-content:flex-start;overflow-x:auto;gap:3px;padding:6px}.steps a{font-size:10px;padding:5px;gap:4px}.steps>span{display:none}.three,.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.hero{min-height:145px}.heroCopy{width:65%;padding:14px}.hero p{font-size:11px}.steps{justify-content:flex-start;overflow-x:auto;gap:3px;padding:6px}.steps a{font-size:10px;padding:5px;gap:4px}.steps>span{display:none}.three,.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Keep the vehicle card intrinsic; compact coverage options match its ordinary 61px field block. */
 @media(min-width:1101px){.grid>#policy-step-coverage{align-self:stretch;display:flex;flex-direction:column}.grid>#policy-step-coverage>.fields{flex:1;align-content:center}}
 
 .back{position:absolute;z-index:3;top:12px;right:12px;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 16px;border:1px solid #e1cfd7;border-radius:8px;background:white;color:#14213e;font-size:12px;font-weight:700}.back:hover{background:#fff1f3}.back:focus-visible{outline:2px solid #c81035;outline-offset:2px}
-.heroVehicle{position:absolute;right:3%;bottom:8px;width:33%;height:76%;display:flex;align-items:center;justify-content:center;pointer-events:none}.vehicleImage{width:100%;height:100%;object-fit:contain}.headerLogo{width:26px;height:25px;object-fit:contain}.artNotice{position:absolute;bottom:0;right:0;background:#fff;border-radius:5px;padding:2px 5px;color:#475569;font-size:10px}
-@media(max-width:620px){.hero{min-height:175px}.heroCopy{width:58%;padding:14px}.heroVehicle{right:2%;width:39%;height:55%}.back{top:8px;right:8px}.steps a{flex:1;white-space:normal;min-width:0;text-align:center}.art{width:60%}.steps>span{display:none}}
+.heroVehicle{position:absolute;right:2%;bottom:0;width:45%;height:95%;display:flex;align-items:center;justify-content:center;pointer-events:none}.vehicleImage{width:100%;height:100%;object-fit:contain}.headerLogo{width:26px;height:25px;object-fit:contain}.artNotice{position:absolute;bottom:0;right:0;background:#fff;border-radius:5px;padding:2px 5px;color:#475569;font-size:10px}
+@media(max-width:620px){.hero{min-height:175px}.heroCopy{width:58%;padding:14px}.hero h1{font-size:clamp(27px,6vw,34px)}.heroVehicle{right:2%;width:42%;height:62%}.hero{background-position:center right}.heroCopy{background:linear-gradient(90deg,#fff9,transparent)}.back{top:8px;right:8px}.steps a{flex:1;white-space:normal;min-width:0;text-align:center}.steps>span{display:none}}
