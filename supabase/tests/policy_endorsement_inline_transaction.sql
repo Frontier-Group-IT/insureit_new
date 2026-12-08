@@ -233,3 +233,56 @@ do $$begin
  if has_function_privilege('authenticated','public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid)','execute') then raise exception 'Client endorsement permission leaked'; end if;
 end$$;
 \echo Full Non-Motor, Life and Health endorsement regression passed.
+
+
+\ir ../migrations/20261208123000_direct_policy_endorsement.sql
+insert into public.profiles values('00000000-0000-0000-0000-000000000009','operations_head_life',true);
+insert into storage.objects
+select 'policy-documents','endorsement-staging/'||id::text||'/direct/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000099.pdf'
+from public.policies where policy_no in ('FULL11','FULL12','FULL13','TEST14');
+set role service_role;
+do $$declare n int; p public.policies%rowtype; payload jsonb; patch jsonb; details jsonb; case_patch jsonb; premium jsonb; copy jsonb; path text; count_before int; begin
+ select count(*) into count_before from public.policy_intake_requests;
+ for n in 11..14 loop
+  select * into p from public.policies where id=('00000000-0000-0000-0000-0000000000'||n)::uuid;
+  path:='endorsement-staging/'||p.id::text||'/direct/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000099.pdf';
+  copy:=jsonb_build_object('storagePath',path,'fileName','direct.pdf','size',200);
+  if n=14 then
+   payload:=jsonb_set(public.test_endorsement_payload(n),'{policy,policyNumber}',to_jsonb('DIRECT'||n));
+   payload:=jsonb_set(payload,'{endorsement,direct}','true');
+   payload:=jsonb_set(payload,'{endorsement,uploadedCopy}',copy);
+  else
+   patch:=to_jsonb(p)||jsonb_build_object('policy_no','DIRECT'||n,'policy_product','Direct product '||n);
+   select to_jsonb(pr) into premium from public.policy_premium_details pr where pr.policy_id=p.id;
+   if n=11 then
+    select to_jsonb(d)||jsonb_build_object('risk_title','Direct risk') into details from public.non_motor_policy_details d where d.policy_id=p.id;
+    case_patch:=null;
+   else
+    select to_jsonb(d)||jsonb_build_object('payment_mode','Cheque') into details from public.life_health_policy_details d where d.policy_id=p.id;
+    select to_jsonb(c)||jsonb_build_object('payment_mode','Cheque','product_name','Direct product '||n) into case_patch from public.life_health_cases c where c.final_policy_id=p.id;
+   end if;
+   payload:=jsonb_build_object('policy',jsonb_build_object('businessLine',p.business_line,'policyNumber','DIRECT'||n,'remarks','Direct edit'),'endorsement',jsonb_build_object('direct',true,'customerRevision','2026-12-01 UTC','confirmed',true,'financialAuthorized',true,'master',jsonb_build_object('name','Direct insured '||n,'address','Direct address','phone','9999999998','registration','','chassis','','engine',''),'sameLine',jsonb_build_object('fullEditRequired','1'),'fullEdit',jsonb_build_object('policy',patch,'details',details,'case',case_patch,'premium',premium,'email','direct@example.test'),'uploadedCopy',copy));
+  end if;
+  begin
+   perform public.save_policy_endorsement_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload #- '{endorsement,uploadedCopy}',null);
+   raise exception 'Missing direct PDF accepted';
+  exception when raise_exception then if sqlerrm<>'ENDORSEMENT_DOCUMENT_CHANGED' then raise; end if; end;
+  begin
+   perform public.save_policy_endorsement_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000009',payload,null);
+   raise exception 'Unauthorized direct endorsement accepted';
+  exception when raise_exception then if sqlerrm not in ('ENDORSEMENT_DIRECT_DENIED','ENDORSEMENT_SAME_LINE_DENIED') then raise; end if; end;
+  perform public.save_policy_endorsement_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,null);
+ end loop;
+ if (select count(*) from public.policy_intake_requests)<>count_before then raise exception 'Direct endorsement created an intake'; end if;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from public.policy_endorsements where intake_id is null and source_document_id is null and after_details#>>'{policy,policy_no}' like 'DIRECT%')<>4 then raise exception 'Direct history missing'; end if;
+ if (select count(*) from public.policies where policy_no like 'DIRECT%')<>4 then raise exception 'Direct current policy missing'; end if;
+ if (select count(*) from public.policy_documents where document_type='endorsement_copy' and source_intake_id is null and source_intake_document_id is null)<>4 then raise exception 'Direct PDF missing'; end if;
+ if (select count(*) from public.policy_documents where document_type='policy_copy')<>8 then raise exception 'Original PDF lost'; end if;
+ if (select count(*) from public.policy_endorsement_numbers where normalized_number like 'DIRECT%')<>4 then raise exception 'Direct policy search aliases missing'; end if;
+ if (select gross_premium from public.policy_premium_details where policy_id='00000000-0000-0000-0000-000000000014')<>1180 then raise exception 'Posted premium changed'; end if;
+ if has_function_privilege('authenticated','public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid)','execute') then raise exception 'Client endorsement permission leaked'; end if;
+end$$;
+\echo Direct endorsement for all four business lines passed without creating an intake.

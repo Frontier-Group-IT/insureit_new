@@ -139,8 +139,8 @@ assert.match(standardEdit,/const canStartEndorsement = process.env.POLICY_ENDORS
 assert.equal((standardEdit.match(/endorsementEnabled=\{canStartEndorsement&&!endorsement\}/g)??[]).length,2);
 assert.match(form,/isEdit&&endorsementEnabled&&initialValues\?\.policyId\?<button[^>]*onClick=\{openEndorsementEntry\}/);
 assert.match(form,/Process as Endorsement<\/button>:null\}\{isMotorPolicy\?<PolicyOcrImportPanel variant="header"/);
-assert.match(form,/resolvePolicyEditEndorsementIntake\(policyId,endorsementIntakeReference\)/);
-assert.match(form,/router.push\(policyEndorsementHref\(policyId,result.intakeId\)\)/);
+assert.doesNotMatch(form,/endorsementIntakeReference|resolvePolicyEditEndorsementIntake/);
+assert.match(form,/router.push\(directPolicyEndorsementHref\(initialValues.policyId\)\)/);
 assert.match(editEndorsementEntry,/requirePolicyEditor\(policyId\)/);
 assert.match(editEndorsementEntry,/hasEffectiveCapability\(profile,"finalize_policy_intakes","approve"\)/);
 assert.match(editEndorsementEntry,/canAccessPolicy\(profile.id,profile.role,policyId,"view_policies",true\)/);
@@ -191,7 +191,7 @@ for(const line of ["Life","Health"])assert.equal(route.chooseEndorsementEditor(l
 assert.match(intakePage,/href=\{policyEndorsementHref\(endorsementTarget,id\)\}/);
 assert.match(form,/policyEndorsementHref\(businessConflict.existingPolicyId,sourceIntakeId\)/);
 assert.match(form,/policyEndorsementHref\(policyId,sourceIntakeId\)/);
-assert.match(read("../components/policy-endorsement-entry-button.tsx"),/policyEndorsementHref\(policyId,result.intakeId\)/);
+assert.match(read("../components/policy-endorsement-entry-button.tsx"),/directPolicyEndorsementHref\(policyId\)/);
 assert.match(form,/endorsement=\{endorsement\?\.fullSameLine\?endorsement:null\}/);
 assert.match(read("../components/non-motor-unified-mode.tsx"),/updateNonMotorPolicy\(policyId,\{\.\.\.payload,endorsement:prepared.reference\}\)/);
 assert.match(read("../app/policies/non-motor-policy-actions.ts"),/return saveFullPolicyEndorsement/);
@@ -208,3 +208,20 @@ assert.doesNotMatch(fullSql,/update public\.customers set|update public\.vehicle
 console.log("Canonical route and full atomic endorsement editor contract passed");
 
 assert.equal(route.chooseEndorsementEditor("Non Motor","non_motor",false,false),"conversion");
+
+assert.equal(route.directPolicyEndorsementHref("policy"),"/policies/policy/edit?endorsement_direct=1");
+assert.match(server,/const direct=intakeId==="direct"/);
+assert.match(server,/if\(direct\)\{if\(!canStartPolicyEditEndorsementForRole/);
+assert.match(server,/else await requirePolicyIntakeFinalizer\(intakeId\)/);
+assert.match(editRoute,/query\?\.endorsement_direct==="1"\?"direct":query\?\.endorsement_intake/);
+assert.match(standardEdit,/query\?\.endorsement_direct==="1"\?"direct":query\?\.endorsement_intake/);
+assert.match(form,/endorsement\?\.intakeId==="direct"&&!endorsementPdf/);
+assert.match(read("../components/full-endorsement-editor-controls.tsx"),/context.intakeId==="direct"&&!pdf/);
+assert.match(actions,/p_intake_id:directEndorsement\?null:payload.endorsement.intakeId/);
+assert.match(fullServer,/p_intake_id:directEndorsement\?null:ctx.intakeId/);
+const directSql=read("../../../supabase/migrations/20261208123000_direct_policy_endorsement.sql");
+assert.match(directSql,/policy_endorsements_source_pair_check/);
+assert.match(directSql,/ENDORSEMENT_DIRECT_DENIED/);
+assert.match(directSql,/if not v_direct then\s+update public.policy_intake_requests/);
+assert.match(directSql,/insert into public.policy_endorsements/);
+console.log("Direct endorsement role, PDF, source linkage and shared editor regression passed");
