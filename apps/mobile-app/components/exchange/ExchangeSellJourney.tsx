@@ -11,6 +11,8 @@ import {
   View,
 } from 'react-native';
 
+import Svg, { Defs, LinearGradient, Stop, Rect, Path } from 'react-native-svg';
+import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import type { ExchangeSellableVehicle } from '@/lib/exchange';
 
 type SellCategory = 'Truck' | 'Tipper' | 'Pickup' | 'Bus' | 'Construction';
@@ -65,6 +67,7 @@ function formatPrice(value: string) {
 }
 
 export function ExchangeSellJourney({
+  customerId,
   draft,
   draftSaved,
   sellableVehicles,
@@ -80,6 +83,7 @@ export function ExchangeSellJourney({
   onSave,
   onAddVehicle,
 }: {
+  customerId: string | null;
   draft: SellDraft;
   draftSaved: boolean;
   sellableVehicles: ExchangeSellableVehicle[];
@@ -96,12 +100,15 @@ export function ExchangeSellJourney({
   onAddVehicle: () => void;
 }) {
   const [step, setStep] = useState(0);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [fleetFilter, setFleetFilter] = useState<'all' | 'available' | 'listed'>('all');
+  const visibleFleet = sellableVehicles.filter(vehicle => fleetFilter === 'all' || (fleetFilter === 'listed' ? vehicle.has_active_listing : !vehicle.has_active_listing));
   const selectedVehicle = useMemo(
     () => sellableVehicles.find((vehicle) => vehicle.vehicle_id === selectedVehicleId) ?? null,
     [selectedVehicleId, sellableVehicles],
   );
   const uploadedCount = photos.filter((photo) => photo.uploaded).length;
-  const canContinueVehicle = Boolean(selectedVehicleId);
+  const canContinueVehicle = Boolean(selectedVehicle && !selectedVehicle.has_active_listing);
   const canContinueDetails = Boolean(draft.km.trim() && Number(draft.km) >= 0 && draft.askingPrice.trim() && Number(draft.askingPrice) > 0);
   const canReview = canContinueVehicle && canContinueDetails;
 
@@ -113,25 +120,40 @@ export function ExchangeSellJourney({
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.intro}>
-        <Text style={styles.eyebrow}>SELL ON EXCHANGE</Text>
-        <Text style={styles.title}>Sell your commercial vehicle</Text>
-        <Text style={styles.subtitle}>Start with a vehicle already in your InsureIT fleet. We keep known details linked, so you only add what is missing.</Text>
-      </View>
+      <SellHero />
 
       <Progress step={step} />
 
       {step === 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Select from your fleet</Text>
-          <Text style={styles.cardCopy}>Choose the vehicle you want to list. Vehicles with an active Exchange listing are locked.</Text>
+        <View style={styles.fleetSection}>
+          <View style={styles.fleetHeading}>
+            <View style={styles.orangeAccent} />
+            <View style={styles.flex}>
+              <Text style={styles.fleetHeadingTitle}>Select from your fleet</Text>
+              <Text style={styles.fleetHeadingCopy}>Choose the vehicle you want to list. Vehicles with an active Exchange listing are locked.</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Filter fleet vehicles" accessibilityState={{ expanded: filterOpen }} onPress={() => setFilterOpen(value => !value)} style={styles.filterButton}>
+              <MaterialCommunityIcons name="tune-variant" size={19} color={fleetFilter === 'all' ? '#334155' : '#1559CF'} />
+            </Pressable>
+          </View>
+          {filterOpen ? (
+            <View style={styles.filterRail}>
+              {(['all', 'available', 'listed'] as const).map(filter => (
+                <Pressable key={filter} accessibilityRole="button" accessibilityState={{ selected: fleetFilter === filter }} onPress={() => { setFleetFilter(filter); setFilterOpen(false); }} style={[styles.filterChoice, fleetFilter === filter && styles.filterChoiceActive]}>
+                  <Text style={[styles.filterText, fleetFilter === filter && styles.filterTextActive]}>{filter === 'all' ? 'All vehicles' : filter === 'available' ? 'Available' : 'Listed'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
 
           <View style={styles.fleetList}>
-            {sellableVehicles.map((vehicle) => {
-              const active = selectedVehicleId === vehicle.vehicle_id;
+            {visibleFleet.map((vehicle) => {
+              const active = selectedVehicleId === vehicle.vehicle_id && !vehicle.has_active_listing;
               return (
                 <Pressable
                   key={vehicle.vehicle_id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active, disabled: vehicle.has_active_listing }}
                   disabled={vehicle.has_active_listing}
                   onPress={() => onSelectVehicle(vehicle)}
                   style={({ pressed }) => [
@@ -141,23 +163,45 @@ export function ExchangeSellJourney({
                     pressed && !vehicle.has_active_listing && styles.pressed,
                   ]}
                 >
-                  <View style={styles.vehicleIconWrap}>
-                    <MaterialCommunityIcons name={vehicleIcon(vehicle)} size={28} color="#164BB8" />
+                  <View style={styles.fleetArtwork}>
+                    {customerId ? (
+                      <CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, customer_id: customerId, make: vehicle.make, model: vehicle.model, year: vehicle.year, vehicle_type: vehicle.vehicle_type }} style={styles.fleetArtworkImage} />
+                    ) : (
+                      <MaterialCommunityIcons name={vehicleIcon(vehicle)} size={28} color="#164BB8" />
+                    )}
                   </View>
                   <View style={styles.flex}>
-                    <Text numberOfLines={1} style={styles.vehicleTitle}>{[vehicle.make, vehicle.model].filter(Boolean).join(' ') || vehicle.vehicle_type}</Text>
-                    <Text style={styles.vehicleMeta}>{vehicle.vehicle_no} • {vehicle.year || 'Year pending'}</Text>
-                    <Text style={styles.vehicleMeta}>{[vehicle.city, vehicle.state].filter(Boolean).join(', ') || 'Location on file'}</Text>
+                    <Text numberOfLines={2} style={styles.vehicleTitle}>{[vehicle.make, vehicle.model].filter(Boolean).join(' ') || vehicle.vehicle_type}</Text>
+                    <View style={styles.vehicleMetaRow}>
+                      <MaterialCommunityIcons name="card-outline" size={12} color="#526174" />
+                      <Text numberOfLines={1} style={styles.vehicleMeta}>{vehicle.vehicle_no}</Text>
+                      <View style={styles.metaDivider} />
+                      <MaterialCommunityIcons name="calendar-blank-outline" size={12} color="#526174" />
+                      <Text numberOfLines={1} style={styles.vehicleMeta}>{vehicle.year || 'Year pending'}</Text>
+                    </View>
+                    <View style={styles.vehicleMetaRow}>
+                      <MaterialCommunityIcons name="map-marker-outline" size={13} color="#526174" />
+                      <Text numberOfLines={1} style={[styles.vehicleMeta, styles.flex]}>{[vehicle.city, vehicle.state].filter(Boolean).join(', ') || 'Location on file'}</Text>
+                    </View>
                   </View>
                   {vehicle.has_active_listing ? (
-                    <View style={styles.listedPill}><Text style={styles.listedPillText}>LISTED</Text></View>
+                    <View style={styles.listedControls}>
+                      <View style={styles.listedPill}><MaterialCommunityIcons name="swap-horizontal" size={11} color="#A84E18" /><Text style={styles.listedPillText}>Listed</Text></View>
+                      <View style={styles.lockCircle}><MaterialCommunityIcons name="lock-outline" size={15} color="#697586" /></View>
+                    </View>
                   ) : (
-                    <MaterialCommunityIcons name={active ? 'radiobox-marked' : 'radiobox-blank'} size={21} color={active ? '#164BB8' : '#A1ACBA'} />
+                    <MaterialCommunityIcons name={active ? 'radiobox-marked' : 'radiobox-blank'} size={21} color={active ? '#1559CF' : '#64748B'} />
                   )}
                 </Pressable>
               );
             })}
           </View>
+          {sellableVehicles.length > 0 && visibleFleet.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>No vehicles match this filter</Text>
+              <Pressable accessibilityRole="button" onPress={() => setFleetFilter('all')}><Text style={styles.addVehicleTitle}>Show all vehicles</Text></Pressable>
+            </View>
+          ) : null}
 
           {!sellableVehicles.length ? (
             <View style={styles.empty}>
@@ -512,23 +556,44 @@ function SellingModeCard({
   );
 }
 
+function SellHero() {
+  return (
+    <View style={styles.hero}>
+      <Svg width="100%" height="100%" viewBox="0 0 360 136" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+        <Defs><LinearGradient id="sellHero" x1="0%" y1="0%" x2="100%" y2="45%"><Stop offset="0" stopColor="#07182F" /><Stop offset="0.67" stopColor="#204D7C" /><Stop offset="1" stopColor="#F4B184" /></LinearGradient></Defs>
+        <Rect width="360" height="136" fill="url(#sellHero)" />
+        <Path d="M150 136 L360 47 L360 136 Z" fill="#F49A58" opacity={0.38} />
+        <Path d="M155 136 Q265 105 360 113 L360 136 Z" fill="#596B7D" opacity={0.8} />
+      </Svg>
+      <Image source={require('../../assets/vehicles/gcv-truck.webp')} resizeMode="contain" style={styles.heroTruck} accessible={false} />
+      <View style={styles.heroCopy}>
+        <Text style={styles.heroTitle}>Sell your{'\n'}commercial{'\n'}<Text style={styles.heroOrange}>vehicle</Text></Text>
+        <Text style={styles.heroSubtitle}>List a vehicle from your fleet</Text>
+        <View style={styles.heroBenefits}>
+          <View style={styles.heroBenefit}><MaterialCommunityIcons name="flash-outline" size={14} color="#FFFFFF" /><Text style={styles.heroBenefitText}>Quick{'\n'}listing</Text></View>
+          <View style={styles.heroBenefit}><MaterialCommunityIcons name="link-variant" size={14} color="#FFFFFF" /><Text style={styles.heroBenefitText}>Fleet{'\n'}linked</Text></View>
+          <View style={styles.heroBenefit}><MaterialCommunityIcons name="shield-check-outline" size={14} color="#FFFFFF" /><Text style={styles.heroBenefitText}>Listing{'\n'}review</Text></View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function Progress({ step }: { step: number }) {
   const labels = ['Vehicle', 'Details', 'Photos', 'Review'];
   return (
     <View style={styles.progressCard}>
-      <View style={styles.progressTrack}>
-        {labels.map((label, index) => (
-          <View key={label} style={styles.progressItem}>
-            <View style={[styles.progressDot, index <= step && styles.progressDotActive]}>
-              {index < step ? <MaterialCommunityIcons name="check" size={12} color="#FFFFFF" /> : <Text style={[styles.progressDotText, index <= step && styles.progressDotTextActive]}>{index + 1}</Text>}
+      {labels.map((label, index) => (
+        <View key={label} style={styles.progressItem}>
+          <View style={[styles.progressChip, index === step && styles.progressChipActive]}>
+            <View style={[styles.progressDot, index === step && styles.progressDotActive]}>
+              {index < step ? <MaterialCommunityIcons name="check" size={11} color="#1559CF" /> : <Text style={[styles.progressDotText, index === step && styles.progressDotTextActive]}>{index + 1}</Text>}
             </View>
-            {index < labels.length - 1 ? <View style={[styles.progressLine, index < step && styles.progressLineActive]} /> : null}
+            <Text style={[styles.progressLabel, index === step && styles.progressLabelActive]}>{label}</Text>
           </View>
-        ))}
-      </View>
-      <View style={styles.progressLabels}>
-        {labels.map((label, index) => <Text key={label} style={[styles.progressLabel, index === step && styles.progressLabelActive]}>{label}</Text>)}
-      </View>
+          {index < labels.length - 1 ? <MaterialCommunityIcons name="chevron-right" size={13} color="#7C899A" /> : null}
+        </View>
+      ))}
     </View>
   );
 }
@@ -614,42 +679,61 @@ function SecondaryButton({ label, onPress }: { label: string; onPress: () => voi
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 14, paddingBottom: 36, backgroundColor: '#F7F8FA' },
+  content: { padding: 12, paddingBottom: 36, backgroundColor: '#FAFBFC' },
   pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
   disabled: { opacity: 0.5 },
 
-  intro: { paddingTop: 6, paddingBottom: 6 },
-  eyebrow: { color: '#164BB8', fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
-  title: { marginTop: 5, color: '#0F1D33', fontSize: 22, lineHeight: 27, fontWeight: '900' },
-  subtitle: { marginTop: 7, color: '#6E7B8F', fontSize: 9.6, lineHeight: 14, fontWeight: '700' },
-
-  progressCard: { marginTop: 12, borderRadius: 18, padding: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E6ED' },
-  progressTrack: { flexDirection: 'row', alignItems: 'center' },
-  progressItem: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  progressDot: { width: 25, height: 25, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E7EBF0' },
-  progressDotActive: { backgroundColor: '#164BB8' },
-  progressDotText: { color: '#8793A4', fontSize: 8, fontWeight: '900' },
-  progressDotTextActive: { color: '#FFFFFF' },
-  progressLine: { flex: 1, height: 2, backgroundColor: '#E7EBF0' },
-  progressLineActive: { backgroundColor: '#164BB8' },
-  progressLabels: { marginTop: 7, flexDirection: 'row', justifyContent: 'space-between' },
-  progressLabel: { width: '25%', textAlign: 'center', color: '#8C97A7', fontSize: 7.4, fontWeight: '800' },
-  progressLabelActive: { color: '#164BB8', fontWeight: '900' },
+  hero: { minHeight: 136, aspectRatio: 2.75, borderRadius: 15, overflow: 'hidden', justifyContent: 'center', backgroundColor: '#10264B' },
+  heroTruck: { position: 'absolute', right: 0, width: '48%', height: '100%' },
+  heroCopy: { width: '57%', paddingLeft: 17, paddingVertical: 10 },
+  heroTitle: { color: '#FFFFFF', fontSize: 23, lineHeight: 23, fontWeight: '900' },
+  heroOrange: { color: '#FFAA68' },
+  heroSubtitle: { color: '#D7E3F2', fontSize: 10, marginTop: 4 },
+  heroBenefits: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8 },
+  heroBenefit: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  heroBenefitText: { color: '#FFFFFF', fontSize: 8, lineHeight: 10, fontWeight: '600' },
+  progressCard: { marginTop: 9, borderRadius: 15, padding: 7, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8ECF1', shadowColor: '#253B58', shadowOpacity: 0.07, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  progressItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  progressChip: { flexShrink: 1, minHeight: 28, borderRadius: 15, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  progressChipActive: { backgroundColor: '#1559CF' },
+  progressDot: { width: 19, height: 19, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9EDF3' },
+  progressDotActive: { backgroundColor: '#FFFFFF' },
+  progressDotText: { color: '#65758B', fontSize: 10, fontWeight: '800' },
+  progressDotTextActive: { color: '#1559CF' },
+  progressLabel: { color: '#536176', fontSize: 9.5, fontWeight: '700' },
+  progressLabelActive: { color: '#FFFFFF' },
+  fleetSection: { marginTop: 16 },
+  fleetHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  orangeAccent: { width: 5, height: 20, borderRadius: 3, backgroundColor: '#F59B50', marginTop: 2 },
+  fleetHeadingTitle: { color: '#0F1D33', fontSize: 19, fontWeight: '900' },
+  fleetHeadingCopy: { color: '#536176', fontSize: 11, lineHeight: 15, marginTop: 2 },
+  filterButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 13, borderWidth: 1, borderColor: '#E5E9EF' },
+  filterRail: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  filterChoice: { paddingHorizontal: 10, minHeight: 44, justifyContent: 'center', borderRadius: 18, backgroundColor: '#EDF1F6' },
+  filterChoiceActive: { backgroundColor: '#1559CF' },
+  filterText: { color: '#42536A', fontSize: 12, fontWeight: '700' },
+  filterTextActive: { color: '#FFFFFF' },
 
   card: { marginTop: 12, borderRadius: 20, padding: 15, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E5EC' },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   cardTitle: { color: '#0F1D33', fontSize: 14.5, fontWeight: '900' },
   cardCopy: { marginTop: 4, color: '#7B8798', fontSize: 8.8, lineHeight: 12.5, fontWeight: '700' },
 
-  fleetList: { marginTop: 13, gap: 8 },
-  fleetRow: { minHeight: 78, borderRadius: 16, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8F9FB', borderWidth: 1, borderColor: '#E5E9EF' },
-  fleetRowActive: { backgroundColor: '#EEF4FF', borderColor: '#9DBBEA' },
-  fleetRowDisabled: { opacity: 0.5 },
+  fleetList: { marginTop: 10, gap: 8 },
+  fleetRow: { minHeight: 66, borderRadius: 12, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8ECF1', shadowColor: '#24364C', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  fleetRowActive: { backgroundColor: '#EEF4FF', borderColor: '#1559CF' },
+  fleetRowDisabled: { backgroundColor: '#FFF4EA', borderColor: '#F3DFC9' },
+  fleetArtwork: { width: 90, height: 55, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFF3F6', overflow: 'hidden' },
+  fleetArtworkImage: { width: '100%', height: '100%' },
   vehicleIconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8EF' },
-  vehicleTitle: { color: '#0F1D33', fontSize: 10.8, fontWeight: '900' },
-  vehicleMeta: { marginTop: 3, color: '#7A8799', fontSize: 8.2, fontWeight: '700' },
-  listedPill: { height: 23, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF1F4' },
-  listedPillText: { color: '#758296', fontSize: 7, fontWeight: '900' },
+  vehicleTitle: { color: '#0F1D33', fontSize: 13, fontWeight: '800' },
+  vehicleMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  vehicleMeta: { color: '#526174', fontSize: 10, fontWeight: '500', flexShrink: 1 },
+  metaDivider: { width: 1, height: 10, backgroundColor: '#CBD5E1', marginHorizontal: 2 },
+  listedControls: { alignItems: 'center', gap: 4 },
+  listedPill: { borderRadius: 10, paddingHorizontal: 5, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FFE4CE' },
+  listedPillText: { color: '#A84E18', fontSize: 9, fontWeight: '800' },
+  lockCircle: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#F0E6DB', alignItems: 'center', justifyContent: 'center' },
 
   empty: { marginTop: 12, padding: 18, borderRadius: 15, alignItems: 'center', backgroundColor: '#F7F8FA' },
   emptyTitle: { marginTop: 6, color: '#0F1D33', fontSize: 10, fontWeight: '900' },
