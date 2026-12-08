@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,9 +14,10 @@ import { CustomerSettingsActionPopup, type CustomerSettingsDialog } from '@/comp
 import { validPattern } from '@/lib/customer-pattern-security';
 import { checkForCustomerUpdate } from '@/lib/customer-updates';
 import { palette, roleTheme } from '@/lib/theme';
+import { customerProfileRowTypography, customerProfileSectionTypography } from '@/lib/customer-profile-typography';
 import { useCustomerBiometricLock } from '@/providers/customer-biometric-lock-provider';
 
-export function CustomerProfileSettings() {
+export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccountPrivacy: (openFeedback: () => void) => ReactNode }) {
   const router = useRouter();
   const biometricLock = useCustomerBiometricLock();
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -137,11 +138,8 @@ export function CustomerProfileSettings() {
 
   return (
     <>
-        <SectionLabel>ACCOUNT</SectionLabel>
-        <View style={styles.card}>
-          <SettingsRow icon="message-text-outline" title="Feedback" subtitle="Tell us about your experience" onPress={() => void openFeedback()} last />
-        </View>
-        <SectionLabel>DEVICE SECURITY</SectionLabel>
+        {renderAccountPrivacy(() => void openFeedback())}
+        <SectionLabel>Device Security</SectionLabel>
         <View style={styles.card}>
           <View style={[styles.securityRow,styles.divider]}>
             <View style={styles.rowIcon}>
@@ -166,8 +164,8 @@ export function CustomerProfileSettings() {
           {biometricLock.patternEnabled?<SettingsRow icon="lock-open-outline" title="Disable Pattern Lock" onPress={()=>void changePattern(null)} last/>:null}
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
-        <SectionLabel>HELP &amp; SUPPORT</SectionLabel>
-        <CustomerHelpSafetyMenu showCustomerSupport={false} />
+        <SectionLabel>Help &amp; Support</SectionLabel>
+        <CustomerHelpSafetyMenu showCustomerSupport={false} profileTypography />
 
         <Pressable
           accessibilityRole="button"
@@ -189,7 +187,7 @@ export function CustomerProfileSettings() {
           <Text style={styles.modalTitle}>{firstPattern?'Confirm your pattern':'Create your pattern'}</Text>
           <CustomerPatternPad disabled={patternSaving} onComplete={handlePattern}/>
           <Text accessibilityLiveRegion="polite" style={styles.message}>{patternSaving?'Verifying device identity…':patternMessage}</Text>
-          <Pressable accessibilityRole="button" disabled={patternSaving} onPress={()=>{setPatternSetup(false);setFirstPattern(null);}} style={styles.feedbackOption}><Text style={styles.rowTitle}>Cancel</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={patternSaving} onPress={()=>{setPatternSetup(false);setFirstPattern(null);}} style={styles.feedbackOption}><Text style={styles.patternCancelText}>Cancel</Text></Pressable>
         </View></View>
       </Modal>
       <Modal visible={feedback && biometricLock.ready && !biometricLock.locked} transparent animationType="fade" onRequestClose={() => { if (!sending) setFeedback(false); }}>
@@ -264,7 +262,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  signOut: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF7F7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, marginBottom: 8 }, signOutText: { color: '#C43838', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
+  signOut: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF7F7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, marginBottom: 8 }, signOutText: { ...customerProfileRowTypography, color: '#C43838' },
 
 
   modalBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:12},
@@ -287,17 +285,18 @@ const styles = StyleSheet.create({
   feedbackFooter:{minHeight:38,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,marginTop:4},
   feedbackFooterText:{fontSize:12,fontWeight:Platform.OS==='ios'?'400':'700',color:'#617086'},
   feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
-  sectionLabel: { marginTop: 16, marginBottom: 8, color: '#141C3F', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '900', letterSpacing: 0.2 },
+  sectionLabel: { marginTop: 16, marginBottom: 8, ...customerProfileSectionTypography },
   card: { overflow: 'hidden', borderRadius: 15, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
   securityRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 7 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1EDFF' },
   rowCopy: { flex: 1, minWidth: 0 },
-  rowTitle: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  rowTitle: { ...customerProfileRowTypography },
+  patternCancelText: { color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   rowSubtitle: { marginTop: 4, color: palette.slate, fontSize: 11.5, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8EDF3' },
   updateCard: { minHeight: 58, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: '#E0E6EE', backgroundColor: '#FFFFFF' },
   updateIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF' },
-  updateTitle: { flex: 1, color: palette.ink, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
+  updateTitle: { flex: 1, ...customerProfileRowTypography },
   message: { marginTop: 8, paddingHorizontal: 4, color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   pressed: { opacity: 0.82 },
   disabled: { opacity: 0.58 },

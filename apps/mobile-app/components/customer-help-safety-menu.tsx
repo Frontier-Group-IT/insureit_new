@@ -2,8 +2,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { palette, roleTheme } from '@/lib/theme';
+import { customerProfileRowTypography } from '@/lib/customer-profile-typography';
 
-export function CustomerHelpSafetyMenu({ showCustomerSupport = true }: { showCustomerSupport?: boolean } = {}) {
+export function CustomerHelpSafetyMenu({ showCustomerSupport = true, profileTypography = false }: { showCustomerSupport?: boolean; profileTypography?: boolean } = {}) {
   const router = useRouter();
   const items: {icon: keyof typeof MaterialCommunityIcons.glyphMap; title:string; onPress:()=>void}[] = [
     {icon:'headset',title:'Customer Support',onPress:()=>router.push('/customer/support')},
@@ -15,7 +16,7 @@ export function CustomerHelpSafetyMenu({ showCustomerSupport = true }: { showCus
   return <View style={styles.card}>
     {visibleItems.map((item,index)=><Pressable key={item.title} accessibilityRole="button" onPress={item.onPress} style={({pressed})=>[styles.row,index<visibleItems.length-1&&styles.divider,pressed&&styles.pressed]}>
       <View style={styles.icon}><MaterialCommunityIcons name={item.icon} size={23} color={roleTheme.customer.accent}/></View>
-      <Text style={styles.label}>{item.title}</Text><MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE"/>
+      <Text style={[styles.label, profileTypography && customerProfileRowTypography]}>{item.title}</Text><MaterialCommunityIcons name="chevron-right" size={22} color="#9BACBE"/>
     </Pressable>)}
   </View>;
 }
