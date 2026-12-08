@@ -160,7 +160,7 @@ export default function PolicyDetailScreen() {
                 <View style={{ alignItems: 'center' }}>
                   {data.vehicle && !historical ? <PartnerVehicleArtwork kind="policy" recordId={data.policy.id} vehicleId={data.vehicle.id} vehicleType={data.vehicle.vehicle_type} style={{ width: 76, height: 48 }} /> : (
                     <View style={styles.entityIcon}>
-                      <Image source={policyArtwork(category)} style={styles.entityArtwork} resizeMode="contain" />
+                      {data.vehicle && historical ? <Image source={policyArtwork(category)} style={styles.entityArtwork} resizeMode="contain" /> : <Image source={PartnerAssets.products.commercialInsurance} style={styles.entityArtwork} resizeMode="contain" />}
                     </View>
                   )}
                 </View>
