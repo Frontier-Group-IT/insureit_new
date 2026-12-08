@@ -265,6 +265,14 @@ if (!/\{isPublicListing \? \([\s\S]*?<View style=\{styles\.stickyBar\}>[\s\S]*?\
 if (!detailScreen.includes('onPress={() => void requestCallback()}') || !detailScreen.includes('onPress={() => void submitOffer()}')) throw new Error('Retain Callback and Make offer actions');
 
 // Sell reference layout and scoped artwork contracts.
-for (const [source, needle] of [[screen, 'customerId={customerId}'], [screen, "tab === 'sell' && styles.sellNavBar"], [screen, 'styles.sellNavUnderline'], [sell, '<SellHero />'], [sell, 'styles.progressChipActive'], [sell, 'CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, customer_id: customerId'], [sell, 'disabled={vehicle.has_active_listing}'], [sell, 'selectedVehicle && !selectedVehicle.has_active_listing'], [sell, 'visibleFleet.map'], [sell, 'setFleetFilter(filter)'], [sell, 'name="lock-outline"'], [sell, 'onPress={() => onSelectVehicle(vehicle)}']]) {
+for (const [source, needle] of [[screen, 'customerId={customerId}'], [screen, "(tab === 'sell' || tab === 'activity') && styles.sellNavBar"], [screen, 'styles.sellNavUnderline'], [sell, '<SellHero />'], [sell, 'styles.progressChipActive'], [sell, 'CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, customer_id: customerId'], [sell, 'disabled={vehicle.has_active_listing}'], [sell, 'selectedVehicle && !selectedVehicle.has_active_listing'], [sell, 'visibleFleet.map'], [sell, 'setFleetFilter(filter)'], [sell, 'name="lock-outline"'], [sell, 'onPress={() => onSelectVehicle(vehicle)}']]) {
   if (!source.includes(needle)) throw new Error('Missing Sell reference contract: ' + needle);
 }
+
+// Reference My Exchange layout: keep genuine activity data and use live feed only as Explore preview.
+for (const needle of ['Exchange Your', 'Vehicle Easily', "require('../../assets/exchange/activity.jpeg')", 'marketplacePreview.length', 'Explore vehicles · No buying offers yet', 'onOpenListing(vehicle.id)', 'activity.bids.length', 'activity.listings.length', 'activity.favorites.length', 'activity.deals.length', "tabActive: { backgroundColor: '#C52C55' }"]) {
+  if (!activity.includes(needle)) throw new Error('My Exchange reference redesign missing: ' + needle);
+}
+if (!screen.includes('marketplacePreview={vehicles.slice(0, 4).map(vehicle =>')) throw new Error('My Exchange must use actual marketplace vehicles, not fake buying transactions');
+if (!screen.includes("light={tab === 'activity'}") || !screen.includes("tab === 'sell' || tab === 'activity'")) throw new Error('My Exchange white header and compact Exchange nav missing');
+if (activity.includes('Your marketplace activity')) throw new Error('Legacy oversized My Exchange hero still present');

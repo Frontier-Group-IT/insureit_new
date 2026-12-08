@@ -42,8 +42,8 @@ export function CustomerVehicleForm({
 
   return (
     <>
-      <form id="customer-add-vehicle-form" onSubmit={submit} className="customer-workflow space-y-3" aria-busy={pending}>
-        <fieldset disabled={pending} className="space-y-3 disabled:opacity-70">
+      <form id="customer-add-vehicle-form" onSubmit={submit} className="customer-workflow space-y-1.5" aria-busy={pending}>
+        <fieldset disabled={pending} className="space-y-1.5 disabled:opacity-70">
           {children}
         </fieldset>
       </form>
