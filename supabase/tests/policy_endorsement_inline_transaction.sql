@@ -286,3 +286,63 @@ do $$begin
  if has_function_privilege('authenticated','public.save_policy_endorsement_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,uuid)','execute') then raise exception 'Client endorsement permission leaked'; end if;
 end$$;
 \echo Direct endorsement for all four business lines passed without creating an intake.
+
+
+\ir ../migrations/20261208140000_automatic_endorsement_adjustment.sql
+insert into public.accounts_invoice_lines(policy_id)
+select id from public.policies where id in ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000016');
+insert into storage.objects
+select 'policy-documents','endorsement-staging/'||id::text||'/direct/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000098.pdf' from public.policies where id in ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000016');
+set role service_role;
+do $$declare n int; p public.policies%rowtype; snap jsonb; aftersnap jsonb; payload jsonb; patch jsonb; details jsonb; case_patch jsonb; premium jsonb; copy jsonb; booked jsonb; revised jsonb; delta jsonb; plan jsonb; change_amount numeric; before_count int; begin
+ select count(*) into before_count from public.policy_endorsement_financial_adjustments;
+ foreach n in array array[11,12,13,15,16] loop
+  select * into p from public.policies where id=('00000000-0000-0000-0000-0000000000'||n)::uuid;
+  snap:=public.policy_endorsement_snapshot_v1(p.id);
+  booked:=jsonb_build_object('premium',coalesce((snap#>>'{premium,gross_premium}')::numeric,p.premium_amount,0),'payin',coalesce((snap#>>'{payin,total_projected_payin}')::numeric,0),'payout',case when p.business_line='Motor' then coalesce((snap#>>'{payout,-1,gross_payout}')::numeric,(snap#>>'{payout,-1,partner_payout_amount}')::numeric,0) else coalesce((snap#>>'{payout,-1,partner_payout_amount}')::numeric,(snap#>>'{payout,-1,gross_payout}')::numeric,0) end);
+  change_amount:=case when n=11 then -100 when n=12 then 100 when n=15 then 118 else 0 end;
+  delta:=jsonb_build_object('premium',change_amount,'payin',0,'payout',case when n=13 then 10 else 0 end);
+  revised:=jsonb_build_object('premium',(booked->>'premium')::numeric+change_amount,'payin',(booked->>'payin')::numeric,'payout',(booked->>'payout')::numeric+(delta->>'payout')::numeric);
+  plan:=jsonb_build_object('recorded',booked,'calculated',booked,'protected',true,'proposed',revised,'delta',delta,'reason',case when n=16 then '' else 'Verified automatic adjustment' end);
+  copy:=jsonb_build_object('storagePath','endorsement-staging/'||p.id::text||'/direct/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000098.pdf','fileName','automatic.pdf','size',200);
+  if n>=15 then
+   payload:=jsonb_set(public.test_endorsement_payload(n),'{policy,policyNumber}',to_jsonb('AUTO'||n));
+   payload:=jsonb_set(payload,'{premium,od}',to_jsonb(case when n=15 then '1100' else '1000' end));
+   payload:=jsonb_set(payload,'{endorsement,direct}','true');
+   payload:=jsonb_set(payload,'{endorsement,uploadedCopy}',copy);
+  else
+   patch:=to_jsonb(p)||jsonb_build_object('policy_no','AUTO'||n,'premium_amount',(revised->>'premium')::numeric);
+   premium:=snap->'premium'||jsonb_build_object('gross_premium',(revised->>'premium')::numeric);
+   details:=case when n=11 then snap->'non_motor' else snap->'life_health' end;
+   case_patch:=case when n=11 then null else snap->'life_health_case' end;
+   payload:=jsonb_build_object('policy',jsonb_build_object('businessLine',p.business_line,'policyNumber','AUTO'||n,'remarks','Automatic endorsement'),'endorsement',jsonb_build_object('direct',true,'customerRevision','2026-12-01 UTC','confirmed',true,'financialAuthorized',true,'master',jsonb_build_object('name','Automatic insured','address','Automatic address','phone','9999999998','registration','','chassis','','engine',''),'sameLine',jsonb_build_object('fullEditRequired','1'),'fullEdit',jsonb_build_object('policy',patch,'details',details,'case',case_patch,'premium',premium,'payin',snap->'payin','payout',coalesce(snap#>'{payout,-1}','{}'::jsonb)||jsonb_build_object('gross_payout',(revised->>'payout')::numeric),'email','auto@example.test'),'uploadedCopy',copy));
+  end if;
+  begin
+   perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,jsonb_set(plan,'{delta,premium}',to_jsonb(change_amount+1)),null);
+   raise exception 'Tampered delta accepted';
+  exception when raise_exception then if sqlerrm<>'ENDORSEMENT_AUTO_ADJUSTMENT_CHANGED' then raise; end if; end;
+  begin
+   perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,jsonb_set(plan,'{recorded,premium}',to_jsonb((booked->>'premium')::numeric+1)),null);
+   raise exception 'Stale financial baseline accepted';
+  exception when raise_exception then if sqlerrm<>'ENDORSEMENT_AUTO_ADJUSTMENT_CHANGED' then raise; end if; end;
+  perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,plan,null);
+  aftersnap:=public.policy_endorsement_snapshot_v1(p.id);
+  if aftersnap->'premium' is distinct from snap->'premium' or aftersnap->'payin' is distinct from snap->'payin' or aftersnap->'payout' is distinct from snap->'payout' then raise exception 'Protected financial data changed for %',n; end if;
+  if n<>16 and not exists(select 1 from public.policy_endorsement_financial_adjustments where policy_id=p.id and premium_delta=change_amount and payout_delta=(delta->>'payout')::numeric and status='Pending review' and proposed_financial_details->'revised'=revised) then raise exception 'Automatic adjustment missing for %',n; end if;
+  if n=16 and exists(select 1 from public.policy_endorsement_financial_adjustments where policy_id=p.id) then raise exception 'Unchanged amounts created an adjustment'; end if;
+  if n<>16 then
+   select * into p from public.policies where id=p.id;
+   begin
+    perform public.save_policy_endorsement_with_auto_adjustment_v1(p.id,null,null,p.updated_at,'00000000-0000-0000-0000-000000000001',payload,plan,null);
+    raise exception 'Duplicate financial adjustment accepted';
+   exception when raise_exception then if sqlerrm<>'ENDORSEMENT_AUTO_ADJUSTMENT_PREVIOUS' then raise; end if; end;
+  end if;
+ end loop;
+ if (select count(*) from public.policy_endorsement_financial_adjustments)<>before_count+4 then raise exception 'Unexpected number of automatic adjustments'; end if;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from public.policies where policy_no like 'AUTO%')<>5 then raise exception 'Automatic endorsement current policies missing'; end if;
+ if has_function_privilege('authenticated','public.save_policy_endorsement_with_auto_adjustment_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,uuid)','execute') or has_function_privilege('anon','public.save_policy_endorsement_with_auto_adjustment_v1(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,uuid)','execute') then raise exception 'Client automatic endorsement permission leaked'; end if;
+end$$;
+\echo Automatic endorsement adjustment integration passed for Motor, Non-Motor, Life and Health.

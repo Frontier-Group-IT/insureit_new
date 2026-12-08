@@ -32,7 +32,7 @@ export type PolicyCommercialShellProps = {
   preselectedVehicleId?: string | null;
   sourceIntakeId?: string | null;
   endorsementEnabled?: boolean;
-  endorsement?: { financiallySettled:boolean; originalCopyUrl:string|null; sourceBusinessLine?:string; fullSameLine?:boolean; targetVehicles?:Array<{id:string;label:string;revision:string;vehicleClass:string}>; intakeId:string; documentId:string; revision:string; fileName:string; incomingNumber:string; name:string; address:string; customerRevision:string; vehicleRevision:string; registration:string; chassis:string; engine:string } | null;
+  endorsement?: { financialBaseline?:import("@/lib/automatic-endorsement-adjustment").EndorsementFinancialBaseline|null; financiallySettled:boolean; originalCopyUrl:string|null; sourceBusinessLine?:string; fullSameLine?:boolean; targetVehicles?:Array<{id:string;label:string;revision:string;vehicleClass:string}>; intakeId:string; documentId:string; revision:string; fileName:string; incomingNumber:string; name:string; address:string; customerRevision:string; vehicleRevision:string; registration:string; chassis:string; engine:string } | null;
   returnToAiStudio?: boolean;
   initialDraftRevision?: number | null;
   initialRegistrationMode?: "registered" | "unregistered";

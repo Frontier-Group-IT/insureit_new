@@ -158,7 +158,6 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, endorsement, in
   const [dateApprovalOpen, setDateApprovalOpen] = useState(false);
   const [savedPolicyCode, setSavedPolicyCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const fullEndorsement=useFullEndorsementEditor(policyId,endorsement,commercialAccess,isPending);
   const approvalKey = [source.issuanceDate, form.policyNumber.trim().toUpperCase(), isEdit ? "edit" : "create", policyId ?? ""].join(":");
   const dateApprovalId = dateApproval?.key === approvalKey ? dateApproval.id : null;
   const dateApprovalRequired = needsPolicyDateApproval(source.issuanceDate, isEdit ? originalIssuanceDate : null);
@@ -182,6 +181,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, endorsement, in
     return { payinBase, totalPayin, tds, payinAfterTds, totalPayout, retention: payinAfterTds - totalPayout };
   }, [form]);
 
+  const fullEndorsement=useFullEndorsementEditor(policyId,endorsement,commercialAccess,isPending,{premium:Number(form.grossPremium||0),payin:commercialCalculations.totalPayin,payout:commercialCalculations.totalPayout});
   const sectionProgress = useMemo(() => {
     const groups = [
       [form.customerMode === "existing" ? form.customerId : form.insuredName, form.policyNumber, form.insurerId, form.productName, form.category],

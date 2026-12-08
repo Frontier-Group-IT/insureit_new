@@ -58,7 +58,6 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
   const [error,setError] = useState<string|null>(null);
   const [pending,startTransition] = useTransition();
   const [documentPending,startDocumentTransition] = useTransition();
-  const fullEndorsement=useFullEndorsementEditor(initial.policyId,endorsement,commercialAccess,pending);
   const availableSources = useMemo(()=>sources.filter((source)=>source.type === intermediaryType),[sources,intermediaryType]);
   const selectedSource = sources.find((source)=>source.id === form.sourceId);
   const approvalKey = form.sourcingDate+":"+form.policyNumber.trim().toUpperCase();
@@ -75,6 +74,7 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
     const totalPayout = commercial.payoutBasis === "FIXED_AMOUNT" ? Number(commercial.payoutFixedAmount || 0) : premium * Number(commercial.payoutPercent || 0) / 100;
     return { payinBase, totalPayin, tds, payinAfterTds, totalPayout, retention:payinAfterTds-totalPayout };
   },[commercial,form.finalPremium]);
+  const fullEndorsement=useFullEndorsementEditor(initial.policyId,endorsement,commercialAccess,pending,{premium:Number(form.finalPremium||0),payin:commercialCalculations.totalPayin,payout:commercialCalculations.totalPayout});
   const pptSinglePay=form.ppt.trim().toLowerCase().includes("single");
   const oneTimePayment=canonicalPaymentFrequency(form.paymentFrequency)==="One Time";
   const policyNumberChanged=form.policyNumber.trim().toUpperCase()!==initial.policyNumber.trim().toUpperCase();

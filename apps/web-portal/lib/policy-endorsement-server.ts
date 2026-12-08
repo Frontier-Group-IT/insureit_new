@@ -1,4 +1,6 @@
 import "server-only";
+import { financialBaselineFromSnapshot } from "@/lib/endorsement-financial-baseline";
+import type { EndorsementFinancialBaseline } from "@/lib/automatic-endorsement-adjustment";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { requireCapability } from "@/lib/master-data-server";
 import { canStartPolicyEditEndorsementForRole } from "@/lib/policy-edit-endorsement-role";
@@ -89,6 +91,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  const originalLink=original.data?await admin.storage.from(original.data.storage_bucket).createSignedUrl(original.data.storage_path,3600):{data:null,error:null};
  const commercialAccess=canAccessPolicyCommercials(profile,profile.role==="operations_head_life");
  let financiallySettled=false;
+ let financialBaseline:EndorsementFinancialBaseline|null=null;
  if(commercialAccess){
    // Mirror the atomic save's settled criteria for presentation only.
    // The RPC independently rechecks the current state when saving.
@@ -104,8 +107,11 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
    const checks=[invoice,payable,bill,reconciliation,period,payin,payout];
    if(checks.some(x=>x.error))throw Error("Endorsement financial status unavailable");
    financiallySettled=checks.some(x=>Boolean(x.data?.length));
+   const [snapshot,previous]=await Promise.all([admin.rpc("policy_endorsement_snapshot_v1",{p_policy_id:policyId}),admin.from("policy_endorsement_financial_adjustments").select("id").eq("policy_id",policyId).neq("status","Rejected").limit(1)]);
+   if(snapshot.error||!snapshot.data||previous.error)throw Error("Endorsement financial baseline unavailable");
+   financialBaseline=financialBaselineFromSnapshot(snapshot.data,financiallySettled,Boolean(previous.data?.length));
  }
- return {financiallySettled,originalCopyUrl:originalLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),intakePolicyType,targetVehicles:eligibleVehicles,intakeId,documentId,revision:String(p.data.updated_at),fileName,incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
+ return {financiallySettled,financialBaseline,originalCopyUrl:originalLink.data?.signedUrl??null,sourceBusinessLine:String(p.data.business_line),intakePolicyType,targetVehicles:eligibleVehicles,intakeId,documentId,revision:String(p.data.updated_at),fileName,incomingNumber:fields.find(f=>f.key==="policy_number")?.value??"",name:String(correctedCustomer?.insured_name??customer.data.contact_name??""),address:String(correctedCustomer?correctedCustomer.insured_address??"":customer.data.address??""),customerRevision:String(customer.data.updated_at),vehicleRevision:String(v.data?.updated_at??""),registration:String(correctedVehicle?.registration??v.data?.vehicle_no??""),chassis:String(correctedVehicle?.chassis??v.data?.chassis_no??""),engine:String(correctedVehicle?.engine??v.data?.engine_no??"")};
 }
 export type EndorsementHistory={id:string;created_at:string;before_details:Record<string,unknown>;file_name:string;document_id:string;original_document_id:string;original_file_name:string};
 export async function loadEndorsementHistory(policyId:string,readOnly=false):Promise<EndorsementHistory[]>{
