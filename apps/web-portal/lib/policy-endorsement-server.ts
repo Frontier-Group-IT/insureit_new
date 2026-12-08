@@ -1,5 +1,6 @@
 import "server-only";
-import { financialBaselineFromSnapshot, type EndorsementFinancialBaseline } from "@/lib/automatic-endorsement-adjustment";
+import { financialBaselineFromSnapshot } from "@/lib/endorsement-financial-baseline";
+import type { EndorsementFinancialBaseline } from "@/lib/automatic-endorsement-adjustment";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { requireCapability } from "@/lib/master-data-server";
 import { canStartPolicyEditEndorsementForRole } from "@/lib/policy-edit-endorsement-role";
