@@ -81,3 +81,17 @@ assert.match(duplicateCard,/order-2.*min-\[480px\]:order-1/);
 assert.match(duplicateCard,/order-1.*min-\[480px\]:order-2/);
 assert.equal((intakePage.match(/>Process as Endorsement<\/Link>/g)??[]).length,1);
 console.log("Duplicate intake compact action layout and permission gates passed");
+
+const ownershipEndorsement=read("../app/policies/ownership-endorsement-actions.ts");
+assert.match(ownershipEndorsement,/requirePolicyIntakeFinalizer\(intakeId\)/);
+assert.match(ownershipEndorsement,/getPartnerEmployeeIntakeReadScope/);
+assert.match(ownershipEndorsement,/eq\("vehicle_id",vehicleId\)/);
+assert.match(ownershipEndorsement,/loadEndorsementContext\(row\.id,intakeId\)/);
+assert.match(ownershipEndorsement,/exactIds\.has\(p\.id\)/);
+assert.doesNotMatch(ownershipEndorsement,/\.insert\(|\.update\(|\.delete\(|\.rpc\(/);
+assert.match(form,/endorsementIntakeId=\{endorsementEnabled\?sourceIntakeId:null\}/);
+assert.match(form,/findOwnershipEndorsementCandidates\(endorsementIntakeId,conflict\.vehicleId\)/);
+assert.match(form,/result\.candidates\.length===1/);
+assert.match(form,/Select the original policy to endorse/);
+assert.match(form,/onEndorse\(selected\)/);
+console.log("Ownership conflict endorsement routing and original-policy verification passed");
