@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CarFront, ShieldCheck, Layers, UploadCloud } from "lucide-react";
+import { ShieldCheck, Layers, UploadCloud } from "lucide-react";
 import Image from "next/image";
+import { PolicyHeroVehicle, PolicyManufacturerIcon, PolicyInsurerIcon, PolicyInsurerField } from "./policy-hero-selection";
 import { OptionalPolicyAmount, PolicyCopyDropzone } from "./policy-reference-fields";
 import styles from "./add-policy-reference.module.css";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
@@ -85,10 +86,8 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
   const inputClass = styles.input;
   const today = new Date().toISOString().slice(0, 10);
   return <div className={`customer-add-policy-page w-full space-y-3 ${styles.page}`}>
-    <div className="flex justify-end">
-      <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className="rounded-lg border border-[#CEDBEA] px-3 py-2 text-xs font-bold text-[#24538E] hover:bg-[#EEF5FE]">Back to My Policies</Link>
-    </div>
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-policy"/>
+<CustomerPolicySelectionProvider vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
     <header className={styles.hero}>
       <div className={styles.heroCopy}>
         <span className={styles.eyebrow}><ShieldCheck size={15}/>Policy Management</span>
@@ -96,6 +95,8 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
         <p>Add an insurance policy for your vehicle and keep all your insurance records up to date.</p>
       </div>
       <Image src="/customer-add-policy-art.svg" alt="" width={600} height={190} className={styles.art} priority/>
+      <PolicyHeroVehicle accountId={account.id}/>
+      <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className={styles.back}>Back</Link>
     </header>
     <nav aria-label="Policy form sections" className={styles.steps}>
       <a href="#policy-step-vehicle"><b>1</b>Vehicle Details</a><span aria-hidden="true"/>
@@ -103,11 +104,11 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
       <a href="#policy-step-coverage"><b>3</b>Coverage &amp; Premium</a>
     </nav>
     <CustomerPolicySaveForm action={save} accountId={account.id}>
-      <CustomerPolicySelectionProvider vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
+
         <input type="hidden" name="account" value={account.id}/>
         <div className={styles.grid}>
           <section id="policy-step-vehicle" className={styles.card}>
-            <h2 className={styles.heading}><span><CarFront size={19}/></span>Vehicle Information</h2>
+            <h2 className={styles.heading}><span><PolicyManufacturerIcon/></span>Vehicle Information</h2>
             <div className={styles.fields}><CustomerPolicyVehicleField numberOnly/></div>
           </section>
           <section id="policy-step-coverage" className={styles.card}>
@@ -115,10 +116,10 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
             <div className={styles.fields}><CustomerPolicyCoverageCards/></div>
           </section>
           <section id="policy-step-details" className={styles.card}>
-            <h2 className={styles.heading}><span><ShieldCheck size={19}/></span>Policy Details</h2>
+            <h2 className={styles.heading}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Policy Details</h2>
             <div className={styles.fields}>
               <div className={styles.three}>
-                <label>Insurer *<select name="insurer" required className={inputClass}><option value="">Select insurer</option>{(companies.data||[]).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+                <PolicyInsurerField companies={companies.data||[]}/>
                 <label>Policy Number *<input required name="number" maxLength={100} placeholder="Enter policy number" className={inputClass}/></label>
                 <CustomerPolicyProductField referenceStyle/>
               </div>
@@ -135,8 +136,8 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
             <div className={styles.fields}><PolicyCopyDropzone/></div>
           </section>
         </div>
-      </CustomerPolicySelectionProvider>
     </CustomerPolicySaveForm>
+    </CustomerPolicySelectionProvider>
     <p className="text-xs leading-5 text-[#718096]">Your policy will be added to your account as an external policy. The customer-authorized service verifies vehicle ownership and keeps other customers’ records private.</p>
   </div>;
 }
