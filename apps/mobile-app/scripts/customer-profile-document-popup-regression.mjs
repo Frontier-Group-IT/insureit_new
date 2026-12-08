@@ -4,6 +4,8 @@ const s = readFileSync(new URL('../app/customer/profile.tsx', import.meta.url), 
 const section = s.slice(s.indexOf('<View style={styles.kycVaultCard}>'), s.indexOf('<Section title="Account & Privacy"'));
 const popup = s.slice(s.indexOf('<Modal visible={documentListOpen'), s.indexOf('</Modal>', s.indexOf('<Modal visible={documentListOpen')));
 assert.equal((section.match(/accessibilityLabel="Upload document"/g)||[]).length, 1);
+assert.match(section, /<MaterialCommunityIcons name="cloud-upload-outline" size={21} color=\{palette\.navy\} \/>/, 'Upload glyph remains navy and clearly visible');
+assert.match(s, /kycUploadButton: \{ width: 44, height: 44, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' \}/, 'Upload button retains 44pt hit target without a filled background');
 assert.match(section, /accessibilityLabel="View documents and KYC"[^\n]*setDocumentListOpen\(true\)/);
 assert.match(section, /<\/Pressable>\s*<Pressable accessibilityRole="button" accessibilityLabel="Upload document"/);
 assert.ok(!section.includes('chevron') && !section.includes('customerDocList') && !section.includes('expanded:'));

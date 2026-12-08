@@ -466,7 +466,7 @@ export default function ProfileScreen() {
           </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Upload document" disabled={documentUploading || documentDeleting} onPress={() => { setDocumentError(null); setUploadDialog(true); }} style={styles.kycUploadButton}>
-            <MaterialCommunityIcons name="cloud-upload-outline" size={21} color="#FFFFFF" />
+            <MaterialCommunityIcons name="cloud-upload-outline" size={21} color={palette.navy} />
           </Pressable>
 
         </View>
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
   kycUploadTop: { padding: 11, paddingBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   kycUploadLabel: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
   kycUploadHint: { color: palette.slate, fontSize: 9.7, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
-  kycUploadButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: palette.navy, alignItems: 'center', justifyContent: 'center' },
+  kycUploadButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   kycVaultListTrigger: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
   kycUploadButtonDisabled: { opacity: .55 },
   kycUploadButtonText: { color: '#FFFFFF', fontSize: 10.7, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
