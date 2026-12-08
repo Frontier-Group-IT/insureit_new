@@ -261,7 +261,7 @@ export async function getPartnerPolicyIntermediaryName(policyId: string): Promis
 }
 
 export type PartnerHistoricalPolicy = {
- id:string; created_at:string; document_id:string|null;
+ id:string; created_at:string; document_id:string|null; latest_document_id:string;
  policy_number:string|null; business_line:string|null; product:string|null;
  start_date:string|null; end_date:string|null; issuance_date:string|null;
  insured_name:string|null; registration:string|null; make:string|null; model:string|null; year:string|null;
