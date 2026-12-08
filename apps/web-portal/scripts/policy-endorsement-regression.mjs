@@ -39,7 +39,7 @@ assert.match(actions,/ENDORSEMENT_POSTED_PREMIUM_EDIT/);
 const form=read("../components/policy-unified-form.tsx");
 assert.match(form,/prepareEndorsementCopy\(/);
 assert.match(form,/confirmed:endorsementApproved,masterCorrectionConfirmed:!conversion&&isMotorPolicy,uploadedCopy/);
-assert.match(form,/not a transfer of ownership/);
+assert.match(read("../components/endorsement-confirm-dialog.tsx"),/no ownership transfer/);
 assert.match(actions,/blob\.slice\(0,5\)\.text\(\)/);
 console.log("Inline endorsement upload and posted-premium source guards passed");
 
@@ -101,7 +101,7 @@ console.log("Ownership conflict endorsement routing and original-policy verifica
 const versionView=read("../components/policy-endorsement-history.tsx");
 const editRoute=read("../app/policies/[id]/edit/page.tsx");
 const standardEdit=read("../app/policies/[id]/edit/policy-edit-standard.tsx");
-assert.match(versionView,/selected\?"Endorsement Policy Details":"Original Policy Detail"/);
+assert.match(versionView,/selected\?"Endorsement Policy Details":"Original Policy Details"/);
 assert.match(versionView,/version\.before_details\.policy/);
 assert.match(versionView,/version\.before_details\.customer/);
 assert.match(versionView,/version\.before_details\.vehicle/);
