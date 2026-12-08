@@ -31,6 +31,7 @@ type Props = {
   initialValues?: NonMotorUnifiedInitialValues;
   existingDocuments?: ExistingNonMotorDocuments;
   activityStatus?: ReactNode;
+  historyActions?: ReactNode;
   originalIssuanceDate?: string | null;
   sourceSection: ReactNode;
   source: {
@@ -140,7 +141,7 @@ const emptyForm: FormState = {
   proposalNumber: "", previousInsurer: "", previousPolicyNumber: "", previousClaims: "", addOns: "", warranties: "", specialConditions: "", endorsements: "", remarks: "",
 };
 
-export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, existingDocuments = {}, activityStatus, originalIssuanceDate, sourceSection, source, insurers, customers, manufacturers = [], sources, onProgressChange }: Props) {
+export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, existingDocuments = {}, activityStatus, historyActions, originalIssuanceDate, sourceSection, source, insurers, customers, manufacturers = [], sources, onProgressChange }: Props) {
   const router = useRouter();
   const commercialAccess = usePolicyCommercialAccess();
   const isEdit = mode === "edit";
@@ -415,6 +416,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
             onError={setError}
           />
         </div>
+        {historyActions}
         <div className="flex shrink-0 items-center justify-end gap-2">
         <Link href="/policies" className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold">Cancel</Link>
         <button type="button" onClick={()=>submit()} disabled={isPending} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">{isPending ? "Saving policy…" : savedPolicyCode ? "Open Policy Register" : isEdit ? "Save Policy Changes" : "Create Policy"}</button>
