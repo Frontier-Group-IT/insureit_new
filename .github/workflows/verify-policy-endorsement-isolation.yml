@@ -12,6 +12,7 @@ on:
       - 'supabase/migrations/20261208170000_motor_endorsement_common_master_correction.sql'
       - 'supabase/migrations/20261208180000_endorsement_copy_revisions.sql'
       - 'supabase/migrations/20261208190000_lock_historical_endorsement_copies.sql'
+      - 'supabase/migrations/20261208200000_all_endorsement_copy_actions.sql'
       - 'supabase/migrations/20261208154500_missing_original_policy_copy_recovery.sql'
       - 'supabase/tests/policy_original_copy_recovery.sql'
       - 'supabase/tests/policy_endorsement_financial_isolation.sql'

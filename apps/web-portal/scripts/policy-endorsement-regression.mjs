@@ -110,7 +110,9 @@ assert.doesNotMatch(versionView,/updatePolicyOnboarding|JSON\.stringify|after_de
 assert.match(editRoute,/if\(query\?\.history&&policy&&!error\)/);
 assert.match(standardEdit,/historyActions=\{history\.length\?<EndorsementVersionActions/);
 assert.match(versionView,/history\.map\(/);
-assert.match(versionView,/selected\|\|readOnly\|\|processing\|\|h\.id!==latest\.id/);
+assert.match(versionView,/sourceId=\{first\.original_document_id\} label="Original"/);
+assert.match(versionView,/history\.map\(\(h,i\)=><EndorsedCopyActions/);
+assert.doesNotMatch(versionView,/h\.id!==latest\.id/);
 assert.match(form,/endorsement_saved=1/);
 assert.match(inline,/v_before:=public\.policy_endorsement_snapshot_v1\(p\.id\)/);
 assert.match(inline,/v_after:=public\.policy_endorsement_snapshot_v1\(p\.id\)/);
@@ -316,3 +318,19 @@ assert.match(compactConfirm,/cancelRef\.current\?\.focus\(\)/);
 assert.match(compactConfirm,/no ownership transfer/);
 assert.doesNotMatch(compactConfirm,/The original policy copy and endorsement history will be preserved/);
 console.log("Compact endorsement confirmation dialog regression passed");
+
+const allCopyActions=read("../app/policies/endorsement-copy-management-actions.ts");
+const allCopyRoute=read("../app/policies/active-endorsement-copy/[id]/route.ts");
+const allCopyUI=read("../components/endorsed-copy-actions.tsx");
+for(const source of [allCopyActions,allCopyRoute]){
+ assert.match(source,/original_document_id\.eq\./);
+ assert.match(source,/document_id\.eq\./);
+ assert.match(source,/hasEffectiveCapability/);
+ assert.match(source,/canAccessPolicy/);
+}
+assert.doesNotMatch(allCopyRoute,/latest\?\.document_id===id/);
+assert.match(allCopyUI,/href=\{url\}/);
+assert.match(allCopyUI,/state\?\.canManage/);
+assert.match(allCopyUI,/Delete "\+label\+" Copy/);
+assert.match(allCopyUI,/Replace "\+label\+" Copy/);
+console.log("All historical and current display-copy controls and scope regression passed");

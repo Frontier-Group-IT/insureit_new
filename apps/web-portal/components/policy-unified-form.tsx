@@ -660,7 +660,7 @@ export function PolicyUnifiedForm({ mode, insurers, customers = [], rms, sources
 
       {endorsement?(()=>{
         const documentActions=<div className="order-first mr-auto flex min-w-0 flex-wrap items-center gap-2 text-[10px]">
-          {originalCopyUrl?<a href={originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Original Copy</a>:initialValues?.policyId?<OriginalCopyRecovery policyId={initialValues.policyId} intakeId={endorsement.intakeId} disabled={isSubmitting} onRecovered={url=>{setRecoveredOriginal(url);setSubmitError(null);}}/>:<span>Original copy unavailable</span>}
+          {historyActions?null:originalCopyUrl?<a href={originalCopyUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Original Copy</a>:initialValues?.policyId?<OriginalCopyRecovery policyId={initialValues.policyId} intakeId={endorsement.intakeId} disabled={isSubmitting} onRecovered={url=>{setRecoveredOriginal(url);setSubmitError(null);}}/>:<span>Original copy unavailable</span>}
           {historyActions}
           {endorsement.intakeId!=="direct"?<a href={`/policy-intakes/${encodeURIComponent(endorsement.intakeId)}/document`} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#CBD5E1] px-3 py-2 font-semibold text-[#17365D]">View Endorsement Copy</a>:null}
           <div className="inline-flex min-w-0 max-w-[280px] items-stretch overflow-hidden rounded-xl border border-[#CBD5E1] font-semibold text-[#17365D]">
