@@ -74,7 +74,7 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
     const totalPayout = commercial.payoutBasis === "FIXED_AMOUNT" ? Number(commercial.payoutFixedAmount || 0) : premium * Number(commercial.payoutPercent || 0) / 100;
     return { payinBase, totalPayin, tds, payinAfterTds, totalPayout, retention:payinAfterTds-totalPayout };
   },[commercial,form.finalPremium]);
-  const fullEndorsement=useFullEndorsementEditor(initial.policyId,endorsement,commercialAccess,pending,{premium:Number(form.finalPremium||0),payin:commercialCalculations.totalPayin,payout:commercialCalculations.totalPayout});
+  const fullEndorsement=useFullEndorsementEditor(initial.policyId,endorsement,commercialAccess,pending,{premium:Number(form.finalPremium||0),payin:commercialCalculations.totalPayin,payout:commercialCalculations.totalPayout},Boolean(historyActions));
   const pptSinglePay=form.ppt.trim().toLowerCase().includes("single");
   const oneTimePayment=canonicalPaymentFrequency(form.paymentFrequency)==="One Time";
   const policyNumberChanged=form.policyNumber.trim().toUpperCase()!==initial.policyNumber.trim().toUpperCase();

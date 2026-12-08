@@ -181,7 +181,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, endorsement, in
     return { payinBase, totalPayin, tds, payinAfterTds, totalPayout, retention: payinAfterTds - totalPayout };
   }, [form]);
 
-  const fullEndorsement=useFullEndorsementEditor(policyId,endorsement,commercialAccess,isPending,{premium:Number(form.grossPremium||0),payin:commercialCalculations.totalPayin,payout:commercialCalculations.totalPayout});
+  const fullEndorsement=useFullEndorsementEditor(policyId,endorsement,commercialAccess,isPending,{premium:Number(form.grossPremium||0),payin:commercialCalculations.totalPayin,payout:commercialCalculations.totalPayout},Boolean(historyActions));
   const sectionProgress = useMemo(() => {
     const groups = [
       [form.customerMode === "existing" ? form.customerId : form.insuredName, form.policyNumber, form.insurerId, form.productName, form.category],

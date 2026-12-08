@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { EndorsedCopyActions } from "@/components/endorsed-copy-actions";
 import type { ReactNode } from "react";
-import { FileText, History, LockKeyhole } from "lucide-react";
+import { History, LockKeyhole } from "lucide-react";
 import type { EndorsementHistory } from "@/lib/policy-endorsement-server";
 
-const linkClass="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-[10px] font-semibold text-[#17365D] hover:bg-[#F8FAFC]";
 const root=(id:string,readOnly=false)=>`/policies/${encodeURIComponent(id)}${readOnly?"":"/edit"}`;
 export function endorsementOrdinal(n:number){const mod=n%100;return n+(mod>=11&&mod<=13?"th":n%10===1?"st":n%10===2?"nd":n%10===3?"rd":"th");}
 export function EndorsementVersionActions({policyId,history,selected,readOnly=false,processing=false}:{policyId:string;history:EndorsementHistory[];selected?:string;readOnly?:boolean;processing?:boolean}){
- const first=history[0],latest=history.at(-1);
- if(!first||!latest)return null;
+ const first=history[0];
+ if(!first)return null;
  return <div data-endorsement-version-actions className="order-first mr-auto flex min-w-0 flex-wrap items-center gap-2">
-   {!processing?<Link className={linkClass} href={`/policies/documents/${first.original_document_id}/open`} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View Original Copy</Link>:null}
-   {history.map((h,i)=>{const label=endorsementOrdinal(i+1)+" Endorsement";const fallback=`/policies/endorsement-document/${h.id}`;return selected||readOnly||processing||h.id!==latest.id?<Link key={h.id} className={linkClass} href={fallback} target="_blank" rel="noreferrer"><FileText className="h-3.5 w-3.5"/>View {label} Copy</Link>:<EndorsedCopyActions key={h.id} policyId={policyId} sourceId={h.document_id} label={label} fallback={fallback}/>;})}
+   <EndorsedCopyActions policyId={policyId} sourceId={first.original_document_id} label="Original"/>
+   {history.map((h,i)=><EndorsedCopyActions key={h.id} policyId={policyId} sourceId={h.document_id} label={endorsementOrdinal(i+1)+" Endorsement"}/>)}
    {!processing?<Link className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white hover:bg-[#23466F]" href={selected?root(policyId,readOnly):`${root(policyId,readOnly)}?history=original`}><History className="h-3.5 w-3.5"/>{selected?"Endorsement Policy Details":"Original Policy Details"}</Link>:null}
  </div>;
 }
@@ -54,6 +53,6 @@ export function EndorsementHistoryPanel({policyId,history,selected,insurerName,r
    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_300px]"><div className="space-y-3"><Section number="01" title="Policy source & ownership" fields={source}/><Section number="02" title={motor?"Insured & vehicle identification":"Insured identification"} fields={identity}/><Section number="03" title="Policy product, premium & validity" fields={policy}/></div>
     <aside className="self-start rounded-2xl border border-[#D9E2F0] bg-white shadow-sm"><div className="border-b bg-[#F8FAFC] px-4 py-3"><p className="text-[8px] font-bold uppercase text-[#64748B]">Policy status</p><h3 className="text-[13px] font-semibold text-[#17365D]">Historical summary</h3></div><div className="divide-y px-4"><SummaryRow label="Net premium">{money(premium.net_premium)}</SummaryRow><SummaryRow label="GST">{money(premium.gst_amount)}</SummaryRow><SummaryRow label="Gross premium">{money(premium.gross_premium??p.premium_amount)}</SummaryRow>{Object.keys(payin).length?<SummaryRow label="Insurer Pay-in">{money(payin.total_projected_payin)}</SummaryRow>:null}{Object.keys(payout).length?<SummaryRow label="Partner Payout">{money(payout.gross_payout??payout.partner_payout_amount)}</SummaryRow>:null}</div></aside>
    </div>
-   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#D9E2F0] bg-white px-4 py-3"><EndorsementVersionActions policyId={policyId} history={history} selected={selected} readOnly={readOnly}/>{index>0?<Link className={linkClass} href={`/policies/endorsement-document/${history[index-1].id}`} target="_blank" rel="noreferrer">View This Version Copy</Link>:null}<button type="button" disabled className="cursor-not-allowed rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white opacity-40">Save Changes</button></div>
+   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#D9E2F0] bg-white px-4 py-3"><EndorsementVersionActions policyId={policyId} history={history} selected={selected} readOnly={readOnly}/><button type="button" disabled className="cursor-not-allowed rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white opacity-40">Save Changes</button></div>
  </div>;
 }
