@@ -425,6 +425,8 @@ jobs:
         run: node scripts/claim-control-reference-40px-regression.mjs
       - name: Customer Policies slow status sliding filter regression
         run: node scripts/customer-policy-status-sliding-filter-regression.mjs
+      - name: Customer Web Add Policy reference layout regression
+        run: node scripts/customer-web-add-policy-reference-regression.mjs
       - name: Customer Policy Details premium layout and data scope regression
         run: node scripts/customer-policy-details-premium-regression.mjs
       - name: Operations vehicle artwork regression
