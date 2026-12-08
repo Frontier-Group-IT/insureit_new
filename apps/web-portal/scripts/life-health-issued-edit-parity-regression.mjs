@@ -72,7 +72,14 @@ assert.ok(form.includes('label="Case premium amount"') && form.includes('label="
 assert.ok(form.includes('>Add Remark</button>') && !form.includes('>Open</span></button>'), "Remarks field uses a single Add Remark button without redundant Open text");
 assert.ok(form.includes('setRemarksModalOpen(false);\n        setInfoTab("remarks");\n        setInfoExpanded(true);'), "Saving an added remark must display the expanded Remarks history immediately");
 assert.ok(!form.includes('Saved remarks · Read only') && form.includes('{savedRemarks.trim()||"No remarks added yet."}'), "Remove redundant saved remarks caption but retain saved history");
-assert.ok(!form.includes('set("remarks",e.target.value)'), "Previously saved remarks must not be editable");
+// Ordinary edits are still add-only; an endorsement may revise its current
+// remarks only inside the version-preserving transaction.
+const remarkEditor = /\{endorsement\?<textarea[^>]*value=\{form\.remarks\}[^>]*onChange=\{e=>set\("remarks",e\.target\.value\)\}[^>]*\/>:/;
+assert.match(form,remarkEditor,"Only endorsement mode may edit versioned remarks");
+assert.ok(!form.replace(remarkEditor,"").includes('set("remarks",e.target.value)'),"Ordinary edits must not overwrite saved remarks");
+assert.match(form,/if\(endorsement\)\{const prepared=await fullEndorsement\.prepare\(\);[^\n]*updateIssuedLifeHealthPolicy\(data,prepared.reference\)/);
+assert.match(action,/if\(endorsement\)\{[\s\S]*?return saveFullPolicyEndorsement\(/);
+assert.match(read("../../../supabase/migrations/20261208100000_full_policy_endorsement_editor.sql"),/v_before:=public\.policy_endorsement_snapshot_v1\(p\.id\)/);
 assert.ok(form.includes('appendIssuedLifeHealthRemark(data)') && form.includes('role="dialog" aria-modal="true" aria-label="Add policy remark"'), "New remarks use the authorized add-only popup");
 assert.ok(action.includes('export async function appendIssuedLifeHealthRemark'), "Remark append must be authorized on the server");
 assert.ok(action.includes('await requirePolicyEditor(policyId)') && action.includes('validatePolicyCase(policyId,caseId)'), "Remark append checks policy permissions and case linkage");

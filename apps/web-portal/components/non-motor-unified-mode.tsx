@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useFullEndorsementEditor, type FullEndorsementContext } from "@/components/full-endorsement-editor-controls";
 import { useRouter } from "next/navigation";
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -28,6 +29,7 @@ export type NonMotorUnifiedInitialValues = Partial<FormState>;
 type Props = {
   mode?: "create" | "edit";
   policyId?: string;
+  endorsement?:FullEndorsementContext|null;
   initialValues?: NonMotorUnifiedInitialValues;
   existingDocuments?: ExistingNonMotorDocuments;
   activityStatus?: ReactNode;
@@ -141,7 +143,7 @@ const emptyForm: FormState = {
   proposalNumber: "", previousInsurer: "", previousPolicyNumber: "", previousClaims: "", addOns: "", warranties: "", specialConditions: "", endorsements: "", remarks: "",
 };
 
-export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, existingDocuments = {}, activityStatus, historyActions, originalIssuanceDate, sourceSection, source, insurers, customers, manufacturers = [], sources, onProgressChange }: Props) {
+export function NonMotorUnifiedMode({ mode = "create", policyId, endorsement, initialValues, existingDocuments = {}, activityStatus, historyActions, originalIssuanceDate, sourceSection, source, insurers, customers, manufacturers = [], sources, onProgressChange }: Props) {
   const router = useRouter();
   const commercialAccess = usePolicyCommercialAccess();
   const isEdit = mode === "edit";
@@ -156,6 +158,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
   const [dateApprovalOpen, setDateApprovalOpen] = useState(false);
   const [savedPolicyCode, setSavedPolicyCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const fullEndorsement=useFullEndorsementEditor(policyId,endorsement,commercialAccess,isPending);
   const approvalKey = [source.issuanceDate, form.policyNumber.trim().toUpperCase(), isEdit ? "edit" : "create", policyId ?? ""].join(":");
   const dateApprovalId = dateApproval?.key === approvalKey ? dateApproval.id : null;
   const dateApprovalRequired = needsPolicyDateApproval(source.issuanceDate, isEdit ? originalIssuanceDate : null);
@@ -285,6 +288,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
     };
 
     startTransition(async () => {
+      if(endorsement){try{const prepared=await fullEndorsement.prepare();if(!prepared.ok){setError(prepared.error);return;}if(!policyId){setError("Policy reference missing.");return;}const result=await updateNonMotorPolicy(policyId,{...payload,endorsement:prepared.reference});if(!result.ok){setError(result.error);return;}router.push(`/policies/${policyId}/edit?endorsement_saved=1`);router.refresh();}catch{setError("Save could not be confirmed. Check policy history before retrying.");}return;}
       const result = isEdit
         ? (policyId ? await updateNonMotorPolicy(policyId, payload) : { ok:false as const, error:"Policy reference is missing." })
         : await createNonMotorPolicy(payload);
@@ -334,6 +338,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
             <div>{customerModeControl}</div>
             <div className="md:col-span-1 xl:col-span-2"><CustomerSearchField label="Customer / organisation" name="non_motor_customer_id" options={customerSearchOptions} defaultValue={form.customerId} required disabled={isEdit} onSelectionChange={changeCustomer} /></div>
             <div>{categoryControl}</div>
+            {endorsement?<><Field label="Insured / organisation name" value={form.insuredName} onChange={e=>update("insuredName",e.target.value)} required/><Field label="Mobile number" value={form.phone} onChange={e=>update("phone",e.target.value.replace(/\D/g,"").slice(0,10))}/><Field label="Email" value={form.email} onChange={e=>update("email",e.target.value)} type="email"/><Field label="Address" value={form.address} onChange={e=>update("address",e.target.value)}/></>:null}
             {policyRow}
           </> : <>
             {customerModeControl}
@@ -351,7 +356,7 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
         <Section number="03" title="Risk details">
           {isCpm ? <>
             <Field label="Registration no. (if registered)" value={form.cpmRegistration} onChange={e=>update("cpmRegistration",e.target.value.toUpperCase())} placeholder="Leave blank for unregistered"/>
-            {form.customerMode === "existing" ? <><Field label="Insured name" value={form.insuredName} readOnly required/><Field label="Phone number" value={form.phone} readOnly required/></> : null}
+            {form.customerMode === "existing" && !endorsement ? <><Field label="Insured name" value={form.insuredName} readOnly required/><Field label="Phone number" value={form.phone} readOnly required/></> : null}
             <Field label="Class" value="CPM" readOnly required/>
             <Select label="Make" value={form.cpmMake} onChange={e=>update("cpmMake",e.target.value)} required><option value="">Select manufacturer</option>{Array.from(new Set([...manufacturers,form.cpmMake].filter(Boolean))).map(make=><option key={make}>{make}</option>)}</Select>
             <Field label="Model" value={form.cpmModel} onChange={e=>update("cpmModel",e.target.value)} required/>
@@ -407,19 +412,19 @@ export function NonMotorUnifiedMode({ mode = "create", policyId, initialValues, 
     <section aria-label="Non-Motor policy documents and save actions" className="mt-4 overflow-hidden rounded-xl border border-[#D9E2F0] bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <NonMotorDocumentPicker
+          {endorsement?fullEndorsement.controls:<NonMotorDocumentPicker
             files={documents}
             existingDocuments={savedDocuments}
             deletingType={deletingDocumentType}
             onChange={setDocuments}
             onDeleteExisting={isEdit ? deleteSavedDocument : undefined}
             onError={setError}
-          />
+          />}
         </div>
         {historyActions}
         <div className="flex shrink-0 items-center justify-end gap-2">
         <Link href="/policies" className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-[10px] font-semibold">Cancel</Link>
-        <button type="button" onClick={()=>submit()} disabled={isPending} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">{isPending ? "Saving policy…" : savedPolicyCode ? "Open Policy Register" : isEdit ? "Save Policy Changes" : "Create Policy"}</button>
+        <button type="button" onClick={()=>submit()} disabled={isPending} className="rounded-xl bg-[#17365D] px-5 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">{isPending ? "Saving policy…" : savedPolicyCode ? "Open Policy Register" : endorsement ? "Save Changes" : isEdit ? "Save Policy Changes" : "Create Policy"}</button>
         </div>
       </div>
     </section>
