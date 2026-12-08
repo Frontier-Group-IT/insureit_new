@@ -11,7 +11,7 @@ assert.match(unified, /data-policy-edit-original-actions=\{isEdit \? "" : undefi
 assert.match(footer, /\[data-policy-edit-form\] \[data-policy-edit-original-actions\] \{ display: none !important; \}/, "Original action row must be hidden on standard Edit Policy.");
 assert.match(footer, /const original = findOriginalSaveButton\(\);[\s\S]*?original\.click\(\)/, "Bottom Save must still delegate to the actual form handler.");
 assert.match(footer, /observer\.observe\(original/, "Loading and disabled state must remain synced from the actual form.");
-assert.match(page, /<PolicyEditActionFooter protectedCopy=\{Boolean\(endorsement\)\|\|history\.length>0\} \/>/, "Standard Edit Policy must keep the bottom action footer.");
+assert.match(page, /<PolicyEditActionFooter protectedCopy=\{Boolean\(endorsement\)\|\|history\.length>0\} historyActions=\{!endorsement&&history\.length\?<EndorsementVersionActions policyId=\{id\} history=\{history\}\/>:undefined\} \/>/, "Standard Edit Policy must keep the bottom action footer.");
 assert.match(unified, /onClick=\{\(\)=>submitPolicy\(\)\}/, "The original validated save handler must remain intact through its approval-aware wrapper.");
 const activity = read("../lib/policy-activity.ts");
 const motorEdit = read("../app/policies/policy-edit-actions.ts");
