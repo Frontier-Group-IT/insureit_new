@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import Svg, { Defs, LinearGradient, Stop, Rect, Path } from 'react-native-svg';
-import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
+import { CustomerVehicleArtwork, customerVehicleFallback } from '@/components/customer-vehicle-artwork';
 import type { ExchangeSellableVehicle } from '@/lib/exchange';
 
 type SellCategory = 'Truck' | 'Tipper' | 'Pickup' | 'Bus' | 'Construction';
@@ -235,7 +235,7 @@ export function ExchangeSellJourney({
 
       {step === 1 ? (
         <>
-          <SelectedVehicleSummary vehicle={selectedVehicle} draft={draft} />
+          <SelectedVehicleSummary customerId={customerId} vehicle={selectedVehicle} draft={draft} />
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Vehicle condition & price</Text>
@@ -399,7 +399,7 @@ export function ExchangeSellJourney({
 
       {step === 2 ? (
         <>
-          <SelectedVehicleSummary vehicle={selectedVehicle} draft={draft} />
+          <SelectedVehicleSummary customerId={customerId} vehicle={selectedVehicle} draft={draft} />
 
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
@@ -448,7 +448,7 @@ export function ExchangeSellJourney({
 
       {step === 3 ? (
         <>
-          <SelectedVehicleSummary vehicle={selectedVehicle} draft={draft} />
+          <SelectedVehicleSummary customerId={customerId} vehicle={selectedVehicle} draft={draft} />
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Ready to review</Text>
@@ -598,11 +598,17 @@ function Progress({ step }: { step: number }) {
   );
 }
 
-function SelectedVehicleSummary({ vehicle, draft }: { vehicle: ExchangeSellableVehicle | null; draft: SellDraft }) {
+function SelectedVehicleSummary({ customerId, vehicle, draft }: { customerId: string | null; vehicle: ExchangeSellableVehicle | null; draft: SellDraft }) {
   if (!vehicle) return null;
   return (
     <View style={styles.selectedSummary}>
-      <View style={styles.vehicleIconWrap}><MaterialCommunityIcons name={vehicleIcon(vehicle)} size={28} color="#164BB8" /></View>
+      <View style={styles.selectedArtwork}>
+        {customerId ? (
+          <CustomerVehicleArtwork vehicle={{ id: vehicle.vehicle_id, customer_id: customerId, make: vehicle.make, model: vehicle.model, year: vehicle.year, vehicle_type: vehicle.vehicle_type }} style={styles.fleetArtworkImage} />
+        ) : (
+          <Image source={customerVehicleFallback({ id: vehicle.vehicle_id, customer_id: '', vehicle_type: vehicle.vehicle_type })} style={styles.fleetArtworkImage} resizeMode="contain" accessibilityLabel="Vehicle category illustration" />
+        )}
+      </View>
       <View style={styles.flex}>
         <Text style={styles.vehicleTitle}>{draft.makeModel || [vehicle.make, vehicle.model].filter(Boolean).join(' ') || vehicle.vehicle_type}</Text>
         <Text style={styles.vehicleMeta}>{draft.registration || vehicle.vehicle_no} • {draft.year || vehicle.year || 'Year pending'}</Text>
@@ -725,7 +731,7 @@ const styles = StyleSheet.create({
   fleetRowDisabled: { backgroundColor: '#FFF4EA', borderColor: '#F3DFC9' },
   fleetArtwork: { width: 90, height: 55, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFF3F6', overflow: 'hidden' },
   fleetArtworkImage: { width: '100%', height: '100%' },
-  vehicleIconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8EF' },
+  selectedArtwork: { width: 82, height: 52, flexShrink: 0, overflow: 'hidden', borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8EF' },
   vehicleTitle: { color: '#0F1D33', fontSize: 13, fontWeight: '800' },
   vehicleMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   vehicleMeta: { color: '#526174', fontSize: 10, fontWeight: '500', flexShrink: 1 },
