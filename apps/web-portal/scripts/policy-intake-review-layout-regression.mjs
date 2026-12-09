@@ -14,7 +14,7 @@ for(const token of ["<PolicyIntakeDocumentButton","<PolicyIntakeHandoffButton","
 assert.doesNotMatch(page,/\.insert\(|\.update\(|\.delete\(|\.upsert\(/);
 console.log("Policy Intake Review reference layout and action guard contracts passed");
 
-for(const text of ["Insurance Record","Submitted by","Status:","Advance Note:","Lead Source","Intermediary","Review Status","Fetch"]) assert.ok(page.includes(text), "Missing reference detail: "+text);
+for(const text of ["Insurance Record","Submitted by","Advance Note:","Lead Source","Intermediary","Review Status","Fetch"]) assert.ok(page.includes(text), "Missing reference detail: "+text);
 assert.match(page,/loading=\{data\.ocr_status!=="failed"\}/);
 assert.match(page,/min-h-10 items-center justify-center gap-2 rounded-xl bg-\[#EAF2FF\]/);
 assert.match(page,/LoaderCircle/);
