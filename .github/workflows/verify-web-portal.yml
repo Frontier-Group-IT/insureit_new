@@ -50,6 +50,8 @@ jobs:
         run: node scripts/non-tata-normal-read-regression.mjs
       - name: Go Digit NEW JCB printed CPA, registration and canonical split regression
         run: node --experimental-strip-types scripts/go-digit-new-jcb-cpa-regression.mjs
+      - name: Customer Web Add Vehicle compact hero regression
+        run: node scripts/customer-web-add-vehicle-compact-hero-regression.mjs
       - name: Customer RC canonical manufacturer regression
         run: npm run authbridge:manufacturer-regression
       - name: Final four source-certified manufacturer mapping regression

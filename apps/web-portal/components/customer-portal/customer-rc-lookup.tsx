@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Search, LoaderCircle, CarFront, ShieldCheck, Zap } from "lucide-react";
+import { Search, LoaderCircle, CarFront } from "lucide-react";
 
 type Details = {
   registrationNumber?:string; registrationDate?:string|null; manufacturer?:string|null;
@@ -85,12 +85,6 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
     <div className="vehicle-onboarding-intro">
       <span className="vehicle-onboarding-eyebrow">ADD VEHICLE</span>
       <h1>Vehicle Onboarding</h1>
-      <p>Add a new vehicle, capture details, and get it compliant for insurance in a few simple steps.</p>
-      <div className="vehicle-onboarding-benefits">
-        <div><CarFront aria-hidden="true"/><strong>3 Easy Steps</strong><small>Quick &amp; guided</small></div>
-        <div><ShieldCheck aria-hidden="true"/><strong>Compliant</strong><small>As per regulations</small></div>
-        <div><Zap aria-hidden="true"/><strong>Faster Onboarding</strong><small>Get insured sooner</small></div>
-      </div>
       <div className="vehicle-onboarding-search">{search}</div>
     </div>
     <div className="vehicle-onboarding-art">
