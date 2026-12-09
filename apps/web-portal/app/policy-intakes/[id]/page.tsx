@@ -3,7 +3,7 @@ import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
 import { isAppRole } from "@/lib/roles";
-import { CalendarDays, CarFront, FileCheck2, LoaderCircle, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, CarFront, FileCheck2, FileText, LoaderCircle, MapPin, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
@@ -163,10 +163,21 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
       </header>
       <main className="min-w-0 space-y-3">
         <ReviewSection number="01" icon={<UsersRound className="h-5 w-5"/>} title="Source & Customer" subtitle="Customer and source related information." color="blue">
-          <ReviewField label="Submitted by" value={submittedBy} source="Sales" />
-          <ReviewField label="Customer mobile" value={data.customer_mobile} source="Sales" />
-          <ReviewField label="Lead source" value={data.lead_source_name} source="Sales" />
-          <ReviewField label="Intermediary" value={`${data.lead_source_type.toUpperCase()}${data.lead_source_code ? ` · ${data.lead_source_code}` : ""}`} source="Sales" />
+          <div className="col-span-full grid overflow-hidden rounded-xl border border-[#E1EAF7] bg-white sm:grid-cols-3">
+            <div className="flex min-w-0 items-center gap-3 border-b border-[#E1EAF7] px-3 py-3 sm:border-b-0 sm:border-r">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#E6EFFD] text-[#155DCA]"><UserRound className="h-6 w-6" aria-hidden="true" /></span>
+              <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Customer</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.customer_mobile || "—"}</p><p className="text-[9px] text-[#607593]">{data.matched_customer_id ? "Existing customer matched" : "Sales supplied"}</p></div>
+            </div>
+            <div className="flex min-w-0 items-center gap-3 border-b border-[#E1EAF7] px-3 py-3 sm:border-b-0 sm:border-r">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#D9F8F0] text-[#099D81]"><MapPin className="h-6 w-6" aria-hidden="true" /></span>
+              <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Lead Source</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.lead_source_name || "—"}</p><p className="text-[9px] text-[#607593]">{data.lead_source_type.toUpperCase()}{data.lead_source_code ? `: ${data.lead_source_code}` : ""}</p></div>
+            </div>
+            <div className="flex min-w-0 items-center gap-3 px-3 py-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#EFE5FF] text-[#793FCC]"><FileText className="h-6 w-6" aria-hidden="true" /></span>
+              <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Intermediary</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.lead_source_type.toUpperCase()} - {data.lead_source_code ?? "—"}</p><p className="text-[9px] text-[#607593]">Original source document</p></div>
+            </div>
+          </div>
+          <div className="col-span-full border-b border-[#E9EEF7] px-3 py-2 text-[10px] text-[#607593]">Submitted by <strong className="font-semibold text-[#17365D]">{submittedBy}</strong></div>
           <div className="col-span-full space-y-2 pt-2">
             {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] leading-relaxed text-[#17365D]"><span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#376BC0] text-[10px] font-bold text-white">i</span>All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
             {automatic ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] text-[#17365D]">Advance Note: View only. Processing is managed by AI Policy Studio.</div> : null}
