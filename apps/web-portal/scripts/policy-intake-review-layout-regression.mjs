@@ -36,7 +36,7 @@ assert.match(page,/<time dateTime=\{data\.created_at\}>/);
 assert.match(page,/toLocaleString\("en-IN",\{timeZone:"Asia\/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true\}\)/);
 assert.doesNotMatch(page,/Submission Date:/,"Header must show submitted-by and full IST datetime, not date only");
 assert.match(page,/Status: <span className="rounded-full bg-\[#CFE4FF\]/);
-assert.match(page,/ml-auto flex min-w-0 items-center gap-3/);
+assert.match(page,/ml-auto flex min-w-0 shrink-0 items-center gap-2/);
 assert.match(page,/shrink-0 items-center gap-2/);
 console.log("Compact single-row Insurance Record header reference verified");
 
