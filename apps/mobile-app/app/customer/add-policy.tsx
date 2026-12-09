@@ -312,6 +312,7 @@ function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, o
         icon="car-outline"
         hideLeadingIcon
         fixedInput
+        anchorSearchAtField
         onToggle={onToggle}
         onQueryChange={onQueryChange}
         onSelect={option => {
@@ -333,6 +334,7 @@ function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, on
       selectedLabel={selectedInsurer?.name ?? null}
       selectedMeta={selectedInsurer?.branch_name ?? null}
       fixedInput
+      anchorSearchAtField
       placeholder="Select insurer"
       searchPlaceholder="Search insurer"
       query={query}
@@ -375,6 +377,7 @@ function PolicyTypeDropdown({ value, options, open, onToggle, onSelect }: { valu
       options={options.filter(type => type.toLowerCase().includes(query.trim().toLowerCase())).map(type => ({ id: type, label: type }))}
       icon="shield-car"
       fixedInput
+      anchorSearchAtField
       onToggle={() => { if (open) setQuery(''); onToggle(); }}
       onQueryChange={setQuery}
       onSelect={option => { setQuery(''); onSelect(option.id); }}
@@ -396,30 +399,25 @@ function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: 
   const days = useMemo(() => buildMonthDays(cursor), [cursor]);
   useEffect(() => { if (target) setCursor(monthStart(parseDate(target.value) ?? new Date())); }, [target]);
   return (
-    <Modal visible={Boolean(target)} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={styles.calendarScreen}>
-        <View pointerEvents="none" style={styles.calendarAccent} />
-        <View style={styles.calendarTopBar}>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.calendarClose}><MaterialCommunityIcons name="close" size={22} color={palette.navy} /></Pressable>
-          <View style={styles.calendarHeadingCopy}><Text style={styles.calendarEyebrow}>Policy validity</Text><Text style={styles.calendarHeading} numberOfLines={1}>Select {target?.label ?? 'date'}</Text></View>
-        </View>
-        <View style={styles.calendarHero}><View style={styles.calendarHeroIcon}><MaterialCommunityIcons name={target?.autoEnd ? 'calendar-sync-outline' : 'calendar-check-outline'} size={27} color="#FFFFFF" /></View><View style={styles.flex}><Text style={styles.calendarHeroTitle}>{target?.label ?? 'Date'}</Text><Text style={styles.calendarHeroText}>{target?.autoEnd ? 'End date will be filled automatically' : target?.value ? formatDisplayDate(target.value) : 'No date selected yet'}</Text></View></View>
-        <View style={styles.calendarCard}>
-          <View style={styles.monthControl}>
-            <Pressable accessibilityRole="button" onPress={() => setCursor((current) => new Date(current.getFullYear() - 1, current.getMonth(), 1))} style={styles.yearButton}><MaterialCommunityIcons name="chevron-double-left" size={19} color={palette.navy} /></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setCursor((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} style={styles.monthButton}><MaterialCommunityIcons name="chevron-left" size={22} color={palette.navy} /></Pressable>
-            <View style={styles.monthTitleWrap}><Text style={styles.monthTitle}>{cursor.toLocaleDateString('en-IN', { month: 'long' })}</Text><Text style={styles.yearTitle}>{cursor.getFullYear()}</Text></View>
-            <Pressable accessibilityRole="button" onPress={() => setCursor((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))} style={styles.monthButton}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setCursor((current) => new Date(current.getFullYear() + 1, current.getMonth(), 1))} style={styles.yearButton}><MaterialCommunityIcons name="chevron-double-right" size={19} color={palette.navy} /></Pressable>
+    <Modal visible={Boolean(target)} transparent animationType="fade" presentationStyle="overFullScreen" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" style={styles.compactCalendarBackdrop} onPress={onClose}>
+        <Pressable onPress={event => event.stopPropagation()} style={styles.compactCalendarDialog}>
+          <View style={styles.compactCalendarTop}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() - 1, 1))}><MaterialCommunityIcons name="chevron-left" size={22} color={palette.navy} /></Pressable>
+            <Text accessibilityRole="header" style={styles.compactCalendarMonth}>{cursor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable>
           </View>
-          <View style={styles.weekRow}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((item, index) => <Text key={`${item}-${index}`} style={styles.weekDay}>{item}</Text>)}</View>
-          <View style={styles.calendarGrid}>{days.map((day, index) => {
-            const isSelected = Boolean(selected && sameDate(selected, day.date));
-            return <Pressable key={`${day.date.toISOString()}-${index}`} accessibilityRole="button" onPress={() => onSelect(formatIsoDate(day.date))} style={[styles.dayCell, !day.inMonth && styles.dayMuted, isSelected && styles.daySelected]}><Text style={[styles.dayText, !day.inMonth && styles.dayTextMuted, isSelected && styles.dayTextSelected]}>{day.date.getDate()}</Text></Pressable>;
+          <View style={styles.compactCalendarWeek}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
+          <View style={styles.compactCalendarGrid}>{days.map((day, index) => {
+            const chosen = Boolean(selected && sameDate(selected, day.date));
+            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={formatDisplayDate(formatIsoDate(day.date))} accessibilityState={{ selected: chosen }} onPress={() => onSelect(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]}>{day.date.getDate()}</Text></Pressable>;
           })}</View>
-        </View>
-        <View style={styles.calendarFooter}><Pressable accessibilityRole="button" onPress={() => onSelect(formatIsoDate(new Date()))} style={styles.todayButton}><Text style={styles.todayButtonText}>Use Today</Text></Pressable><Pressable accessibilityRole="button" onPress={onClose} style={styles.doneButton}><Text style={styles.doneButtonText}>Done</Text></Pressable></View>
-      </View>
+          <View style={styles.compactCalendarActions}>
+            <Pressable accessibilityRole="button" onPress={() => onSelect(formatIsoDate(new Date()))} style={styles.compactCalendarToday}><Text style={styles.compactCalendarTodayText}>Today</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={onClose} style={styles.compactCalendarDone}><Text style={styles.compactCalendarDoneText}>Close</Text></Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 }
@@ -483,8 +481,8 @@ async function uploadPolicyCopy(customerId: string, externalPolicyId: string, fi
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   policyHero: { backgroundColor: '#FFFFFF', width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, marginBottom: 8 },
-  heroArtworkWrap: { width: '100%', height: 210, alignItems: 'center', justifyContent: 'center' },
-  heroArtwork: { width: '100%', height: '100%' },
+  heroArtworkWrap: { width: '100%', height: 248, alignItems: 'center', justifyContent: 'center' },
+  heroArtwork: { width: '100%', height: '100%', transform: [{ scale: 1.18 }] },
   formCard: { gap: 8 },
   referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
   referenceFieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
@@ -563,36 +561,23 @@ const styles = StyleSheet.create({
   policyCopyButton: { minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 9 },
   policyCopyTitle: { color: palette.navy, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   policyCopyText: { color: '#607089', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
-  calendarScreen: { flex: 1, backgroundColor: '#EEF7FF', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 18 },
-  calendarAccent: { position: 'absolute', left: -70, right: -70, top: 118, height: 120, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.64)', transform: [{ rotate: '-7deg' }] },
-  calendarTopBar: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
-  calendarClose: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CFE0F8', alignItems: 'center', justifyContent: 'center' },
-  calendarHeadingCopy: { flex: 1, minWidth: 0 },
-  calendarEyebrow: { color: '#607089', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
-  calendarHeading: { color: palette.navy, fontSize: 20, lineHeight: 25, fontWeight: Platform.OS === 'ios' ? '500' : '800', marginTop: 1 },
-  calendarHero: { minHeight: 78, borderRadius: 20, backgroundColor: palette.navy, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, shadowColor: palette.navy, shadowOpacity: 0.16, shadowRadius: 13, elevation: 4 },
-  calendarHeroIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.13)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  calendarHeroTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800' },
-  calendarHeroText: { color: '#CFE0F8', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '600', marginTop: 3 },
-  calendarCard: { flex: 1, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 14, padding: 14, shadowColor: '#0A43A3', shadowOpacity: 0.08, shadowRadius: 16, elevation: 3 },
-  monthControl: { minHeight: 52, borderRadius: 18, backgroundColor: '#F6FAFF', borderWidth: 1, borderColor: '#DCE8F4', paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 13 },
-  monthButton: { width: 36, height: 36, borderRadius: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', alignItems: 'center', justifyContent: 'center' },
-  yearButton: { width: 31, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  monthTitleWrap: { flex: 1, alignItems: 'center' },
-  monthTitle: { color: palette.navy, fontSize: 16, lineHeight: 20, fontWeight: Platform.OS === 'ios' ? '500' : '800' },
-  yearTitle: { color: '#607089', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '500' : '700', marginTop: 1 },
-  weekRow: { flexDirection: 'row', marginBottom: 8 },
-  weekDay: { width: `${100 / 7}%`, textAlign: 'center', color: '#607089', fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
-  calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  dayCell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 15, marginVertical: 2 },
-  dayMuted: { opacity: 0.34 },
-  daySelected: { backgroundColor: '#0A43A3', shadowColor: '#0A43A3', shadowOpacity: 0.18, shadowRadius: 8, elevation: 2 },
-  dayText: { color: palette.navy, fontSize: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
-  dayTextMuted: { color: '#7F8EA4' },
-  dayTextSelected: { color: '#FFFFFF', fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  calendarFooter: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  todayButton: { flex: 1, minHeight: 50, borderRadius: 15, borderWidth: 1, borderColor: '#B8D4F7', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  todayButtonText: { color: palette.navy, fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800' },
-  doneButton: { flex: 1, minHeight: 50, borderRadius: 15, backgroundColor: '#0A43A3', alignItems: 'center', justifyContent: 'center' },
-  doneButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800' },
+  compactCalendarBackdrop: { flex: 1, backgroundColor: 'rgba(9,20,43,0.48)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  compactCalendarDialog: { width: '100%', maxWidth: 370, padding: 14, borderRadius: 19, backgroundColor: '#FFFFFF', shadowColor: '#071D49', shadowOpacity: 0.14, shadowRadius: 18, elevation: 12 },
+  compactCalendarTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42, marginBottom: 8 },
+  compactCalendarArrow: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  compactCalendarMonth: { color: palette.navy, fontSize: 15, fontWeight: '700' },
+  compactCalendarWeek: { flexDirection: 'row', marginBottom: 5 },
+  compactCalendarWeekday: { width: '14.285714%', textAlign: 'center', color: '#526078', fontSize: 11, fontWeight: '600' },
+  compactCalendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  compactCalendarDay: { width: '14.285714%', height: 39, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  compactCalendarDayMuted: { opacity: 0.35 },
+  compactCalendarDaySelected: { backgroundColor: '#0A43A3' },
+  compactCalendarDayText: { color: palette.navy, fontSize: 13, fontWeight: '600' },
+  compactCalendarDayTextMuted: { color: '#8B96A8' },
+  compactCalendarDayTextSelected: { color: '#FFFFFF', fontWeight: '800' },
+  compactCalendarActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 9 },
+  compactCalendarToday: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, backgroundColor: '#F2F6FF' },
+  compactCalendarTodayText: { color: palette.navy, fontSize: 12, fontWeight: '700' },
+  compactCalendarDone: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, backgroundColor: '#0A43A3' },
+  compactCalendarDoneText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
 });
