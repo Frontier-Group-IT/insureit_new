@@ -636,6 +636,9 @@ function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onCh
       open={open}
       options={companies.map((company) => ({ id: company.id, label: company.name, logo: getInsurerLogoSource(company.name) }))}
       icon="domain"
+      fixedInput
+      anchorSearchAtField
+      keyboardAwareOverlay
       onToggle={onToggle}
       onQueryChange={onChange}
       onSelect={(option) => {
@@ -682,6 +685,9 @@ function MakeDropdown({ manufacturers, selectedMake, query, open, onToggle, onQu
       open={open}
       options={visibleManufacturers.map((manufacturer) => ({ id: manufacturer, label: manufacturer, logo: getVehicleBrandLogoSource(manufacturer) }))}
       icon="factory"
+      fixedInput
+      anchorSearchAtField
+      keyboardAwareOverlay
       onToggle={onToggle}
       onQueryChange={onQueryChange}
       onSelect={(option) => onSelect(option.label)}
@@ -697,14 +703,33 @@ function PremiumDateField({ label, value, onPress }: { label: string; value: str
   return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.dateButton}><View style={styles.dateIcon}><MaterialCommunityIcons name="calendar-month-outline" size={17} color="#0A43A3" /></View><Text style={[styles.dateValue, !value && styles.datePlaceholder]} numberOfLines={1}>{value ? formatDisplayDate(value) : 'Select date'}</Text></Pressable></View>;
 }
 
-function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: string; value: string; onChange: (value: string) => void } | null; onClose: () => void; onSelect: (value: string) => void }) {
+function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean } | null; onClose: () => void; onSelect: (value: string) => void }) {
   const [cursor, setCursor] = useState(() => monthStart(parseDate(target?.value ?? '') ?? new Date()));
   const selected = parseDate(target?.value ?? '');
   const days = useMemo(() => buildMonthDays(cursor), [cursor]);
   useEffect(() => { if (target) setCursor(monthStart(parseDate(target.value) ?? new Date())); }, [target]);
-  function moveMonth(delta: number) { setCursor((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1)); }
-  function moveYear(delta: number) { setCursor((current) => new Date(current.getFullYear() + delta, current.getMonth(), 1)); }
-  return <Modal visible={Boolean(target)} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}><View style={styles.calendarScreen}><View pointerEvents="none" style={styles.calendarAccent} /><View style={styles.calendarTopBar}><Pressable accessibilityRole="button" onPress={onClose} style={styles.calendarClose}><MaterialCommunityIcons name="close" size={22} color={palette.navy} /></Pressable><View style={styles.calendarHeadingCopy}><Text style={styles.calendarEyebrow}>Vehicle onboarding</Text><Text style={styles.calendarHeading} numberOfLines={1}>Select {target?.label ?? 'date'}</Text></View></View><View style={styles.calendarHero}><View style={styles.calendarHeroIcon}><MaterialCommunityIcons name="calendar-check-outline" size={27} color="#FFFFFF" /></View><View style={styles.flex}><Text style={styles.calendarHeroTitle}>{target?.label ?? 'Date'}</Text><Text style={styles.calendarHeroText}>{target?.value ? formatDisplayDate(target.value) : 'No date selected yet'}</Text></View></View><View style={styles.calendarCard}><View style={styles.monthControl}><Pressable accessibilityRole="button" onPress={() => moveYear(-1)} style={styles.yearButton}><MaterialCommunityIcons name="chevron-double-left" size={19} color={palette.navy} /></Pressable><Pressable accessibilityRole="button" onPress={() => moveMonth(-1)} style={styles.monthButton}><MaterialCommunityIcons name="chevron-left" size={22} color={palette.navy} /></Pressable><View style={styles.monthTitleWrap}><Text style={styles.monthTitle}>{cursor.toLocaleDateString('en-IN', { month: 'long' })}</Text><Text style={styles.yearTitle}>{cursor.getFullYear()}</Text></View><Pressable accessibilityRole="button" onPress={() => moveMonth(1)} style={styles.monthButton}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable><Pressable accessibilityRole="button" onPress={() => moveYear(1)} style={styles.yearButton}><MaterialCommunityIcons name="chevron-double-right" size={19} color={palette.navy} /></Pressable></View><View style={styles.weekRow}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((item, index) => <Text key={`${item}-${index}`} style={styles.weekDay}>{item}</Text>)}</View><View style={styles.calendarGrid}>{days.map((day, index) => { const isSelected = Boolean(selected && sameDate(selected, day.date)); return <Pressable key={`${day.date.toISOString()}-${index}`} accessibilityRole="button" onPress={() => onSelect(formatIsoDate(day.date))} style={[styles.dayCell, !day.inMonth && styles.dayMuted, isSelected && styles.daySelected]}><Text style={[styles.dayText, !day.inMonth && styles.dayTextMuted, isSelected && styles.dayTextSelected]}>{day.date.getDate()}</Text></Pressable>; })}</View></View><View style={styles.calendarFooter}><Pressable accessibilityRole="button" onPress={() => onSelect(formatIsoDate(new Date()))} style={styles.todayButton}><Text style={styles.todayButtonText}>Use Today</Text></Pressable><Pressable accessibilityRole="button" onPress={onClose} style={styles.doneButton}><Text style={styles.doneButtonText}>Done</Text></Pressable></View></View></Modal>;
+  return (
+    <Modal visible={Boolean(target)} transparent animationType="fade" presentationStyle="overFullScreen" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" style={styles.compactCalendarBackdrop} onPress={onClose}>
+        <Pressable onPress={event => event.stopPropagation()} style={styles.compactCalendarDialog}>
+          <View style={styles.compactCalendarTop}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() - 1, 1))}><MaterialCommunityIcons name="chevron-left" size={22} color={palette.navy} /></Pressable>
+            <Text accessibilityRole="header" style={styles.compactCalendarMonth}>{cursor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable>
+          </View>
+          <View style={styles.compactCalendarWeek}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
+          <View style={styles.compactCalendarGrid}>{days.map((day, index) => {
+            const chosen = Boolean(selected && sameDate(selected, day.date));
+            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={formatDisplayDate(formatIsoDate(day.date))} accessibilityState={{ selected: chosen }} onPress={() => onSelect(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]}>{day.date.getDate()}</Text></Pressable>;
+          })}</View>
+          <View style={styles.compactCalendarActions}>
+            <Pressable accessibilityRole="button" onPress={() => onSelect(formatIsoDate(new Date()))} style={styles.compactCalendarToday}><Text style={styles.compactCalendarTodayText}>Today</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={onClose} style={styles.compactCalendarDone}><Text style={styles.compactCalendarDoneText}>Close</Text></Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
 }
 
 function normalizeRc(value: string) { return value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
@@ -912,6 +937,25 @@ const styles = StyleSheet.create({
   fetchPopupIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#13915F', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   fetchPopupText: { flex: 1, minWidth: 0, color: '#14744E', fontSize: 10.2, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
   fetchPopupClose: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  compactCalendarBackdrop: { flex: 1, backgroundColor: 'rgba(9,20,43,0.48)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  compactCalendarDialog: { width: '100%', maxWidth: 370, padding: 14, borderRadius: 19, backgroundColor: '#FFFFFF', shadowColor: '#071D49', shadowOpacity: 0.14, shadowRadius: 18, elevation: 12 },
+  compactCalendarTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42, marginBottom: 8 },
+  compactCalendarArrow: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  compactCalendarMonth: { color: palette.navy, fontSize: 15, fontWeight: '700' },
+  compactCalendarWeek: { flexDirection: 'row', marginBottom: 5 },
+  compactCalendarWeekday: { width: '14.285714%', textAlign: 'center', color: '#526078', fontSize: 11, fontWeight: '600' },
+  compactCalendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  compactCalendarDay: { width: '14.285714%', height: 39, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  compactCalendarDayMuted: { opacity: 0.35 },
+  compactCalendarDaySelected: { backgroundColor: '#0A43A3' },
+  compactCalendarDayText: { color: palette.navy, fontSize: 13, fontWeight: '600' },
+  compactCalendarDayTextMuted: { color: '#8B96A8' },
+  compactCalendarDayTextSelected: { color: '#FFFFFF', fontWeight: '800' },
+  compactCalendarActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 9 },
+  compactCalendarToday: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, backgroundColor: '#F2F6FF' },
+  compactCalendarTodayText: { color: palette.navy, fontSize: 12, fontWeight: '700' },
+  compactCalendarDone: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, backgroundColor: '#0A43A3' },
+  compactCalendarDoneText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   calendarScreen: { flex: 1, backgroundColor: '#EEF7FF', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 18 },
   calendarAccent: { position: 'absolute', left: -70, right: -70, top: 118, height: 120, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.64)', transform: [{ rotate: '-7deg' }] },
   calendarTopBar: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
