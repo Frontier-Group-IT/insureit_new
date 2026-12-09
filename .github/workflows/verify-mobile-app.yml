@@ -85,6 +85,8 @@ jobs:
 
       - name: Customer Home touch isolation regression
         run: node apps/mobile-app/scripts/customer-home-touch-isolation-regression.mjs
+      - name: Customer support and FAQ compact headings regression
+        run: node apps/mobile-app/scripts/customer-support-compact-headings-regression.mjs
       - name: Customer register effective header spacing regression
         run: node apps/mobile-app/scripts/customer-register-header-spacing-regression.mjs
 
