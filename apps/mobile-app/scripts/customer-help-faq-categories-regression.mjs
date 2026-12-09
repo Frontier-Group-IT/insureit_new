@@ -15,7 +15,7 @@ assert.match(source,/setOpen\(expanded \? null : item\.id\)/);
 assert.match(source,/accessibilityState=\{\{expanded\}\}/);
 assert.match(source,/accessibilityState=\{\{selected: category === item\}\}/);
 assert.match(source,/router\.push\('\/customer\/raise-support-ticket'\)/);
-assert.match(source,/tel:\+916264911014/,'Retain existing help desk telephone action.');
+assert.match(source,/tel:\+919355500571/,'Retain existing help desk telephone action.');
 assert.match(source,/CustomerAnimatedSearchInput/);
 assert.match(source,/topSpacing="customer-register"/);
 assert.match(source,/<Text style=\{styles\.title\}>Help & FAQs<\/Text>/);
