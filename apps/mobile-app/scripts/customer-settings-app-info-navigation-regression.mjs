@@ -39,7 +39,7 @@ assert.doesNotMatch(profileForSupport, /CustomerHelpSafetyMenu/, 'Profile must n
 assert.match(page, /<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded\s*\/>/, 'Settings hides only Customer Support');
 for (const label of ['Customer Support', 'Help & FAQs', 'Report a Problem', 'Fraud Protection Centre']) assert.ok(supportMenu.includes(label), 'Preserve support action: ' + label);
 
-assert.match(page, /<View style=\{styles.card\}>\s*<SectionHeader title="Help &amp; Support" icon="headset" \/>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded\s*\/>/, 'Single section heading precedes the three direct support rows');
+assert.match(page, /<View style=\{styles.card\}>\s*<SectionHeader title="Help &amp; Support" iconSource=\{helpSupportArtwork\} \/>\s*<CustomerHelpSafetyMenu showCustomerSupport=\{false\} profileTypography embedded\s*\/>/, 'Single section heading precedes the three direct support rows');
 assert.doesNotMatch(supportMenu, /setExpanded|styles\.heading|>Help & Support<|chevron-up/, 'No duplicate collapsible support heading');
 assert.match(supportMenu, /visibleItems\.map\(\(item,index\)=>/, 'Visible support actions are directly available');
 assert.match(supportMenu, /name=\{item.icon\} size=\{embedded\?19:23\} color=\{roleTheme.customer.accent\}/, 'Support glyphs match account row size and color');

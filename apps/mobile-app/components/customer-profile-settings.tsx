@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCurrentSession, getCustomerForUser, signOut } from '@/lib/auth';
@@ -16,6 +16,9 @@ import { checkForCustomerUpdate } from '@/lib/customer-updates';
 import { palette, roleTheme } from '@/lib/theme';
 import { customerProfileRowTypography, customerProfileSectionTypography } from '@/lib/customer-profile-typography';
 import { useCustomerBiometricLock } from '@/providers/customer-biometric-lock-provider';
+
+const deviceSecurityArtwork = require('../assets/custom-icons/profile/device-security.png');
+const helpSupportArtwork = require('../assets/custom-icons/profile/help-support.png');
 
 export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccountPrivacy: (openFeedback: () => void) => ReactNode }) {
   const router = useRouter();
@@ -140,7 +143,7 @@ export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccoun
     <>
         {renderAccountPrivacy(() => void openFeedback())}
         <View style={styles.card}>
-          <SectionHeader title="Device Security" icon="shield-lock-outline" />
+          <SectionHeader title="Device Security" iconSource={deviceSecurityArtwork} />
           <View style={[styles.securityRow,styles.divider]}>
             <View style={styles.rowIcon}>
               <MaterialCommunityIcons name="fingerprint" size={19} color={roleTheme.customer.accent} />
@@ -165,7 +168,7 @@ export function CustomerProfileSettings({ renderAccountPrivacy }: { renderAccoun
         </View>
         {securityMessage ? <Text accessibilityLiveRegion="polite" style={styles.message}>{securityMessage}</Text> : null}
         <View style={styles.card}>
-          <SectionHeader title="Help &amp; Support" icon="headset" />
+          <SectionHeader title="Help &amp; Support" iconSource={helpSupportArtwork} />
           <CustomerHelpSafetyMenu showCustomerSupport={false} profileTypography embedded />
         </View>
 
@@ -259,8 +262,8 @@ function SettingsRow({icon,title,subtitle,onPress,last=false}:{icon:keyof typeof
     <MaterialCommunityIcons name="chevron-right" size={19} color="#9BACBE"/>
   </Pressable>;
 }
-function SectionHeader({ title, icon }: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }) {
-  return <View style={styles.sectionHeader}><View style={styles.sectionIcon}><MaterialCommunityIcons name={icon} size={23} color="#0B63CE" /></View><Text style={styles.sectionTitle}>{title}</Text></View>;
+function SectionHeader({ title, iconSource }: { title: string; iconSource: number }) {
+  return <View style={styles.sectionHeader}><View style={styles.sectionIcon}><Image source={iconSource} style={styles.cardHeaderArtwork} resizeMode="contain" /></View><Text style={styles.sectionTitle}>{title}</Text></View>;
 }
 
 const styles = StyleSheet.create({
@@ -289,6 +292,7 @@ const styles = StyleSheet.create({
   feedbackStatus:{fontSize:12,color:palette.slate,textAlign:'center'},
   sectionHeader: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#E8EEF5' },
   sectionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F5F8FC', alignItems: 'center', justifyContent: 'center' },
+  cardHeaderArtwork: { width: 27, height: 27 },
   sectionTitle: { ...customerProfileSectionTypography },
   card: { borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 10, overflow: 'hidden', shadowColor: palette.ink, shadowOpacity: .035, shadowRadius: 8, elevation: 1 },
   securityRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 7 },
