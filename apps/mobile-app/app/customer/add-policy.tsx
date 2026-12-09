@@ -222,7 +222,7 @@ export default function AddPolicyScreen() {
             </View>
           </View>
         </View>
-          <View style={styles.twoColumnRow}>
+          <View style={[styles.twoColumnRow, policyTypeOpen && styles.policyTypeRowOpen]}>
             <View style={styles.column}><InputField icon="identifier" label="Policy no. *" value={policyNo} onChangeText={(value) => setPolicyNo(value.replace(/\s/g, '').toUpperCase())} autoCapitalize="characters" /></View>
             <View style={styles.column}><PolicyTypeDropdown value={policyType} options={policyProductOptions} open={policyTypeOpen} onToggle={() => setPolicyTypeOpen((value) => !value)} onSelect={(value) => { setPolicyType(value); setPolicyTypeOpen(false); }} /></View>
           </View>
@@ -522,6 +522,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: 43, color: palette.navy, fontSize: 12.6, fontWeight: Platform.OS === 'ios' ? '400' : '600', letterSpacing: 0 },
   twoColumnRow: { flexDirection: 'row', gap: 9 },
   column: { flex: 1, minWidth: 0 },
+  policyTypeRowOpen: { zIndex: 30, elevation: 12 },
   lockedVehicle: { minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: '#B8D4F7', backgroundColor: '#FFFFFF', paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   lockedIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center' },
   lockedLabel: { color: '#607089', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
@@ -553,7 +554,7 @@ const styles = StyleSheet.create({
   selectValue: { flex: 1, color: palette.navy, fontSize: 12.1, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
   placeholder: { color: '#7A8798' },
   helperText: { color: '#8A94A6', fontSize: 10, lineHeight: 13, fontWeight: '500', marginTop: 4 },
-  selectMenu: { borderRadius: 13, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  selectMenu: { position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, zIndex: 31, elevation: 15, maxHeight: 260, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
   selectOption: { minHeight: 43, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#EEF2F6' },
   selectOptionActive: { backgroundColor: '#EEF5FF' },
   selectOptionText: { flex: 1, color: '#607089', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
