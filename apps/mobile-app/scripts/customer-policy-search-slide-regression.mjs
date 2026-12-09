@@ -61,6 +61,6 @@ assert.match(policies, /!query\.trim\(\) \|\| text\.includes/, "Policies display
 // Add Policy now delegates both search fields to the shared animated selector.
 const addPolicy = readFileSync(new URL('../app/customer/add-policy.tsx', import.meta.url), 'utf8');
 const anchoredSelector = readFileSync(new URL('../components/anchored-search-select.tsx', import.meta.url), 'utf8');
-assert.equal((addPolicy.match(/<AnchoredSearchSelect/g) || []).length, 2);
+assert.equal((addPolicy.match(/<AnchoredSearchSelect/g) || []).length, 3);
 assert.match(anchoredSelector, /<CustomerAnimatedSearchInput[\s\S]*?idleHints=\{\[/);
 assert.match(anchoredSelector, /onChangeText=\{onQueryChange\}/);
