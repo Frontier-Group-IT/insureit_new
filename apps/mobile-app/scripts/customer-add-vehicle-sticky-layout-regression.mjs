@@ -1,20 +1,29 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const screen = readFileSync(new URL('../app/customer/add-vehicle.tsx', import.meta.url), 'utf8');
-const sharedScreen = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../app/customer/add-vehicle.tsx', import.meta.url), 'utf8');
+const shared = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8');
 
-assert.match(screen, /<Screen title="Add Vehicle"[^>]*whiteContentBackground fixedContentHeader=\{/);
-assert.match(screen, /<Text accessibilityRole="header" style=\{styles\.compactTitle\}[^>]*>Add Vehicle<\/Text>/);
-assert.match(sharedScreen, /\{hasFixedContentHeader \? <View style=\{\[styles\.fixedContentHeader/);
-assert.match(sharedScreen, /\{fixedContentHeader\}<\/View>/);
-assert.match(screen, /<Screen title="Add Vehicle"[\s\S]*?}>[\s\S]*?<View style=\{styles\.vehicleHero\}>[\s\S]*?<CustomerVehiclePreviewArtwork/);
-assert.match(sharedScreen, /<ScrollView[\s\S]*?\{children\}[\s\S]*?<\/ScrollView>/);
-assert.match(screen, /vehicleHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
-assert.match(screen, /heroArtwork: \{[^\n]*backgroundColor: '#FFFFFF'/);
-assert.match(screen, /stickyPageHeading: \{[^\n]*backgroundColor: '#FFFFFF'/);
-assert.match(screen, /showVehiclePreview/);
-assert.match(screen, /modelOnly=\{modelOnlyPreview\}/);
-assert.match(sharedScreen, /<UniversalBottomTabs role=\{tabRole\}/);
+// The title is outside the ScrollView and is below the fixed navy brand row.
+assert.ok(page.includes('whiteContentBackground pinnedCustomerTitle="Add Vehicle"'));
+assert.ok(!page.includes('fixedContentHeader={'));
+assert.ok(shared.includes('hasPinnedCustomerTitle = customerHeader && showProfile'));
+assert.ok(shared.includes('height: insets.top + 58, backgroundColor: palette.navy'));
+assert.ok(shared.includes('styles.pinnedCustomerTitleText'));
+assert.ok(shared.includes('{pinnedCustomerTitle}</Text>'));
+assert.ok(shared.includes('(hasFixedContentHeader || hasPinnedCustomerTitle) && { paddingTop: 0 }'));
 
-console.log('Customer Add Vehicle sticky title, scrolling artwork and white background contract: PASS');
+// The hero and form share the one screen-owned scroll container. A passive View
+// replaces the form-wide Pressable to avoid capturing drag gestures.
+assert.ok(shared.includes('<ScrollView'));
+assert.ok(shared.includes('{children}'));
+assert.ok(page.includes('<View style={styles.vehicleHero}>'));
+assert.ok(page.includes('<CustomerVehiclePreviewArtwork'));
+assert.ok(page.includes('<View style={styles.formCard}>'));
+assert.ok(!page.includes('<Card style={styles.formCard}>'));
+assert.ok(page.includes('backgroundColor: \'#FFFFFF\''));
+assert.ok(page.includes('enabled={showVehiclePreview}'));
+assert.ok(page.includes('modelOnly={modelOnlyPreview}'));
+assert.ok(shared.includes('<UniversalBottomTabs role={tabRole}'));
+
+console.log('Customer Add Vehicle pinned heading, scrollable image and passive form: PASS');
