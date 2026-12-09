@@ -9,9 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '@/components/first-look';
 
 // These are the exact blue Suzuki and road assets supplied for the Partner intro.
-// The binary files must accompany this source change before CI can pass.
-const blueSuzuki = require('../assets/partner-intro/blue-suzuki-rear.png');
-const realRoad = require('../assets/partner-intro/road-aerial.jpg');
+// The two binary image assets are committed to the Partner branch.
+const blueSuzuki = require('../assets/partner-intro/blue-suzuki-rear.jpeg');
+const realRoad = require('../assets/partner-intro/road-aerial.jpeg');
 
 let introPlayedThisLaunch = false;
 const INTRO_MS = 2300;
