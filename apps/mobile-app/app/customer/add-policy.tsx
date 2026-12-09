@@ -196,15 +196,8 @@ export default function AddPolicyScreen() {
   }
 
   return (
-    <Screen title="Add Policy" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout={vehicleOpen || insurerOpen ? "stable" : "aware"}>
+    <Screen title="Add Policy" showLogout showTitleHeader={false} pinnedCustomerTitle="Add Policy" topSpacing="customer-register" keyboardLayout={vehicleOpen || insurerOpen || policyTypeOpen ? "stable" : "aware"}>
       <View style={styles.policyHero}>
-        <View pointerEvents="none" style={styles.heroGlow} />
-        <View pointerEvents="none" style={styles.heroWave} />
-        <View pointerEvents="none" style={styles.heroShield}><MaterialCommunityIcons name="shield-check-outline" size={74} color="#FFFFFF" /></View>
-        <View style={styles.heroCopy}>
-          <Text style={styles.compactTitle}>Add Policy</Text>
-          <Text style={styles.heroSubtitle}>Keep your vehicle insured and secure</Text>
-        </View>
         <View pointerEvents="none" style={styles.heroArtworkWrap}>
           {selectedVehicle ? <CustomerVehicleArtwork vehicle={selectedVehicle} fitHero style={styles.heroArtwork} /> : <Image source={defaultPolicyVehicle} style={styles.heroArtwork} resizeMode="contain" accessibilityLabel="Default vehicle illustration" />}
         </View>
@@ -212,19 +205,19 @@ export default function AddPolicyScreen() {
       <View style={styles.formCard}>
         {message ? <Message type="error">{message}</Message> : null}
         <View style={styles.referenceCard}>
-          {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => { setInsurerOpen(false); setVehicleOpen((value) => !value); }} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
+          {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => { setInsurerOpen(false); setPolicyTypeOpen(false); setVehicleOpen((value) => !value); }} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
         </View>
         <View style={styles.referenceCard}>
           <View style={styles.referenceFieldRow}>
             <View style={styles.referenceIconSlot}><CatalogFieldIcon source={getInsurerLogoSource(selectedInsurer?.name)} fallback="domain" /></View>
             <View style={styles.flex}>
-          <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => { setVehicleOpen(false); setInsurerOpen((value) => !value); }} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+          <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => { setVehicleOpen(false); setPolicyTypeOpen(false); setInsurerOpen((value) => !value); }} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
             </View>
           </View>
         </View>
-          <View style={[styles.twoColumnRow, policyTypeOpen && styles.policyTypeRowOpen]}>
+          <View style={styles.twoColumnRow}>
             <View style={styles.column}><InputField icon="identifier" label="Policy no. *" value={policyNo} onChangeText={(value) => setPolicyNo(value.replace(/\s/g, '').toUpperCase())} autoCapitalize="characters" /></View>
-            <View style={styles.column}><PolicyTypeDropdown value={policyType} options={policyProductOptions} open={policyTypeOpen} onToggle={() => setPolicyTypeOpen((value) => !value)} onSelect={(value) => { setPolicyType(value); setPolicyTypeOpen(false); }} /></View>
+            <View style={styles.column}><PolicyTypeDropdown value={policyType} options={policyProductOptions} open={policyTypeOpen} onToggle={() => { setVehicleOpen(false); setInsurerOpen(false); setPolicyTypeOpen((value) => !value); }} onSelect={(value) => { setPolicyType(value); setPolicyTypeOpen(false); }} /></View>
           </View>
 
         <View style={styles.validityCard}>
@@ -319,7 +312,6 @@ function VehicleDropdown({ vehicles, protection, query, selectedVehicle, open, o
         icon="car-outline"
         hideLeadingIcon
         fixedInput
-        inlineInput
         onToggle={onToggle}
         onQueryChange={onQueryChange}
         onSelect={option => {
@@ -341,7 +333,6 @@ function InsurerDropdown({ companies, query, selectedInsurer, open, onToggle, on
       selectedLabel={selectedInsurer?.name ?? null}
       selectedMeta={selectedInsurer?.branch_name ?? null}
       fixedInput
-      inlineInput
       placeholder="Select insurer"
       searchPlaceholder="Search insurer"
       query={query}
@@ -371,19 +362,23 @@ function InputField({ label, icon, style, ...props }: React.ComponentProps<typeo
 }
 
 function PolicyTypeDropdown({ value, options, open, onToggle, onSelect }: { value: string; options: string[]; open: boolean; onToggle: () => void; onSelect: (value: string) => void }) {
+  const [query, setQuery] = useState('');
   return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>Policy type *</Text>
-      <Pressable accessibilityRole="button" onPress={onToggle} style={styles.selectButton}>
-        <View style={styles.selectIcon}><MaterialCommunityIcons name="shield-car" size={18} color="#0A43A3" /></View>
-        <Text style={[styles.selectValue, !value && styles.placeholder]} numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'ios'} minimumFontScale={0.72}>{value || 'Select'}</Text>
-        <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} />
-      </Pressable>
-      {open ? <View style={styles.selectMenu}>{options.map((type) => {
-        const active = value === type;
-        return <Pressable key={type} accessibilityRole="button" onPress={() => onSelect(type)} style={[styles.selectOption, active && styles.selectOptionActive]}><Text style={[styles.selectOptionText, active && styles.selectOptionTextActive]} numberOfLines={1}>{type}</Text>{active ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>;
-      })}</View> : null}
-    </View>
+    <AnchoredSearchSelect
+      label="Policy type *"
+      selectedId={value || null}
+      selectedLabel={value || null}
+      placeholder="Select"
+      searchPlaceholder="Search policy type"
+      query={query}
+      open={open}
+      options={options.filter(type => type.toLowerCase().includes(query.trim().toLowerCase())).map(type => ({ id: type, label: type }))}
+      icon="shield-car"
+      fixedInput
+      onToggle={() => { if (open) setQuery(''); onToggle(); }}
+      onQueryChange={setQuery}
+      onSelect={option => { setQuery(''); onSelect(option.id); }}
+    />
   );
 }
 
@@ -487,15 +482,9 @@ async function uploadPolicyCopy(customerId: string, externalPolicyId: string, fi
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  compactTitle: { color: palette.navy, fontSize: 29, lineHeight: 34, fontWeight: '800' },
-  policyHero: { backgroundColor: '#EAF4FF', borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 0, paddingBottom: 0, marginBottom: 3 },
-  heroCopy: { flex: 1, minWidth: 0, zIndex: 1, paddingBottom: 0 },
-  heroSubtitle: { color: '#43566F', fontSize: 13, lineHeight: 18, marginTop: 3, maxWidth: 180 },
-  heroGlow: { position: 'absolute', top: -28, right: -10, width: 190, height: 190, borderRadius: 95, backgroundColor: '#D6E9FC' },
-  heroWave: { position: 'absolute', left: -30, right: -30, bottom: -25, height: 75, borderRadius: 70, backgroundColor: '#F2F8FF' },
-  heroShield: { position: 'absolute', top: 5, right: 20, opacity: 0.85 },
-  heroArtworkWrap: { width: '54%', height: 104, justifyContent: 'center', marginLeft: -4 },
-  heroArtwork: { width: '100%', height: '100%', transform: [{ scale: 1.12 }] },
+  policyHero: { backgroundColor: '#FFFFFF', width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, marginBottom: 8 },
+  heroArtworkWrap: { width: '100%', height: 210, alignItems: 'center', justifyContent: 'center' },
+  heroArtwork: { width: '100%', height: '100%' },
   formCard: { gap: 8 },
   referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
   referenceFieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
@@ -522,7 +511,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: 43, color: palette.navy, fontSize: 12.6, fontWeight: Platform.OS === 'ios' ? '400' : '600', letterSpacing: 0 },
   twoColumnRow: { flexDirection: 'row', gap: 9 },
   column: { flex: 1, minWidth: 0 },
-  policyTypeRowOpen: { zIndex: 30, elevation: 12 },
   lockedVehicle: { minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: '#B8D4F7', backgroundColor: '#FFFFFF', paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   lockedIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center' },
   lockedLabel: { color: '#607089', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
@@ -554,11 +542,6 @@ const styles = StyleSheet.create({
   selectValue: { flex: 1, color: palette.navy, fontSize: 12.1, fontWeight: Platform.OS === 'ios' ? '500' : '700' },
   placeholder: { color: '#7A8798' },
   helperText: { color: '#8A94A6', fontSize: 10, lineHeight: 13, fontWeight: '500', marginTop: 4 },
-  selectMenu: { position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, zIndex: 31, elevation: 15, maxHeight: 260, borderRadius: 13, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
-  selectOption: { minHeight: 43, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#EEF2F6' },
-  selectOptionActive: { backgroundColor: '#EEF5FF' },
-  selectOptionText: { flex: 1, color: '#607089', fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
-  selectOptionTextActive: { color: palette.navy, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
   emptyLookupText: { color: '#7A8799', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '400' : '700', paddingHorizontal: 11, paddingVertical: 12 },
   makeMenu: { borderRadius: 13, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', overflow: 'hidden', marginTop: 7 },
   makeSearch: { minHeight: 42, backgroundColor: '#F8FBFF', borderBottomWidth: 1, borderBottomColor: '#E8EFF7', paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 7 },
