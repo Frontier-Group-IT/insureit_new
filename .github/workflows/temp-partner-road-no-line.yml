@@ -1,0 +1,57 @@
+name: Prepare Partner road asset (temporary)
+on:
+  push:
+    branches: [feat/partner-road-no-yellow-bottom-slider-20261209]
+    paths:
+      - .github/workflows/temp-partner-road-no-line.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/partner-road-no-yellow-bottom-slider-20261209
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet Pillow numpy opencv-python-headless
+      - name: Remove yellow center road marking while preserving road texture
+        run: |
+          python - <<'PY'
+          import cv2
+          import numpy as np
+          from PIL import Image
+          from pathlib import Path
+          source=Path('apps/partner-app/assets/partner-intro/road-aerial.jpeg')
+          dest=source.with_name('road-aerial-no-centerline.png')
+          rgb=np.array(Image.open(source).convert('RGB'))
+          h,w=rgb.shape[:2]
+          r,g,b=rgb[:,:,0].astype(float),rgb[:,:,1].astype(float),rgb[:,:,2].astype(float)
+          yellow=(r>118)&(g>112)&(b<156)&(r>1.25*b)&(g>1.2*b)
+          left,right=int(w*.35),int(w*.65)
+          region=yellow[:,left:right]
+          counts=region.sum(axis=0)
+          candidates=np.where(counts>h*.20)[0]+left
+          if len(candidates)==0:
+              raise RuntimeError('Cannot locate original yellow centerline; refusing to modify other road pixels')
+          x0,x1=int(candidates.min()),int(candidates.max())
+          if x1-x0>22:
+              raise RuntimeError(f'Unexpected wide yellow mark x={x0}:{x1}')
+          mask=np.zeros((h,w),dtype=np.uint8)
+          mask[:,max(0,x0-4):min(w,x1+5)]=255
+          new=cv2.inpaint(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),mask,5,cv2.INPAINT_TELEA)
+          new=cv2.cvtColor(new,cv2.COLOR_BGR2RGB)
+          Image.fromarray(new).save(dest,optimize=True)
+          print(f'Original road {w}x{h}; yellow centerline x={x0}:{x1}, inpainted road saved {dest}')
+          PY
+      - name: Commit road image
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/partner-app/assets/partner-intro/road-aerial-no-centerline.png
+          git commit -m 'assets(partner): remove yellow road centerline'
+          git push origin HEAD:feat/partner-road-no-yellow-bottom-slider-20261209
