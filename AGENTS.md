@@ -364,6 +364,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-09 — Policy Intake Review submitted-by line (PR #5739):** IMPLEMENTED on same branch; slim header now shows actual submitted-by display name and full local IST date/time to seconds (e.g. Submitted by PAYAL KUMARI · 2/12/2026, 11:38:24 am) instead of date-only, preserving state badges and live workflow indicators. No data or workflow changes; CI/visual QA pending.
+
 - **2026-12-09 — Policy Intake Review slim header follow-up (PR #5739):** IMPLEMENTED on same branch; Insurance Record document icon/PIR, inline date/calendar and status, shield and live fetching pill arranged compactly in a single desktop row with mobile wrapping. No data, authorization, OCR, action or workflow changes; CI and visual verification pending.
 
 - **2026-12-09 — Operations Policy Intake Review revised reference layout:** IMPLEMENTED on PR #5739; full-width Insurance Record navy hero with actual submission date and live status, three independent Customer/Lead Source/Intermediary cards, Advance Note, numbered default-open collapsible sections with blue/mint/violet accents, centered state-aware loading placeholders, and compact right-side Policy Copy and Review Status cards. Existing source data, original document button, role gates, duplicate handling, action permissions, AI workbench, rejection/onboarding unchanged. UI-only; CI and authenticated responsive QA pending. No deployment or database change.

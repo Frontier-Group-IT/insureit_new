@@ -150,7 +150,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
             <h1 className="break-all text-[14px] font-bold leading-snug sm:text-[16px]">{data.intake_number}</h1>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-white/35 text-[10px] text-[#E9F2FF] sm:border-l sm:pl-4">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/>Submission Date: {new Date(data.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"})}</span>
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/>Submitted by <strong className="font-bold text-white">{submittedBy}</strong><span aria-hidden="true" className="text-white/65">·</span><time dateTime={data.created_at}>{new Date(data.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})}</time></span>
             <span aria-hidden="true" className="hidden text-white/50 sm:inline">|</span>
             <span className="inline-flex items-center gap-1.5">Status: <span className="rounded-full bg-[#CFE4FF] px-2 py-0.5 font-bold text-[#124381]">{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</span></span>
           </div>

@@ -31,6 +31,10 @@ console.log("Policy copy header View is interactive through the existing scoped 
 
 assert.match(page,/lg:flex-nowrap/);
 assert.match(page,/<CalendarDays className="h-4 w-4 shrink-0"/);
+assert.match(page,/Submitted by <strong className="font-bold text-white">\{submittedBy\}<\/strong>/);
+assert.match(page,/<time dateTime=\{data\.created_at\}>/);
+assert.match(page,/toLocaleString\("en-IN",\{timeZone:"Asia\/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true\}\)/);
+assert.doesNotMatch(page,/Submission Date:/,"Header must show submitted-by and full IST datetime, not date only");
 assert.match(page,/Status: <span className="rounded-full bg-\[#CFE4FF\]/);
 assert.match(page,/ml-auto flex min-w-0 items-center gap-3/);
 assert.match(page,/max-w-\[260px\]/);
