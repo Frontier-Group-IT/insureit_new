@@ -63,6 +63,7 @@ assert.match(selector, /fixedBottom - fixedTop - 8/);
 assert.match(selector, /disabled=\{option.disabled\}/);
 assert.match(wrapper, /const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable'/);
 assert.match(wrapper, /Platform\.OS === 'ios' && !stablePolicySelector \? 'padding'/);
+assert.ok(wrapper.includes('automaticallyAdjustKeyboardInsets={!stablePolicySelector}'));
 assert.match(s, /setInsurerOpen\(false\); setPolicyTypeOpen\(false\); setVehicleOpen/);
 assert.match(s, /setVehicleOpen\(false\); setPolicyTypeOpen\(false\); setInsurerOpen/);
 assert.match(s, /<View style=\{styles\.validityCard\}>/);
