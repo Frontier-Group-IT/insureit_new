@@ -189,10 +189,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
       </main>
 
       <aside className="min-w-0 space-y-3 lg:sticky lg:top-[88px] lg:self-start">
-        <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-[#F6F9FF] shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#DAE5F5] bg-[#E8F1FF] px-3 py-3"><div className="flex items-center gap-2 font-bold text-[#17365D]"><FileText className="h-4 w-4 text-[#315B9A]" /><span className="text-[12px]">Policy Copy</span></div><span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1554A3]"><FileText className="h-3.5 w-3.5" aria-hidden="true"/>View</span></div><p className="truncate px-3 pt-3 text-[10px] font-medium text-[#344B6B]" title={data.file_name}>{data.file_name}</p>
-          <div className="px-3 pb-3 pt-2"><PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} /></div>
-        </section>
+        <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
           <p className="bg-[#EDF4FF] px-3 py-3 text-[12px] font-bold text-[#17365D]">Review Status</p>
           <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Detail fetch" value={ocrLabel(data.ocr_status)} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>

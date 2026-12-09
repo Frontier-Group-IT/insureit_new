@@ -21,3 +21,10 @@ assert.match(page,/LoaderCircle/);
 assert.match(page,/tone="amber"|"amber"/);
 assert.match(page,/title=\{value\}/);
 console.log("Updated reference: Insurance Record hero, individual summary tiles, status pills and loading placeholders passed");
+
+const documentButton=readFileSync(new URL("../components/policy-intake-document-button.tsx",import.meta.url),"utf8");
+assert.match(page,/<PolicyIntakeDocumentButton id=\{data\.id\} fileName=\{data\.file_name\} withHeader \/>/);
+assert.match(documentButton,/aria-label="View policy copy"/);
+assert.match(documentButton,/onClick=\{open\}/);
+assert.match(documentButton,/openPolicyIntakeDocument\(id\)/);
+console.log("Policy copy header View is interactive through the existing scoped document-open action");
