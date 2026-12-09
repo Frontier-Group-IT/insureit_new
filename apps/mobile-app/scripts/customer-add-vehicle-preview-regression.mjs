@@ -36,15 +36,15 @@ assert.doesNotMatch(artwork, /registrationNumber|vehicleNo/);
 console.log('Customer Add Vehicle preview and UI contracts passed.');
 
 const selector = read('../components/anchored-search-select.tsx');
-assert.match(page, /keyboardLayout="aware" whiteContentBackground pinnedCustomerTitle="Add Vehicle"/);
+assert.match(page, /keyboardLayout="aware" topSpacing="customer-register"/);
 assert.doesNotMatch(page, />MY VEHICLES<\/Text>/);
 assert.match(page, /heroArtwork: \{ width: '100%', alignItems: 'center'/);
 assert.match(page, /Math\.min\(260, Math\.max\(190, Math\.round\(\(windowWidth - 28\) \* 0\.56\)\)\)/);
-assert.match(page, /pinnedCustomerTitle="Add Vehicle"/);
+assert.match(page, /<Text accessibilityRole="header" style=\{styles\.compactTitle\}>Add Vehicle<\/Text>/);
 assert.match(page, /compactTitle: \{[^\n]*fontSize: 18, lineHeight: 22/);
 assert.match(page, /modalSub: \{[^\n]*fontSize: 10, lineHeight: 14/);
 assert.match(page, /vehicleHero: \{[^\n]*width: '100%'/);
-assert.match(page, /vehicleHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
+assert.match(page, /vehicleHero: \{[^\n]*backgroundColor: 'transparent'/);
 assert.match(page, /vehicleHero: \{[^\n]*paddingTop: 8, paddingBottom: 8, marginBottom: 4/);
 assert.match(page, /modelOnlyPreview = Boolean\(lastFetchedRc \|\| \(make.trim\(\) && model.trim\(\)\) \|\| rcLookupState === 'loading'\)/);
 assert.match(page, /modelOnly=\{modelOnlyPreview\} loading=\{rcLookupState === 'loading'\}/);
@@ -69,11 +69,18 @@ assert.doesNotMatch(fetchRc.slice(fetchRc.indexOf('} catch (error)')), /Keyboard
 console.log('Customer Add Vehicle RC success keyboard dismissal regression passed.');
 
 const screen = read('../components/ui.tsx');
-assert.match(page, /pinnedCustomerTitle="Add Vehicle"/);
+assert.match(page, /<Text accessibilityRole="header" style=\{styles\.compactTitle\}>Add Vehicle<\/Text>/);
 assert.match(screen, /hasPinnedCustomerTitle = customerHeader && showProfile/);
 assert.ok(screen.includes('top: insets.top + 58'));
 assert.match(screen, /styles.pinnedCustomerTitleText/);
 assert.ok(screen.includes('hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }'));
 assert.ok(screen.includes("whiteContent: { backgroundColor: '#FFFFFF' }"));
+const activeScreen = read('../components/customer-aware-ui.tsx');
+assert.match(page, /<Screen[^>]*>\s*<View style=\{styles\.stickyPageHeading\}>[\s\S]*?<\/View>\s*<View style=\{styles\.vehicleHero\}>/, 'Only heading is first fixed child; artwork follows in scrolling body');
+assert.match(page, /heroArtwork: \{[^\n]*backgroundColor: 'transparent'/);
+assert.match(page, /stickyPageHeading: \{[^\n]*backgroundColor: 'transparent'/);
+assert.match(activeScreen, /let stickyCount = 1;/);
+assert.match(activeScreen, /sticky\.push\(body\.shift\(\)!\)/);
+assert.match(activeScreen, /<ScrollView[\s\S]*?split\.body/);
 assert.match(page, /<View style=\{styles.formCard\}>/);
 assert.doesNotMatch(page, /<Card style=\{styles.formCard\}>/);
