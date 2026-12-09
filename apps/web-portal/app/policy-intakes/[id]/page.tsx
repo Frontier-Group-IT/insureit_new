@@ -3,7 +3,7 @@ import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
 import { isAppRole } from "@/lib/roles";
-import { CalendarDays, CarFront, ChevronDown, FileCheck2, FileText, LoaderCircle, MapPin, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, CarFront, FileCheck2, FileText, LoaderCircle, MapPin, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
@@ -151,32 +151,42 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-white/35 text-[10px] text-[#E9F2FF] sm:border-l sm:pl-4">
             <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="min-w-0 leading-4 xl:whitespace-nowrap">Submitted by <strong className="font-bold text-white">{submittedBy}</strong> · <time dateTime={data.created_at}>{new Date(data.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})}</time></span></span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-white/35 pl-3">
+              <span className="font-medium text-[#DFECFF]">Status:</span>
+              <span className="rounded-full bg-[#D4EEFF] px-2.5 py-1 font-bold text-[#124F9B]">{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</span>
+            </span>
           </div>
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <ShieldCheck className="hidden h-8 w-8 shrink-0 text-[#DEECFF] xl:block" aria-hidden="true"/>
-            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${data.status==="in_review"?"bg-[#2D74D6]":data.status==="completed"?"bg-emerald-500":"bg-slate-400"}`} aria-hidden="true"/>
-              {automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}
+            <span role="status" aria-live="polite" className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold text-[#144A9E] shadow-sm">
+              {data.ocr_status === "completed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"/> : data.ocr_status === "failed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"/> : <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-[#3975C1]" aria-hidden="true"/>}
+              <span className="min-w-0 break-words">{data.ocr_status === "completed" ? "Fetched Policy & Vehicle Details" : data.ocr_status === "failed" ? "Policy & Vehicle Fetch Needs Attention" : "Fetching Policy & Vehicle Details..."}</span>
             </span>
           </div>
         </div>
       </header>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
       <main className="min-w-0 space-y-3">
-        <section aria-label="Intake overview" className="grid gap-3 sm:grid-cols-3">
-          <HeaderMeta icon={<UserRound className="h-6 w-6"/>} accent="blue" label="Customer" value={data.customer_mobile} hint={data.matched_customer_id ? "Existing customer matched" : "Sales supplied"} />
-          <HeaderMeta icon={<MapPin className="h-6 w-6"/>} accent="mint" label="Lead Source" value={data.lead_source_name} hint={`${data.lead_source_type.toUpperCase()}${data.lead_source_code ? `: ${data.lead_source_code}` : ""}`} />
-          <HeaderMeta icon={<FileText className="h-6 w-6"/>} accent="violet" label="Intermediary" value={`${data.lead_source_type.toUpperCase()} - ${data.lead_source_code??"—"}`} hint="Original source document" />
-        </section>
-        {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] leading-relaxed text-[#17365D]"><span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#376BC0] text-[10px] font-bold text-white">i</span>All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
-        {automatic ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] text-[#17365D]">Advance Note: View only. Processing is managed by AI Policy Studio.</div> : null}
-        {data.attention_reason ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[10px] font-medium text-amber-900">Operations note: {data.attention_reason}</div> : null}
-
         <ReviewSection number="01" icon={<UsersRound className="h-5 w-5"/>} title="Source & Customer" subtitle="Customer and source related information." color="blue">
-          <ReviewField label="Submitted by" value={submittedBy} source="Sales" />
-          <ReviewField label="Customer mobile" value={data.customer_mobile} source="Sales" />
-          <ReviewField label="Lead source" value={data.lead_source_name} source="Sales" />
-          <ReviewField label="Intermediary" value={`${data.lead_source_type.toUpperCase()}${data.lead_source_code ? ` · ${data.lead_source_code}` : ""}`} source="Sales" />
+          <div className="col-span-full grid overflow-hidden rounded-xl border border-[#E1EAF7] bg-white sm:grid-cols-3">
+            <div className="flex min-w-0 items-center gap-3 border-b border-[#E1EAF7] px-3 py-3 sm:border-b-0 sm:border-r">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#E6EFFD] text-[#155DCA]"><UserRound className="h-6 w-6" aria-hidden="true" /></span>
+              <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Customer</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.customer_mobile || "—"}</p><p className="text-[9px] text-[#607593]">{data.matched_customer_id ? "Existing customer matched" : "Sales supplied"}</p></div>
+            </div>
+            <div className="flex min-w-0 items-center gap-3 border-b border-[#E1EAF7] px-3 py-3 sm:border-b-0 sm:border-r">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#D9F8F0] text-[#099D81]"><MapPin className="h-6 w-6" aria-hidden="true" /></span>
+              <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Lead Source</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.lead_source_name || "—"}</p><p className="text-[9px] text-[#607593]">{data.lead_source_type.toUpperCase()}{data.lead_source_code ? `: ${data.lead_source_code}` : ""}</p></div>
+            </div>
+            <div className="flex min-w-0 items-center gap-3 px-3 py-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#EFE5FF] text-[#793FCC]"><FileText className="h-6 w-6" aria-hidden="true" /></span>
+              <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Intermediary</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.lead_source_type.toUpperCase()} - {data.lead_source_code ?? "—"}</p><p className="text-[9px] text-[#607593]">Original source document</p></div>
+            </div>
+          </div>
+          <div className="col-span-full border-b border-[#E9EEF7] px-3 py-2 text-[10px] text-[#607593]">Submitted by <strong className="font-semibold text-[#17365D]">{submittedBy}</strong></div>
+          <div className="col-span-full space-y-2 pt-2">
+            {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] leading-relaxed text-[#17365D]"><span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#376BC0] text-[10px] font-bold text-white">i</span>All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
+            {automatic ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] text-[#17365D]">Advance Note: View only. Processing is managed by AI Policy Studio.</div> : null}
+            {data.attention_reason ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[10px] font-medium text-amber-900">Operations note: {data.attention_reason}</div> : null}
+          </div>
         </ReviewSection>
 
         <ReviewSection number="02" icon={<CarFront className="h-5 w-5"/>} title="Vehicle Details" subtitle={data.ocr_status === "completed" ? "Vehicle information extracted from the policy copy." : "Vehicle information will appear after extraction."} color="mint">
@@ -185,16 +195,17 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 
         <ReviewSection number="03" icon={<ShieldCheck className="h-5 w-5"/>} title="Policy & Premium" subtitle={data.ocr_status === "completed" ? "Policy information for Operations confirmation." : "Policy information will appear after extraction."} color="violet">
           {policyFields.length ? policyFields.map((item) => <ReviewField key={item.key} label={item.label} value={item.value} source="OCR" confidence={item.confidence} />) : <SectionEmpty loading={data.ocr_status!=="failed"} text={manualReview ? "Automatic policy extraction needs a supported parser; see AI Policy Studio." : data.status==="processing" ? "Fetching policy & vehicle details..." : "Policy details are not available yet."} />}
+          <div className="col-span-full">
+            {data.ocr_warnings?.length ? <div className="border-t border-[#E5ECF5] bg-amber-50/60 px-4 py-3 sm:px-5"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-amber-800">Review notes</p>{data.ocr_warnings.map((warning) => <p key={warning} className="mt-1 text-[9px] leading-4 text-amber-900">{warning}</p>)}</div> : null}
+          </div>
         </ReviewSection>
 
-        {data.ocr_warnings?.length ? <div className="border-t border-[#E5ECF5] bg-amber-50/60 px-4 py-3 sm:px-5"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-amber-800">Review notes</p>{data.ocr_warnings.map((warning) => <p key={warning} className="mt-1 text-[9px] leading-4 text-amber-900">{warning}</p>)}</div> : null}
-      </main>
-
-      <aside className="min-w-0 space-y-3 lg:sticky lg:top-[88px] lg:self-start">
+        <ReviewSection number="04" icon={<FileCheck2 className="h-5 w-5"/>} title="Policy Copy & Review" subtitle="Document, processing status and available review actions." color="blue">
+          <div className="col-span-full grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,1fr)]">
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
           <p className="bg-[#EDF4FF] px-3 py-3 text-[12px] font-bold text-[#17365D]">Review Status</p>
-          <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Policy & Vehicle Details" value={data.ocr_status==="completed"?"Fetched Policy & Vehicle Details":data.ocr_status==="failed"?"Policy & Vehicle Fetch Needs Attention":data.ocr_status==="processing"||data.status==="processing"?"Fetching Policy & Vehicle Details...":"Policy & Vehicle Details Queued"} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>
+          <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Detail Fetch" value={ocrLabel(data.ocr_status)} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>
         </section>
         {duplicateMatch ? <section className="rounded-2xl border border-[#DCE5EF] bg-white p-3 text-rose-900 shadow-sm">
           <p className="text-[8px] font-bold uppercase tracking-[.08em]">Duplicate policy intake</p>
@@ -210,8 +221,9 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeRejectButton id={data.id} /> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && owner && data.status === "needs_attention" ? <PolicyIntakeResponseUpload id={data.id} /> : null}
         <div className="flex items-start gap-2 rounded-xl bg-[#E8F1FF] px-3 py-3 text-[9px] leading-4 text-[#365479]"><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-[#315B9A]" />The current policy copy remains the source document. AI Policy Studio validates PDF evidence before registration.</div>
-      </aside>
-      </div>
+          </div>
+        </ReviewSection>
+      </main>
     </div>
   </AppShell>;
 }
@@ -220,33 +232,22 @@ function orderedFields(fields: PolicyIntakeOcrField[], order: string[]) {
   const byKey = new Map(fields.map((field) => [field.key, field]));
   return order.map((key) => byKey.get(key)).filter((field): field is PolicyIntakeOcrField => Boolean(field));
 }
-function HeaderMeta({ icon, label, value, hint, accent }: { icon: React.ReactNode; label: string; value: string; hint: string; accent:"blue"|"mint"|"violet" }) {
- const accentClass={blue:"bg-[#E6EFFD] text-[#155DCA]",mint:"bg-[#D9F8F0] text-[#099D81]",violet:"bg-[#EFE5FF] text-[#793FCC]"}[accent];
- return <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#E2EAF7] bg-white px-3 py-3 shadow-[0_3px_12px_rgba(21,51,102,.05)]">
-  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${accentClass}`}>{icon}</span>
-  <div className="min-w-0"><p className="text-[11px] font-semibold text-[#315B9A]">{label}</p>
-   <p className="mt-0.5 truncate text-[12px] font-bold text-[#142D54]" title={value}>{value || "—"}</p>
-   <p className="mt-0.5 truncate text-[9px] text-[#607593]">{hint}</p>
-  </div>
- </div>;
-}
 function ReviewSection({ number, icon, title, subtitle, color, children }: { number: string; icon: React.ReactNode; title: string; subtitle: string; color:"blue"|"mint"|"violet"; children: React.ReactNode }) {
  const colors={blue:"bg-[#E6EFFF] text-[#2055A6]",mint:"bg-[#D7F6EF] text-[#08836B]",violet:"bg-[#EAE6FF] text-[#5543B9]"}[color];
- return <details open className="group min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)]">
-  <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-[#17365D] marker:hidden [&::-webkit-details-marker]:hidden sm:px-5">
+ return <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)]">
+  <div className="flex items-center gap-3 px-4 py-3 text-[#17365D] sm:px-5">
    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ${colors}`}>{number}</span>
    <span className="text-[#1554A3]">{icon}</span>
    <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className="mt-0.5 block text-[10px] leading-4 text-[#627997]">{subtitle}</span></span>
-   <ChevronDown className="h-5 w-5 shrink-0 text-[#104A9C] transition-transform group-open:rotate-180" aria-hidden="true"/>
-  </summary>
+  </div>
   <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
    {children}
   </div>
- </details>;
+ </section>;
 }
 function ReviewField({ label, value, source, confidence }: { label: string; value: string; source: "Sales" | "OCR"; confidence?: number | null }) {
  const review = source === "OCR" && typeof confidence === "number" && confidence < .9;
- return <div className="min-w-0 border-[#ECF0F7] bg-[#F2F6FF] px-3 py-2.5 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
+ return <div className="min-w-0 border-[#ECF0F7] bg-white px-3 py-2.5 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
   <div className="flex flex-wrap items-center gap-1.5"><p className="text-[9px] font-bold uppercase tracking-[.03em] text-[#667A94]">{label}</p>
    <span className={`rounded px-1.5 py-0.5 text-[8px] font-semibold ${source==="OCR"?"bg-[#E5F0FF] text-[#3168A9]":"bg-[#E5EEFF] text-[#255DA9]"}`}>{source}</span>
    {review ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[8px] font-bold text-amber-800">Review</span> : null}
