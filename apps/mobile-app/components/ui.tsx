@@ -200,7 +200,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
           style={[styles.screen, whiteBackground && styles.whiteContent]}
           contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, hasFixedContentHeader && { paddingTop: 0 }, hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }, whiteBackground && styles.whiteContent]}
           keyboardShouldPersistTaps="handled"
-          nestedScrollEnabled
+          nestedScrollEnabled={hasPinnedCustomerTitle}
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={showVerticalScrollIndicator}
           contentInsetAdjustmentBehavior={connectedVehicleHero || hasFixedContentHeader ? 'never' : undefined}
