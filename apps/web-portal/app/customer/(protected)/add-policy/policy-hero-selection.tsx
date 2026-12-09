@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CarFront, ShieldCheck, Search, ChevronDown } from "lucide-react";
 import { usePolicySelection } from "@/components/customer-portal/customer-policy-selections";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
@@ -65,17 +66,66 @@ export function PolicyVehiclePicker() {
   const listId = useId();
   const selectRef = useRef<HTMLSelectElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectorRef = useRef<HTMLDivElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef<HTMLDivElement>(null);
+  const [optionsPosition, setOptionsPosition] = useState<{top:number;left:number;width:number;maxHeight:number}|null>(null);
   const vehicle = vehicles.find(v => v.id === selected);
   const normalize = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const filtered = vehicles.filter(v => normalize(v.vehicle_no).includes(normalize(query)) || [v.make,v.model].filter(Boolean).join(" ").toLowerCase().includes(query.toLowerCase()));
+  const positionOptions = useCallback(() => {
+    const anchor = searchBoxRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const gap = 5;
+    const below = window.innerHeight - rect.bottom - gap - 8;
+    const above = rect.top - gap - 8;
+    const flip = below < 150 && above > below;
+    const maxHeight = Math.max(80, Math.min(260, flip ? above : below));
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8));
+    setOptionsPosition({
+      top: flip ? Math.max(8, rect.top - gap - maxHeight) : rect.bottom + gap,
+      left,
+      width: Math.min(rect.width, window.innerWidth - 16),
+      maxHeight,
+    });
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    positionOptions();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!selectorRef.current?.contains(target) && !optionsRef.current?.contains(target)) {
+        setOpen(false); setQuery("");
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!selectorRef.current?.contains(target) && !optionsRef.current?.contains(target)) {
+        setOpen(false); setQuery("");
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("focusin", onFocusIn);
+    window.addEventListener("resize", positionOptions);
+    window.addEventListener("scroll", positionOptions, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("focusin", onFocusIn);
+      window.removeEventListener("resize", positionOptions);
+      window.removeEventListener("scroll", positionOptions, true);
+    };
+  }, [open, positionOptions]);
   function choose(id: string) {
     if (blocked.includes(id)) return;
     setSelected(id); setQuery(""); setOpen(false); inputRef.current?.focus();
   }
-  return <div className={styles.selector} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget)) {setOpen(false);setQuery("");}}}>
+  return <div ref={selectorRef} className={styles.selector}>
     <label htmlFor={inputId} className={styles.selectorLabel}><CarFront size={18}/> Select Vehicle <span aria-hidden="true">*</span></label>
     <p className={styles.selectorHint}>Choose your registered vehicle</p>
-    <div className={styles.searchBox}>
+    <div ref={searchBoxRef} className={styles.searchBox}>
       <Search size={15} aria-hidden="true"/>
       <input ref={inputRef} id={inputId} role="combobox" autoComplete="off" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-required="true" placeholder="Search vehicle number" value={open ? query : vehicle?.vehicle_no ?? ""} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{
         if(e.key==="Escape"){setOpen(false);setQuery("");}
@@ -87,12 +137,12 @@ export function PolicyVehiclePicker() {
     <select ref={selectRef} className={styles.nativeSelection} aria-label="Selected vehicle" tabIndex={-1} name="vehicle" required value={selected} onChange={e=>setSelected(e.target.value)} onInvalid={()=>{setOpen(true);inputRef.current?.focus();}}>
       <option value="">Select a vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id} disabled={blocked.includes(v.id)}>{v.vehicle_no}</option>)}
     </select>
-    {open && <div id={listId} role="listbox" aria-label="Registered vehicles" className={styles.vehicleOptions} onKeyDown={e=>{
+    {open && optionsPosition && createPortal(<div ref={optionsRef} id={listId} role="listbox" aria-label="Registered vehicles" className={styles.vehicleOptions} style={{position:"fixed",top:optionsPosition.top,left:optionsPosition.left,width:optionsPosition.width,maxHeight:optionsPosition.maxHeight}} onKeyDown={e=>{
       if(e.key==="Escape"){e.preventDefault();setOpen(false);setQuery("");inputRef.current?.focus();}
       if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));const index=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(index+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length]?.focus();}
     }}>
       {filtered.length ? filtered.map(v=><button key={v.id} type="button" role="option" aria-selected={selected===v.id} disabled={blocked.includes(v.id)} onClick={()=>choose(v.id)}><strong>{v.vehicle_no}</strong><small>{blocked.includes(v.id)?"Active policy exists":[v.make,v.model].filter(Boolean).join(" ")}</small></button>) : <p role="status">No matching vehicles</p>}
-    </div>}
+    </div>, document.body)}
     {vehicles.length>0 && vehicles.every(v=>blocked.includes(v.id)) && <p role="status" className={styles.selectorHint}>All linked vehicles already have active policies.</p>}
   </div>;
 }
