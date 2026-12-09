@@ -23,7 +23,7 @@ type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy' | 'customer-r
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
 type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
 
-export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null, showVerticalScrollIndicator = false, fixedContentHeader, whiteContentBackground = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean; fixedContentHeader?: ReactNode; whiteContentBackground?: boolean }>) {
+export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null, showVerticalScrollIndicator = false, fixedContentHeader, pinnedCustomerTitle, whiteContentBackground = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean; fixedContentHeader?: ReactNode; pinnedCustomerTitle?: string; whiteContentBackground?: boolean }>) {
   const router = useRouter();
   const pathname = usePathname();
   const routeParams = useLocalSearchParams();
@@ -42,6 +42,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
   const connectedVehicleHero = connectCustomerHeader && customerHeader && !showTitleHeader;
   const profileTopPadding = insets.top + (connectedVehicleHero ? 58 : topPaddingFor(topSpacing));
   const hasFixedContentHeader = customerHeader && showProfile && fixedContentHeader != null;
+  const hasPinnedCustomerTitle = customerHeader && showProfile && Boolean(pinnedCustomerTitle) && !hasFixedContentHeader;
   const whiteBackground = whiteContentBackground && customerHeader;
   const dashboardLogoEnabled = pathname !== '/customer/start-claim';
   const stableKeyboardLayout = keyboardLayout === 'stable';
@@ -188,11 +189,19 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
         </View>
       ) : null}
       {hasFixedContentHeader ? <View style={[styles.fixedContentHeader, whiteBackground && styles.whiteContent]}>{fixedContentHeader}</View> : null}
+      {hasPinnedCustomerTitle ? (
+        <>
+          <View pointerEvents="none" style={{ height: insets.top + 58, backgroundColor: palette.navy }} />
+          <View style={[styles.pinnedCustomerTitle, whiteBackground && styles.whiteContent]}>
+            <Text accessibilityRole="header" style={styles.pinnedCustomerTitleText} numberOfLines={1}>{pinnedCustomerTitle}</Text>
+          </View>
+        </>
+      ) : null}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined} style={[styles.keyboard, whiteBackground && styles.whiteContent]}>
         <ScrollView
           ref={scrollRef}
           style={[styles.screen, whiteBackground && styles.whiteContent]}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, hasFixedContentHeader && { paddingTop: 0 }, whiteBackground && styles.whiteContent]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, (hasFixedContentHeader || hasPinnedCustomerTitle) && { paddingTop: 0 }, whiteBackground && styles.whiteContent]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={showVerticalScrollIndicator}
@@ -625,6 +634,8 @@ export const styles = StyleSheet.create({
   whiteContent: { backgroundColor: '#FFFFFF' },
   inFlowCustomerBrandRow: { position: 'relative', top: 0, flexShrink: 0, zIndex: 0 },
   fixedContentHeader: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 4, backgroundColor: '#EEF7FF', flexShrink: 0 },
+  pinnedCustomerTitle: { flexShrink: 0, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5EDF5' },
+  pinnedCustomerTitleText: { color: palette.navy, fontSize: 18, lineHeight: 24, fontWeight: Platform.OS === 'ios' ? '600' : '800' },
   screen: { flex: 1, backgroundColor: 'transparent' },
   safeArea: { flex: 1, backgroundColor: '#EEF7FF' },
   backdropTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 270, backgroundColor: '#EAF5FF' },
