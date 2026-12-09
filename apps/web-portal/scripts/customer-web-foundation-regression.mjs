@@ -375,7 +375,7 @@ assert(vehiclePreview.includes("private, no-store"), "Artwork preview remains pr
 
 assert(vehicleRc.includes('data-default-artwork={!artwork||imageFailed}'), "Enlarge only the default artwork, not matched model images");
 assert(vehicleOnboardingCss.includes('object-view-box:inset(17% 0 23% 0)') && vehicleOnboardingCss.includes('object-fit:contain'), "Default artwork trims transparent padding without distortion");
-assert(vehicleOnboardingCss.includes('gap:6px;align-items:stretch') && vehicleOnboardingCss.includes('padding:4px 6px'), "Compact exterior card and progress spacing");
+assert(vehicleOnboardingCss.includes('gap:6px;align-items:stretch') && vehicleOnboardingCss.includes('.vehicle-onboarding-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:2px 6px}'), "Compact exterior card and progress spacing");
 assert(addVehiclePage.includes('customer-add-vehicle-page space-y-1.5') && addVehicleForm.includes('space-y-1.5 disabled:opacity-70'), "Compact page and form section spacing");
 
 assert(vehicleRc.includes("Find Vehicle by RC Number") && vehicleRc.includes('htmlFor="customer-rc-registration"') && vehicleRc.includes('aria-describedby={account?"customer-rc-help":undefined}'), "Highlighted RC lookup retains associated accessible label and help");
