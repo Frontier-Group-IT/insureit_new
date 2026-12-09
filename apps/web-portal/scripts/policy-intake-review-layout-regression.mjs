@@ -28,3 +28,10 @@ assert.match(documentButton,/aria-label="View policy copy"/);
 assert.match(documentButton,/onClick=\{open\}/);
 assert.match(documentButton,/openPolicyIntakeDocument\(id\)/);
 console.log("Policy copy header View is interactive through the existing scoped document-open action");
+
+assert.match(page,/lg:flex-nowrap/);
+assert.match(page,/<CalendarDays className="h-4 w-4 shrink-0"/);
+assert.match(page,/Status: <span className="rounded-full bg-\[#CFE4FF\]/);
+assert.match(page,/ml-auto flex min-w-0 items-center gap-3/);
+assert.match(page,/max-w-\[260px\]/);
+console.log("Compact single-row Insurance Record header reference verified");

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
 import { isAppRole } from "@/lib/roles";
-import { CarFront, ChevronDown, Clock3, FileCheck2, FileText, LoaderCircle, MapPin, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, CarFront, ChevronDown, FileCheck2, FileText, LoaderCircle, MapPin, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
@@ -139,22 +139,26 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 
   return <AppShell title={automatic ? "Policy Intake View" : "Policy Intake Review"} backHref="/policy-intakes">
     <div className="mx-auto max-w-[1480px] space-y-3 pb-3">
-      <header className="relative overflow-hidden rounded-[18px] border border-[#1B55A5] bg-gradient-to-r from-[#062D7E] via-[#0C459F] to-[#06357F] px-4 py-3 text-white shadow-[0_10px_26px_rgba(10,53,120,.19)] sm:px-6">
+      <header className="relative overflow-hidden rounded-2xl border border-[#1A51A2] bg-gradient-to-r from-[#062D7E] via-[#0C459F] to-[#06357F] px-3 py-2.5 text-white shadow-[0_8px_22px_rgba(10,53,120,.22)] sm:px-5">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25 [background:linear-gradient(130deg,transparent_60%,#358BE8_60%,#358BE8_67%,transparent_67%,transparent_74%,#2976D3_74%,#2976D3_79%,transparent_79%)]" />
-        <div className="relative flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <div className="grid h-[54px] w-[54px] shrink-0 place-items-center rounded-2xl bg-[#1253AF] sm:h-[62px] sm:w-[62px]"><FileCheck2 className="h-9 w-9 text-[#EAF3FF]" aria-hidden="true"/></div>
-            <div className="min-w-0 border-l border-white/40 pl-4">
-              <p className="text-[11px] font-semibold text-[#D8E9FF]">Insurance Record</p>
-              <h1 className="mt-0.5 break-all text-[17px] font-bold leading-tight sm:text-[21px]">{data.intake_number}</h1>
-              <p className="mt-1 text-[10px] text-[#D8E9FF]"><span className="font-medium">Submission Date:</span> {new Date(data.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"})}<span className="mx-2 text-white/50">|</span>Status: {automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</p>
-            </div>
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 lg:flex-nowrap">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white/95 text-[#164D9D] sm:h-11 sm:w-11">
+            <FileCheck2 className="h-7 w-7" aria-hidden="true"/>
           </div>
-          <div className="flex min-w-0 items-center gap-3">
-            <ShieldCheck className="hidden h-10 w-10 text-[#B6D3FF] sm:block" aria-hidden="true"/>
-            <span role="status" className={`inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
-              {data.status==="processing"&&data.ocr_status!=="failed"?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:<Clock3 className="h-4 w-4 shrink-0" aria-hidden="true"/>}
-              <span className="min-w-0 break-words">{statusLabel(data,Boolean(duplicateMatch))}</span>
+          <div className="min-w-0 border-l border-white/35 pl-3">
+            <p className="text-[10px] font-semibold text-[#DFECFF]">Insurance Record</p>
+            <h1 className="break-all text-[14px] font-bold leading-snug sm:text-[16px]">{data.intake_number}</h1>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-white/35 text-[10px] text-[#E9F2FF] sm:border-l sm:pl-4">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/>Submission Date: {new Date(data.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"})}</span>
+            <span aria-hidden="true" className="hidden text-white/50 sm:inline">|</span>
+            <span className="inline-flex items-center gap-1.5">Status: <span className="rounded-full bg-[#CFE4FF] px-2 py-0.5 font-bold text-[#124381]">{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</span></span>
+          </div>
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            <ShieldCheck className="hidden h-9 w-9 shrink-0 text-[#DEECFF] sm:block" aria-hidden="true"/>
+            <span role="status" className={`inline-flex min-w-0 max-w-[260px] items-center gap-2 rounded-full bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
+              {data.status==="processing"&&data.ocr_status!=="failed"?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:null}
+              <span className="min-w-0 truncate" title={statusLabel(data,Boolean(duplicateMatch))}>{statusLabel(data,Boolean(duplicateMatch))}</span>
             </span>
           </div>
         </div>
