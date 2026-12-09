@@ -1,53 +1,53 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const page=readFileSync(new URL("../app/policy-intakes/[id]/page.tsx",import.meta.url),"utf8");
-assert.ok(page.includes("bg-gradient-to-r from-[#062D7E]"), "Navy Insurance Record hero present");
-assert.match(page,/aria-label="Intake overview"/);
-assert.match(page,/lg:grid-cols-\[minmax\(0,1fr\)_290px\]/);
-assert.match(page,/<details open className="group/);
-assert.match(page,/<summary className="flex cursor-pointer/);
-for(const [number,title] of [["01","Source & Customer"],["02","Vehicle Details"],["03","Policy & Premium"]]){
- assert.ok(page.includes('<ReviewSection number="'+number+'"'),"Section "+number+" missing");
- assert.ok(page.includes('title="'+title+'"'),"Section title missing: "+title);
+
+const page = readFileSync(new URL("../app/policy-intakes/[id]/page.tsx", import.meta.url), "utf8");
+const documentButton = readFileSync(new URL("../components/policy-intake-document-button.tsx", import.meta.url), "utf8");
+
+assert.ok(page.includes("bg-gradient-to-r from-[#062D7E]"), "Keep navy Insurance Record header");
+assert.match(page, /<main className="min-w-0 space-y-3">/);
+assert.doesNotMatch(page, /aria-label="Intake overview"/, "Do not duplicate Sales values in separate overview tiles");
+assert.ok(!page.includes("lg:grid-cols-[minmax(0,1fr)_290px]"), "No dedicated right sidebar");
+assert.doesNotMatch(page, /<details open|<summary|ChevronDown/, "All sections remain visible without disclosure controls");
+assert.match(page, /return <section className="min-w-0 overflow-hidden rounded-2xl/, "Use permanent semantic sections");
+
+for (const [number, title] of [["01","Source & Customer"],["02","Vehicle Details"],["03","Policy & Premium"],["04","Policy Copy & Review"]]) {
+  assert.ok(page.includes('<ReviewSection number="'+number+'"'), "Section "+number+" missing");
+  assert.ok(page.includes('title="'+title+'"'), "Section title missing: "+title);
 }
-for(const token of ["<PolicyIntakeDocumentButton","<PolicyIntakeHandoffButton","<PolicyIntakeRejectButton","<PolicyIntakeResponseUpload","loadPolicyIntakeDuplicateMatches","canAccessPolicy","hasEffectiveCapability","requirePolicyIntakeViewer","getPartnerEmployeeIntakeReadScope","PolicyIntakeOcrField","ocr_warnings","data.attention_reason","<Link","statusLabel","ReviewField","confidence","finalizer"]) assert.ok(page.includes(token),"Preserve "+token);
-assert.doesNotMatch(page,/\.insert\(|\.update\(|\.delete\(|\.upsert\(/);
-console.log("Policy Intake Review reference layout and action guard contracts passed");
+assert.match(page, /col-span-full grid overflow-hidden rounded-xl border/, "Sales source values must share a joined card");
+assert.match(page, /sm:grid-cols-3/, "Joined Sales card uses three columns at desktop widths");
+for (const token of ["Customer","Lead Source","Intermediary","data.customer_mobile","data.lead_source_name","data.lead_source_code","Submitted by","submittedBy"]) {
+  assert.ok(page.includes(token), "Joined Sales card missing "+token);
+}
+assert.ok(page.includes("bg-white px-3 py-2.5 sm:border-r"), "OCR detail cells must be white");
+assert.match(page, /source="OCR"/, "Vehicle and policy fields retain OCR provenance");
+assert.ok(page.includes("ocrLabel(data.ocr_status)"), "Detail Fetch must use the actual short OCR state labels");
+assert.match(page, /<SideMeta label="Detail Fetch"/, "Detail Fetch label must replace the previous verbose label");
 
-for(const text of ["Insurance Record","Submitted by","Advance Note:","Lead Source","Intermediary","Review Status","Fetch"]) assert.ok(page.includes(text), "Missing reference detail: "+text);
-assert.match(page,/loading=\{data\.ocr_status!=="failed"\}/);
-assert.match(page,/min-h-10 items-center justify-center gap-2 rounded-xl bg-\[#EAF2FF\]/);
-assert.match(page,/LoaderCircle/);
-assert.match(page,/tone="amber"|"amber"/);
-assert.match(page,/title=\{value\}/);
-console.log("Updated reference: Insurance Record hero, individual summary tiles, status pills and loading placeholders passed");
+for (const token of ["<PolicyIntakeDocumentButton","<PolicyIntakeHandoffButton","<PolicyIntakeRejectButton","<PolicyIntakeResponseUpload","loadPolicyIntakeDuplicateMatches","canAccessPolicy","hasEffectiveCapability","requirePolicyIntakeViewer","getPartnerEmployeeIntakeReadScope","PolicyIntakeOcrField","ocr_warnings","data.attention_reason","<Link","statusLabel","ReviewField","confidence","finalizer"]) {
+  assert.ok(page.includes(token), "Preserve "+token);
+}
+assert.ok(![".insert(", ".update(", ".delete(", ".upsert("].some(token => page.includes(token)), "Detail page must remain read-only");
+assert.ok(page.includes('loading={data.ocr_status!=="failed"}'));
+assert.ok(page.includes("min-h-10 items-center justify-center gap-2 rounded-xl bg-[#EAF2FF]"));
+assert.match(page, /LoaderCircle/);
+assert.match(page, /tone="amber"|"amber"/);
 
-const documentButton=readFileSync(new URL("../components/policy-intake-document-button.tsx",import.meta.url),"utf8");
-assert.match(page,/<PolicyIntakeDocumentButton id=\{data\.id\} fileName=\{data\.file_name\} withHeader \/>/);
-assert.match(documentButton,/aria-label="View policy copy"/);
-assert.match(documentButton,/onClick=\{open\}/);
-assert.match(documentButton,/openPolicyIntakeDocument\(id\)/);
-console.log("Policy copy header View is interactive through the existing scoped document-open action");
+assert.ok(page.includes('<PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />'));
+assert.doesNotMatch(documentButton, /aria-label="View policy copy"/, "Separate header View action must be absent");
+assert.ok(documentButton.includes("onClick={open}"), "Filename action remains interactive");
+assert.ok(documentButton.includes("openPolicyIntakeDocument(id)"), "Retain secured document action");
 
-assert.match(page,/lg:flex-nowrap/);
-assert.match(page,/<CalendarDays className="h-4 w-4 shrink-0"/);
-assert.match(page,/Submitted by <strong className="font-bold text-white">\{submittedBy\}<\/strong> · <time/);
-assert.match(page,/<time dateTime=\{data\.created_at\}>/);
-assert.match(page,/toLocaleString\("en-IN",\{timeZone:"Asia\/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true\}\)/);
-assert.doesNotMatch(page,/Submission Date:/,"Header must show submitted-by and full IST datetime, not date only");
-assert.doesNotMatch(page,/Status: <span/,"Avoid duplicate workflow status near submitted-by details");
-assert.match(page,/ml-auto flex min-w-0 shrink-0 items-center gap-2/);
-assert.match(page,/shrink-0 items-center gap-2/);
-console.log("Compact single-row Insurance Record header reference verified");
-
-assert.match(page,/data\.status==="in_review"/);
-assert.match(page,/<SideMeta label="Policy & Vehicle Details" value=\{data\.ocr_status==="completed"\?"Fetched Policy & Vehicle Details"/);
-assert.match(page,/ml-auto flex min-w-0 shrink-0 items-center gap-2/);
-assert.match(page,/whitespace-nowrap/);
-assert.match(page,/SideMeta label="Policy & Vehicle Details"/);
-assert.equal((page.match(/\{automatic \? "View Only" : statusLabel\(data,Boolean\(duplicateMatch\)\)\}/g)||[]).length,1,"Only one right-hand header workflow badge");
-assert.doesNotMatch(page,/<span role="status" className=/,"Extraction must not share header with In Review");
-console.log("Workflow badge in header; extraction status in Review Status sidebar");
-
-
-assert.match(page,/xl:whitespace-nowrap/,"Full submitted-by text should occupy one compact desktop header line");
+assert.match(page, /lg:flex-nowrap/);
+assert.match(page, /<CalendarDays className="h-4 w-4 shrink-0"/);
+assert.ok(page.includes('Submitted by <strong className="font-bold text-white">{submittedBy}</strong> · <time'));
+assert.ok(page.includes("<time dateTime={data.created_at}>"));
+assert.ok(page.includes('toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})'));
+assert.doesNotMatch(page, /Submission Date:/);
+assert.ok(page.includes('<span className="font-medium text-[#DFECFF]">Status:</span>'), "View Only status appears beside submitter");
+assert.ok(page.includes('{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}'));
+assert.match(page, /role="status" aria-live="polite"/, "Right header shows detail extraction progress");
+assert.match(page, /Fetching Policy & Vehicle Details/, "Retain prominent fetch message");
+assert.match(page, /xl:whitespace-nowrap/, "Keep compact submitter line");
+console.log("Policy Intake review static sections, joined Sales card, white OCR cells, secured document access and header/detail status contracts passed");

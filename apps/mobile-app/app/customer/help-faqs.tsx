@@ -56,7 +56,7 @@ export default function HelpFaqsScreen() {
       <MaterialCommunityIcons name="magnify" size={20} color={palette.slate} />
       <CustomerAnimatedSearchInput value={query} onChangeText={setQuery} placeholder="Search FAQs or topics" idleHints={["Search FAQs or topics", "Search by question", "Search help topics"]} style={styles.searchInput} />
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.categoryChips} accessibilityLabel="FAQ categories">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.categoryScroller} contentContainerStyle={styles.categoryChips} accessibilityLabel="FAQ categories">
       {categories.map(item => <Pressable key={item} accessibilityRole="button" accessibilityLabel={item + ' questions'} accessibilityState={{selected: category === item}} onPress={() => { setCategory(item); setOpen(null); setQuery(''); }} style={[styles.categoryChip, category === item && styles.categoryChipSelected]}>
         <Text style={[styles.categoryText, category === item && styles.categoryTextSelected]}>{item}</Text>
       </Pressable>)}
@@ -89,8 +89,9 @@ const styles = StyleSheet.create({
   title: { color: palette.ink, fontSize: 23, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   search: { height: 48, borderRadius: 14, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, marginBottom: 12 },
   searchInput: { flex: 1, color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
-  categoryChips: { gap: 8, paddingRight: 14, paddingBottom: 12 },
-  categoryChip: { minHeight: 36, borderRadius: 20, paddingHorizontal: 15, borderWidth: 1, borderColor: '#D6E3F1', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  categoryScroller: { height: 48, maxHeight: 48, flexGrow: 0, flexShrink: 0, alignSelf: 'stretch' },
+  categoryChips: { gap: 8, paddingRight: 14, paddingBottom: 8, alignItems: 'center' },
+  categoryChip: { height: 38, minHeight: 38, borderRadius: 20, paddingHorizontal: 15, borderWidth: 1, borderColor: '#D6E3F1', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   categoryChipSelected: { backgroundColor: roleTheme.customer.accent, borderColor: roleTheme.customer.accent },
   categoryText: { color: '#36516F', fontSize: 11, fontWeight: '700' },
   categoryTextSelected: { color: '#FFFFFF' },

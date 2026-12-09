@@ -21,4 +21,7 @@ assert.match(source,/topSpacing="customer-register"/);
 assert.match(source,/<Text style=\{styles\.title\}>Help & FAQs<\/Text>/);
 assert.match(support,/category: 'policy'/);
 assert.doesNotMatch(source,/will automatically renew|guaranteed claim approval|guaranteed reminder/i);
-console.log('Customer FAQ categories, search, safe copy, accordion and support contracts passed.');
+assert.match(source,/style=\{styles\.categoryScroller\} contentContainerStyle=\{styles\.categoryChips\}/,'FAQ chips must have explicitly bounded horizontal ScrollView');
+assert.match(source,/categoryScroller: \{ height: 48, maxHeight: 48, flexGrow: 0, flexShrink: 0/,'FAQ category scroll must not consume vertical page height');
+assert.match(source,/categoryChip: \{ height: 38, minHeight: 38/,'Category pills must remain reference-sized');
+console.log('Customer FAQ categories, search, compact chips, safe copy, accordion and support contracts passed.');

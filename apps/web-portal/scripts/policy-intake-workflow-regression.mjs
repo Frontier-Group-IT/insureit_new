@@ -125,7 +125,15 @@ assert(detail.includes("PolicyIntakeResponseUpload"),"Needs-attention intake mus
 assert(/hasEffectiveCapability\(profile,\s*["']finalize_policy_intakes["'],\s*["']approve["']\)/.test(detail),"Detail page must distinguish Review from Finalize authority");
 assert(detail.includes("Automated extraction needs attention"),"OCR technical failures must remain actionable in AI Studio");
 assert(detail.includes("Policy Intake Review")&&detail.includes('title="Vehicle Details"')&&detail.includes('title="Policy & Premium"'),"Intake detail must retain the compact pre-onboarding review structure");
-assert(detail.includes('source="Sales"')&&detail.includes('source="OCR"'),"Review page must distinguish Sales-supplied values from OCR proposals");
+assert(detail.includes('title="Source & Customer"')
+  && detail.includes('data.customer_mobile || "—"')
+  && detail.includes('data.lead_source_name || "—"')
+  && detail.includes('data.lead_source_type.toUpperCase()')
+  && detail.includes('Submitted by <strong')
+  && detail.includes('title="Vehicle Details"')
+  && detail.includes('title="Policy & Premium"')
+  && detail.includes('source="OCR"'),
+  "Review page must retain separately identified Sales-supplied source/customer information and OCR-proposed vehicle/policy fields");
 assert(detail.includes("Duplicate policy intake")&&detail.includes("View Existing Policy"),"Duplicate detail must explain the match and link Operations to the existing policy");
 assert(detail.includes("duplicateBlocked")&&detail.includes("PolicyIntakeHandoffButton")&&detail.includes('data.processing_lane === "manual"')&&!detail.includes("PolicyIntakeReviewActions"),"Only authorized manual-owned Intakes may display the original governed handoff control");
 const workspace=read("components/policy-intake-workspace.tsx");
