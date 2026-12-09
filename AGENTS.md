@@ -354,6 +354,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-08 — Daily Report policy edit field labels:** IMPLEMENTED on `fix/daily-report-policy-edit-field-labels-20261208`; correct escaped hidden-value suffix parser and derive report label allowlist from canonical policy audit fields; show all recognized names (up to writer's 30-entry limit), never raw values. Production read-only investigation confirmed existing audit entries retained; no backfill, database, permission or editing workflow changes. Executable regression added; CI and authenticated live verification pending.
+
 - **2026-12-08 — Customer Exchange marketplace header refinement:** IMPLEMENTED on `ui/customer-exchange-heading-vehicle-style-20261208`: add “Buy, sell and exchange vehicles” secondary text with Vehicles slate typography, top-align heading and navy Sell Commercial Vehicle action with 8px radius, 40px minimum height, 13px padding, bounded width and existing icons/callback. Other Exchange content and logic unchanged; regression extended. CI and device visual QA UNVERIFIED; no merge or OTA without approval.
 
 - **2026-12-08 — Customer Exchange search navy header and Home tabs:** IMPLEMENTED on `ui/customer-exchange-search-navy-home-tabs-20261208`: navy #071D49 safe area/header, white back/filter icons and title, existing customer-context Home tab catalogue via in-flow UniversalBottomTabs (already navy); keyboard hide guard, compare bar above tabs and unchanged search/listing/filter/favourite/sort actions. Existing Home catalogue has no Exchange tab; no new global tab added. Active Exchange regression extended. CI and installed iOS/Android QA pending; no API/DB/native config, merge or OTA.
