@@ -151,12 +151,16 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-white/35 text-[10px] text-[#E9F2FF] sm:border-l sm:pl-4">
             <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="min-w-0 leading-4 xl:whitespace-nowrap">Submitted by <strong className="font-bold text-white">{submittedBy}</strong> · <time dateTime={data.created_at}>{new Date(data.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})}</time></span></span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-white/35 pl-3">
+              <span className="font-medium text-[#DFECFF]">Status:</span>
+              <span className="rounded-full bg-[#D4EEFF] px-2.5 py-1 font-bold text-[#124F9B]">{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</span>
+            </span>
           </div>
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <ShieldCheck className="hidden h-8 w-8 shrink-0 text-[#DEECFF] xl:block" aria-hidden="true"/>
-            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${data.status==="in_review"?"bg-[#2D74D6]":data.status==="completed"?"bg-emerald-500":"bg-slate-400"}`} aria-hidden="true"/>
-              {automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}
+            <span role="status" aria-live="polite" className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold text-[#144A9E] shadow-sm">
+              {data.ocr_status === "completed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"/> : data.ocr_status === "failed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"/> : <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-[#3975C1]" aria-hidden="true"/>}
+              <span className="min-w-0 break-words">{data.ocr_status === "completed" ? "Fetched Policy & Vehicle Details" : data.ocr_status === "failed" ? "Policy & Vehicle Fetch Needs Attention" : "Fetching Policy & Vehicle Details..."}</span>
             </span>
           </div>
         </div>
