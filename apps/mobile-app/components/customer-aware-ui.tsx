@@ -100,6 +100,7 @@ function CustomerFixedScreen({
   connectCustomerHeader = false,
   showVerticalScrollIndicator = false,
   keyboardLayout = 'automatic',
+  pinnedCustomerTitle,
 }: ScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -124,7 +125,7 @@ function CustomerFixedScreen({
   const vehicleDetailPage = pathname === '/customer/vehicle-detail';
   const profilePage = normalizeCustomerListPath(pathname) === '/customer/profile';
   const legalDocumentPage = pathname.startsWith('/customer/legal/') && !showTitleHeader && !loadingOnly;
-  const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage ? 58 : topPaddingFor(topSpacing));
+  const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage || addPolicyPage ? 58 : topPaddingFor(topSpacing));
 
   useEffect(() => {
     let active = true;
@@ -197,8 +198,8 @@ function CustomerFixedScreen({
   return (
     <>
       <StatusBar style="light" backgroundColor={palette.navy} />
-      <SafeAreaView style={[baseStyles.safeArea, vehicleDetailPage && localStyles.whiteSurface]} edges={[]}>
-        {!vehicleDetailPage && !profilePage ? <>
+      <SafeAreaView style={[baseStyles.safeArea, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface]} edges={[]}>
+        {!vehicleDetailPage && !profilePage && !addPolicyPage ? <>
           <View pointerEvents="none" style={baseStyles.backdropTop} />
           <View pointerEvents="none" style={baseStyles.backdropBand} />
         </> : null}
@@ -249,7 +250,7 @@ function CustomerFixedScreen({
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stablePolicySelector ? 'padding' : undefined} style={baseStyles.keyboard}>
           <View
-            style={[localStyles.fixedPageArea, vehicleDetailPage && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }]}
+            style={[localStyles.fixedPageArea, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }]}
             onTouchStart={(event) => traceStartClaimTouch('fixed-page-content', event)}
           >
             {showTitleHeader && !loadingOnly ? (
@@ -262,6 +263,11 @@ function CustomerFixedScreen({
                 {subtitle ? <Text style={baseStyles.subtitle}>{subtitle}</Text> : null}
               </View>
             ) : null}
+            {addPolicyPage && pinnedCustomerTitle ? (
+              <View style={localStyles.addPolicyPinnedHeading}>
+                <Text accessibilityRole="header" style={localStyles.addPolicyPinnedHeadingText} numberOfLines={1}>{pinnedCustomerTitle}</Text>
+              </View>
+            ) : null}
             {split.sticky.length ? <View style={[localStyles.stickyStack, vehicleDetailPage && localStyles.whiteSurface]}>{split.sticky}</View> : null}
           </View>
 
@@ -269,10 +275,11 @@ function CustomerFixedScreen({
 
           <ScrollView
             onTouchStart={(event) => traceStartClaimTouch('scroll-body', event)}
-            style={[baseStyles.screen, vehicleDetailPage && localStyles.whiteSurface]}
+            style={[baseStyles.screen, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface]}
             contentContainerStyle={[
               baseStyles.screenContent,
               localStyles.scrollBody,
+              addPolicyPage && localStyles.addPolicyScrollBody,
               profilePage && localStyles.profileScrollBody,
               legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
@@ -324,7 +331,8 @@ function splitCustomerChildren(
 
   const normalizedPath = normalizeCustomerListPath(pathname);
   let stickyCount = 1;
-  if (normalizedPath === '/customer/vehicles') stickyCount = 2;
+  if (normalizedPath === '/customer/add-policy') stickyCount = 0;
+  else if (normalizedPath === '/customer/vehicles') stickyCount = 2;
   else if (normalizedPath === '/customer/policies') stickyCount = 2;
   else if (normalizedPath === '/customer/claims') stickyCount = 3;
   else if (normalizedPath === '/customer/profile') stickyCount = 1;
@@ -423,6 +431,9 @@ const localStyles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 156,
   },
+  addPolicyPinnedHeading: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: '#E6ECF3', backgroundColor: '#FFFFFF' },
+  addPolicyPinnedHeadingText: { color: palette.navy, fontSize: 16, lineHeight: 23, fontWeight: Platform.OS === 'ios' ? '600' : '800' },
+  addPolicyScrollBody: { paddingTop: 0 },
   profileFixedPageArea: { paddingBottom: 2 },
   profileScrollBody: { paddingTop: 2 },
   legalScrollBody: { paddingTop: 0 },
