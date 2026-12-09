@@ -165,6 +165,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
         </div>
       </header>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <main className="min-w-0 space-y-3">
         <ReviewSection number="01" icon={<UsersRound className="h-5 w-5"/>} title="Source & Customer" subtitle="Customer and source related information." color="blue">
           <div className="col-span-full grid overflow-hidden rounded-xl border border-[#E1EAF7] bg-white sm:grid-cols-3">
@@ -200,8 +201,11 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
         </ReviewSection>
 
+
+      </main>
+      <aside aria-label="Policy Copy & Review" className="min-w-0 lg:sticky lg:top-[88px] lg:self-start">
         <ReviewSection number="04" icon={<FileCheck2 className="h-5 w-5"/>} title="Policy Copy & Review" subtitle="Document, processing status and available review actions." color="blue">
-          <div className="col-span-full grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,1fr)]">
+          <div className="col-span-full flex min-w-0 flex-col gap-3">
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
           <p className="bg-[#EDF4FF] px-3 py-3 text-[12px] font-bold text-[#17365D]">Review Status</p>
@@ -223,7 +227,8 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
         <div className="flex items-start gap-2 rounded-xl bg-[#E8F1FF] px-3 py-3 text-[9px] leading-4 text-[#365479]"><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-[#315B9A]" />The current policy copy remains the source document. AI Policy Studio validates PDF evidence before registration.</div>
           </div>
         </ReviewSection>
-      </main>
+      </aside>
+      </div>
     </div>
   </AppShell>;
 }
