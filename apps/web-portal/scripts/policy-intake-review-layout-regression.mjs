@@ -35,17 +35,19 @@ assert.match(page,/Submitted by <strong className="font-bold text-white">\{submi
 assert.match(page,/<time dateTime=\{data\.created_at\}>/);
 assert.match(page,/toLocaleString\("en-IN",\{timeZone:"Asia\/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true\}\)/);
 assert.doesNotMatch(page,/Submission Date:/,"Header must show submitted-by and full IST datetime, not date only");
-assert.match(page,/Status: <span className="rounded-full bg-\[#CFE4FF\]/);
+assert.doesNotMatch(page,/Status: <span/,"Avoid duplicate workflow status near submitted-by details");
 assert.match(page,/ml-auto flex min-w-0 shrink-0 items-center gap-2/);
 assert.match(page,/shrink-0 items-center gap-2/);
 console.log("Compact single-row Insurance Record header reference verified");
 
 assert.match(page,/data\.status==="in_review"/);
-assert.match(page,/data\.ocr_status==="completed"\?"Fetched Policy & Vehicle Details"/);
+assert.match(page,/<SideMeta label="Policy & Vehicle Details" value=\{data\.ocr_status==="completed"\?"Fetched Policy & Vehicle Details"/);
 assert.match(page,/ml-auto flex min-w-0 shrink-0 items-center gap-2/);
 assert.match(page,/whitespace-nowrap/);
-assert.match(page,/role="status"/);
-console.log("Review workflow and fetched-document statuses share the far-right inline header row");
+assert.match(page,/SideMeta label="Policy & Vehicle Details"/);
+assert.equal((page.match(/\{automatic \? "View Only" : statusLabel\(data,Boolean\(duplicateMatch\)\)\}/g)||[]).length,1,"Only one right-hand header workflow badge");
+assert.doesNotMatch(page,/<span role="status" className=/,"Extraction must not share header with In Review");
+console.log("Workflow badge in header; extraction status in Review Status sidebar");
 
 
 assert.match(page,/xl:whitespace-nowrap/,"Full submitted-by text should occupy one compact desktop header line");
