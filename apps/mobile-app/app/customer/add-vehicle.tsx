@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, ActivityIndicator, Alert, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
-import { Card, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { CustomerVehiclePreviewArtwork } from '@/components/customer-vehicle-preview-artwork';
 import { getCurrentSession } from '@/lib/auth';
 import { getInsurerLogoSource, getVehicleBrandLogoSource } from '@/lib/catalog-logos';
@@ -466,17 +466,13 @@ export default function AddVehicleScreen() {
   }
 
   return (
-    <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware" whiteContentBackground fixedContentHeader={
-      <View style={styles.stickyPageHeading}>
-        <Text accessibilityRole="header" style={styles.compactTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Add Vehicle</Text>
-      </View>
-    }>
+    <Screen title="Add Vehicle" showLogout showTitleHeader={false} keyboardLayout="aware" whiteContentBackground pinnedCustomerTitle="Add Vehicle" showVerticalScrollIndicator>
       <View style={styles.vehicleHero}>
         <View pointerEvents="none" style={[styles.heroArtwork, { height: heroHeight }]}>
           <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} />
         </View>
       </View>
-      <Card style={styles.formCard}>
+      <View style={styles.formCard}>
         {contexts.length > 1 ? <AccountDropdown contexts={contexts} selectedCustomerId={selectedCustomerId} open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} onSelect={(customerId) => { setSelectedCustomerId(customerId); setAccountOpen(false); setRcLookupState('idle'); setRcLookupMessage(''); setRcSuccessPopup(''); setInsurerFetchedLocked(false); setPolicyNumberFetchedLocked(false); setLastFetchedRc(''); }} /> : null}
 
         <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle" logo={getVehicleBrandLogoSource(make)}>
@@ -535,7 +531,7 @@ export default function AddVehicleScreen() {
           <Pressable accessibilityRole="button" disabled={saving || rcLookupState === 'loading'} onPress={cancel} style={({ pressed }) => [styles.cancelButton, (pressed || saving || rcLookupState === 'loading') && styles.actionDim]}><Text style={styles.cancelText}>Cancel</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityState={{ busy: saving, disabled: saving || rcLookupState === 'loading' }} disabled={saving || rcLookupState === 'loading'} onPress={save} style={({ pressed }) => [styles.saveButton, (pressed || saving || rcLookupState === 'loading') && styles.actionDim]}>{saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}<Text style={styles.saveText}>{saving ? 'Saving...' : 'Save Vehicle'}</Text></Pressable>
         </View>
-      </Card>
+      </View>
       <PremiumCalendarModal target={dateTarget} onClose={() => setDateTarget(null)} onSelect={(value) => { dateTarget?.onChange(value); setDateTarget(null); }} />
       <Modal visible={Boolean(rcSuccessPopup)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setRcSuccessPopup('')}>
         <View style={styles.fetchPopupOverlay}>
