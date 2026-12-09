@@ -1,0 +1,77 @@
+name: Generate Partner car cutout (temporary)
+on:
+  push:
+    branches: [fix/partner-opening-car-transparent-20261209]
+    paths:
+      - .github/workflows/temp-partner-car-cutout.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/partner-opening-car-transparent-20261209
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow
+      - name: Remove only connected near-white JPEG background
+        run: |
+          python - <<'PY'
+          from PIL import Image, ImageFilter
+          from collections import deque
+          from pathlib import Path
+          source=Path('apps/partner-app/assets/partner-intro/blue-suzuki-rear.jpeg')
+          dest=source.with_name('blue-suzuki-rear-transparent.png')
+          im=Image.open(source).convert('RGB')
+          w,h=im.size
+          pixels=im.load()
+          seen=bytearray(w*h)
+          q=deque()
+          def background(x,y):
+              r,g,b=pixels[x,y]
+              return min(r,g,b) >= 232 and max(r,g,b)-min(r,g,b) < 25
+          for x in range(w):
+              for y in (0,h-1):
+                  if background(x,y):
+                      idx=y*w+x
+                      if not seen[idx]:
+                          seen[idx]=1; q.append((x,y))
+          for y in range(h):
+              for x in (0,w-1):
+                  if background(x,y):
+                      idx=y*w+x
+                      if not seen[idx]:
+                          seen[idx]=1; q.append((x,y))
+          while q:
+              x,y=q.popleft()
+              for nx,ny in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                  if 0 <= nx < w and 0 <= ny < h:
+                      idx=ny*w+nx
+                      if not seen[idx] and background(nx,ny):
+                          seen[idx]=1; q.append((nx,ny))
+          alpha=Image.new('L',(w,h),255)
+          ap=alpha.load()
+          for y in range(h):
+              row=y*w
+              for x in range(w):
+                  if seen[row+x]:
+                      ap[x,y]=0
+          alpha=alpha.filter(ImageFilter.GaussianBlur(0.65))
+          im.putalpha(alpha)
+          bounds=im.getbbox()
+          if not bounds: raise RuntimeError('Empty vehicle cutout')
+          im=im.crop(bounds)
+          im.save(dest,optimize=True)
+          print(f'Generated transparent PNG {dest} {im.size}')
+          PY
+      - name: Commit generated transparent PNG
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/partner-app/assets/partner-intro/blue-suzuki-rear-transparent.png
+          git commit -m 'assets(partner): add transparent blue Suzuki cutout'
+          git push origin HEAD:fix/partner-opening-car-transparent-20261209
