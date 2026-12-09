@@ -157,7 +157,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <ShieldCheck className="hidden h-9 w-9 shrink-0 text-[#DEECFF] sm:block" aria-hidden="true"/>
             <span role="status" className={`inline-flex min-w-0 max-w-[260px] items-center gap-2 rounded-full bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
-              {data.status==="processing"&&data.ocr_status!=="failed"?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:null}
+              {(data.status==="in_review" || (data.status==="processing"&&data.ocr_status!=="failed"))&&!duplicateMatch?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:null}
               <span className="min-w-0 truncate" title={statusLabel(data,Boolean(duplicateMatch))}>{statusLabel(data,Boolean(duplicateMatch))}</span>
             </span>
           </div>
