@@ -14,7 +14,7 @@ for(const token of ["<PolicyIntakeDocumentButton","<PolicyIntakeHandoffButton","
 assert.doesNotMatch(page,/\.insert\(|\.update\(|\.delete\(|\.upsert\(/);
 console.log("Policy Intake Review reference layout and action guard contracts passed");
 
-for(const text of ["Insurance Record","Submission Date:","Status:","Advance Note:","Lead Source","Intermediary","Review Status","Fetch"]) assert.ok(page.includes(text), "Missing reference detail: "+text);
+for(const text of ["Insurance Record","Submitted by","Status:","Advance Note:","Lead Source","Intermediary","Review Status","Fetch"]) assert.ok(page.includes(text), "Missing reference detail: "+text);
 assert.match(page,/loading=\{data\.ocr_status!=="failed"\}/);
 assert.match(page,/min-h-10 items-center justify-center gap-2 rounded-xl bg-\[#EAF2FF\]/);
 assert.match(page,/LoaderCircle/);
@@ -37,12 +37,15 @@ assert.match(page,/toLocaleString\("en-IN",\{timeZone:"Asia\/Kolkata",day:"numer
 assert.doesNotMatch(page,/Submission Date:/,"Header must show submitted-by and full IST datetime, not date only");
 assert.match(page,/Status: <span className="rounded-full bg-\[#CFE4FF\]/);
 assert.match(page,/ml-auto flex min-w-0 items-center gap-3/);
-assert.match(page,/max-w-\[260px\]/);
+assert.match(page,/shrink-0 items-center gap-2/);
 console.log("Compact single-row Insurance Record header reference verified");
 
-assert.match(page,/data\.status==="in_review" \|\| \(data\.status==="processing"/,"In Review and active fetch display spinner");
-assert.match(page,/\!duplicateMatch\?<LoaderCircle/,"Duplicate states must not show active-review spinner");
-assert.match(page,/title=\{statusLabel\(data,Boolean\(duplicateMatch\)\)\}/,"Right pill retains real workflow status");
-console.log("In Review state displays spinner in the reference header");
+assert.match(page,/data\.status==="in_review"/);
+assert.match(page,/data\.ocr_status==="completed"\?"Fetched Policy & Vehicle Details"/);
+assert.match(page,/ml-auto flex min-w-0 shrink-0 items-center gap-2/);
+assert.match(page,/whitespace-nowrap/);
+assert.match(page,/role="status"/);
+console.log("Review workflow and fetched-document statuses share the far-right inline header row");
+
 
 assert.match(page,/xl:whitespace-nowrap/,"Full submitted-by text should occupy one compact desktop header line");

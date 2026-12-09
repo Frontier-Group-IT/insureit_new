@@ -154,12 +154,18 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
             <span aria-hidden="true" className="hidden text-white/50 sm:inline">|</span>
             <span className="inline-flex items-center gap-1.5">Status: <span className="rounded-full bg-[#CFE4FF] px-2 py-0.5 font-bold text-[#124381]">{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</span></span>
           </div>
-          <div className="ml-auto flex min-w-0 items-center gap-3">
-            <ShieldCheck className="hidden h-9 w-9 shrink-0 text-[#DEECFF] sm:block" aria-hidden="true"/>
-            <span role="status" className={`inline-flex min-w-0 max-w-[260px] items-center gap-2 rounded-full bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
-              {(data.status==="in_review" || (data.status==="processing"&&data.ocr_status!=="failed"))&&!duplicateMatch?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:null}
-              <span className="min-w-0 truncate" title={statusLabel(data,Boolean(duplicateMatch))}>{statusLabel(data,Boolean(duplicateMatch))}</span>
-            </span>
+          <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+            <ShieldCheck className="hidden h-8 w-8 shrink-0 text-[#DEECFF] xl:block" aria-hidden="true"/>
+            <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+              <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${data.status==="in_review"?"bg-[#2D74D6]":data.status==="completed"?"bg-emerald-500":"bg-slate-400"}`} aria-hidden="true"/>
+                {statusLabel(data,Boolean(duplicateMatch))}
+              </span>
+              <span role="status" className={`inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${data.ocr_status==="failed"?"text-rose-700":data.ocr_status==="completed"?"text-emerald-700":"text-[#144A9E]"}`}>
+                {data.ocr_status==="processing" || (data.status==="processing"&&data.ocr_status!=="completed"&&data.ocr_status!=="failed")?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:data.ocr_status==="completed"?<ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true"/>:<Clock3 className="h-4 w-4 shrink-0" aria-hidden="true"/>}
+                <span>{data.ocr_status==="completed"?"Fetched Policy & Vehicle Details":data.ocr_status==="failed"?"Policy & Vehicle Fetch Needs Attention":data.ocr_status==="processing"||data.status==="processing"?"Fetching Policy & Vehicle Details...":"Policy & Vehicle Details Queued"}</span>
+              </span>
+            </div>
           </div>
         </div>
       </header>
