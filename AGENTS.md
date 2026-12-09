@@ -354,6 +354,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-09 — Customer Web Add Vehicle compact hero:** IMPLEMENTED on `ui/customer-web-add-vehicle-compact-hero-20261209`; remove main heading description and three benefit cards, reduce heading to 22–30px, scope compact Fetch RC horizontal padding to Add Vehicle, reduce hero and artwork height/top spacing while retaining model-specific and fallback images. RC request, prefill, validation, account scope, save and form cards unchanged. Source regression added to Verify web portal; CI and authenticated visual QA UNVERIFIED. No merge/deploy or database changes.
+
 - **2026-12-08 — Daily Report policy edit field labels:** IMPLEMENTED on `fix/daily-report-policy-edit-field-labels-20261208`; correct escaped hidden-value suffix parser and derive report label allowlist from canonical policy audit fields; show all recognized names (up to writer's 30-entry limit), never raw values. Production read-only investigation confirmed existing audit entries retained; no backfill, database, permission or editing workflow changes. Executable regression added; CI and authenticated live verification pending.
 
 - **2026-12-08 — Customer Exchange marketplace header refinement:** IMPLEMENTED on `ui/customer-exchange-heading-vehicle-style-20261208`: add “Buy, sell and exchange vehicles” secondary text with Vehicles slate typography, top-align heading and navy Sell Commercial Vehicle action with 8px radius, 40px minimum height, 13px padding, bounded width and existing icons/callback. Other Exchange content and logic unchanged; regression extended. CI and device visual QA UNVERIFIED; no merge or OTA without approval.
