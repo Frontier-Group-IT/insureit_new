@@ -354,6 +354,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-09 — Customer Add Policy Policy Type floating menu:** IMPLEMENTED on `fix/customer-add-policy-type-dropdown-overlay-20261209`: absolutely position product choices immediately below the original selector, elevate active selector row above Policy Validity, keep subsequent inputs fixed in normal layout; original vehicle-specific choices, selection/close and save logic untouched. Existing Add Policy regression extended. CI and real-device overlay/touch verification UNVERIFIED; no merge/OTA/native build authorized.
+
 - **2026-12-09 — Customer Web Add Vehicle compact hero:** IMPLEMENTED on `ui/customer-web-add-vehicle-compact-hero-20261209`; remove main heading description and three benefit cards, reduce heading to 22–30px, scope compact Fetch RC horizontal padding to Add Vehicle, reduce hero and artwork height/top spacing while retaining model-specific and fallback images. RC request, prefill, validation, account scope, save and form cards unchanged. Source regression added to Verify web portal; CI and authenticated visual QA UNVERIFIED. No merge/deploy or database changes.
 
 - **2026-12-08 — Daily Report policy edit field labels:** IMPLEMENTED on `fix/daily-report-policy-edit-field-labels-20261208`; correct escaped hidden-value suffix parser and derive report label allowlist from canonical policy audit fields; show all recognized names (up to writer's 30-entry limit), never raw values. Production read-only investigation confirmed existing audit entries retained; no backfill, database, permission or editing workflow changes. Executable regression added; CI and authenticated live verification pending.

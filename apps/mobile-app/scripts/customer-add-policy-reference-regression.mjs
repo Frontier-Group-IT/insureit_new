@@ -64,3 +64,12 @@ assert.match(wrapper, /Platform.OS === 'ios' && !stablePolicySelector \? 'paddin
 assert.match(wrapper, /InlineSelectorScrollContext.Provider value=\{selectorScrollOffset\}/);
 assert.match(s, /referenceFieldRow: \{ flexDirection: 'row', alignItems: 'flex-start'/);
 console.log('Cross-platform Add Policy inline selector contracts passed.');
+
+// Policy Type choices must overlay Policy Validity rather than reflow the form.
+assert.match(s, /<View style=\{\[styles\.twoColumnRow, policyTypeOpen && styles\.policyTypeRowOpen\]\}>/);
+assert.match(s, /policyTypeRowOpen: \{ zIndex: 30, elevation: 12 \}/);
+assert.match(s, /selectMenu: \{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, zIndex: 31, elevation: 15, maxHeight: 260/);
+assert.match(s, /\{open \? <View style=\{styles\.selectMenu\}>\{options\.map\(\(type\) =>/);
+assert.match(s, /onSelect=\{\(value\) => \{ setPolicyType\(value\); setPolicyTypeOpen\(false\); \}\}/);
+assert.match(s, /<View style=\{styles\.validityCard\}>/);
+console.log('Customer Add Policy Policy Type floating overlay contract passed.');
