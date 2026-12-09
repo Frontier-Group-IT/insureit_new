@@ -7,7 +7,10 @@ const documentButton = readFileSync(new URL("../components/policy-intake-documen
 assert.ok(page.includes("bg-gradient-to-r from-[#062D7E]"), "Keep navy Insurance Record header");
 assert.match(page, /<main className="min-w-0 space-y-3">/);
 assert.doesNotMatch(page, /aria-label="Intake overview"/, "Do not duplicate Sales values in separate overview tiles");
-assert.ok(!page.includes("lg:grid-cols-[minmax(0,1fr)_290px]"), "No dedicated right sidebar");
+assert.match(page, /lg:grid-cols-\\[minmax\\(0,1fr\\)_340px\\]/, "Restore compact 340px Policy Copy & Review sidebar");
+assert.match(page, /<aside aria-label="Policy Copy & Review" className="min-w-0 lg:sticky lg:top-\\[88px\\]/, "Policy Copy & Review must render in sticky right aside");
+assert.ok(page.indexOf('<aside aria-label="Policy Copy & Review"') < page.indexOf('<ReviewSection number="04"'), "Section 04 is inside sidebar");
+assert.match(page, /col-span-full flex min-w-0 flex-col gap-3/, "Sidebar actions must stack rather than form wide columns");
 assert.doesNotMatch(page, /<details open|<summary|ChevronDown/, "All sections remain visible without disclosure controls");
 assert.match(page, /return <section className="min-w-0 overflow-hidden rounded-2xl/, "Use permanent semantic sections");
 
