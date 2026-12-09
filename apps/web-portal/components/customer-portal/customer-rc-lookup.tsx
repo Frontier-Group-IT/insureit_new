@@ -82,9 +82,11 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
   </div>;
   if(!account)return search;
   return <section className="vehicle-onboarding-hero">
-    <div className="vehicle-onboarding-intro">
-      <span className="vehicle-onboarding-eyebrow">ADD VEHICLE</span>
+    <div className="vehicle-onboarding-title-row">
       <h1>Vehicle Onboarding</h1>
+      {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
+    </div>
+    <div className="vehicle-onboarding-intro">
       <div className="vehicle-onboarding-search">{search}</div>
     </div>
     <div className="vehicle-onboarding-art">
@@ -93,6 +95,5 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
       <p role="status">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
       {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
     </div>
-    {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
   </section>;
 }

@@ -1,4 +1,4 @@
-import { UserRound, CarFront, ShieldCheck, Info } from "lucide-react";
+import { UserRound, CarFront, ShieldCheck } from "lucide-react";
 import "./vehicle-onboarding.css";
 import Link from "next/link";
 import { resolveCustomerVehicleManufacturer } from "@/lib/customer-vehicle-manufacturer-server";
@@ -85,7 +85,6 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       <section id="vehicle-onboarding-section-0" className="vehicle-onboarding-card vehicle-onboarding-ownership">
         <div className="vehicle-onboarding-card-header"><span><UserRound aria-hidden="true"/></span><div><h2>Vehicle Ownership</h2><p>Owner and registration details</p></div></div>
         <div className="vehicle-onboarding-fields">
-          <label className={label}>Customer<input value={account.customer_name||account.contact_name||"Customer"} readOnly className={field+" bg-[#F4F7FB]"}/></label>
           <label className={label}>Registration number *<input readOnly id="vehicle-onboarding-registration-display" aria-label="Fetched registration number" className={field+" bg-[#F4F7FB]"}/></label>
           <label className={label}>Registration date<input name="registrationDate" type="date" className={field}/></label>
           <label className={label}>Manufacturer *<input name="make" required maxLength={100} className={field}/></label>
@@ -110,7 +109,6 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
         <div className="vehicle-onboarding-fields">
           {([["fitnessDate","Fitness expiry"],["pucDate","PUC expiry"],["roadTaxDate","Road tax expiry"],["nationalPermitDate","National permit expiry"],["localPermitDate","Local permit expiry"]] as const).map(([name,title])=><label key={name} className={label}>{title}<input name={name} type="date" className={field}/></label>)}
         </div>
-        <div className="vehicle-onboarding-note"><Info aria-hidden="true"/><span>Add applicable compliance and permit details for commercial or regulated vehicles.</span></div>
       </section>
       </div>
       <section aria-label="Vehicle form actions" className="flex min-h-[68px] items-center justify-end gap-2 rounded-xl border border-[#DCE4EE] bg-white px-4 py-3">
