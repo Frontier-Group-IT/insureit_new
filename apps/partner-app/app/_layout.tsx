@@ -12,6 +12,7 @@ import { PartnerNetworkProvider } from '@/providers/partner-network-provider';
 import { PartnerSensitivePrivacyProvider } from '@/providers/partner-sensitive-privacy-provider';
 import { PartnerSearchProvider } from '@/providers/partner-search-provider';
 import { PartnerSessionProvider } from '@/providers/partner-session-provider';
+import { PartnerOpeningAnimation } from '@/components/partner-opening-animation';
 
 export default function RootLayout() {
   return (
@@ -65,6 +66,7 @@ export default function RootLayout() {
                     <Stack.Screen name="access-denied" />
                   </Stack>
                   </PartnerPermissionBoundary>
+                  <PartnerOpeningAnimation />
                 </PartnerSearchProvider>
               </PartnerSensitivePrivacyProvider>
             </PartnerNativeRuntimeProvider>
