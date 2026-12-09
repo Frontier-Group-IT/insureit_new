@@ -28,7 +28,6 @@ export function PolicyHeroVehicle({accountId}: {accountId: string}) {
     src = "/api/customer/vehicle-image-preview?" + params;
   }
   return <div className={styles.heroVehicle}>
-    <img className={styles.policyBackdrop} src="/assets/customer-add-policy-blue-clipboard.svg" alt="" aria-hidden="true"/>
     {src ? <FittedVehicleArtwork key={selected + src} src={src} alt={make+" "+model} className={styles.vehicleImage} eager fallback={<><GreyVehicle/><span className={styles.artNotice}>Model artwork unavailable</span></>}/> : <GreyVehicle/>}
   </div>;
 }

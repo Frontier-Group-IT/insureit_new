@@ -84,7 +84,7 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
 
   const inputClass = styles.input;
   const today = new Date().toISOString().slice(0, 10);
-  return <div className={`customer-add-policy-page w-full space-y-3 ${styles.page}`}>
+  return <div className={`customer-add-policy-page w-full space-y-2 ${styles.page}`}>
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-policy"/>
 <CustomerPolicySelectionProvider key={account.id} vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
     <CustomerPolicySaveForm action={save} accountId={account.id}>
@@ -136,6 +136,5 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
       </div>
     </CustomerPolicySaveForm>
     </CustomerPolicySelectionProvider>
-    <p className="text-xs leading-5 text-[#718096]">Your policy will be added to your account as an external policy. The customer-authorized service verifies vehicle ownership and keeps other customers’ records private.</p>
   </div>;
 }
