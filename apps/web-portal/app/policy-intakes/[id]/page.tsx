@@ -3,7 +3,7 @@ import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
 import { isAppRole } from "@/lib/roles";
-import { CalendarDays, CarFront, FileCheck2, FileText, LoaderCircle, MapPin, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, CarFront, FileCheck2, LoaderCircle, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
@@ -161,22 +161,17 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
         </div>
       </header>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
       <main className="min-w-0 space-y-3">
-        <section aria-label="Intake overview" className="grid gap-3 sm:grid-cols-3">
-          <HeaderMeta icon={<UserRound className="h-6 w-6"/>} accent="blue" label="Customer" value={data.customer_mobile} hint={data.matched_customer_id ? "Existing customer matched" : "Sales supplied"} />
-          <HeaderMeta icon={<MapPin className="h-6 w-6"/>} accent="mint" label="Lead Source" value={data.lead_source_name} hint={`${data.lead_source_type.toUpperCase()}${data.lead_source_code ? `: ${data.lead_source_code}` : ""}`} />
-          <HeaderMeta icon={<FileText className="h-6 w-6"/>} accent="violet" label="Intermediary" value={`${data.lead_source_type.toUpperCase()} - ${data.lead_source_code??"—"}`} hint="Original source document" />
-        </section>
-        {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] leading-relaxed text-[#17365D]"><span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#376BC0] text-[10px] font-bold text-white">i</span>All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
-        {automatic ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] text-[#17365D]">Advance Note: View only. Processing is managed by AI Policy Studio.</div> : null}
-        {data.attention_reason ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[10px] font-medium text-amber-900">Operations note: {data.attention_reason}</div> : null}
-
         <ReviewSection number="01" icon={<UsersRound className="h-5 w-5"/>} title="Source & Customer" subtitle="Customer and source related information." color="blue">
           <ReviewField label="Submitted by" value={submittedBy} source="Sales" />
           <ReviewField label="Customer mobile" value={data.customer_mobile} source="Sales" />
           <ReviewField label="Lead source" value={data.lead_source_name} source="Sales" />
           <ReviewField label="Intermediary" value={`${data.lead_source_type.toUpperCase()}${data.lead_source_code ? ` · ${data.lead_source_code}` : ""}`} source="Sales" />
+          <div className="col-span-full space-y-2 pt-2">            {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] leading-relaxed text-[#17365D]"><span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#376BC0] text-[10px] font-bold text-white">i</span>All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
+            {automatic ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] text-[#17365D]">Advance Note: View only. Processing is managed by AI Policy Studio.</div> : null}
+            {data.attention_reason ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[10px] font-medium text-amber-900">Operations note: {data.attention_reason}</div> : null}
+
+          </div>
         </ReviewSection>
 
         <ReviewSection number="02" icon={<CarFront className="h-5 w-5"/>} title="Vehicle Details" subtitle={data.ocr_status === "completed" ? "Vehicle information extracted from the policy copy." : "Vehicle information will appear after extraction."} color="mint">
@@ -185,12 +180,14 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 
         <ReviewSection number="03" icon={<ShieldCheck className="h-5 w-5"/>} title="Policy & Premium" subtitle={data.ocr_status === "completed" ? "Policy information for Operations confirmation." : "Policy information will appear after extraction."} color="violet">
           {policyFields.length ? policyFields.map((item) => <ReviewField key={item.key} label={item.label} value={item.value} source="OCR" confidence={item.confidence} />) : <SectionEmpty loading={data.ocr_status!=="failed"} text={manualReview ? "Automatic policy extraction needs a supported parser; see AI Policy Studio." : data.status==="processing" ? "Fetching policy & vehicle details..." : "Policy details are not available yet."} />}
+          <div className="col-span-full">            {data.ocr_warnings?.length ? <div className="border-t border-[#E5ECF5] bg-amber-50/60 px-4 py-3 sm:px-5"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-amber-800">Review notes</p>{data.ocr_warnings.map((warning) => <p key={warning} className="mt-1 text-[9px] leading-4 text-amber-900">{warning}</p>)}</div> : null}
+          </div>
         </ReviewSection>
 
-        {data.ocr_warnings?.length ? <div className="border-t border-[#E5ECF5] bg-amber-50/60 px-4 py-3 sm:px-5"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-amber-800">Review notes</p>{data.ocr_warnings.map((warning) => <p key={warning} className="mt-1 text-[9px] leading-4 text-amber-900">{warning}</p>)}</div> : null}
       </main>
 
-      <aside className="min-w-0 space-y-3 lg:sticky lg:top-[88px] lg:self-start">
+        <ReviewSection number="04" icon={<FileCheck2 className="h-5 w-5"/>} title="Policy Copy & Review" subtitle="Document, processing status and available review actions." color="blue">
+          <div className="col-span-full grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,1fr)]">
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
           <p className="bg-[#EDF4FF] px-3 py-3 text-[12px] font-bold text-[#17365D]">Review Status</p>
@@ -210,8 +207,9 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
         {!duplicateBlocked && data.processing_lane === "manual" && reviewer && !data.final_policy_id && ["processing","ready_for_review","in_review","needs_attention"].includes(data.status) ? <PolicyIntakeRejectButton id={data.id} /> : null}
         {!duplicateBlocked && data.processing_lane === "manual" && owner && data.status === "needs_attention" ? <PolicyIntakeResponseUpload id={data.id} /> : null}
         <div className="flex items-start gap-2 rounded-xl bg-[#E8F1FF] px-3 py-3 text-[9px] leading-4 text-[#365479]"><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-[#315B9A]" />The current policy copy remains the source document. AI Policy Studio validates PDF evidence before registration.</div>
-      </aside>
-      </div>
+          </div>
+        </ReviewSection>
+
     </div>
   </AppShell>;
 }
@@ -219,16 +217,6 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 function orderedFields(fields: PolicyIntakeOcrField[], order: string[]) {
   const byKey = new Map(fields.map((field) => [field.key, field]));
   return order.map((key) => byKey.get(key)).filter((field): field is PolicyIntakeOcrField => Boolean(field));
-}
-function HeaderMeta({ icon, label, value, hint, accent }: { icon: React.ReactNode; label: string; value: string; hint: string; accent:"blue"|"mint"|"violet" }) {
- const accentClass={blue:"bg-[#E6EFFD] text-[#155DCA]",mint:"bg-[#D9F8F0] text-[#099D81]",violet:"bg-[#EFE5FF] text-[#793FCC]"}[accent];
- return <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#E2EAF7] bg-white px-3 py-3 shadow-[0_3px_12px_rgba(21,51,102,.05)]">
-  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${accentClass}`}>{icon}</span>
-  <div className="min-w-0"><p className="text-[11px] font-semibold text-[#315B9A]">{label}</p>
-   <p className="mt-0.5 truncate text-[12px] font-bold text-[#142D54]" title={value}>{value || "—"}</p>
-   <p className="mt-0.5 truncate text-[9px] text-[#607593]">{hint}</p>
-  </div>
- </div>;
 }
 function ReviewSection({ number, icon, title, subtitle, color, children }: { number: string; icon: React.ReactNode; title: string; subtitle: string; color:"blue"|"mint"|"violet"; children: React.ReactNode }) {
  const colors={blue:"bg-[#E6EFFF] text-[#2055A6]",mint:"bg-[#D7F6EF] text-[#08836B]",violet:"bg-[#EAE6FF] text-[#5543B9]"}[color];
