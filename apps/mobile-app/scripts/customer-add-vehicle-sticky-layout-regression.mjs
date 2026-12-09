@@ -8,10 +8,12 @@ const shared = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'u
 assert.ok(page.includes('whiteContentBackground pinnedCustomerTitle="Add Vehicle"'));
 assert.ok(!page.includes('fixedContentHeader={'));
 assert.ok(shared.includes('hasPinnedCustomerTitle = customerHeader && showProfile'));
-assert.ok(shared.includes('height: insets.top + 58, backgroundColor: palette.navy'));
+assert.ok(shared.includes('top: insets.top + 58'));
+assert.ok(shared.includes("position: 'absolute', left: 0, right: 0, zIndex: 21"));
 assert.ok(shared.includes('styles.pinnedCustomerTitleText'));
 assert.ok(shared.includes('{pinnedCustomerTitle}</Text>'));
-assert.ok(shared.includes('(hasFixedContentHeader || hasPinnedCustomerTitle) && { paddingTop: 0 }'));
+assert.ok(shared.includes('hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }'));
+assert.ok(shared.includes('nestedScrollEnabled'));
 
 // The hero and form share the one screen-owned scroll container. A passive View
 // replaces the form-wide Pressable to avoid capturing drag gestures.
