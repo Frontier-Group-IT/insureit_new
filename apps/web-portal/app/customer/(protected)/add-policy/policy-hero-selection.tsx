@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CarFront, ShieldCheck, Search, ChevronDown } from "lucide-react";
+import { CarFront, ShieldCheck, Search, ChevronDown, CalendarDays, Factory, CalendarRange } from "lucide-react";
 import { usePolicySelection } from "@/components/customer-portal/customer-policy-selections";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
@@ -152,10 +152,14 @@ export function PolicyVehicleDetails() {
   const vehicle = vehicles.find(v=>v.id===selected);
   const date = vehicle?.registration_date;
   const displayDate = date ? date.slice(0,10).split("-").reverse().join("/") : "";
-  const field = (label:string,value:string|number|null|undefined) => <label>{label}<input className={styles.input} readOnly value={value??""} placeholder="—"/></label>;
-  return <div className={styles.fields} aria-live="polite">
-    {field("Registration date",displayDate)}
-    {field("Manufacturer",vehicle?.make)}
-    <div className={styles.two}>{field("MFG Year",vehicle?.year)}{field("Model",vehicle?.model)}</div>
+  const field = (label:string,value:string|number|null|undefined,icon:ReactNode) => <div className={styles.vehicleFieldRow}>
+    <span className={styles.vehicleFieldIcon} aria-hidden="true">{icon}</span>
+    <label className={styles.vehicleFieldLabel}><span>{label}</span><input className={styles.input} readOnly value={value??""} placeholder="—"/></label>
+  </div>;
+  return <div className={styles.vehicleRows} aria-live="polite">
+    {field("Registration date",displayDate,<CalendarDays size={18}/>)}
+    {field("Manufacturer",vehicle?.make,<Factory size={18}/>)}
+    {field("MFG Year",vehicle?.year,<CalendarRange size={18}/>)}
+    {field("Model",vehicle?.model,<CarFront size={18}/>)}
   </div>;
 }
