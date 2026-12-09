@@ -36,6 +36,7 @@ export function AnchoredSearchSelect({
   onCustomValue,
   hideLeadingIcon = false,
   fixedInput = false,
+  anchorSearchAtField = false,
   inlineInput = false,
   selectedMeta,
   selectedLogo,
@@ -58,6 +59,7 @@ export function AnchoredSearchSelect({
   onCustomValue?: (value: string) => void;
   hideLeadingIcon?: boolean;
   fixedInput?: boolean;
+  anchorSearchAtField?: boolean;
   inlineInput?: boolean;
   selectedMeta?: string | null;
   selectedLogo?: ImageSourcePropType | null;
@@ -139,14 +141,16 @@ export function AnchoredSearchSelect({
   const belowSpace = Math.max(0, visibleBottom - (anchor.y + anchor.height + 4));
   const aboveSpace = Math.max(0, anchor.y - 8);
   const openBelow = belowSpace >= 180 || belowSpace >= aboveSpace;
+  // An opt-in floating search field keeps the exact measured input position;
+  // the parent form never grows or changes its scroll offset.
   const fixedTop = Math.max(0, anchor.y);
   const fixedBottom = keyboardTop ?? windowSize.height;
-  const fixedHeight = Math.max(48, Math.min(330, fixedBottom - fixedTop - 8));
+  const fixedHeight = Math.max(anchor.height || 45, Math.min(330, fixedBottom - fixedTop - 8));
   const menuMaxHeight = fixedInput ? fixedHeight : Math.max(120, Math.min(330, openBelow ? belowSpace : aboveSpace));
   const fallbackWidth = Math.max(220, windowSize.width - 24);
   const menuWidth = anchor.width > 0 ? anchor.width : fallbackWidth;
   const menuLeft = anchor.width > 0 ? Math.min(anchor.x, Math.max(8, windowSize.width - menuWidth - 8)) : 12;
-  const menuTop = fixedInput ? fixedTop : openBelow
+  const menuTop = (fixedInput || anchorSearchAtField) ? fixedTop : openBelow
     ? Math.min(anchor.y + anchor.height + 4, Math.max(8, visibleBottom - menuMaxHeight))
     : Math.max(8, anchor.y - menuMaxHeight - 4);
   // measureInWindow may exclude the Android status bar; conservatively reserve it
@@ -256,6 +260,7 @@ export function AnchoredSearchSelect({
         transparent
         animationType="none"
         statusBarTranslucent
+        presentationStyle={anchorSearchAtField ? 'overFullScreen' : undefined}
         onRequestClose={closeSelector}
         onShow={focusSearchInput}
       >
@@ -265,6 +270,7 @@ export function AnchoredSearchSelect({
             style={[
               styles.menu,
               fixedInput && styles.fixedMenu,
+              anchorSearchAtField && styles.anchorAtFieldMenu,
               {
                 left: menuLeft,
                 top: menuTop,
@@ -304,6 +310,7 @@ const styles = StyleSheet.create({
   inlineResults: { borderRadius: 12, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden' },
   inlineHint: { color: '#607089', fontSize: 11, paddingHorizontal: 4 },
   fixedMenu: { borderWidth: 0, borderRadius: 11 },
+  anchorAtFieldMenu: { borderWidth: 1, borderColor: '#C8D9EF', borderRadius: 12, backgroundColor: '#FFFFFF' },
   fixedSearch: { margin: 0, borderRadius: 11, minHeight: 45, flexShrink: 0 },
   fixedSearchInput: { flex: 1, minHeight: 40, color: palette.navy, fontSize: 12.5, fontWeight: '600' },
   optionLogo: { width: 28, height: 28, marginRight: 8 },

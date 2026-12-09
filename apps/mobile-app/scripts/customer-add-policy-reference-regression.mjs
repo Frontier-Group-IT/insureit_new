@@ -39,7 +39,7 @@ assert.match(wrapper, /styles?=\{localStyles\.addPolicyPinnedHeading\}/);
 assert.match(wrapper, /normalizedPath === '\/customer\/add-policy'\) stickyCount = 0/);
 assert.match(wrapper, /addPolicyPage && localStyles\.addPolicyScrollBody/);
 assert.match(s, /policyHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
-assert.match(s, /heroArtworkWrap: \{[^\n]*width: '100%', height: 210/);
+assert.match(s, /heroArtworkWrap: \{[^\n]*width: '100%', height: 248/);
 assert.doesNotMatch(s, /heroSubtitle|heroGlow|heroWave|heroShield/);
 assert.match(s, /selectedVehicle \? <CustomerVehicleArtwork vehicle=\{selectedVehicle\} fitHero/);
 assert.match(s, /<View style=\{styles\.policyHero\}>[\s\S]*?<View style=\{styles\.formCard\}>/);
@@ -58,7 +58,7 @@ assert.match(s, /options=\{options\.filter\(type =>/);
 assert.match(s, /onSelect=\{option => \{ setQuery\(''\); onSelect\(option\.id\); \}\}/);
 assert.match(s, /vehicleOpen \|\| insurerOpen \|\| policyTypeOpen \? "stable" : "aware"/);
 assert.match(selector, /!inline && \(!fixedInput \|\| open\) \? <Modal/);
-assert.match(selector, /const menuTop = fixedInput \? fixedTop/);
+assert.match(selector, /const menuTop = \(fixedInput \|\| anchorSearchAtField\) \? fixedTop/);
 assert.match(selector, /fixedBottom - fixedTop - 8/);
 assert.match(selector, /disabled=\{option.disabled\}/);
 assert.match(wrapper, /const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable'/);
@@ -70,3 +70,19 @@ assert.match(s, /<View style=\{styles\.validityCard\}>/);
 console.log('Add Policy vehicle, insurer and policy type floating modal selector contracts passed.');
 assert.match(s, /setVehicleOpen\(false\); setInsurerOpen\(false\); setPolicyTypeOpen\(\(value\) => !value\)/);
 console.log('Add Policy dropdowns are mutually exclusive.');
+
+// Add Policy overlays remain at the measured field coordinates, without reflow.
+assert.equal((s.match(/\n\s+anchorSearchAtField\n/g) || []).length, 3);
+assert.match(selector, /presentationStyle=\{anchorSearchAtField \? 'overFullScreen' : undefined\}/);
+assert.match(selector, /anchorAtFieldMenu: \{ borderWidth: 1/);
+assert.match(selector, /const fixedTop = Math.max\(0, anchor.y\)/);
+assert.match(s, /heroArtwork: \{[^\n]*scale: 1.18/);
+// Both date fields share the same centered, transparent calendar instead of a full screen.
+assert.match(s, /<PremiumDateField label="Start date \*"/);
+assert.match(s, /<PremiumDateField label="End date \*"/);
+assert.match(s, /<Modal visible=\{Boolean\(target\)\} transparent animationType="fade" presentationStyle="overFullScreen"/);
+assert.match(s, /compactCalendarBackdrop: \{ flex: 1/);
+assert.match(s, /onSelect\(formatIsoDate\(day.date\)\)/);
+assert.match(s, /setEndDate\(defaultPolicyEndDate\(value\)\)/);
+assert.doesNotMatch(s, /presentationStyle="fullScreen"|calendarScreen: /);
+console.log('Add Policy fixed-position dropdown, compact date modal and enlarged artwork contracts passed.');
