@@ -32,7 +32,7 @@ type ErrorPopupState = { title: string; message: string; actionLabel?: string; o
 
 export default function AddVehicleScreen() {
   const { width: windowWidth } = useWindowDimensions();
-  const heroHeight = Math.min(174, Math.max(136, (windowWidth - 28) * 0.44));
+  const heroHeight = Math.min(260, Math.max(190, Math.round((windowWidth - 28) * 0.56)));
   const router = useRouter();
   const params = useLocalSearchParams<{ fromExchange?: string | string[] }>();
   const fromExchangeParam = Array.isArray(params.fromExchange) ? params.fromExchange[0] : params.fromExchange;
@@ -467,9 +467,8 @@ export default function AddVehicleScreen() {
 
   return (
     <Screen title="Add Vehicle" showLogout showTitleHeader={false} topSpacing="customer-register" keyboardLayout="aware" whiteContentBackground fixedContentHeader={
-      <View style={styles.heroCopy}>
+      <View style={styles.stickyPageHeading}>
         <Text accessibilityRole="header" style={styles.compactTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Add Vehicle</Text>
-        <Text style={styles.modalSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Register and protect your vehicle.</Text>
       </View>
     }>
       <View style={styles.vehicleHero}>
@@ -796,9 +795,9 @@ function formatDisplayDate(value: string) { const parsed = parseDate(value); ret
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  vehicleHero: { alignItems: 'center', width: '100%', paddingTop: 0, paddingBottom: 0, marginBottom: 4 },
-  heroCopy: { width: '100%', minWidth: 0 },
-  heroArtwork: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  vehicleHero: { alignItems: 'center', width: '100%', paddingTop: 8, paddingBottom: 8, marginBottom: 4, backgroundColor: '#FFFFFF' },
+  stickyPageHeading: { width: '100%', minWidth: 0, backgroundColor: '#FFFFFF', paddingVertical: 5 },
+  heroArtwork: { width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   heroImage: { width: '100%', height: '100%' },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   cancelButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -808,7 +807,7 @@ const styles = StyleSheet.create({
   actionDim: { opacity: 0.65 },
   modalSub: { color: palette.slate, fontSize: 10, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 0 },
   modalClose: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  compactTitle: { color: palette.navy, fontSize: 18, fontWeight: '800', marginBottom: 3, marginTop: 0, letterSpacing: 0 },
+  compactTitle: { color: palette.navy, fontSize: 18, lineHeight: 22, fontWeight: Platform.OS === 'ios' ? '400' : '900', marginBottom: 0, marginTop: 0, letterSpacing: 0 },
   formCard: { borderRadius: 16, padding: 0, gap: 9, backgroundColor: '#FFFFFF', borderWidth: 0, shadowOpacity: 0, elevation: 0 },
   formAccentOne: { position: 'absolute', right: -28, top: -18, width: 110, height: 58, borderRadius: 18, backgroundColor: 'rgba(10,67,163,0.08)', transform: [{ rotate: '-10deg' }] },
   formAccentTwo: { position: 'absolute', left: -20, bottom: 80, width: 86, height: 48, borderRadius: 16, backgroundColor: 'rgba(18,128,92,0.08)', transform: [{ rotate: '12deg' }] },
