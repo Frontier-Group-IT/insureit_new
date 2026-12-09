@@ -281,17 +281,29 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
   if (file.type !== "application/pdf" || file.size < 128) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (new TextDecoder("ascii").decode(bytes.subarray(0, 5)) !== PDF) return null;
-  const pages = await extractNativePdfTextPages(bytes);
+  // unpdf/PDF.js may transfer/detach the passed Uint8Array's backing buffer.
+  // The source classifier can require a second (up to 16-page) read; preserve
+  // the original PDF bytes so that follow-up extraction cannot see [].
+  const pages = await extractNativePdfTextPages(Uint8Array.from(bytes));
   const text = pages.slice(0, 3).map((page) => page.text).join("\n");
   const knownUntrained=classifyKnownUntrainedPolicyLayout(text);
   // The exact United India Fire Brigade is source-certifiable but must still
   // pass customer identity, vehicle ownership, duplicate and canonical booking.
   // A mortuary/tractor contradiction or any missing proof remains untrained.
   if(knownUntrained==="n8n_layout_untrained_uiic_misc_special_package"){
-    const fullPages=await extractNativePdfTextPages(bytes,{
+    const fullPages=await extractNativePdfTextPages(Uint8Array.from(bytes),{
       maxTextPages:16,extendedTimeout:true,
     });
     const original=fullPages.map(page=>page.text).join("\n");
+    // Safe structural diagnostics only: never expose policy text or identifiers.
+    // If the full-source read is empty after positive first-page classification,
+    // report the extraction failure explicitly rather than mislabel the layout.
+    if(!original.trim() && text.trim()){
+      console.error("[uiic-misc-source] full PDF native text empty after header read",{
+        header_has_text:true,source_page_count:fullPages.length,
+      });
+      throw new Error("n8n_uiic_misc_full_native_text_empty");
+    }
     const verifiedHold=classifyUiicMiscFireCanonicalHold(original);
     if(verifiedHold)return "united_india_misc_fire_brigade_native_source_v1";
     // Do not log raw native PDF, names, phone, chassis, policy number or
