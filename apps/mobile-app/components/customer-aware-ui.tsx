@@ -125,7 +125,7 @@ function CustomerFixedScreen({
   const vehicleDetailPage = pathname === '/customer/vehicle-detail';
   const profilePage = normalizeCustomerListPath(pathname) === '/customer/profile';
   const legalDocumentPage = pathname.startsWith('/customer/legal/') && !showTitleHeader && !loadingOnly;
-  const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage || addPolicyPage ? 58 : topPaddingFor(topSpacing));
+  const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage ? 58 : topPaddingFor(topSpacing));
 
   useEffect(() => {
     let active = true;
@@ -199,7 +199,7 @@ function CustomerFixedScreen({
     <>
       <StatusBar style="light" backgroundColor={palette.navy} />
       <SafeAreaView style={[baseStyles.safeArea, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface]} edges={[]}>
-        {!vehicleDetailPage && !profilePage && !addPolicyPage ? <>
+        {!vehicleDetailPage && !profilePage ? <>
           <View pointerEvents="none" style={baseStyles.backdropTop} />
           <View pointerEvents="none" style={baseStyles.backdropBand} />
         </> : null}
