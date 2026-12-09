@@ -17,7 +17,7 @@ const LABELS: Record<string, string> = {
   kyc: 'KYC Document',
   other_document: 'Other Document',
 };
-export function PartnerPolicyDocuments({ policyId }: { policyId: string }) {
+export function PartnerPolicyDocuments({ policyId, historicalDocumentId }: { policyId: string; historicalDocumentId?: string|null }) {
   const [files, setFiles] = useState<PartnerPolicyDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,13 +26,14 @@ export function PartnerPolicyDocuments({ policyId }: { policyId: string }) {
     setLoading(true);
     setError('');
     try {
-      setFiles(await listPartnerPolicyDocuments(policyId));
+      const inventory=await listPartnerPolicyDocuments(policyId);
+      setFiles(historicalDocumentId===undefined?inventory:inventory.filter(file=>file.id===historicalDocumentId && file.source==='policy'));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Documents could not be loaded.');
     } finally {
       setLoading(false);
     }
-  }, [policyId]);
+  }, [policyId,historicalDocumentId]);
   useEffect(() => { void reload(); }, [reload]);
   const open = async (file: PartnerPolicyDocument, download = false) => {
     if (busy) return;

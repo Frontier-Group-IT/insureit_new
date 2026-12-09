@@ -23,13 +23,13 @@ import { partnerTheme } from '@/lib/theme';
 export default function PolicyDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [data, setData] = useState<PartnerPolicyDetail | null>(null);
+  const [currentData, setData] = useState<PartnerPolicyDetail | null>(null);
   const [history, setHistory] = useState<PartnerHistoricalPolicy[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number|null>(null);
   const [historyError, setHistoryError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [intermediaryName, setIntermediaryName] = useState<string | null>(null);
+  const [currentIntermediaryName, setIntermediaryName] = useState<string | null>(null);
   const [showOverviewDetails, setShowOverviewDetails] = useState(false);
   const [showPremiumDetails, setShowPremiumDetails] = useState(false);
   const { motion } = useActivityMotion();
@@ -67,26 +67,29 @@ export default function PolicyDetailScreen() {
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      router.back();
+      if (historyIndex !== null) setHistoryIndex(null); else router.back();
       return true;
     });
     return () => subscription.remove();
-  }, [router]);
+  }, [router,historyIndex]);
 
   const openFirstDocument = useCallback(async () => {
     if (!id) return;
     try {
       const documents = await listPartnerPolicyDocuments(id);
-      const file = documents.find(item => item.id === history.at(-1)?.latest_document_id) || documents.find(item => item.type === 'policy_copy') || documents[0];
+      const file = historyIndex!==null ? documents.find(item=>item.id===history[historyIndex]?.document_id) : history.length ? documents.find(item => item.id === history.at(-1)?.latest_document_id) : documents.find(item => item.type === 'policy_copy') || documents[0];
       if (!file) { partnerAlert('Policy Document', 'No documents available for this policy.'); return; }
       await Linking.openURL(await openPartnerPolicyDocument(id, file));
     } catch (cause) {
       partnerAlert('Policy Document', cause instanceof Error ? cause.message : 'Could not open the policy document.');
     }
-  }, [id,history]);
+  }, [id,history,historyIndex]);
+  const historical = historyIndex===null?null:history[historyIndex]??null;
+  const data = currentData && historical ? historicalPolicyDetail(currentData.policy.id,historical) : currentData;
+  const intermediaryName = historical ? null : currentIntermediaryName;
   const category = data ? policyCategory(data) : 'Policy';
   const policyNumber = data?.policy.policy_no || data?.policy.policy_code || 'Policy';
-  const isVerified = data ? ['active', 'issued', 'in_force', 'in force'].includes((data.policy.status || data.policy.lifecycle_status || '').toLowerCase().replaceAll('-', '_')) : false;
+  const isVerified = data && !historical ? ['active', 'issued', 'in_force', 'in force'].includes((data.policy.status || data.policy.lifecycle_status || '').toLowerCase().replaceAll('-', '_')) : false;
 
   return (
     <PartnerScreen title="Policy Details" hideTopBar navyStatusBar bottomNavigationNavy bottomNavigation={<PartnerCaseBottomNavigation activeTab="Policies" />}>
@@ -95,7 +98,7 @@ export default function PolicyDetailScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back"
-            onPress={() => router.back()}
+            onPress={() => historyIndex!==null?setHistoryIndex(null):router.back()}
             hitSlop={8}
             style={({ pressed }) => [styles.headerBackButton, pressed && styles.pressed]}
           >
@@ -110,15 +113,6 @@ export default function PolicyDetailScreen() {
         <View style={styles.stateWrap}><PartnerStateView state="loading" title="Loading policy" /></View>
       ) : error || !data ? (
         <View style={styles.stateWrap}><PartnerStateView state="error" title="Policy unavailable" message={error || 'This policy could not be loaded.'} actionLabel="Try again" onAction={() => void load()} /></View>
-      ) : historyIndex!==null && history[historyIndex] ? (
-        <View style={styles.contentWrap}>
-          <Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(null)}><Ionicons name="arrow-back" size={18} color="#FFFFFF"/><Text style={styles.historyButtonText}>Current Policy Details</Text></Pressable>
-          <Text style={styles.cardTitle}>{historyIndex===0?'Original Policy Detail':`Endorsement ${historyIndex} Detail`} · View only</Text>
-          <View style={styles.historyTabs}>{history.map((version,index)=><Pressable key={version.id} accessibilityRole="button" accessibilityState={{selected:index===historyIndex}} style={[styles.historyTab,index===historyIndex&&styles.historyTabSelected]} onPress={()=>setHistoryIndex(index)}><Text style={[styles.cardTitle,index===historyIndex&&{color:'#FFFFFF'}]}>{index===0?'Original':`Endorsement ${index}`}</Text></Pressable>)}</View>
-          <HistoricalDetails version={history[historyIndex]} onOpen={async version=>{
-            try {const docs=await listPartnerPolicyDocuments(id);const doc=docs.find(d=>d.id===version.document_id);if(!doc)throw Error('Historical copy unavailable.');await Linking.openURL(await openPartnerPolicyDocument(id,doc));}catch(cause){partnerAlert('Policy Document',cause instanceof Error?cause.message:'Unable to open historical copy.');}
-          }}/>
-        </View>
       ) : (
         <View style={styles.contentWrap}>
           <View style={styles.summaryCard}>
@@ -141,13 +135,17 @@ export default function PolicyDetailScreen() {
             <Text style={styles.quickSectionHeading}>Quick Actions</Text>
             <View style={styles.quickGrid}>
               <QuickAction iconKind="policy-document" label="Policy Document" onPress={() => void openFirstDocument()} />
-              <QuickAction iconKind="renew-policy" label="Renew Policy" onPress={() => router.push('/renewals' as never)} />
-              <QuickAction iconKind="raise-claim" label="Raise Claim" onPress={() => router.push('/claims' as never)} />
-              <QuickAction iconKind="customer-details" label="Customer Details" onPress={() => data.customer.id ? router.push(`/customer/${data.customer.id}` as never) : undefined} />
+              <QuickAction iconKind="renew-policy" label="Renew Policy" onPress={() => router.push('/renewals' as never)} disabled={Boolean(historical)} />
+              <QuickAction iconKind="raise-claim" label="Raise Claim" onPress={() => router.push('/claims' as never)} disabled={Boolean(historical)} />
+              <QuickAction iconKind="customer-details" label="Customer Details" onPress={() => data.customer.id ? router.push(`/customer/${data.customer.id}` as never) : undefined} disabled={Boolean(historical)} />
             </View>
           </View>
 
-          {history.length>0?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(0)}><Ionicons name="time-outline" size={19} color="#FFFFFF"/><Text style={styles.historyButtonText}>Original Policy Detail</Text><Ionicons name="chevron-forward" size={18} color="#FFFFFF"/></Pressable>:historyError?<Pressable onPress={()=>void load()}><Text style={styles.cardTitle}>Policy history unavailable · Retry</Text></Pressable>:null}
+          {historical ? <View style={styles.historyControls}>
+            <Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(null)}><Ionicons name="arrow-back" size={18} color="#FFFFFF"/><Text style={styles.historyButtonText}>Current Policy Details</Text></Pressable>
+            <Text style={styles.cardTitle}>{historyIndex===0?'Original Policy Detail':`Endorsement ${historyIndex} Detail`} · View only</Text>
+            <View style={styles.historyTabs}>{history.map((version,index)=><Pressable key={version.id} accessibilityRole="button" accessibilityState={{selected:index===historyIndex}} style={[styles.historyTab,index===historyIndex&&styles.historyTabSelected]} onPress={()=>setHistoryIndex(index)}><Text style={[styles.cardTitle,index===historyIndex&&{color:'#FFFFFF'}]}>{index===0?'Original':`Endorsement ${index}`}</Text></Pressable>)}</View>
+          </View>:history.length>0?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(0)}><Ionicons name="time-outline" size={19} color="#FFFFFF"/><Text style={styles.historyButtonText}>Original Policy Detail</Text><Ionicons name="chevron-forward" size={18} color="#FFFFFF"/></Pressable>:historyError?<Pressable onPress={()=>void load()}><Text style={styles.cardTitle}>Policy history unavailable · Retry</Text></Pressable>:null}
 
           <View style={styles.externalSection}>
             <View style={styles.externalSectionHeading}><CardHeader title="Customer & Vehicle Details" /></View>
@@ -160,9 +158,9 @@ export default function PolicyDetailScreen() {
                 style={({ pressed }) => [styles.customerVehicleRow, pressed && data.customer.id ? styles.pressed : null]}
               >
                 <View style={{ alignItems: 'center' }}>
-                  {data.vehicle ? <PartnerVehicleArtwork kind="policy" recordId={data.policy.id} vehicleId={data.vehicle.id} vehicleType={data.vehicle.vehicle_type} style={{ width: 76, height: 48 }} /> : (
+                  {data.vehicle && !historical ? <PartnerVehicleArtwork kind="policy" recordId={data.policy.id} vehicleId={data.vehicle.id} vehicleType={data.vehicle.vehicle_type} style={{ width: 76, height: 48 }} /> : (
                     <View style={styles.entityIcon}>
-                      <Image source={PartnerAssets.products.commercialInsurance} style={styles.entityArtwork} resizeMode="contain" />
+                      {data.vehicle && historical ? <Image source={policyArtwork(category)} style={styles.entityArtwork} resizeMode="contain" /> : <Image source={PartnerAssets.products.commercialInsurance} style={styles.entityArtwork} resizeMode="contain" />}
                     </View>
                   )}
                 </View>
@@ -210,7 +208,7 @@ export default function PolicyDetailScreen() {
                 <MiniInfo label="Policy number" value={data.policy.policy_no || data.policy.policy_code || 'Not recorded'} />
                 </DetailRow>
                 <DetailRow>
-                <MiniInfo label="Policy status" value={humanize(data.policy.status || data.policy.lifecycle_status)} threeColumn />
+                <MiniInfo label="Policy status" value={historical?"Historical · View only":humanize(data.policy.status || data.policy.lifecycle_status)} threeColumn />
                 <MiniInfo label="Start date" value={formatDate(data.policy.start_date)} threeColumn />
                 <MiniInfo label="End date" value={formatDate(data.policy.end_date)} threeColumn />
                 </DetailRow>
@@ -251,13 +249,13 @@ export default function PolicyDetailScreen() {
                 </DetailRow>
                 <DetailRow>
                 <MiniInfo label="Group" value={[data.commercial.group_name, data.commercial.group_code].filter(Boolean).join(' · ') || 'No policy snapshot'} />
-                <MiniInfo label="Policy lifecycle" value={humanize(data.policy.lifecycle_status)} />
+                <MiniInfo label="Policy lifecycle" value={historical?"Historical · View only":humanize(data.policy.lifecycle_status)} />
                 </DetailRow>
                 </View>
             ) : null}
           </View>
           </View>
-          <PartnerPolicyDocuments policyId={data.policy.id} />
+          <PartnerPolicyDocuments policyId={data.policy.id} historicalDocumentId={historical?historical.document_id:undefined} />
 
         </View>
       )}
@@ -265,9 +263,18 @@ export default function PolicyDetailScreen() {
   );
 }
 
-function HistoricalDetails({version:v,onOpen}:{version:PartnerHistoricalPolicy;onOpen:(v:PartnerHistoricalPolicy)=>void}){
- const rows:[string,string|null][]=[['Policy number',v.policy_number],['Category',v.business_line],['Product',v.product],['Insurer',v.insurer_name],['Insured name',v.insured_name],['Registration',v.registration],['Make',v.make],['Model',v.model],['Year',v.year],['Issuance date',formatDate(v.issuance_date)],['Start date',formatDate(v.start_date)],['End date',formatDate(v.end_date)],['IDV / sum insured',nullableMoney(v.idv)],['Net premium',nullableMoney(v.net_premium)],['Gross premium',nullableMoney(v.gross_premium)],['OD premium',nullableMoney(v.od_premium)],['TP premium',nullableMoney(v.tp_premium)],['GST',nullableMoney(v.gst_amount)],['CPA',nullableMoney(v.cpa_amount)]];
- return <Card><View style={styles.detailGrid}>{rows.map(([label,value])=><DetailRow key={label}><MiniInfo label={label} value={value||'Not recorded'}/></DetailRow>)}</View>{v.document_id?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>onOpen(v)}><Ionicons name="document-text-outline" color="#FFFFFF" size={18}/><Text style={styles.historyButtonText}>View Policy Copy</Text></Pressable>:null}</Card>;
+// Build a display-only model from the immutable historical projection. Never fill
+// missing historical fields with current policy values or current master records.
+function historicalPolicyDetail(policyId:string,v:PartnerHistoricalPolicy):PartnerPolicyDetail {
+  const motor=v.business_line?.toLowerCase()==='motor'||Boolean(v.registration);
+  return {
+    policy:{id:policyId,policy_code:null,policy_no:v.policy_number,policy_type:v.product,policy_product:v.product,business_line:v.business_line,business_type:null,start_date:v.start_date,end_date:v.end_date,issuance_date:v.issuance_date,status:'historical',insured_declared_value:v.idv,lifecycle_status:'expired'},
+    premium:{gross_premium:v.gross_premium,net_premium:v.net_premium,od_premium:v.od_premium,tp_premium:v.tp_premium,gst_amount:v.gst_amount,cpa_amount:v.cpa_amount,cpa_opted:v.cpa_amount!==null},
+    customer:{id:null,name:v.insured_name??'Not recorded',customer_code:null},
+    vehicle:motor?{id:'',vehicle_no:v.registration,vehicle_type:null,make:v.make,model:v.model,year:v.year&&Number.isFinite(Number(v.year))?Number(v.year):null,vehicle_category:null,is_commercial:null}:null,
+    insurer:{id:null,name:v.insurer_name},commercial:{intermediary_type:null,intermediary_code:null,rm_name:null,group_code:null,group_name:null},
+    insuredCorrection:null,vehicleCorrection:null
+  };
 }
 
 function Card({ children, onPress, accessibilityLabel, highlighted = false }: { children: ReactNode; onPress?: () => void; accessibilityLabel?: string; highlighted?: boolean }) {
@@ -289,8 +296,8 @@ function CardHeader({ iconKind, title, actionLabel, onAction }: { iconKind?: Par
   );
 }
 
-function QuickAction({ iconKind, label, onPress }: {
-  iconKind: PartnerPolicyDetailIconKind; label: string; onPress: () => void;
+function QuickAction({ iconKind, label, onPress, disabled=false }: {
+  iconKind: PartnerPolicyDetailIconKind; label: string; onPress: () => void; disabled?:boolean;
 }) {
   // Reuse the exact Home quick-action artwork for Renewals and Claims.
   // Keep the existing Policy Document / Customer Details assets unchanged.
@@ -305,8 +312,10 @@ function QuickAction({ iconKind, label, onPress }: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{disabled}}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.quickAction, (pressed||disabled) && styles.pressed]}
     >
       <View style={styles.quickActionIcon}>
         <Image source={illustration} style={iconKind === 'renew-policy' || iconKind === 'raise-claim' ? styles.quickActionArtworkCompact : styles.quickActionArtwork} resizeMode="contain" accessibilityIgnoresInvertColors />
@@ -400,6 +409,7 @@ function formatDate(value: string | null) { return formatAppDate(value, '—'); 
 function nullableMoney(value: number | string | null) { return value == null ? 'Not recorded' : formatIndianCurrency(value); }
 
 const styles = StyleSheet.create({
+  historyControls:{gap:6},
   historyButton:{backgroundColor:'#0A234A',borderRadius:12,padding:12,flexDirection:'row',alignItems:'center',gap:8,marginVertical:4},
   historyButtonText:{flex:1,color:'#FFFFFF',fontWeight:'700',fontSize:13},
   historyTabs:{flexDirection:'row',flexWrap:'wrap',gap:6},

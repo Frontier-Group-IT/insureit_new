@@ -8,8 +8,8 @@ assert.ok(ui.includes('Original Policy Detail'));
 assert.ok(ui.includes('View only'));
 assert.match(ui,/history\.map\(/);
 assert.match(ui,/setHistoryIndex\(null\)/);
-assert.match(ui,/docs\.find\(d=>d\.id===version\.document_id\)/);
-assert.match(ui,/openPartnerPolicyDocument\(id,doc\)/);
+assert.match(ui,/documents\.find\(item=>item\.id===history\[historyIndex\]\?\.document_id\)/);
+assert.match(ui,/openPartnerPolicyDocument\(id, file\)/);
 assert.match(ui,/history\.at\(-1\)\?\.latest_document_id/);
 assert.match(api,/supabase\.rpc\('partner_app_policy_history_v1',\{p_policy_id:policyId\}\)/);
 assert.match(sql,/auth\.uid\(\) is null or public\.partner_app_policy_in_scope\(p_policy_id\) is not true/);
@@ -19,3 +19,10 @@ assert.match(sql,/revoke all on function public\.partner_app_policy_history_v1\(
 assert.match(sql,/grant execute on function public\.partner_app_policy_history_v1\(uuid\) to authenticated/);
 assert.doesNotMatch(sql,/after_details|payin|payout|commission_amount|to_jsonb\(h\)/);
 console.log('Partner history, document identity and authorization contracts passed.');
+
+assert.equal((ui.match(/<View style=\{styles.summaryCard\}>/g)||[]).length,1);
+assert.doesNotMatch(ui,/function HistoricalDetails/);
+assert.match(ui,/historicalPolicyDetail\(currentData.policy.id,historical\)/);
+assert.match(ui,/historicalDocumentId=\{historical\?historical.document_id:undefined\}/);
+const docs=readFileSync('apps/partner-app/components/partner-policy-documents.tsx','utf8');
+assert.match(docs,/inventory.filter\(file=>file.id===historicalDocumentId/);
