@@ -39,13 +39,13 @@ const selector = read('../components/anchored-search-select.tsx');
 assert.match(page, /topSpacing="customer-register" keyboardLayout="aware"/);
 assert.doesNotMatch(page, />MY VEHICLES<\/Text>/);
 assert.match(page, /heroArtwork: \{ width: '100%', alignItems: 'center'/);
-assert.match(page, /Math\.min\(174, Math\.max\(136, \(windowWidth - 28\) \* 0\.44\)\)/);
+assert.match(page, /Math\.min\(260, Math\.max\(190, Math\.round\(\(windowWidth - 28\) \* 0\.56\)\)\)/);
 assert.match(page, /<Text accessibilityRole="header" style=\{styles\.compactTitle\} numberOfLines=\{1\} adjustsFontSizeToFit minimumFontScale=\{0\.75\}>Add Vehicle<\/Text>/);
-assert.match(page, /compactTitle: \{[^\n]*fontSize: 18, fontWeight: '800'/);
+assert.match(page, /compactTitle: \{[^\n]*fontSize: 18, lineHeight: 22/);
 assert.match(page, /modalSub: \{[^\n]*fontSize: 10, lineHeight: 14/);
 assert.match(page, /vehicleHero: \{[^\n]*width: '100%'/);
-assert.doesNotMatch(page, /vehicleHero: \{[^\n]*(backgroundColor|borderRadius|shadow)/);
-assert.match(page, /vehicleHero: \{[^\n]*paddingTop: 0, paddingBottom: 0, marginBottom: 4/);
+assert.match(page, /vehicleHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
+assert.match(page, /vehicleHero: \{[^\n]*paddingTop: 8, paddingBottom: 8, marginBottom: 4/);
 assert.match(page, /modelOnlyPreview = Boolean\(lastFetchedRc \|\| \(make.trim\(\) && model.trim\(\)\) \|\| rcLookupState === 'loading'\)/);
 assert.match(page, /modelOnly=\{modelOnlyPreview\} loading=\{rcLookupState === 'loading'\}/);
 assert.match(artwork, /props.modelOnly === true, props.loading === true/);
@@ -69,7 +69,7 @@ assert.doesNotMatch(fetchRc.slice(fetchRc.indexOf('} catch (error)')), /Keyboard
 console.log('Customer Add Vehicle RC success keyboard dismissal regression passed.');
 
 const screen = read('../components/ui.tsx');
-assert.match(page, /fixedContentHeader=\{[\s\S]*?numberOfLines=\{1\}[^\n]*>Register and protect your vehicle\.<\/Text>[\s\S]*?\}>\s*<View style=\{styles.vehicleHero\}>/);
+assert.match(page, /fixedContentHeader=\{[\s\S]*?<View style=\{styles.stickyPageHeading\}>[\s\S]*?>Add Vehicle<\/Text>[\s\S]*?\}>\s*<View style=\{styles.vehicleHero\}>/);
 assert.match(screen, /hasFixedContentHeader = customerHeader && showProfile && fixedContentHeader != null/);
 assert.match(screen, /\{hasFixedContentHeader \? <View[^\n]*\{fixedContentHeader\}<\/View> : null\}\s*<KeyboardAvoidingView[^\n]*>\s*<ScrollView/);
 assert.ok(screen.includes('hasFixedContentHeader && { paddingTop: 0 }'));
