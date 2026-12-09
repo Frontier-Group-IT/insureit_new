@@ -604,20 +604,71 @@ function MaskedCodeField({ label, icon, value, onChangeText, locked = false }: {
 
 function VehicleTypeDropdown({ value, onSelect, required = false }: { value: string; onSelect: (value: string) => void; required?: boolean }) {
   const [open, setOpen] = useState(false);
-  const selected = vehicleClasses.find((item) => item.value === value);
-  return <View style={styles.field}><Text style={styles.fieldLabel}>Vehicle class{required ? ' *' : ''}</Text><Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={styles.selectButton}><View style={styles.selectIcon}><MaterialCommunityIcons name="truck-outline" size={18} color="#0A43A3" /></View><Text style={[styles.selectValue, !selected && styles.placeholder]}>{selected?.label ?? 'Select class'}</Text><MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} /></Pressable>{open ? <View style={styles.selectMenu}>{vehicleClasses.map((item) => <Pressable key={item.value} onPress={() => { onSelect(item.value); setOpen(false); }} style={[styles.selectOption, value === item.value && styles.selectOptionActive]}><Text style={[styles.selectOptionText, value === item.value && styles.selectOptionTextActive]}>{item.label}</Text>{value === item.value ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>)}</View> : null}</View>;
+  const [query, setQuery] = useState('');
+  const selected = vehicleClasses.find(item => item.value === value);
+  return <AnchoredSearchSelect
+    label={'Vehicle class' + (required ? ' *' : '')}
+    selectedId={value || null}
+    selectedLabel={selected?.label ?? null}
+    placeholder="Select class"
+    searchPlaceholder="Search vehicle class"
+    query={query}
+    open={open}
+    options={vehicleClasses.filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase())).map(item => ({ id: item.value, label: item.label }))}
+    icon="truck-outline"
+    fixedInput
+    anchorSearchAtField
+    keyboardAwareOverlay
+    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    onQueryChange={setQuery}
+    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+  />;
 }
 
 function YearDropdown({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const maxYear = new Date().getFullYear() + 1;
   const years = useMemo(() => Array.from({ length: maxYear - 1949 }, (_, index) => String(maxYear - index)), [maxYear]);
-  return <View style={styles.field}><Text style={styles.fieldLabel}>Manufacturing year *</Text><Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={styles.selectButton}><View style={styles.selectIcon}><MaterialCommunityIcons name="calendar-blank-outline" size={18} color="#0A43A3" /></View><Text style={[styles.selectValue, !value && styles.placeholder]}>{value || 'Select year'}</Text><MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} /></Pressable>{open ? <View style={styles.yearMenu}><ScrollView nestedScrollEnabled showsVerticalScrollIndicator>{years.map((item) => <Pressable key={item} onPress={() => { onSelect(item); setOpen(false); }} style={[styles.selectOption, value === item && styles.selectOptionActive]}><Text style={[styles.selectOptionText, value === item && styles.selectOptionTextActive]}>{item}</Text>{value === item ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>)}</ScrollView></View> : null}</View>;
+  return <AnchoredSearchSelect
+    label="Manufacturing year *"
+    selectedId={value || null}
+    selectedLabel={value || null}
+    placeholder="Select year"
+    searchPlaceholder="Search year"
+    query={query}
+    open={open}
+    options={years.filter(item => item.includes(query.trim())).map(item => ({ id: item, label: item }))}
+    icon="calendar-blank-outline"
+    fixedInput
+    anchorSearchAtField
+    keyboardAwareOverlay
+    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    onQueryChange={setQuery}
+    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+  />;
 }
 
 function FuelDropdown({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
   const [open, setOpen] = useState(false);
-  return <View style={styles.field}><Text style={styles.fieldLabel}>Fuel type</Text><Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={styles.selectButton}><View style={styles.selectIcon}><MaterialCommunityIcons name="gas-station-outline" size={18} color="#0A43A3" /></View><Text style={[styles.selectValue, !value && styles.placeholder]}>{value || 'Select fuel (optional)'}</Text><MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} /></Pressable>{open ? <View style={styles.selectMenu}>{fuelOptions.map((item) => <Pressable key={item} onPress={() => { onSelect(item); setOpen(false); }} style={[styles.selectOption, value === item && styles.selectOptionActive]}><Text style={[styles.selectOptionText, value === item && styles.selectOptionTextActive]}>{item}</Text>{value === item ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>)}</View> : null}</View>;
+  const [query, setQuery] = useState('');
+  return <AnchoredSearchSelect
+    label="Fuel type"
+    selectedId={value || null}
+    selectedLabel={value || null}
+    placeholder="Select fuel (optional)"
+    searchPlaceholder="Search fuel"
+    query={query}
+    open={open}
+    options={fuelOptions.filter(item => item.toLowerCase().includes(query.trim().toLowerCase())).map(item => ({ id: item, label: item }))}
+    icon="gas-station-outline"
+    fixedInput
+    anchorSearchAtField
+    keyboardAwareOverlay
+    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    onQueryChange={setQuery}
+    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+  />;
 }
 
 function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onChange, onSelect, locked = false }: { query: string; selectedInsurer: InsuranceCompany | null; companies: InsuranceCompany[]; open: boolean; onToggle: () => void; onChange: (value: string) => void; onSelect: (company: InsuranceCompany) => void; locked?: boolean }) {
