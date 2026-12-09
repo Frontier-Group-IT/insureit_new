@@ -3,7 +3,7 @@ import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
 import { isAppRole } from "@/lib/roles";
-import { CalendarDays, CarFront, ChevronDown, FileCheck2, FileText, LoaderCircle, MapPin, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, CarFront, FileCheck2, FileText, LoaderCircle, MapPin, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
@@ -232,21 +232,20 @@ function HeaderMeta({ icon, label, value, hint, accent }: { icon: React.ReactNod
 }
 function ReviewSection({ number, icon, title, subtitle, color, children }: { number: string; icon: React.ReactNode; title: string; subtitle: string; color:"blue"|"mint"|"violet"; children: React.ReactNode }) {
  const colors={blue:"bg-[#E6EFFF] text-[#2055A6]",mint:"bg-[#D7F6EF] text-[#08836B]",violet:"bg-[#EAE6FF] text-[#5543B9]"}[color];
- return <details open className="group min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)]">
-  <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-[#17365D] marker:hidden [&::-webkit-details-marker]:hidden sm:px-5">
+ return <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)]">
+  <div className="flex items-center gap-3 px-4 py-3 text-[#17365D] sm:px-5">
    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ${colors}`}>{number}</span>
    <span className="text-[#1554A3]">{icon}</span>
    <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className="mt-0.5 block text-[10px] leading-4 text-[#627997]">{subtitle}</span></span>
-   <ChevronDown className="h-5 w-5 shrink-0 text-[#104A9C] transition-transform group-open:rotate-180" aria-hidden="true"/>
-  </summary>
+  </div>
   <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
    {children}
   </div>
- </details>;
+ </section>;
 }
 function ReviewField({ label, value, source, confidence }: { label: string; value: string; source: "Sales" | "OCR"; confidence?: number | null }) {
  const review = source === "OCR" && typeof confidence === "number" && confidence < .9;
- return <div className="min-w-0 border-[#ECF0F7] bg-[#F2F6FF] px-3 py-2.5 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
+ return <div className="min-w-0 border-[#ECF0F7] bg-white px-3 py-2.5 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
   <div className="flex flex-wrap items-center gap-1.5"><p className="text-[9px] font-bold uppercase tracking-[.03em] text-[#667A94]">{label}</p>
    <span className={`rounded px-1.5 py-0.5 text-[8px] font-semibold ${source==="OCR"?"bg-[#E5F0FF] text-[#3168A9]":"bg-[#E5EEFF] text-[#255DA9]"}`}>{source}</span>
    {review ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[8px] font-bold text-amber-800">Review</span> : null}
