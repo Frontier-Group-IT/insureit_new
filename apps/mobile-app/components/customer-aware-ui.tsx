@@ -288,7 +288,7 @@ function CustomerFixedScreen({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={showVerticalScrollIndicator}
             stickyHeaderIndices={legalDocumentPage ? [0] : undefined}
-            automaticallyAdjustKeyboardInsets
+            automaticallyAdjustKeyboardInsets={!stablePolicySelector}
             onScroll={addPolicyPage ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : undefined}
             scrollEventThrottle={addPolicyPage ? 16 : undefined}
           >
