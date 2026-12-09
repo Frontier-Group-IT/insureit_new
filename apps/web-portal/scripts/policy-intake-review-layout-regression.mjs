@@ -31,7 +31,7 @@ console.log("Policy copy header View is interactive through the existing scoped 
 
 assert.match(page,/lg:flex-nowrap/);
 assert.match(page,/<CalendarDays className="h-4 w-4 shrink-0"/);
-assert.match(page,/Submitted by <strong className="font-bold text-white">\{submittedBy\}<\/strong>/);
+assert.match(page,/Submitted by <strong className="font-bold text-white">\{submittedBy\}<\/strong> · <time/);
 assert.match(page,/<time dateTime=\{data\.created_at\}>/);
 assert.match(page,/toLocaleString\("en-IN",\{timeZone:"Asia\/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true\}\)/);
 assert.doesNotMatch(page,/Submission Date:/,"Header must show submitted-by and full IST datetime, not date only");
@@ -44,3 +44,5 @@ assert.match(page,/data\.status==="in_review" \|\| \(data\.status==="processing"
 assert.match(page,/\!duplicateMatch\?<LoaderCircle/,"Duplicate states must not show active-review spinner");
 assert.match(page,/title=\{statusLabel\(data,Boolean\(duplicateMatch\)\)\}/,"Right pill retains real workflow status");
 console.log("In Review state displays spinner in the reference header");
+
+assert.match(page,/xl:whitespace-nowrap/,"Full submitted-by text should occupy one compact desktop header line");
