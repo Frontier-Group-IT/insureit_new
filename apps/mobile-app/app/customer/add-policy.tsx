@@ -205,19 +205,19 @@ export default function AddPolicyScreen() {
       <View style={styles.formCard}>
         {message ? <Message type="error">{message}</Message> : null}
         <View style={styles.referenceCard}>
-          {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => { setInsurerOpen(false); setVehicleOpen((value) => !value); }} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
+          {lockedToRouteVehicle ? <LockedVehicle vehicle={selectedVehicle} status={lockedVehicleStatus} /> : <VehicleDropdown vehicles={filteredVehicles} protection={vehicleProtection} query={vehicleQuery} selectedVehicle={selectedVehicle} open={vehicleOpen} onToggle={() => { setInsurerOpen(false); setPolicyTypeOpen(false); setVehicleOpen((value) => !value); }} onQueryChange={setVehicleQuery} onSelect={(vehicle) => { setSelectedVehicleId(vehicle.id); setVehicleQuery(''); setVehicleOpen(false); setSelectedCustomerId(vehicle.customer_id); setPolicyType((current) => (policyProductsForVehicleClass(vehicle.vehicle_type).includes(current) ? current : '')); }} />}
         </View>
         <View style={styles.referenceCard}>
           <View style={styles.referenceFieldRow}>
             <View style={styles.referenceIconSlot}><CatalogFieldIcon source={getInsurerLogoSource(selectedInsurer?.name)} fallback="domain" /></View>
             <View style={styles.flex}>
-          <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => { setVehicleOpen(false); setInsurerOpen((value) => !value); }} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+          <InsurerDropdown companies={filteredCompanies} query={insurerQuery} selectedInsurer={selectedInsurer} open={insurerOpen} onToggle={() => { setVehicleOpen(false); setPolicyTypeOpen(false); setInsurerOpen((value) => !value); }} onQueryChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
             </View>
           </View>
         </View>
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><InputField icon="identifier" label="Policy no. *" value={policyNo} onChangeText={(value) => setPolicyNo(value.replace(/\s/g, '').toUpperCase())} autoCapitalize="characters" /></View>
-            <View style={styles.column}><PolicyTypeDropdown value={policyType} options={policyProductOptions} open={policyTypeOpen} onToggle={() => setPolicyTypeOpen((value) => !value)} onSelect={(value) => { setPolicyType(value); setPolicyTypeOpen(false); }} /></View>
+            <View style={styles.column}><PolicyTypeDropdown value={policyType} options={policyProductOptions} open={policyTypeOpen} onToggle={() => { setVehicleOpen(false); setInsurerOpen(false); setPolicyTypeOpen((value) => !value); }} onSelect={(value) => { setPolicyType(value); setPolicyTypeOpen(false); }} /></View>
           </View>
 
         <View style={styles.validityCard}>
