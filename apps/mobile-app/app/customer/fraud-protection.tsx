@@ -14,6 +14,7 @@ const tips: {icon:keyof typeof MaterialCommunityIcons.glyphMap;title:string;body
 
 export default function FraudProtectionScreen(){
   const router=useRouter();
+  // The Customer Screen wrapper keeps this entire route in its scroll body, including the hero.
   return <Screen title="Fraud Protection Centre" showTitleHeader={false}>
     <View style={styles.hero}>
       <MaterialCommunityIcons name="shield-check-outline" size={36} color="#FFFFFF"/>

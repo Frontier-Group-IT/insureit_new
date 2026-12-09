@@ -36,7 +36,7 @@ assert.match(config, /"\.\/components\/customer-aware-ui"/);
 assert.match(s, /pinnedCustomerTitle="Add Policy"/);
 assert.match(wrapper, /addPolicyPage && pinnedCustomerTitle/);
 assert.match(wrapper, /styles?=\{localStyles\.addPolicyPinnedHeading\}/);
-assert.match(wrapper, /normalizedPath === '\/customer\/add-policy'\) stickyCount = 0/);
+assert.match(wrapper, /normalizedPath === '\/customer\/add-policy' \|\| normalizedPath === '\/customer\/fraud-protection'\) stickyCount = 0/);
 assert.match(wrapper, /addPolicyPage && localStyles\.addPolicyScrollBody/);
 assert.match(s, /policyHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
 assert.match(s, /heroArtworkWrap: \{[^\n]*width: '100%', height: 248/);

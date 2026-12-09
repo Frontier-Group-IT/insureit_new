@@ -331,7 +331,8 @@ function splitCustomerChildren(
 
   const normalizedPath = normalizeCustomerListPath(pathname);
   let stickyCount = 1;
-  if (normalizedPath === '/customer/add-policy') stickyCount = 0;
+  // Fraud Protection's hero is informational content; it must scroll with the safety tips.
+  if (normalizedPath === '/customer/add-policy' || normalizedPath === '/customer/fraud-protection') stickyCount = 0;
   else if (normalizedPath === '/customer/vehicles') stickyCount = 2;
   else if (normalizedPath === '/customer/policies') stickyCount = 2;
   else if (normalizedPath === '/customer/claims') stickyCount = 3;
