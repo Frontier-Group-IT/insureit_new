@@ -5,9 +5,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Uploaded by the project owner. Bundled locally for offline use.
-// ROAD.jpeg is the actual blue Suzuki; ROED.jpeg is the real aerial road.
+// Use a transparent cutout of the owner's blue Suzuki over the unchanged real road.
 const partnerLogo = require('../assets/partner-app-icon.jpg');
-const car = require('../assets/partner-intro/blue-suzuki-rear.jpeg');
+const car = require('../assets/partner-intro/blue-suzuki-rear-transparent.png');
 const road = require('../assets/partner-intro/road-aerial.jpeg');
 
 let playedInThisRuntime = false;
