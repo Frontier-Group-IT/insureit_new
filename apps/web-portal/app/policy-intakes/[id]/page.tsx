@@ -151,21 +151,13 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-white/35 text-[10px] text-[#E9F2FF] sm:border-l sm:pl-4">
             <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="min-w-0 leading-4 xl:whitespace-nowrap">Submitted by <strong className="font-bold text-white">{submittedBy}</strong> · <time dateTime={data.created_at}>{new Date(data.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})}</time></span></span>
-            <span aria-hidden="true" className="hidden text-white/50 sm:inline">|</span>
-            <span className="inline-flex items-center gap-1.5">Status: <span className="rounded-full bg-[#CFE4FF] px-2 py-0.5 font-bold text-[#124381]">{automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}</span></span>
           </div>
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <ShieldCheck className="hidden h-8 w-8 shrink-0 text-[#DEECFF] xl:block" aria-hidden="true"/>
-            <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
-              <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${data.status==="in_review"?"bg-[#2D74D6]":data.status==="completed"?"bg-emerald-500":"bg-slate-400"}`} aria-hidden="true"/>
-                {statusLabel(data,Boolean(duplicateMatch))}
-              </span>
-              <span role="status" className={`inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${data.ocr_status==="failed"?"text-rose-700":data.ocr_status==="completed"?"text-emerald-700":"text-[#144A9E]"}`}>
-                {data.ocr_status==="processing" || (data.status==="processing"&&data.ocr_status!=="completed"&&data.ocr_status!=="failed")?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:data.ocr_status==="completed"?<ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true"/>:<Clock3 className="h-4 w-4 shrink-0" aria-hidden="true"/>}
-                <span>{data.ocr_status==="completed"?"Fetched Policy & Vehicle Details":data.ocr_status==="failed"?"Policy & Vehicle Fetch Needs Attention":data.ocr_status==="processing"||data.status==="processing"?"Fetching Policy & Vehicle Details...":"Policy & Vehicle Details Queued"}</span>
-              </span>
-            </div>
+            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold shadow-sm ${duplicateMatch?"text-rose-700":"text-[#144A9E]"}`}>
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${data.status==="in_review"?"bg-[#2D74D6]":data.status==="completed"?"bg-emerald-500":"bg-slate-400"}`} aria-hidden="true"/>
+              {automatic ? "View Only" : statusLabel(data,Boolean(duplicateMatch))}
+            </span>
           </div>
         </div>
       </header>
@@ -202,7 +194,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
           <p className="bg-[#EDF4FF] px-3 py-3 text-[12px] font-bold text-[#17365D]">Review Status</p>
-          <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Detail fetch" value={ocrLabel(data.ocr_status)} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>
+          <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Policy & Vehicle Details" value={data.ocr_status==="completed"?"Fetched Policy & Vehicle Details":data.ocr_status==="failed"?"Policy & Vehicle Fetch Needs Attention":data.ocr_status==="processing"||data.status==="processing"?"Fetching Policy & Vehicle Details...":"Policy & Vehicle Details Queued"} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>
         </section>
         {duplicateMatch ? <section className="rounded-2xl border border-[#DCE5EF] bg-white p-3 text-rose-900 shadow-sm">
           <p className="text-[8px] font-bold uppercase tracking-[.08em]">Duplicate policy intake</p>
