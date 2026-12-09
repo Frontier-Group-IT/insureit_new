@@ -29,5 +29,11 @@ assert.match(form,/function VehicleTypeDropdown[\s\S]*?fixedInput[\s\S]*?anchorS
 assert.match(form,/function YearDropdown[\s\S]*?fixedInput[\s\S]*?anchorSearchAtField[\s\S]*?keyboardAwareOverlay/);
 assert.match(form,/function FuelDropdown[\s\S]*?fixedInput[\s\S]*?anchorSearchAtField[\s\S]*?keyboardAwareOverlay/);
 assert.ok(form.includes('onSelect(option.id)'), 'The original year, class and fuel values are saved unchanged');
+assert.ok(form.includes('label: \'Policy validity range\''), 'Policy date range uses the compact popup');
+assert.ok(form.includes('onSelectRange={(start, end) =>'), 'Range picker saves both selected dates');
+assert.ok(form.includes('setPolicyStartDate(start); setPolicyEndDate(end);'), 'Range selection populates policy validity');
+assert.ok(form.includes('Select start date, then end date'), 'Range selection has two-step guidance');
+assert.ok(form.includes('compactCalendarInRange:'), 'Chosen range is highlighted');
+assert.ok(form.includes('if (!target?.range) { onSelect(value); return; }'), 'Other date fields remain single date');
 console.log('Add Vehicle floating dropdown and compact date popup contracts passed.');
 console.log('Customer Add Vehicle keyboard-aware scrolling contract passed.');
