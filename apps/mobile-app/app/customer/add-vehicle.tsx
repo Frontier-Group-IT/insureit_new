@@ -768,7 +768,7 @@ function PremiumCalendarModal({ target, onClose, onSelect, onSelectRange }: { ta
     setRangeStart(null);
     onSelectRange(first, last);
   };
-  const days = useMemo(() => buildMonthDays(cursor), [cursor]);
+  const days = useMemo(() => buildMondayMonthDays(cursor), [cursor]);
   useEffect(() => { if (target) { setCursor(monthStart(parseDate(target.value) ?? new Date())); setRangeStart(null); } }, [target]);
   return (
     <Modal visible={Boolean(target)} transparent animationType="fade" presentationStyle="overFullScreen" onRequestClose={onClose}>
@@ -780,16 +780,12 @@ function PremiumCalendarModal({ target, onClose, onSelect, onSelectRange }: { ta
             <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable>
           </View>
           {target?.range ? <Text style={styles.compactRangeHint}>{rangeStart ? 'Select end date' : 'Select start date, then end date'}</Text> : null}
-          <View style={styles.compactCalendarWeek}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
+          <View style={styles.compactCalendarWeek}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
           <View style={styles.compactCalendarGrid}>{days.map((day, index) => {
             const chosen = Boolean(target?.range ? ((startDate && sameDate(startDate, day.date)) || (endDate && sameDate(endDate, day.date))) : (selected && sameDate(selected, day.date)));
             const inRange = Boolean(target?.range && startDate && endDate && day.date > startDate && day.date < endDate);
-            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={formatDisplayDate(formatIsoDate(day.date))} accessibilityState={{ selected: chosen }} onPress={() => chooseDate(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, inRange && styles.compactCalendarInRange, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]}>{day.date.getDate()}</Text></Pressable>;
+            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={day.inMonth ? formatDisplayDate(formatIsoDate(day.date)) : undefined} accessibilityState={{ selected: chosen, disabled: !day.inMonth }} disabled={!day.inMonth} onPress={() => chooseDate(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, inRange && styles.compactCalendarInRange, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]} >{day.inMonth ? day.date.getDate() : ''}</Text></Pressable>;
           })}</View>
-          <View style={styles.compactCalendarActions}>
-            <Pressable accessibilityRole="button" onPress={() => chooseDate(formatIsoDate(new Date()))} style={styles.compactCalendarToday}><Text style={styles.compactCalendarTodayText}>Today</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={onClose} style={styles.compactCalendarDone}><Text style={styles.compactCalendarDoneText}>Close</Text></Pressable>
-          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -877,6 +873,7 @@ function isDuplicateVehicleRegistrationError(error: { code?: string; message?: s
 function parseDate(value: string) { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null; const [year, month, day] = value.split('-').map(Number); const parsed = new Date(year, month - 1, day); if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return null; return parsed; }
 function monthStart(date: Date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
 function buildMonthDays(month: Date) { const first = monthStart(month); const start = new Date(first); start.setDate(first.getDate() - first.getDay()); return Array.from({ length: 42 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return { date, inMonth: date.getMonth() === month.getMonth() }; }); }
+function buildMondayMonthDays(month: Date) { const first = monthStart(month); const offset = (first.getDay() + 6) % 7; const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(); return Array.from({ length: Math.ceil((offset + daysInMonth) / 7) * 7 }, (_, index) => { const date = new Date(first); date.setDate(index - offset + 1); return { date, inMonth: index >= offset && index < offset + daysInMonth }; }); }
 function sameDate(a: Date, b: Date) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 function formatIsoDate(date: Date) { const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }
 function formatDisplayDate(value: string) { const parsed = parseDate(value); return parsed ? parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : value; }
@@ -1005,7 +1002,7 @@ const styles = StyleSheet.create({
   compactCalendarDialog: { width: '100%', maxWidth: 370, padding: 14, borderRadius: 19, backgroundColor: '#FFFFFF', shadowColor: '#071D49', shadowOpacity: 0.14, shadowRadius: 18, elevation: 12 },
   compactCalendarTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42, marginBottom: 8 },
   compactCalendarArrow: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  compactCalendarMonth: { color: palette.navy, fontSize: 15, fontWeight: '700' },
+  compactCalendarMonth: { color: '#151725', fontSize: 15, fontWeight: '700' },
   compactCalendarWeek: { flexDirection: 'row', marginBottom: 5 },
   compactCalendarWeekday: { width: '14.285714%', textAlign: 'center', color: '#526078', fontSize: 11, fontWeight: '600' },
   compactCalendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -1013,7 +1010,7 @@ const styles = StyleSheet.create({
   compactCalendarDayMuted: { opacity: 0.35 },
   compactCalendarInRange: { backgroundColor: '#E9E6FF' },
   compactRangeHint: { color: '#6451B8', fontSize: 11, fontWeight: '700', textAlign: 'center', marginBottom: 9 },
-  compactCalendarDaySelected: { backgroundColor: '#0A43A3' },
+  compactCalendarDaySelected: { backgroundColor: '#6451B8' },
   compactCalendarDayText: { color: palette.navy, fontSize: 13, fontWeight: '600' },
   compactCalendarDayTextMuted: { color: '#8B96A8' },
   compactCalendarDayTextSelected: { color: '#FFFFFF', fontWeight: '800' },
