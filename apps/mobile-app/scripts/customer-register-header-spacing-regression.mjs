@@ -9,7 +9,7 @@ const tsconfig = JSON.parse(read('tsconfig.json'));
 
 assert.deepEqual(tsconfig.compilerOptions.paths['@/components/ui'], ['./components/customer-aware-ui']);
 assert.ok(babel.includes("'^@/components/ui$': './components/customer-aware-ui'"));
-assert.ok(active.includes('const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage || addPolicyPage ? 58 : topPaddingFor(topSpacing));'));
+assert.ok(active.includes('const fixedTopPadding = insets.top + (connectedVehicleHero || legalDocumentPage ? 58 : topPaddingFor(topSpacing));'));
 assert.ok(active.includes('{ paddingTop: fixedTopPadding }'));
 assert.match(base, /customerFixedBrandRow: \{ height: 58,/);
 
@@ -48,7 +48,7 @@ assert.match(profile, /pageHeading: \{ marginTop: 0, marginBottom: 0,/);
 assert.match(profile, /hero: \{ minHeight: 122,[^}]*paddingTop: 0, paddingBottom: 4, backgroundColor: 'transparent'/);
 assert.ok(active.includes("const profilePage = normalizeCustomerListPath(pathname) === '/customer/profile';"));
 assert.ok(active.includes("if (pathname === '/customer/group/profile') return '/customer/profile';"));
-assert.ok(active.includes('{!vehicleDetailPage && !profilePage && !addPolicyPage ? <>'));
+assert.ok(active.includes('{!vehicleDetailPage && !profilePage ? <>'));
 assert.ok(active.includes('profilePage && localStyles.profileFixedPageArea'));
 assert.ok(active.includes('profilePage && localStyles.profileScrollBody'));
 assert.match(active, /profileFixedPageArea: \{ paddingBottom: 2 \}/);
