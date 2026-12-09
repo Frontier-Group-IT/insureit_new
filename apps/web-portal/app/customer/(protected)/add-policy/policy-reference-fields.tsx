@@ -37,7 +37,7 @@ export function PolicyCopyDropzone() {
       try { const transfer=new DataTransfer();transfer.items.add(file);input.current.files=transfer.files;handleFile(file); }
       catch { setError("Please use click to upload on this browser."); }
     }}>
-      <UploadCloud size={30} aria-hidden="true" className="text-[#8138cc]"/>
+      <UploadCloud size={24} aria-hidden="true" className="text-[#8138cc]"/>
       <span className="text-xs font-bold text-[#14213e]">Drag &amp; drop file here, or <span className="text-[#8138cc]">click to upload</span></span>
       <span className="text-[11px] text-[#657085]">PDF or image (JPG, PNG, WebP) · Up to 5 MB</span>
       <input ref={input} name="copy" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="sr-only" onChange={e=>handleFile(e.target.files?.[0])}/>
