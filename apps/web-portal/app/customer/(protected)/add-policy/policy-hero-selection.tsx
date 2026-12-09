@@ -98,15 +98,13 @@ export function PolicyVehiclePicker() {
   </div>;
 }
 
-export function PolicyVehicleDetails({customerName}:{customerName:string}) {
+export function PolicyVehicleDetails() {
   const { vehicles, selected } = usePolicySelection();
   const vehicle = vehicles.find(v=>v.id===selected);
   const date = vehicle?.registration_date;
   const displayDate = date ? date.slice(0,10).split("-").reverse().join("/") : "";
   const field = (label:string,value:string|number|null|undefined) => <label>{label}<input className={styles.input} readOnly value={value??""} placeholder="—"/></label>;
   return <div className={styles.fields} aria-live="polite">
-    {field("Customer",customerName)}
-    {field("Registration number",vehicle?.vehicle_no)}
     {field("Registration date",displayDate)}
     {field("Manufacturer",vehicle?.make)}
     <div className={styles.two}>{field("MFG Year",vehicle?.year)}{field("Model",vehicle?.model)}</div>
