@@ -775,9 +775,9 @@ function PremiumCalendarModal({ target, onClose, onSelect, onSelectRange }: { ta
       <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" style={styles.compactCalendarBackdrop} onPress={onClose}>
         <Pressable onPress={event => event.stopPropagation()} style={styles.compactCalendarDialog}>
           <View style={styles.compactCalendarTop}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() - 1, 1))}><MaterialCommunityIcons name="chevron-left" size={22} color={palette.navy} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() - 1, 1))}><MaterialCommunityIcons name="chevron-left" size={22} color="#6451B8" /></Pressable>
             <Text accessibilityRole="header" style={styles.compactCalendarMonth}>{cursor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color="#6451B8" /></Pressable>
           </View>
           {target?.range ? <Text style={styles.compactRangeHint}>{rangeStart ? 'Select end date' : 'Select start date, then end date'}</Text> : null}
           <View style={styles.compactCalendarWeek}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
@@ -872,7 +872,6 @@ function isDuplicateVehicleRegistrationError(error: { code?: string; message?: s
 }
 function parseDate(value: string) { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null; const [year, month, day] = value.split('-').map(Number); const parsed = new Date(year, month - 1, day); if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return null; return parsed; }
 function monthStart(date: Date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
-function buildMonthDays(month: Date) { const first = monthStart(month); const start = new Date(first); start.setDate(first.getDate() - first.getDay()); return Array.from({ length: 42 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return { date, inMonth: date.getMonth() === month.getMonth() }; }); }
 function buildMondayMonthDays(month: Date) { const first = monthStart(month); const offset = (first.getDay() + 6) % 7; const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(); return Array.from({ length: Math.ceil((offset + daysInMonth) / 7) * 7 }, (_, index) => { const date = new Date(first); date.setDate(index - offset + 1); return { date, inMonth: index >= offset && index < offset + daysInMonth }; }); }
 function sameDate(a: Date, b: Date) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 function formatIsoDate(date: Date) { const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }
