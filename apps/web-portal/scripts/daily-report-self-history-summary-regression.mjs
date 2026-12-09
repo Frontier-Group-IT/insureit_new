@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const page = read("../app/reports/(workspace)/daily/page.tsx");
@@ -66,3 +68,33 @@ assert.match(ui, /\$\{data\.category\} \(\$\{data\.selfName\}\)/, "Detail headin
 assert.match(ui, /isOtherActivity \? \([\s\S]*?<th[^>]*>Employee Name<\/th>/, "Employee Name header appears only in Other Activities");
 assert.match(ui, /Historical activity exceeds the safe read limit/, "Caps disclose incomplete counts");
 console.log("Self history category totals, click-through details, source attribution and read-only regression passed.");
+
+ 
+// Execute the actual writer allowlist and report parser together (no database or private values).
+const writer=read("../lib/policy-activity.ts");
+const fieldStart=writer.indexOf("export const POLICY_EDIT_FIELDS = {");
+const fieldEnd=writer.indexOf("} as const;",fieldStart);
+const parserStart=source.indexOf("const POLICY_EDIT_FIELD_LABELS =");
+const parserEnd=source.indexOf("\nfunction auditChangeDetail(",parserStart);
+assert.ok(fieldStart>=0&&fieldEnd>fieldStart&&parserStart>=0&&parserEnd>parserStart);
+const isolated=writer.slice(fieldStart,fieldEnd+"} as const;".length).replace("export const","const")+"\n"+source.slice(parserStart,parserEnd)+"\nObject.assign(globalThis,{policyEditFieldNames,POLICY_EDIT_FIELDS});";
+const js=ts.transpileModule(isolated,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
+const sandbox={};
+runInNewContext(js,sandbox,{timeout:1000});
+const parse=changed_fields=>sandbox.policyEditFieldNames({changed_fields});
+assert.equal(parse(["Policy number changed (values hidden)","Remarks changed (values hidden)"]),"Policy number, Remarks");
+assert.equal(parse(["Policy number changed (values hidden)"]),"Policy number");
+assert.equal(parse(["Sum insured / IDV: ₹10,000.00 → ₹20,000.00","OD premium: ₹100.00 → ₹200.00","TP premium: ₹300.00 → ₹400.00","Add-on premium: ₹20.00 → ₹50.00","CPA amount: ₹10.00 → ₹30.00","Policy expiry date changed (values hidden)"]),"Sum insured / IDV, OD premium, TP premium, Add-on premium, CPA amount, Policy expiry date");
+for(const fields of Object.values(sandbox.POLICY_EDIT_FIELDS)){
+  for(const label of Object.values(fields)){
+    assert.equal(parse([label+" changed (values hidden)"]),label);
+    assert.equal(parse([label+": private old value → private new value"]),label);
+    assert.equal(parse([label]),label);
+  }
+}
+assert.equal(parse(["Remarks changed (values hidden)","Remarks","Policy number: PRIVATE → PRIVATE"]),"Remarks, Policy number");
+assert.equal(parse(["Unknown private narrative","constructor","__proto__","Premium totals recalculated (source edit not recorded)"]),"Changed fields not recorded");
+assert.equal(parse(null),"Changed fields not recorded");
+assert.equal(parse([]),"Changed fields not recorded");
+assert.equal(sandbox.policyEditFieldNames(null),"Changed fields not recorded");
+console.log("Daily Report policy edit label extraction, shared audit coverage, historical compatibility and value privacy passed.");

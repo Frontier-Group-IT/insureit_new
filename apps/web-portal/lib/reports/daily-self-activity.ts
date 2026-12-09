@@ -1,4 +1,5 @@
 import "server-only";
+import { POLICY_EDIT_FIELDS } from "@/lib/policy-activity";
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
 import { effectivePolicyIntakeBucket } from "@/lib/policy-intake-status-buckets";
 import { aiQueueEnabled, loadAiQueueDisplay } from "@/lib/ai-policy-onboarding-queue-server";
@@ -96,37 +97,23 @@ const CHANGE_FIELDS:Record<string,{label:string;money?:boolean}>={
 };
 // Field labels only: audit changed_fields entries can contain premiums, private values,
 // or narrative notes. Never render these strings verbatim in the activity column.
-const POLICY_EDIT_FIELD_LABELS:Record<string,string>={
-  "sum insured / idv":"Sum insured / IDV",
-  "employee count":"Employee count",
-  "annual wages":"Annual wages",
-  "non-motor sum insured":"Non-Motor sum insured",
-  "add-on premium":"Add-on premium",
-  "od premium":"OD premium",
-  "tp premium":"TP premium",
-  "net premium":"Net premium",
-  "gross premium":"Gross premium",
-  "premium":"Premium",
-  "policy number":"Policy number",
-  "policy status":"Policy status",
-  "status":"Status",
-  "insurer":"Insurer",
-  "idv":"IDV",
-};
+const POLICY_EDIT_FIELD_LABELS = new Map<string,string>([
+  ...Object.values(POLICY_EDIT_FIELDS).flatMap(fields => Object.values(fields).map(label => [label.toLowerCase(), label] as const)),
+  ["status","Status"],
+  ["idv","IDV"],
+]);
 function policyEditFieldNames(newValue:unknown):string {
   const fallback="Changed fields not recorded";
   if(!newValue || typeof newValue!=="object" || Array.isArray(newValue)) return fallback;
   const changed=(newValue as Record<string,unknown>).changed_fields;
   if(!Array.isArray(changed)) return fallback;
   const labels:string[]=[];
-  for(const item of changed) {
+  for(const item of changed.slice(0,30)) {
     if(typeof item!=="string") continue;
-    // Values and explanatory text follow the field name in these audit entries.
-    // Ignore narrative notes such as "Premium totals recalculated (source edit not recorded)".
-    const name=item.split(":")[0].replace(/ changed \\(values hidden\\).*$/i,"").trim().toLowerCase();
-    const label=POLICY_EDIT_FIELD_LABELS[name];
+    // Extract only the allowlisted field name, never its historical values or remarks.
+    const name=item.split(":")[0].replace(/ changed \(values hidden\)$/i,"").trim().toLowerCase();
+    const label=POLICY_EDIT_FIELD_LABELS.get(name);
     if(label && !labels.includes(label)) labels.push(label);
-    if(labels.length===5) break;
   }
   return labels.length ? labels.join(", ") : fallback;
 }

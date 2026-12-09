@@ -109,7 +109,7 @@ function materiallyLater(updatedAt: string | null | undefined, createdAt: string
   return timestamp(updatedAt) - timestamp(createdAt) > 1000;
 }
 
-const POLICY_EDIT_FIELDS = {
+export const POLICY_EDIT_FIELDS = {
   policy: {
     policy_no: "Policy number", status: "Policy status", business_line: "Business line",
     policy_type: "Policy category", policy_product: "Policy product", insurance_company_id: "Insurer",
