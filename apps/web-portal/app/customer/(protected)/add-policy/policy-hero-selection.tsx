@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CarFront, ShieldCheck } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { CarFront, ShieldCheck, Search, ChevronDown } from "lucide-react";
 import { usePolicySelection } from "@/components/customer-portal/customer-policy-selections";
 import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
@@ -28,6 +28,7 @@ export function PolicyHeroVehicle({accountId}: {accountId: string}) {
     src = "/api/customer/vehicle-image-preview?" + params;
   }
   return <div className={styles.heroVehicle}>
+    <img className={styles.policyBackdrop} src="/assets/customer-add-policy-blue-clipboard.svg" alt="" aria-hidden="true"/>
     {src ? <FittedVehicleArtwork key={selected + src} src={src} alt={make+" "+model} className={styles.vehicleImage} eager fallback={<><GreyVehicle/><span className={styles.artNotice}>Model artwork unavailable</span></>}/> : <GreyVehicle/>}
   </div>;
 }
@@ -54,4 +55,60 @@ export function PolicyInsurerIcon({companies}: {companies:Company[]}) {
 export function PolicyInsurerField({companies}: {companies:Company[]}) {
   const {insurer,setInsurer}=usePolicySelection();
   return <label>Insurer *<select name="insurer" required value={insurer} onChange={e=>setInsurer(e.target.value)} className={styles.input}><option value="">Select insurer</option>{companies.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>;
+}
+
+/** Account-scoped searchable selector; the original required select remains the submitted field. */
+export function PolicyVehiclePicker() {
+  const { vehicles, blocked, selected, setSelected } = usePolicySelection();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const inputId = useId();
+  const listId = useId();
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const vehicle = vehicles.find(v => v.id === selected);
+  const normalize = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const filtered = vehicles.filter(v => normalize(v.vehicle_no).includes(normalize(query)) || [v.make,v.model].filter(Boolean).join(" ").toLowerCase().includes(query.toLowerCase()));
+  function choose(id: string) {
+    if (blocked.includes(id)) return;
+    setSelected(id); setQuery(""); setOpen(false); inputRef.current?.focus();
+  }
+  return <div className={styles.selector} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget)) {setOpen(false);setQuery("");}}}>
+    <label htmlFor={inputId} className={styles.selectorLabel}><CarFront size={18}/> Select Vehicle <span aria-hidden="true">*</span></label>
+    <p className={styles.selectorHint}>Choose your registered vehicle</p>
+    <div className={styles.searchBox}>
+      <Search size={15} aria-hidden="true"/>
+      <input ref={inputRef} id={inputId} role="combobox" autoComplete="off" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-required="true" placeholder="Search vehicle number" value={open ? query : vehicle?.vehicle_no ?? ""} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{
+        if(e.key==="Escape"){setOpen(false);setQuery("");}
+        if(e.key==="ArrowDown"){e.preventDefault();setOpen(true);requestAnimationFrame(()=>document.getElementById(listId)?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus());}
+        if(e.key==="Enter"&&open){e.preventDefault();const available=filtered.filter(v=>!blocked.includes(v.id));if(available.length===1)choose(available[0].id);}
+      }}/>
+      <button type="button" aria-label="Toggle registered vehicles" onClick={()=>{if(open){setOpen(false);setQuery("");}else{inputRef.current?.focus();setOpen(true);}}}><ChevronDown size={16}/></button>
+    </div>
+    <select ref={selectRef} className={styles.nativeSelection} aria-label="Selected vehicle" tabIndex={-1} name="vehicle" required value={selected} onChange={e=>setSelected(e.target.value)} onInvalid={()=>{setOpen(true);inputRef.current?.focus();}}>
+      <option value="">Select a vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id} disabled={blocked.includes(v.id)}>{v.vehicle_no}</option>)}
+    </select>
+    {open && <div id={listId} role="listbox" aria-label="Registered vehicles" className={styles.vehicleOptions} onKeyDown={e=>{
+      if(e.key==="Escape"){e.preventDefault();setOpen(false);setQuery("");inputRef.current?.focus();}
+      if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));const index=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(index+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length]?.focus();}
+    }}>
+      {filtered.length ? filtered.map(v=><button key={v.id} type="button" role="option" aria-selected={selected===v.id} disabled={blocked.includes(v.id)} onClick={()=>choose(v.id)}><strong>{v.vehicle_no}</strong><small>{blocked.includes(v.id)?"Active policy exists":[v.make,v.model].filter(Boolean).join(" ")}</small></button>) : <p role="status">No matching vehicles</p>}
+    </div>}
+    {vehicles.length>0 && vehicles.every(v=>blocked.includes(v.id)) && <p role="status" className={styles.selectorHint}>All linked vehicles already have active policies.</p>}
+  </div>;
+}
+
+export function PolicyVehicleDetails({customerName}:{customerName:string}) {
+  const { vehicles, selected } = usePolicySelection();
+  const vehicle = vehicles.find(v=>v.id===selected);
+  const date = vehicle?.registration_date;
+  const displayDate = date ? date.slice(0,10).split("-").reverse().join("/") : "";
+  const field = (label:string,value:string|number|null|undefined) => <label>{label}<input className={styles.input} readOnly value={value??""} placeholder="—"/></label>;
+  return <div className={styles.fields} aria-live="polite">
+    {field("Customer",customerName)}
+    {field("Registration number",vehicle?.vehicle_no)}
+    {field("Registration date",displayDate)}
+    {field("Manufacturer",vehicle?.make)}
+    <div className={styles.two}>{field("MFG Year",vehicle?.year)}{field("Model",vehicle?.model)}</div>
+  </div>;
 }

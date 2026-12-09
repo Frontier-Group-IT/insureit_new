@@ -1,29 +1,35 @@
 .page{color:#14213e}
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:210px;display:flex;align-items:flex-start;border:1px solid #fff;border-radius:15px;background:#fbf5f7 url('/assets/BANNERCA2.jpeg') center / cover no-repeat;box-shadow:0 3px 12px #172b4d08}
-.heroCopy{position:relative;z-index:1;width:49%;padding:16px 24px}
-.eyebrow{display:inline-flex;gap:6px;align-items:center;background:#fce5e9;color:#b81534;border-radius:20px;padding:5px 10px;font-size:11px;font-weight:700}
-.hero h1{font-size:clamp(30px,4vw,52px);line-height:1.1;font-weight:900;margin:6px 0;color:#14213e}
-.hero h1 span{color:#c81035}.hero p{font-size:14px;line-height:1.5;color:#475569;max-width:420px}
-.steps{display:flex;align-items:center;justify-content:space-between;gap:14px;background:white;border:1px solid #e4e6ed;border-radius:12px;padding:10px 16px}
-.steps a{display:flex;flex:1;justify-content:center;align-items:center;gap:8px;color:#14213e;font-size:12px;font-weight:700;padding:6px 10px;border-radius:22px;white-space:nowrap}
-.steps a:first-child,.steps a:focus-visible{background:#fce5e9;color:#c81035}.steps b{display:grid;place-items:center;width:27px;height:27px;background:#e9edf3;border-radius:50%}.steps a:first-child b{background:#c81035;color:white}.steps>span{height:1px;flex:0 1 10%;min-width:12px;background:#d5dbe4}
-.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
-.card{min-width:0;overflow:hidden;border:1px solid #e1e5ed;border-radius:13px;background:white;box-shadow:0 3px 10px #172b4d08;scroll-margin-top:16px}
-.heading{display:flex;align-items:center;gap:9px;background:#f7f7fa;border-bottom:1px solid #eceef2;padding:9px 13px;font-size:15px;font-weight:800;color:#14213e}
-.heading>span{display:grid;place-items:center;width:30px;height:29px;background:#fce5e9;border-radius:7px;color:#c81035}
-.fields{padding:12px;display:grid;gap:12px;min-width:0}.fields label{font-size:12px;font-weight:600;color:#14213e;min-width:0}
-.three,.four{display:grid;gap:10px;min-width:0}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}
-.input,.fields select{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:38px;margin-top:5px;padding:7px 9px;border:1px solid #dce1e9;border-radius:8px;background:#fafbfc;color:#14213e;font-size:12px;outline:none}
-.input:focus,.fields select:focus{border-color:#c81035;box-shadow:0 0 0 2px #fce5e9}.input:disabled{opacity:.65;background:#f0f2f5}
-.amount{min-width:0}.check{display:flex;align-items:center;gap:4px;white-space:normal}.check input{accent-color:#c81035}
-.dropzone{min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;padding:12px;border:1px dashed #b9c2cf;background:#fafbfc;border-radius:10px;cursor:pointer}
-.dropzone:focus-within,.dragging{outline:2px solid #c81035;background:#fff1f3}
-@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr)}.heroCopy{width:53%}}
-@media(max-width:620px){.hero{min-height:145px}.heroCopy{width:65%;padding:14px}.hero p{font-size:11px}.steps{justify-content:flex-start;overflow-x:auto;gap:3px;padding:6px}.steps a{font-size:10px;padding:5px;gap:4px}.steps>span{display:none}.three,.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* Keep the vehicle card intrinsic; compact coverage options match its ordinary 61px field block. */
-@media(min-width:1101px){.grid>#policy-step-coverage{align-self:stretch;display:flex;flex-direction:column}.grid>#policy-step-coverage>.fields{flex:1;align-content:center}}
-
-.back{position:absolute;z-index:3;top:12px;right:12px;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 16px;border:1px solid #e1cfd7;border-radius:8px;background:white;color:#14213e;font-size:12px;font-weight:700}.back:hover{background:#fff1f3}.back:focus-visible{outline:2px solid #c81035;outline-offset:2px}
-.heroVehicle{position:absolute;right:2%;bottom:0;width:45%;height:95%;display:flex;align-items:center;justify-content:center;pointer-events:none}.vehicleImage{width:100%;height:100%;object-fit:contain}.headerLogo{width:26px;height:25px;object-fit:contain}.artNotice{position:absolute;bottom:0;right:0;background:#fff;border-radius:5px;padding:2px 5px;color:#475569;font-size:10px}
-@media(max-width:620px){.hero{min-height:175px}.heroCopy{width:58%;padding:14px}.hero h1{font-size:clamp(27px,6vw,34px)}.heroVehicle{right:2%;width:42%;height:62%}.hero{background-position:center right}.heroCopy{background:linear-gradient(90deg,#fff9,transparent)}.back{top:8px;right:8px}.steps a{flex:1;white-space:normal;min-width:0;text-align:center}.steps>span{display:none}}
+.hero{position:relative;isolation:isolate;min-height:220px;display:flex;align-items:flex-start;border:1px solid #dce8fa;border-radius:14px;background:linear-gradient(152deg,#e8f0ff 0%,#dce9ff 48%,#c2dcff 100%);box-shadow:0 3px 12px #172b4d08}
+.hero:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(148deg,transparent 54%,#b7d3fa66 54%,#b7d3fa66 72%,transparent 72%);z-index:-1}
+.heroCopy{position:relative;z-index:4;width:40%;padding:16px 22px}
+.hero h1{display:flex;align-items:center;gap:13px;font-size:clamp(25px,2.6vw,36px);line-height:1.15;font-weight:850;color:#14213e;margin:0 0 14px}
+.heroIcon{display:grid;place-items:center;width:43px;height:43px;background:#fff;border-radius:10px;color:#14213e;box-shadow:0 3px 10px #24447714}
+.selector{position:relative;max-width:290px;padding:10px 12px;background:#f7faff;border:1px solid #cbd9ed;border-radius:10px;box-shadow:0 2px 5px #12284d06}
+.selectorLabel{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:#14213e}.selectorLabel svg{color:#2163ba}.selectorLabel span{color:#c81035}
+.selectorHint{font-size:11px;color:#64748b;margin:3px 0 7px}
+.searchBox{display:flex;align-items:center;gap:6px;min-height:36px;border:1px solid #cbd6e6;background:white;border-radius:7px;padding:0 8px;color:#64748b}
+.searchBox:focus-within{outline:2px solid #86b8fa}.searchBox input{min-width:0;flex:1;width:100%;background:transparent;outline:none;font-size:12px;color:#14213e}.searchBox button{padding:4px;color:#14213e}
+.nativeSelection{position:absolute;bottom:12px;left:12px;width:1px;height:1px;opacity:0;pointer-events:none}
+.vehicleOptions{position:absolute;top:calc(100% - 4px);left:12px;right:12px;z-index:10;max-height:220px;overflow:auto;border:1px solid #cbd6e6;background:#fff;border-radius:8px;box-shadow:0 8px 24px #14213e25}
+.vehicleOptions button{width:100%;text-align:left;display:grid;gap:3px;padding:8px 10px;border-bottom:1px solid #edf1f8;font-size:12px}.vehicleOptions button:hover,.vehicleOptions button:focus-visible{background:#eaf3ff;outline:2px solid #86b8fa;outline-offset:-2px}.vehicleOptions button:disabled{color:#8491a5;background:#f6f7fa;cursor:not-allowed}.vehicleOptions small,.vehicleOptions p{font-size:11px;color:#64748b}.vehicleOptions p{padding:10px}
+.heroVehicle{position:absolute;right:4%;top:2%;width:58%;height:95%;display:flex;align-items:center;justify-content:center;pointer-events:none}.vehicleImage{position:relative;z-index:1;width:80%;height:100%;object-fit:contain}.policyBackdrop{position:absolute;right:0;top:4%;width:32%;height:88%;object-fit:contain}.artNotice{position:absolute;bottom:0;right:0;z-index:2;background:#fff;border-radius:5px;padding:2px 5px;color:#475569;font-size:10px}
+.back{position:absolute;z-index:5;top:10px;right:10px;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 14px;border:1px solid #cbd9ed;border-radius:8px;background:white;color:#14213e;font-size:12px;font-weight:700}.back:hover{background:#f1f6ff}.back:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.steps{display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border:1px solid #e4e6ed;border-radius:12px;padding:7px 12px}
+.steps a{display:flex;flex:1;justify-content:center;align-items:center;gap:8px;color:#14213e;font-size:12px;font-weight:700;padding:5px 8px;border-radius:22px;white-space:nowrap}.steps a:first-child,.steps a:focus-visible{background:#fce5ed;color:#c81045}.steps b{display:grid;place-items:center;width:25px;height:25px;background:#e9edf3;border-radius:50%}.steps a:first-child b{background:#c81045;color:white}.steps>span{height:1px;flex:0 1 10%;min-width:12px;background:#d5dbe4}
+.grid{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,71fr);gap:10px;align-items:start}
+.card{min-width:0;border:1px solid #e1e5ed;border-radius:12px;background:white;box-shadow:0 3px 10px #172b4d08;scroll-margin-top:16px;padding:6px}
+.heading{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:14px;font-weight:800;color:#14213e;border-radius:8px}
+.heading>span{display:grid;place-items:center;width:28px;height:28px;border-radius:7px}.vehicleHeading{background:#fcebf1}.vehicleHeading>span{background:#fbd9e7;color:#d82760}.insuranceHeading{background:#eee8fc}.insuranceHeading>span{background:#b984f1;color:#fff}.uploadHeading{background:#f5f0fd}.uploadHeading>span{background:#e9dcfb;color:#8138cc}
+.headerLogo{width:25px;height:25px;object-fit:contain}
+.insuranceGrid{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:9px;align-items:start;padding:5px}
+.fields{padding:9px;display:grid;gap:8px;min-width:0}.fields label{font-size:12px;font-weight:600;color:#14213e;min-width:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.input,.fields select{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:34px;margin-top:4px;padding:6px 8px;border:1px solid #dce1e9;border-radius:7px;background:#fff;color:#14213e;font-size:12px;outline:none}
+.input:focus,.fields select:focus{border-color:#8b5bd8;box-shadow:0 0 0 2px #eee8fc}.input:disabled{opacity:.65;background:#f0f2f5}.input[readonly]{background:#fafbfc}
+.amount{min-width:0}.check{display:flex;align-items:center;gap:4px;white-space:normal}.check input{accent-color:#8138cc}
+.uploadCard{min-width:0;border:1px solid #eeebf4;border-radius:10px;padding:5px;background:white}.uploadBody{padding:8px 3px 3px}
+.dropzone{min-height:142px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:12px;border:1px solid #ded9ed;background:#f7f7fe;border-radius:9px;cursor:pointer}
+.dropzone:focus-within,.dragging{outline:2px solid #8138cc;background:#f1eafd}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,32fr) minmax(0,68fr)}.insuranceGrid{grid-template-columns:minmax(0,1fr)}.heroCopy{width:45%}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.insuranceGrid{grid-template-columns:minmax(0,1fr)}.hero{min-height:200px}.heroCopy{width:54%;padding:12px}.heroVehicle{right:1%;width:46%;height:75%;top:20%}.hero h1{font-size:23px}.heroIcon{width:32px;height:32px}.steps{gap:3px;padding:5px}.steps a{font-size:10px;white-space:normal;text-align:center;min-width:0}.steps>span{display:none}}
+@media(max-width:420px){.hero{min-height:240px}.heroCopy{width:100%;padding:12px}.heroVehicle{right:0;top:35px;width:47%;height:75px}.selector{margin-top:60px;max-width:none}.hero h1{margin-bottom:5px}.back{font-size:10px;padding:3px 8px}.two{grid-template-columns:minmax(0,1fr)}}

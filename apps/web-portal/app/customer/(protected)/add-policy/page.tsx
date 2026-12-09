@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck, Layers, UploadCloud } from "lucide-react";
-import { PolicyHeroVehicle, PolicyManufacturerIcon, PolicyInsurerIcon, PolicyInsurerField } from "./policy-hero-selection";
+import { ShieldCheck, UploadCloud } from "lucide-react";
+import { PolicyHeroVehicle, PolicyManufacturerIcon, PolicyInsurerIcon, PolicyInsurerField, PolicyVehiclePicker, PolicyVehicleDetails } from "./policy-hero-selection";
 import { OptionalPolicyAmount, PolicyCopyDropzone } from "./policy-reference-fields";
 import styles from "./add-policy-reference.module.css";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
 import { getCustomerWebSession } from "@/lib/customer-web";
 import { resolveCustomerWebScope, loadCustomerWebVehicles, loadCustomerWebPolicies } from "@/lib/customer-web-data";
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
-import { CustomerPolicySelectionProvider, CustomerPolicyVehicleField, CustomerPolicyProductField, CustomerPolicyCoverageCards } from "@/components/customer-portal/customer-policy-selections";
+import { CustomerPolicySelectionProvider, CustomerPolicyProductField } from "@/components/customer-portal/customer-policy-selections";
 import { CustomerPolicySaveForm, type PolicySaveState } from "./customer-policy-save-form";
 
 export const dynamic = "force-dynamic";
@@ -86,54 +86,52 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
   const today = new Date().toISOString().slice(0, 10);
   return <div className={`customer-add-policy-page w-full space-y-3 ${styles.page}`}>
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-policy"/>
-<CustomerPolicySelectionProvider vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
-    <header className={styles.hero}>
-      <div className={styles.heroCopy}>
-        <span className={styles.eyebrow}><ShieldCheck size={15}/>Policy Management</span>
-        <h1>Add <span>Policy</span></h1>
-        <p>Add an insurance policy for your vehicle and keep all your insurance records up to date.</p>
-      </div>
-      <PolicyHeroVehicle accountId={account.id}/>
-      <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className={styles.back}>Back</Link>
-    </header>
-    <nav aria-label="Policy form sections" className={styles.steps}>
-      <a href="#policy-step-vehicle"><b>1</b>Vehicle Details</a><span aria-hidden="true"/>
-      <a href="#policy-step-details"><b>2</b>Policy Details</a><span aria-hidden="true"/>
-      <a href="#policy-step-coverage"><b>3</b>Coverage &amp; Premium</a>
-    </nav>
+<CustomerPolicySelectionProvider key={account.id} vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
     <CustomerPolicySaveForm action={save} accountId={account.id}>
-
-        <input type="hidden" name="account" value={account.id}/>
-        <div className={styles.grid}>
-          <section id="policy-step-vehicle" className={styles.card}>
-            <h2 className={styles.heading}><span><PolicyManufacturerIcon/></span>Vehicle Information</h2>
-            <div className={styles.fields}><CustomerPolicyVehicleField numberOnly/></div>
-          </section>
-          <section id="policy-step-coverage" className={styles.card}>
-            <h2 className={styles.heading}><span><Layers size={19}/></span>Coverage Plan</h2>
-            <div className={styles.fields}><CustomerPolicyCoverageCards/></div>
-          </section>
-          <section id="policy-step-details" className={styles.card}>
-            <h2 className={styles.heading}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Policy Details</h2>
+      <input type="hidden" name="account" value={account.id}/>
+      <header className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <h1><span className={styles.heroIcon}><ShieldCheck size={24}/></span>Add Policy</h1>
+          <PolicyVehiclePicker/>
+        </div>
+        <PolicyHeroVehicle accountId={account.id}/>
+        <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className={styles.back}>Back</Link>
+      </header>
+      <nav aria-label="Policy form sections" className={styles.steps}>
+        <a href="#policy-step-vehicle"><b>1</b>Vehicle Details</a><span aria-hidden="true"/>
+        <a href="#policy-step-details"><b>2</b>Policy Details</a><span aria-hidden="true"/>
+        <a href="#policy-step-coverage"><b>3</b>Coverage &amp; Premium</a>
+      </nav>
+      <div className={styles.grid}>
+        <section id="policy-step-vehicle" className={styles.card}>
+          <h2 className={`${styles.heading} ${styles.vehicleHeading}`}><span><PolicyManufacturerIcon/></span>Vehicle Details</h2>
+          <PolicyVehicleDetails customerName={account.customer_name || account.contact_name || ""}/>
+        </section>
+        <section id="policy-step-details" className={styles.card}>
+          <h2 className={`${styles.heading} ${styles.insuranceHeading}`}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Insurance Details</h2>
+          <div className={styles.insuranceGrid}>
             <div className={styles.fields}>
-              <div className={styles.three}>
+              <div className={styles.two}>
                 <PolicyInsurerField companies={companies.data||[]}/>
                 <label>Policy Number *<input required name="number" maxLength={100} placeholder="Enter policy number" className={inputClass}/></label>
-                <CustomerPolicyProductField referenceStyle/>
               </div>
-              <div className={styles.four}>
+              <div id="policy-step-coverage"><CustomerPolicyProductField referenceStyle/></div>
+              <div className={styles.two}>
                 <label>Start Date *<input required type="date" name="start" className={inputClass}/></label>
                 <label>End Date *<input required type="date" name="end" className={inputClass}/></label>
+              </div>
+              <div className={styles.two}>
                 <OptionalPolicyAmount name="idv" label="IDV"/>
                 <OptionalPolicyAmount name="premium" label="Premium"/>
               </div>
             </div>
-          </section>
-          <section id="policy-step-save" className={styles.card}>
-            <h2 className={styles.heading}><span><UploadCloud size={19}/></span>Upload Policy Copy</h2>
-            <div className={styles.fields}><PolicyCopyDropzone/></div>
-          </section>
-        </div>
+            <section id="policy-step-save" className={styles.uploadCard}>
+              <h3 className={`${styles.heading} ${styles.uploadHeading}`}><span><UploadCloud size={19}/></span>Upload Policy Copy</h3>
+              <div className={styles.uploadBody}><PolicyCopyDropzone/></div>
+            </section>
+          </div>
+        </section>
+      </div>
     </CustomerPolicySaveForm>
     </CustomerPolicySelectionProvider>
     <p className="text-xs leading-5 text-[#718096]">Your policy will be added to your account as an external policy. The customer-authorized service verifies vehicle ownership and keeps other customers’ records private.</p>
