@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Uploaded by the project owner. Bundled locally for offline use.
 // ROAD.jpeg is the actual blue Suzuki; ROED.jpeg is the real aerial road.
+const partnerLogo = require('../assets/partner-app-icon.jpg');
 const car = require('../assets/partner-intro/blue-suzuki-rear.jpeg');
 const road = require('../assets/partner-intro/road-aerial.jpeg');
 
@@ -76,6 +77,7 @@ export function PartnerOpeningAnimation() {
         <Image source={road} resizeMode="stretch" style={{ width, height }} />
       </Animated.View>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 24) + 14 }]}>
+        <Image source={partnerLogo} resizeMode="contain" style={styles.brandMark} />
         <Text style={styles.logo}>insureit</Text>
         <Text style={styles.tagline}>YOUR SAFETY, OUR PROMISE</Text>
         <Text style={styles.partner}>PARTNER</Text>
@@ -107,6 +109,7 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: '#F6FAFF', overflow: 'hidden', zIndex: 30000, elevation: 30000 },
   roadStrip: { position: 'absolute', left: 0, right: 0 },
   header: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  brandMark: { width: 65, height: 65, borderRadius: 18, marginBottom: 5 },
   logo: { fontSize: 38, color: '#071D49', fontWeight: '900', backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 16, borderRadius: 16, overflow: 'hidden' },
   tagline: { marginTop: 4, color: '#071D49', fontWeight: '900', fontSize: 9, letterSpacing: 0.7, backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, overflow: 'hidden' },
   partner: { marginTop: 6, fontSize: 12, fontWeight: '900', letterSpacing: 2, color: '#071D49', backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 15, paddingVertical: 5, borderRadius: 14, overflow: 'hidden' },
