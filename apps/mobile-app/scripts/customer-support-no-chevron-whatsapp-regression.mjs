@@ -11,7 +11,7 @@ assert.match(support, /<Pressable key=\{item\.title\} accessibilityRole="button"
 assert.match(support, /filteredEnquiries\.map\(\(item\) => \(/);
 assert.match(support, /filteredTickets\.map\(\(ticket\) => \(/);
 assert.match(support, /router\.push\(\{ pathname: '\/customer\/support-ticket-detail'/);
-assert.match(support, /router\.push\(\{ pathname: '\/customer\/service-enquiry-detail'/);
+assert.match(support, /item\.service_type === 'support_ticket' \? '\/customer\/support-ticket-detail' : '\/customer\/service-enquiry-detail'/);
 assert.match(support, /onPress=\{\(\) => void callPhone\(fallbackPhone\)\}/);
 assert.match(support, /async function callPhone\(phone: string\)/);
 assert.match(support, /Linking\.openURL\(`tel:/);
