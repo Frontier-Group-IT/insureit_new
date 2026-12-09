@@ -71,7 +71,7 @@ export default function AddVehicleScreen() {
   const [roadTaxExpiryDate, setRoadTaxExpiryDate] = useState('');
   const [nationalPermitExpiryDate, setNationalPermitExpiryDate] = useState('');
   const [localPermitExpiryDate, setLocalPermitExpiryDate] = useState('');
-  const [dateTarget, setDateTarget] = useState<{ label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean } | null>(null);
+  const [dateTarget, setDateTarget] = useState<{ label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean; range?: { start: string; end: string } } | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorPopup, setErrorPopup] = useState<ErrorPopupState>(null);
   const [rcLookupState, setRcLookupState] = useState<RcLookupState>('idle');
@@ -516,7 +516,7 @@ export default function AddVehicleScreen() {
           <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
           <MaskedCodeField locked={policyNumberFetchedLocked} icon="identifier" label="Policy no." value={policyNo} onChangeText={setPolicyNo} />
           <View style={styles.twoColumnRow}>
-            <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy start date', value: policyStartDate, onChange: (value) => { setPolicyStartDate(value); setPolicyEndDate((current) => current || defaultPolicyEndDate(value)); }, autoEnd: true })} /></View>
+            <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy validity range', value: policyStartDate, onChange: setPolicyStartDate, range: { start: policyStartDate, end: policyEndDate } })} /></View>
             <View style={styles.column}><ReadonlyDateField label="End date" value={policyEndDate} /></View>
           </View>
           <View style={styles.twoColumnRow}>
@@ -535,7 +535,7 @@ export default function AddVehicleScreen() {
           <Pressable accessibilityRole="button" accessibilityState={{ busy: saving, disabled: saving || rcLookupState === 'loading' }} disabled={saving || rcLookupState === 'loading'} onPress={save} style={({ pressed }) => [styles.saveButton, (pressed || saving || rcLookupState === 'loading') && styles.actionDim]}>{saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}<Text style={styles.saveText}>{saving ? 'Saving...' : 'Save Vehicle'}</Text></Pressable>
         </View>
       </View>
-      <PremiumCalendarModal target={dateTarget} onClose={() => setDateTarget(null)} onSelect={(value) => { dateTarget?.onChange(value); setDateTarget(null); }} />
+      <PremiumCalendarModal target={dateTarget} onClose={() => setDateTarget(null)} onSelect={(value) => { dateTarget?.onChange(value); setDateTarget(null); }} onSelectRange={(start, end) => { setPolicyStartDate(start); setPolicyEndDate(end); setDateTarget(null); }} />
       <Modal visible={Boolean(rcSuccessPopup)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setRcSuccessPopup('')}>
         <View style={styles.fetchPopupOverlay}>
           <View style={styles.fetchPopupCard}>
@@ -754,11 +754,22 @@ function PremiumDateField({ label, value, onPress }: { label: string; value: str
   return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.dateButton}><View style={styles.dateIcon}><MaterialCommunityIcons name="calendar-month-outline" size={17} color="#0A43A3" /></View><Text style={[styles.dateValue, !value && styles.datePlaceholder]} numberOfLines={1}>{value ? formatDisplayDate(value) : 'Select date'}</Text></Pressable></View>;
 }
 
-function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean } | null; onClose: () => void; onSelect: (value: string) => void }) {
+function PremiumCalendarModal({ target, onClose, onSelect, onSelectRange }: { target: { label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean; range?: { start: string; end: string } } | null; onClose: () => void; onSelect: (value: string) => void; onSelectRange: (start: string, end: string) => void }) {
   const [cursor, setCursor] = useState(() => monthStart(parseDate(target?.value ?? '') ?? new Date()));
+  const [rangeStart, setRangeStart] = useState<string | null>(null);
   const selected = parseDate(target?.value ?? '');
+  const startDate = parseDate(rangeStart ?? target?.range?.start ?? '');
+  const endDate = rangeStart ? null : parseDate(target?.range?.end ?? '');
+  const chooseDate = (value: string) => {
+    if (!target?.range) { onSelect(value); return; }
+    if (!rangeStart) { setRangeStart(value); return; }
+    const first = value < rangeStart ? value : rangeStart;
+    const last = value < rangeStart ? rangeStart : value;
+    setRangeStart(null);
+    onSelectRange(first, last);
+  };
   const days = useMemo(() => buildMonthDays(cursor), [cursor]);
-  useEffect(() => { if (target) setCursor(monthStart(parseDate(target.value) ?? new Date())); }, [target]);
+  useEffect(() => { if (target) { setCursor(monthStart(parseDate(target.value) ?? new Date())); setRangeStart(null); } }, [target]);
   return (
     <Modal visible={Boolean(target)} transparent animationType="fade" presentationStyle="overFullScreen" onRequestClose={onClose}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" style={styles.compactCalendarBackdrop} onPress={onClose}>
@@ -768,13 +779,15 @@ function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: 
             <Text accessibilityRole="header" style={styles.compactCalendarMonth}>{cursor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable>
           </View>
+          {target?.range ? <Text style={styles.compactRangeHint}>{rangeStart ? 'Select end date' : 'Select start date, then end date'}</Text> : null}
           <View style={styles.compactCalendarWeek}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
           <View style={styles.compactCalendarGrid}>{days.map((day, index) => {
-            const chosen = Boolean(selected && sameDate(selected, day.date));
-            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={formatDisplayDate(formatIsoDate(day.date))} accessibilityState={{ selected: chosen }} onPress={() => onSelect(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]}>{day.date.getDate()}</Text></Pressable>;
+            const chosen = Boolean(target?.range ? ((startDate && sameDate(startDate, day.date)) || (endDate && sameDate(endDate, day.date))) : (selected && sameDate(selected, day.date)));
+            const inRange = Boolean(target?.range && startDate && endDate && day.date > startDate && day.date < endDate);
+            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={formatDisplayDate(formatIsoDate(day.date))} accessibilityState={{ selected: chosen }} onPress={() => chooseDate(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, inRange && styles.compactCalendarInRange, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]}>{day.date.getDate()}</Text></Pressable>;
           })}</View>
           <View style={styles.compactCalendarActions}>
-            <Pressable accessibilityRole="button" onPress={() => onSelect(formatIsoDate(new Date()))} style={styles.compactCalendarToday}><Text style={styles.compactCalendarTodayText}>Today</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => chooseDate(formatIsoDate(new Date()))} style={styles.compactCalendarToday}><Text style={styles.compactCalendarTodayText}>Today</Text></Pressable>
             <Pressable accessibilityRole="button" onPress={onClose} style={styles.compactCalendarDone}><Text style={styles.compactCalendarDoneText}>Close</Text></Pressable>
           </View>
         </Pressable>
@@ -998,6 +1011,8 @@ const styles = StyleSheet.create({
   compactCalendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   compactCalendarDay: { width: '14.285714%', height: 39, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   compactCalendarDayMuted: { opacity: 0.35 },
+  compactCalendarInRange: { backgroundColor: '#E9E6FF' },
+  compactRangeHint: { color: '#6451B8', fontSize: 11, fontWeight: '700', textAlign: 'center', marginBottom: 9 },
   compactCalendarDaySelected: { backgroundColor: '#0A43A3' },
   compactCalendarDayText: { color: palette.navy, fontSize: 13, fontWeight: '600' },
   compactCalendarDayTextMuted: { color: '#8B96A8' },
