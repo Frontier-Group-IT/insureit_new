@@ -110,22 +110,24 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
         <section id="policy-step-details" className={styles.card}>
           <h2 className={`${styles.heading} ${styles.insuranceHeading}`}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Insurance Details</h2>
           <div className={styles.insuranceGrid}>
-            <div className={styles.fields}>
+            <div className={`${styles.fields} ${styles.insuranceRows}`}>
               <div className={styles.two}>
                 <PolicyInsurerField companies={companies.data||[]}/>
                 <label>Policy Number *<input required name="number" maxLength={100} placeholder="Enter policy number" className={inputClass}/></label>
               </div>
               <div className={styles.two}>
+                <div id="policy-step-coverage" className={styles.productField}><CustomerPolicyProductField referenceStyle/></div>
                 <label>Start Date *<input required type="date" name="start" className={inputClass}/></label>
-                <label>End Date *<input required type="date" name="end" className={inputClass}/></label>
               </div>
               <div className={styles.two}>
+                <label>End Date *<input required type="date" name="end" className={inputClass}/></label>
                 <OptionalPolicyAmount name="idv" label="IDV"/>
+              </div>
+              <div className={styles.two}>
                 <OptionalPolicyAmount name="premium" label="Premium"/>
               </div>
             </div>
             <div className={styles.insuranceAside}>
-              <div id="policy-step-coverage" className={styles.productField}><CustomerPolicyProductField referenceStyle/></div>
               <section id="policy-step-save" className={styles.uploadCard}>
                 <h3 className={`${styles.heading} ${styles.uploadHeading}`}><span><UploadCloud size={19}/></span>Upload Policy Copy</h3>
                 <div className={styles.uploadBody}><PolicyCopyDropzone/></div>

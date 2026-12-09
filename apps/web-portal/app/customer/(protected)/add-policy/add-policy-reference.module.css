@@ -15,22 +15,28 @@
 .back{position:absolute;z-index:5;top:10px;right:10px;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 14px;border:1px solid #cbd9ed;border-radius:8px;background:white;color:#14213e;font-size:12px;font-weight:700}.back:hover{background:#f1f6ff}.back:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .steps{display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border:1px solid #e4e6ed;border-radius:12px;padding:5px 10px}
 .steps a{display:flex;flex:1;justify-content:center;align-items:center;gap:8px;color:#14213e;font-size:12px;font-weight:700;padding:5px 8px;border-radius:22px;white-space:nowrap}.steps a:first-child,.steps a:focus-visible{background:#e5f8f6;color:#187c75}.steps b{display:grid;place-items:center;width:25px;height:25px;background:#e9edf3;border-radius:50%}.steps a:first-child b{background:#238c85;color:white}.steps>span{height:1px;flex:0 1 10%;min-width:12px;background:#d5dbe4}
-.grid{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,71fr);gap:8px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,71fr);gap:8px;align-items:stretch}
 .card{min-width:0;border:1px solid #e1e5ed;border-radius:12px;background:white;box-shadow:0 3px 10px #172b4d08;scroll-margin-top:16px;padding:6px}
 .heading{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:14px;font-weight:800;color:#14213e;border-radius:8px}
 .heading>span{display:grid;place-items:center;width:28px;height:28px;border-radius:7px}.vehicleHeading,.insuranceHeading,.uploadHeading{background:transparent;border-radius:0;border-bottom:1px solid #edf0f4}.vehicleHeading>span{background:#e5f8f6;color:#238c85}.insuranceHeading>span{background:#b984f1;color:#fff}.uploadHeading>span{background:#e9dcfb;color:#8138cc}
 .headerLogo{width:25px;height:25px;object-fit:contain}
-.insuranceGrid{display:grid;grid-template-columns:minmax(0,66fr) minmax(0,34fr);gap:9px;align-items:start;padding:5px}
-.insuranceAside{min-width:0;display:grid;gap:6px;padding:6px 6px 6px 0}.productField{min-width:0;scroll-margin-top:16px}.productField label{font-size:12px;font-weight:600;color:#14213e}.productField select{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:34px;margin-top:4px;padding:6px 8px;border:1px solid #dce1e9;border-radius:7px;background:#fff;color:#14213e;font-size:12px}.productField select:focus{border-color:#8b5bd8;box-shadow:0 0 0 2px #eee8fc}
-.fields{padding:6px;display:grid;gap:6px;min-width:0}.fields label{font-size:12px;font-weight:600;color:#14213e;min-width:0}
+.insuranceGrid{display:grid;grid-template-columns:minmax(0,66fr) minmax(0,34fr);gap:9px;align-items:stretch;padding:5px}
+.insuranceAside{min-width:0;display:flex;flex-direction:column;padding:6px 6px 6px 0}.productField{min-width:0;scroll-margin-top:16px}.productField label{font-size:12px;font-weight:600;color:#14213e}.productField select{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:34px;margin-top:4px;padding:6px 8px;border:1px solid #dce1e9;border-radius:7px;background:#fff;color:#14213e;font-size:12px}.productField select:focus{border-color:#8b5bd8;box-shadow:0 0 0 2px #eee8fc}
+.fields{padding:6px;display:grid;gap:6px;min-width:0}
+.insuranceRows{grid-template-rows:repeat(4,minmax(0,1fr))}
+.vehicleRows{padding:6px;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+.vehicleFieldRow{min-width:0;display:flex;align-items:center;gap:8px}
+.vehicleFieldIcon{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#edf4fc;color:#14213e}
+.vehicleFieldLabel{min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px;align-items:center;font-size:12px;font-weight:650;color:#14213e}
+.vehicleFieldLabel .input{margin-top:0}.fields label{font-size:12px;font-weight:600;color:#14213e;min-width:0}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
 .input,.fields select{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:34px;margin-top:4px;padding:6px 8px;border:1px solid #dce1e9;border-radius:7px;background:#fff;color:#14213e;font-size:12px;outline:none}
 .input:focus,.fields select:focus{border-color:#8b5bd8;box-shadow:0 0 0 2px #eee8fc}.input:disabled{opacity:.65;background:#f0f2f5}.input[readonly]{background:#fafbfc}
 .amount{min-width:0}.check{display:flex;align-items:center;gap:4px;white-space:normal}.check input{accent-color:#8138cc}
-.uploadCard{min-width:0;border:1px solid #eeebf4;border-radius:10px;padding:4px;background:white}.uploadBody{padding:4px 2px 2px}
-.dropzone{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:8px;border:1px solid #ded9ed;background:#f7f7fe;border-radius:9px;cursor:pointer}
+.uploadCard{min-width:0;flex:1;display:flex;flex-direction:column;border:1px solid #eeebf4;border-radius:10px;padding:4px;background:white}.uploadBody{padding:4px 2px 2px;flex:1;display:flex;min-height:0}.uploadBody>div{width:100%;display:flex;flex-direction:column;min-height:0}
+.dropzone{min-height:140px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:8px;border:1px solid #ded9ed;background:#f7f7fe;border-radius:9px;cursor:pointer}
 .dropzone:focus-within,.dragging{outline:2px solid #8138cc;background:#f1eafd}
-@media(max-width:1100px){.grid{grid-template-columns:minmax(0,32fr) minmax(0,68fr)}.insuranceGrid{grid-template-columns:minmax(0,1fr)} .insuranceAside{padding:0 6px 6px}.heroCopy{width:45%}}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,32fr) minmax(0,68fr)}.insuranceGrid{grid-template-columns:minmax(0,1fr)}.insuranceAside{padding:0 6px 6px}.dropzone{min-height:150px}.heroCopy{width:45%}}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.insuranceGrid{grid-template-columns:minmax(0,1fr)} .hero{min-height:180px;background-size:auto 100%}.heroCopy{width:54%;padding:12px}.heroVehicle{right:25%;width:24%;height:76%;top:12%}.hero h1{font-size:23px}.heroIcon{width:32px;height:32px}.steps{gap:3px;padding:5px}.steps a{font-size:10px;white-space:normal;text-align:center;min-width:0}.steps>span{display:none}}
 @media(max-width:420px){.hero{min-height:220px;background-size:auto 100%}.heroCopy{width:100%;padding:12px}.heroVehicle{right:35%;top:35px;width:42%;height:75px}.selector{margin-top:60px;max-width:none}.hero h1{margin-bottom:5px}.back{font-size:10px;padding:3px 8px}.two{grid-template-columns:minmax(0,1fr)}}
 
