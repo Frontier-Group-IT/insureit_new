@@ -5,7 +5,7 @@ assert.match(s, /selectedVehicle \? <CustomerVehicleArtwork vehicle=\{selectedVe
 assert.match(s, /defaultPolicyVehicle = require\('\.\.\/\.\.\/assets\/vehicles\/pcp-car.webp'\)/);
 assert.match(s, /setSelectedVehicleId\(vehicle.id\)/);
 assert.match(s, /setSelectedVehicleId\(routeVehicle.id\)/);
-assert.match(s, /Keep your vehicle insured and secure/);
+assert.doesNotMatch(s, /Keep your vehicle insured and secure/);
 assert.ok(!s.includes('function FormSection'));
 assert.match(s, /Policy Validity/);
 assert.match(s, /Upload Policy Copy/);
@@ -28,48 +28,42 @@ assert.equal((s.match(/>₹<\/Text>/g)||[]).length, 1);
 console.log('Customer Add Policy reference and dynamic artwork contracts passed.');
 
 const selector = readFileSync(new URL('../components/anchored-search-select.tsx', import.meta.url), 'utf8');
+const wrapper = readFileSync(new URL('../components/customer-aware-ui.tsx', import.meta.url), 'utf8');
+const config = readFileSync(new URL('../tsconfig.json', import.meta.url), 'utf8');
+
+// Real Customer Screens are routed to customer-aware-ui, not the base ui.tsx.
+assert.match(config, /"\.\/components\/customer-aware-ui"/);
+assert.match(s, /pinnedCustomerTitle="Add Policy"/);
+assert.match(wrapper, /addPolicyPage && pinnedCustomerTitle/);
+assert.match(wrapper, /styles?=\{localStyles\.addPolicyPinnedHeading\}/);
+assert.match(wrapper, /normalizedPath === '\/customer\/add-policy'\) stickyCount = 0/);
+assert.match(wrapper, /addPolicyPage && localStyles\.addPolicyScrollBody/);
+assert.match(s, /policyHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
+assert.match(s, /heroArtworkWrap: \{[^\n]*width: '100%', height: 210/);
+assert.doesNotMatch(s, /heroSubtitle|heroGlow|heroWave|heroShield/);
+assert.match(s, /selectedVehicle \? <CustomerVehicleArtwork vehicle=\{selectedVehicle\} fitHero/);
+assert.match(s, /<View style=\{styles\.policyHero\}>[\s\S]*?<View style=\{styles\.formCard\}>/);
+console.log('Add Policy fixed heading and scrollable centered artwork contracts passed.');
+
+// All three selectors render their choices in a modal, never expanding the form.
 assert.match(s, /getVehicleBrandLogoSource\(selectedVehicle\?\.make\)/);
 assert.match(s, /getInsurerLogoSource\(selectedInsurer\?\.name\)/);
 assert.match(s, /selectedMeta=\{selectedInsurer\?\.branch_name/);
 assert.match(s, /disabled: protection.get\(vehicle.id\)\?\.blocking/);
 assert.match(s, /!protection.get\(vehicle.id\)\?\.blocking/);
-assert.match(s, /policyHero: \{[^\n]*alignItems: 'center'/);
-assert.doesNotMatch(s, /policyHero: \{ minHeight: 150/);
-assert.equal((s.match(/\n\s+fixedInput\n/g)||[]).length, 2);
+assert.equal((s.match(/\n\s+fixedInput\n/g)||[]).length, 3);
+assert.equal((s.match(/\n\s+inlineInput\n/g)||[]).length, 0);
+assert.match(s, /function PolicyTypeDropdown\([\s\S]*?<AnchoredSearchSelect/);
+assert.match(s, /options=\{options\.filter\(type =>/);
+assert.match(s, /onSelect=\{option => \{ setQuery\(''\); onSelect\(option\.id\); \}\}/);
+assert.match(s, /vehicleOpen \|\| insurerOpen \|\| policyTypeOpen \? "stable" : "aware"/);
+assert.match(selector, /!inline && \(!fixedInput \|\| open\) \? <Modal/);
 assert.match(selector, /const menuTop = fixedInput \? fixedTop/);
 assert.match(selector, /fixedBottom - fixedTop - 8/);
-assert.match(selector, /if \(!open \|\| fixedInput \|\| inline\) return/);
 assert.match(selector, /disabled=\{option.disabled\}/);
-console.log('Add Policy compact header, catalog logos and fixed selector contracts passed.');
-
-assert.match(s, /topSpacing="customer-register"/);
-assert.match(s, /compactTitle: \{[^\n]*fontSize: 29/);
-assert.match(s, /heroArtworkWrap: \{[^\n]*height: 104/);
-assert.equal((s.match(/\n\s+inlineInput\n/g)||[]).length, 2);
-assert.match(selector, /const inline = inlineInput;/);
-assert.doesNotMatch(selector, /inlineOnAndroid/);
-assert.match(selector, /<View ref=\{anchorRef\} collapsable=\{false\} onLayout=/);
-assert.match(selector, /inline && styles.stableInputShell/);
-assert.match(selector, /stableInputShell: \{ height: 48, minHeight: 48/);
-assert.match(selector, /inline && open \? <TextInput/);
-assert.match(selector, /inlineVisibleBottom - anchor.y - anchor.height - 10/);
-assert.match(selector, /inline && open && inlineResultsHeight >= 24 \? <View style=\{styles.inlineResults\}>\{optionList\}/);
-assert.match(selector, /!inline && \(!fixedInput \|\| open\) \? <Modal/);
-assert.match(selector, /nestedScrollEnabled=\{inline\}/);
+assert.match(wrapper, /const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable'/);
+assert.match(wrapper, /Platform\.OS === 'ios' && !stablePolicySelector \? 'padding'/);
 assert.match(s, /setInsurerOpen\(false\); setVehicleOpen/);
 assert.match(s, /setVehicleOpen\(false\); setInsurerOpen/);
-const wrapper = readFileSync(new URL('../components/customer-aware-ui.tsx', import.meta.url), 'utf8');
-assert.match(wrapper, /const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable'/);
-assert.match(wrapper, /Platform.OS === 'ios' && !stablePolicySelector \? 'padding'/);
-assert.match(wrapper, /InlineSelectorScrollContext.Provider value=\{selectorScrollOffset\}/);
-assert.match(s, /referenceFieldRow: \{ flexDirection: 'row', alignItems: 'flex-start'/);
-console.log('Cross-platform Add Policy inline selector contracts passed.');
-
-// Policy Type choices must overlay Policy Validity rather than reflow the form.
-assert.match(s, /<View style=\{\[styles\.twoColumnRow, policyTypeOpen && styles\.policyTypeRowOpen\]\}>/);
-assert.match(s, /policyTypeRowOpen: \{ zIndex: 30, elevation: 12 \}/);
-assert.match(s, /selectMenu: \{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, zIndex: 31, elevation: 15, maxHeight: 260/);
-assert.match(s, /\{open \? <View style=\{styles\.selectMenu\}>\{options\.map\(\(type\) =>/);
-assert.match(s, /onSelect=\{\(value\) => \{ setPolicyType\(value\); setPolicyTypeOpen\(false\); \}\}/);
 assert.match(s, /<View style=\{styles\.validityCard\}>/);
-console.log('Customer Add Policy Policy Type floating overlay contract passed.');
+console.log('Add Policy vehicle, insurer and policy type floating modal selector contracts passed.');
