@@ -77,7 +77,7 @@ export default function HelpFaqsScreen() {
       <Text style={styles.helpTitle}>Still need help?</Text>
       <Text style={styles.helpBody}>Our support team is here to help with policies, vehicles and claims.</Text>
       <View style={styles.helpActions}>
-        <Pressable accessibilityRole="button" onPress={() => void Linking.openURL('tel:+916264911014')} style={styles.chatButton}><MaterialCommunityIcons name="phone-outline" size={16} color={roleTheme.customer.accent} /><Text style={styles.chatText}>Call us</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => void Linking.openURL('tel:+919355500571')} style={styles.chatButton}><MaterialCommunityIcons name="phone-outline" size={16} color={roleTheme.customer.accent} /><Text style={styles.chatText}>Call us</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.push('/customer/raise-support-ticket')} style={styles.ticketButton}><MaterialCommunityIcons name="plus" size={16} color="#FFFFFF" /><Text style={styles.ticketText}>Create ticket</Text></Pressable>
       </View>
     </View>
