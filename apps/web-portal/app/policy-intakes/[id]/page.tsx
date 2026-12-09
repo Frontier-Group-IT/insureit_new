@@ -205,7 +205,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
           <p className="bg-[#EDF4FF] px-3 py-3 text-[12px] font-bold text-[#17365D]">Review Status</p>
-          <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Detail Fetch" value={data.ocr_status==="completed"?"Fetched Policy & Vehicle Details":data.ocr_status==="failed"?"Policy & Vehicle Fetch Needs Attention":data.ocr_status==="processing"||data.status==="processing"?"Fetching Policy & Vehicle Details...":"Policy & Vehicle Details Queued"} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>
+          <div className="space-y-1 px-3 py-3"><SideMeta label="Workflow" value={statusLabel(data, Boolean(duplicateMatch))} tone="blue" /><SideMeta label="Detail Fetch" value={ocrLabel(data.ocr_status)} tone={data.ocr_status==="failed"?"red":data.ocr_status==="completed"?"green":"amber"} /><SideMeta label="Reviewer" value={reviewerName} tone="neutral" /></div>
         </section>
         {duplicateMatch ? <section className="rounded-2xl border border-[#DCE5EF] bg-white p-3 text-rose-900 shadow-sm">
           <p className="text-[8px] font-bold uppercase tracking-[.08em]">Duplicate policy intake</p>
