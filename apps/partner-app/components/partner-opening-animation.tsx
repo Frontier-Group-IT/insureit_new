@@ -71,7 +71,7 @@ export function PartnerOpeningAnimation() {
       style={[styles.overlay, { opacity: fadeOut }]}
       accessibilityLabel="INSUREIT Partner opening animation"
     >
-      <Animated.View style={[styles.roadStrip, { height: height * 2, transform: [{ translateY: roadShift }] }]}>
+      <Animated.View style={[styles.roadStrip, { height: height * 2, top: -height, transform: [{ translateY: roadShift }] }]}>
         <Image source={road} resizeMode="stretch" style={{ width, height }} />
         <Image source={road} resizeMode="stretch" style={{ width, height }} />
       </Animated.View>
@@ -105,7 +105,7 @@ export function PartnerOpeningAnimation() {
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: '#F6FAFF', overflow: 'hidden', zIndex: 30000, elevation: 30000 },
-  roadStrip: { position: 'absolute', left: 0, right: 0, top: 0, marginTop: -900 },
+  roadStrip: { position: 'absolute', left: 0, right: 0 },
   header: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   logo: { fontSize: 38, color: '#071D49', fontWeight: '900', backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 16, borderRadius: 16, overflow: 'hidden' },
   tagline: { marginTop: 4, color: '#071D49', fontWeight: '900', fontSize: 9, letterSpacing: 0.7, backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, overflow: 'hidden' },
