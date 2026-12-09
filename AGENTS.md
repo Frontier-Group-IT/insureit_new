@@ -1,4 +1,4 @@
-- **2026-12-09 — Customer Web Vehicles save success popup:** IMPLEMENTED on `ui/customer-vehicle-added-success-dialog-20261209`: replace added=1 inline banner with centered compact white success dialog matching reference (green check, heading, short message, separator, purple OK), auto dismiss after 1000ms with no visible timer text, consume added parameter via history.replaceState. Preserve vehicle list, save and account navigation. Web regression in canonical CI; CI, merge, deployment and authenticated visual QA pending.
+- **2026-12-09 — Customer Web Vehicles save success popup (PR #5734):** IMPLEMENTED on `ui/customer-vehicle-added-success-dialog-20261209`; replace the `added=1` inline banner with a compact centered green-check success dialog, purple OK, 1000ms auto-dismiss and one-time flag consumption while retaining account/query parameters. Preserve save and Vehicles register; no database changes. Merged-base Web CI and authenticated production visual QA pending; publish only after successful gate.
 
 - **2026-12-09 — PR #5736 merge synchronization:** prior Web Portal CI passed; reconciled current main with the existing Add Policy branch, retaining both documentation histories and the identical reference JPEG. All four Add Policy source/regression blobs preserved unchanged. Fresh merged-base CI and authenticated visual QA pending; no merge/deployment authorized.
 
@@ -363,6 +363,8 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-09 — Customer native Add Vehicle heading and scrolling artwork:** IMPLEMENTED on `ui/customer-add-vehicle-scrollable-artwork-20261209`; first child is the accessible Add Vehicle heading with compact Customer header spacing, so the effective Customer wrapper pins only the heading and scrolls the transparent vehicle image with the form. Existing image lookup, RC fetch, validation, save, navigation and keyboard configuration unchanged. Mobile regressions updated; CI and device visual QA UNVERIFIED. No merge, OTA, native build or migration authorized.
 
 - **2026-12-09 — Customer native Support, Help & FAQs and ticket/report compact headers:** IMPLEMENTED on `ui/customer-support-heading-compact-20261209`; four rendered screens reuse existing 8dp Customer Register header gap and 6dp heading-to-content margin, remove page-heading subtitles without changing title typography. Report a Problem preserves password/OTP/PIN/pattern and attachment safety guidance near the upload control. Shared Screen, form workflow, tickets, FAQ search, navigation, backend and permissions unchanged. New mobile CI regression; CI/device visual QA UNVERIFIED. No merge/OTA/native build/migration without approval.
 
