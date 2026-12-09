@@ -84,7 +84,7 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
 
   const inputClass = styles.input;
   const today = new Date().toISOString().slice(0, 10);
-  return <div className={`customer-add-policy-page w-full space-y-3 ${styles.page}`}>
+  return <div className={`customer-add-policy-page w-full space-y-2 ${styles.page}`}>
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-policy"/>
 <CustomerPolicySelectionProvider key={account.id} vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
     <CustomerPolicySaveForm action={save} accountId={account.id}>
@@ -105,7 +105,7 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
       <div className={styles.grid}>
         <section id="policy-step-vehicle" className={styles.card}>
           <h2 className={`${styles.heading} ${styles.vehicleHeading}`}><span><PolicyManufacturerIcon/></span>Vehicle Details</h2>
-          <PolicyVehicleDetails customerName={account.customer_name || account.contact_name || ""}/>
+          <PolicyVehicleDetails/>
         </section>
         <section id="policy-step-details" className={styles.card}>
           <h2 className={`${styles.heading} ${styles.insuranceHeading}`}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Insurance Details</h2>
@@ -115,7 +115,6 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
                 <PolicyInsurerField companies={companies.data||[]}/>
                 <label>Policy Number *<input required name="number" maxLength={100} placeholder="Enter policy number" className={inputClass}/></label>
               </div>
-              <div id="policy-step-coverage"><CustomerPolicyProductField referenceStyle/></div>
               <div className={styles.two}>
                 <label>Start Date *<input required type="date" name="start" className={inputClass}/></label>
                 <label>End Date *<input required type="date" name="end" className={inputClass}/></label>
@@ -125,15 +124,17 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
                 <OptionalPolicyAmount name="premium" label="Premium"/>
               </div>
             </div>
-            <section id="policy-step-save" className={styles.uploadCard}>
-              <h3 className={`${styles.heading} ${styles.uploadHeading}`}><span><UploadCloud size={19}/></span>Upload Policy Copy</h3>
-              <div className={styles.uploadBody}><PolicyCopyDropzone/></div>
-            </section>
+            <div className={styles.insuranceAside}>
+              <div id="policy-step-coverage" className={styles.productField}><CustomerPolicyProductField referenceStyle/></div>
+              <section id="policy-step-save" className={styles.uploadCard}>
+                <h3 className={`${styles.heading} ${styles.uploadHeading}`}><span><UploadCloud size={19}/></span>Upload Policy Copy</h3>
+                <div className={styles.uploadBody}><PolicyCopyDropzone/></div>
+              </section>
+            </div>
           </div>
         </section>
       </div>
     </CustomerPolicySaveForm>
     </CustomerPolicySelectionProvider>
-    <p className="text-xs leading-5 text-[#718096]">Your policy will be added to your account as an external policy. The customer-authorized service verifies vehicle ownership and keeps other customers’ records private.</p>
   </div>;
 }
