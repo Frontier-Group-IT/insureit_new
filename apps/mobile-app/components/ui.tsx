@@ -190,19 +190,17 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
       ) : null}
       {hasFixedContentHeader ? <View style={[styles.fixedContentHeader, whiteBackground && styles.whiteContent]}>{fixedContentHeader}</View> : null}
       {hasPinnedCustomerTitle ? (
-        <>
-          <View pointerEvents="none" style={{ height: insets.top + 58, backgroundColor: palette.navy }} />
-          <View style={[styles.pinnedCustomerTitle, whiteBackground && styles.whiteContent]}>
-            <Text accessibilityRole="header" style={styles.pinnedCustomerTitleText} numberOfLines={1}>{pinnedCustomerTitle}</Text>
-          </View>
-        </>
+        <View pointerEvents="none" style={[styles.pinnedCustomerTitle, { top: insets.top + 58 }, whiteBackground && styles.whiteContent]}>
+          <Text accessibilityRole="header" style={styles.pinnedCustomerTitleText} numberOfLines={1}>{pinnedCustomerTitle}</Text>
+        </View>
       ) : null}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined} style={[styles.keyboard, whiteBackground && styles.whiteContent]}>
         <ScrollView
           ref={scrollRef}
           style={[styles.screen, whiteBackground && styles.whiteContent]}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, (hasFixedContentHeader || hasPinnedCustomerTitle) && { paddingTop: 0 }, whiteBackground && styles.whiteContent]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, hasFixedContentHeader && { paddingTop: 0 }, hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }, whiteBackground && styles.whiteContent]}
           keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled={hasPinnedCustomerTitle}
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
           showsVerticalScrollIndicator={showVerticalScrollIndicator}
           contentInsetAdjustmentBehavior={connectedVehicleHero || hasFixedContentHeader ? 'never' : undefined}
@@ -634,7 +632,7 @@ export const styles = StyleSheet.create({
   whiteContent: { backgroundColor: '#FFFFFF' },
   inFlowCustomerBrandRow: { position: 'relative', top: 0, flexShrink: 0, zIndex: 0 },
   fixedContentHeader: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 4, backgroundColor: '#EEF7FF', flexShrink: 0 },
-  pinnedCustomerTitle: { flexShrink: 0, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5EDF5' },
+  pinnedCustomerTitle: { position: 'absolute', left: 0, right: 0, zIndex: 21, elevation: 21, minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5EDF5' },
   pinnedCustomerTitleText: { color: palette.navy, fontSize: 18, lineHeight: 24, fontWeight: Platform.OS === 'ios' ? '600' : '800' },
   screen: { flex: 1, backgroundColor: 'transparent' },
   safeArea: { flex: 1, backgroundColor: '#EEF7FF' },
