@@ -35,3 +35,8 @@ assert.match(page,/Status: <span className="rounded-full bg-\[#CFE4FF\]/);
 assert.match(page,/ml-auto flex min-w-0 items-center gap-3/);
 assert.match(page,/max-w-\[260px\]/);
 console.log("Compact single-row Insurance Record header reference verified");
+
+assert.match(page,/data\.status==="in_review" \|\| \(data\.status==="processing"/,"In Review and active fetch display spinner");
+assert.match(page,/\!duplicateMatch\?<LoaderCircle/,"Duplicate states must not show active-review spinner");
+assert.match(page,/title=\{statusLabel\(data,Boolean\(duplicateMatch\)\)\}/,"Right pill retains real workflow status");
+console.log("In Review state displays spinner in the reference header");
