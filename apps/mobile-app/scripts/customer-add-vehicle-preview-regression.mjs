@@ -73,7 +73,7 @@ assert.match(page, /pinnedCustomerTitle="Add Vehicle"/);
 assert.match(screen, /hasPinnedCustomerTitle = customerHeader && showProfile/);
 assert.ok(screen.includes('top: insets.top + 58'));
 assert.match(screen, /styles.pinnedCustomerTitleText/);
-assert.match(screen, /hasPinnedCustomerTitle && \\{ paddingTop: insets.top \\+ 58 \\+ 52 \\}/);
+assert.ok(screen.includes('hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }'));
 assert.ok(screen.includes("whiteContent: { backgroundColor: '#FFFFFF' }"));
 assert.match(page, /<View style=\{styles.formCard\}>/);
 assert.doesNotMatch(page, /<Card style=\{styles.formCard\}>/);
