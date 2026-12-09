@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const page=readFileSync(new URL("../app/policy-intakes/[id]/page.tsx",import.meta.url),"utf8");
-assert.match(page,/bg-gradient-to-r from-\\[#062D7E\\]/);
+assert.ok(page.includes("bg-gradient-to-r from-[#062D7E]"), "Navy Insurance Record hero present");
 assert.match(page,/aria-label="Intake overview"/);
 assert.match(page,/lg:grid-cols-\[minmax\(0,1fr\)_290px\]/);
 assert.match(page,/<details open className="group/);
