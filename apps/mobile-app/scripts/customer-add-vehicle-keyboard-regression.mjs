@@ -17,4 +17,13 @@ assert.ok(screen.includes("awareKeyboardLayout && keyboardVisible && { paddingBo
 assert.ok(screen.includes('keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}'), 'Enable user-controlled keyboard dismissal');
 assert.ok(form.includes('Vehicle ownership')&&form.includes('Vehicle specification')&&form.includes('Policy details · Optional'), 'Existing form sections remain intact');
 assert.ok(form.includes('onPress={save}')&&form.includes('onFetch={() => void fetchRcDetails()}'), 'Save and RC lookup unchanged');
+const selector=read('../components/anchored-search-select.tsx');
+assert.ok(selector.includes('const adjustedMenuTop = keyboardAwareOverlay && keyboardTop !== null'));
+assert.ok(selector.includes('maxHeight: adjustedMenuMaxHeight'));
+assert.match(form,/function MakeDropdown[\s\S]*?fixedInput[\s\S]*?anchorSearchAtField[\s\S]*?keyboardAwareOverlay/);
+assert.match(form,/function SearchInsurer[\s\S]*?fixedInput[\s\S]*?anchorSearchAtField[\s\S]*?keyboardAwareOverlay/);
+assert.ok(form.includes('transparent animationType="fade" presentationStyle="overFullScreen"'));
+assert.ok(form.includes('compactCalendarBackdrop: { flex: 1'));
+assert.ok(!form.includes('presentationStyle="fullScreen"'));
+console.log('Add Vehicle floating dropdown and compact date popup contracts passed.');
 console.log('Customer Add Vehicle keyboard-aware scrolling contract passed.');
