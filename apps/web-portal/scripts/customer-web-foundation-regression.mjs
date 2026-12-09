@@ -379,6 +379,7 @@ assert(vehicleOnboardingCss.includes('gap:6px;align-items:stretch') && vehicleOn
 assert(addVehiclePage.includes('customer-add-vehicle-page space-y-1.5') && addVehicleForm.includes('space-y-1.5 disabled:opacity-70'), "Compact page and form section spacing");
 
 assert(vehicleRc.includes("Find Vehicle by RC Number") && vehicleRc.includes('htmlFor="customer-rc-registration"') && vehicleRc.includes('aria-describedby={account?"customer-rc-help":undefined}'), "Highlighted RC lookup retains associated accessible label and help");
-assert(vehicleOnboardingCss.includes("background:#eaf2fc;border:1px solid #a4bedd") && vehicleOnboardingCss.includes('.vehicle-onboarding-search input[name="registration"]:focus-visible'), "RC search has prominent blue treatment and visible keyboard focus");
+assert(vehicleOnboardingCss.includes(".customer-add-vehicle-page .vehicle-onboarding-search{background:#fff;border:1px solid #a4bedd") && vehicleOnboardingCss.includes('.vehicle-onboarding-search input[name="registration"]:focus-visible{outline:2px solid #3478c6') && vehicleOnboardingCss.includes(".vehicle-onboarding-search:focus-within{border-color:#5289ca}"), "RC search has approved white treatment, visible border and keyboard focus");
+assert(vehicleRc.includes("bg-[#15364E] px-3 text-[12px] font-semibold text-white"), "Preserve the navy Fetch RC button and white text");
 assert(vehicleOnboardingCss.includes('[data-customer-theme="dark"] .customer-add-vehicle-page .vehicle-onboarding-search'), "RC search supports customer dark theme");
 assert(vehicleRc.includes('bg-[#15364E]') && vehicleRc.includes('onClick={()=>void lookup()}'), "Preserve navy Fetch RC button and original action");
