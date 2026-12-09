@@ -85,6 +85,8 @@ jobs:
 
       - name: Customer Home touch isolation regression
         run: node apps/mobile-app/scripts/customer-home-touch-isolation-regression.mjs
+      - name: Customer Support no chevrons or WhatsApp regression
+        run: node apps/mobile-app/scripts/customer-support-no-chevron-whatsapp-regression.mjs
       - name: Customer support and FAQ compact headings regression
         run: node apps/mobile-app/scripts/customer-support-compact-headings-regression.mjs
       - name: Customer register effective header spacing regression
