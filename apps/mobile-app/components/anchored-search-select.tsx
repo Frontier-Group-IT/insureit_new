@@ -37,6 +37,7 @@ export function AnchoredSearchSelect({
   hideLeadingIcon = false,
   fixedInput = false,
   anchorSearchAtField = false,
+  keyboardAwareOverlay = false,
   inlineInput = false,
   selectedMeta,
   selectedLogo,
@@ -60,6 +61,7 @@ export function AnchoredSearchSelect({
   hideLeadingIcon?: boolean;
   fixedInput?: boolean;
   anchorSearchAtField?: boolean;
+  keyboardAwareOverlay?: boolean;
   inlineInput?: boolean;
   selectedMeta?: string | null;
   selectedLogo?: ImageSourcePropType | null;
@@ -158,6 +160,10 @@ export function AnchoredSearchSelect({
   const inlineKeyboardBoundary = keyboardTop == null ? viewport.height - insets.bottom : keyboardTop - (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0);
   const inlineVisibleBottom = Math.min(viewport.height - (keyboardTop == null ? insets.bottom : 0), inlineKeyboardBoundary);
   const inlineResultsHeight = anchor.height > 0 ? Math.max(0, Math.min(270, Math.floor(inlineVisibleBottom - anchor.y - anchor.height - 10))) : 0;
+  // Keep floating search results visible when the phone keyboard opens.
+  const keyboardBoundary = keyboardTop === null ? windowSize.height : Math.min(windowSize.height, keyboardTop - (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0));
+  const adjustedMenuTop = keyboardAwareOverlay && keyboardTop !== null ? Math.min(menuTop, Math.max(insets.top + 8, keyboardBoundary - 210)) : menuTop;
+  const adjustedMenuMaxHeight = keyboardAwareOverlay && keyboardTop !== null ? Math.max(90, Math.min(330, keyboardBoundary - adjustedMenuTop - 8)) : menuMaxHeight;
   const customValue = query.trim();
   const hasExactOption = options.some((option) => option.label.trim().toLowerCase() === customValue.toLowerCase());
 
@@ -273,9 +279,9 @@ export function AnchoredSearchSelect({
               anchorSearchAtField && styles.anchorAtFieldMenu,
               {
                 left: menuLeft,
-                top: menuTop,
+                top: adjustedMenuTop,
                 width: menuWidth,
-                maxHeight: menuMaxHeight,
+                maxHeight: adjustedMenuMaxHeight,
               },
             ]}
           >
