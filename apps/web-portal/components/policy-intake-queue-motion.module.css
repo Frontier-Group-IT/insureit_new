@@ -1,27 +1,35 @@
-/* Quiet Policy Intake Queue badges: stable pill backgrounds, borders and dimensions. */
-/* Only the small status dot changes opacity almost imperceptibly. */
-@keyframes queueDotBreathe {
-  0%, 100% { opacity: .78; }
-  50% { opacity: 1; }
+/* Always-on, restrained motion for Policy Intake Queue indicators only.
+ * The pill background, border, outline, text and wrapper never animate. */
+@keyframes queueIndicatorBreathe {
+  0%, 100% { opacity: .60; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+@keyframes queueIconNudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+@keyframes queueClockTilt {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
 }
 @keyframes queueFetching {
   to { transform: rotate(360deg); }
 }
-.badge {
-  display: inline-flex;
-}
-/* No animation on the pill itself or its surrounding wrappers. */
+.badge { display: inline-flex; }
+/* Only tiny status dots breathe; never select the status pill itself. */
 .badge :global([data-register-status] > span:first-child),
 .badge[data-register-status] > span:first-child,
 .badge > span:first-child:not([data-register-status]) {
-  animation: queueDotBreathe 8s ease-in-out infinite;
+  transform-origin: center;
+  animation: queueIndicatorBreathe 3.2s ease-in-out infinite;
 }
-/* Queued icons and Motor icons remain still; only actual fetching spins. */
-.queued { }
+/* The vehicle and queued clock are distinguishably alive but barely move. */
+.badge > svg { animation: queueIconNudge 3.8s ease-in-out infinite; }
+.queued svg { transform-origin: center; animation: queueClockTilt 2.8s ease-in-out infinite; }
 .fetching svg { transform-origin: center; animation: queueFetching 2.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .badge :global([data-register-status] > span:first-child),
   .badge[data-register-status] > span:first-child,
   .badge > span:first-child:not([data-register-status]),
-  .fetching svg { animation: none !important; }
+  .badge > svg, .queued svg, .fetching svg { animation: none !important; }
 }
