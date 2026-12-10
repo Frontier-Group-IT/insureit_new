@@ -23,7 +23,7 @@ type ScreenTopSpacing = 'default' | 'compact' | 'tight' | 'legacy' | 'customer-r
 // Opt out of automatic keyboard-driven layout movement on long, manually scrollable forms.
 type ScreenKeyboardLayout = 'automatic' | 'stable' | 'aware';
 
-export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', scrollTargetY = null, showVerticalScrollIndicator = false, fixedContentHeader, pinnedCustomerTitle, whiteContentBackground = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean; fixedContentHeader?: ReactNode; pinnedCustomerTitle?: string; whiteContentBackground?: boolean }>) {
+export function Screen({ title, subtitle, children, showLogout = false, showTitleHeader = true, showBackNavigation = true, topSpacing = 'default', connectCustomerHeader = false, keyboardLayout = 'automatic', keyboardSelectorSpace = false, scrollTargetY = null, showVerticalScrollIndicator = false, fixedContentHeader, pinnedCustomerTitle, whiteContentBackground = false }: PropsWithChildren<{ title: string; subtitle?: string; showLogout?: boolean; showTitleHeader?: boolean; showBackNavigation?: boolean; topSpacing?: ScreenTopSpacing; connectCustomerHeader?: boolean; keyboardLayout?: ScreenKeyboardLayout; keyboardSelectorSpace?: boolean; scrollTargetY?: number | null; showVerticalScrollIndicator?: boolean; fixedContentHeader?: ReactNode; pinnedCustomerTitle?: string; whiteContentBackground?: boolean }>) {
   const router = useRouter();
   const pathname = usePathname();
   const routeParams = useLocalSearchParams();
@@ -55,11 +55,17 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
     const bringFocusedInputIntoView = () => {
       const input = TextInput.State.currentlyFocusedInput();
       const handle = input ? findNodeHandle(input as unknown as Parameters<typeof findNodeHandle>[0]) : null;
-      if (handle != null) scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(handle, 28, true);
+      if (handle != null) {
+        // Add Vehicle dropdowns live beneath their search input. Reserve room
+        // for the first options above the keyboard, rather than scrolling just
+        // the text caret into view and hiding the results.
+        if (keyboardSelectorSpace) scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(handle, 170, true);
+        else scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(handle, 28, true);
+      }
     };
     const show = Keyboard.addListener('keyboardDidShow', bringFocusedInputIntoView);
     return () => show.remove();
-  }, [awareKeyboardLayout]);
+  }, [awareKeyboardLayout, keyboardSelectorSpace]);
   useEffect(() => {
     if (scrollTargetY == null || !Number.isFinite(scrollTargetY)) return;
     scrollRef.current?.scrollTo({ y: Math.max(0, scrollTargetY - 95), animated: true });
@@ -198,7 +204,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
         <ScrollView
           ref={scrollRef}
           style={[styles.screen, whiteBackground && styles.whiteContent]}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }, hasFixedContentHeader && { paddingTop: 0 }, hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }, whiteBackground && styles.whiteContent]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: keyboardSelectorSpace ? 290 : 108 }, hasFixedContentHeader && { paddingTop: 0 }, hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }, whiteBackground && styles.whiteContent]}
           keyboardShouldPersistTaps="handled"
           nestedScrollEnabled={hasPinnedCustomerTitle}
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
