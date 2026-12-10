@@ -117,6 +117,8 @@ jobs:
               || file === 'apps/partner-app/scripts/verify-visual-system-completion.mjs'
               || file === 'apps/partner-app/scripts/verify-activity-unread-search.mjs'
               || file === 'apps/partner-app/scripts/verify-policy-detail-navy-summary.mjs'
+              || file === 'apps/partner-app/scripts/verify-policy-history.mjs'
+              || file === 'apps/partner-app/scripts/verify-historical-policy-layout-parity.mjs'
               || file === 'apps/partner-app/scripts/verify-website-permission-parity.mjs'
               || file === 'apps/partner-app/providers/partner-session-provider.tsx'
               || file === 'apps/partner-app/scripts/verify-insurer-list-mobile-scroll.mjs'

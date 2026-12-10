@@ -9,7 +9,7 @@ assert.match(ui,/<HistoricalDetails\s+version=\{history\[historyIndex\]\}/,'Hist
 for(const section of ['styles.summaryCard','styles.quickSection','styles.externalSection','styles.policyOverviewSection','styles.premiumSection','styles.salesSection','styles.historicalDocumentSection']) {
   assert.ok(historical.includes(section),'Missing historical reference layout section: '+section);
 }
-for(const label of ['Quick Actions','Policy Document','Renew Policy','Raise Claim','Customer Details','Customer & Vehicle Details','Policy Overview','Sales ownership','Documents','Current Policy Details','View only']) {
+for(const label of ['Quick Actions','Policy Document','Renew Policy','Raise Claim','Customer Details','Customer & Vehicle Details','Policy Overview','Sales ownership','Documents','Endorsement Policy Details','View only']) {
   assert.ok(historical.includes(label),'Missing historical reference heading/action: '+label);
 }
 for(const key of ['v.policy_number','v.business_line','v.product','v.insured_name','v.registration','v.make','v.model','v.year','v.issuance_date','v.start_date','v.end_date','v.idv','v.net_premium','v.gross_premium']) {
@@ -24,3 +24,6 @@ assert.ok(historical.includes('accessibilityRole="button"'),'Historical navigati
 assert.doesNotMatch(historical,/\.update\(|\.insert\(|\.upsert\(|\.delete\(/,'Historical view must not write policy data');
 assert.match(ui,/PartnerCaseBottomNavigation activeTab="Policies"/,'Preserve bottom navigation');
 console.log('Partner historical policy card layout parity, historical values and read-only documents verified.');
+
+assert.match(historical,/\{!isOriginal \? <View style=\{styles\.quickSection\}>/,'Quick actions remain for endorsements but are hidden for the original');
+assert.match(historical,/\{!isOriginal \? <View style=\{styles\.historyIdentity\}>/,'Original view omits the duplicate historical identity strip');
