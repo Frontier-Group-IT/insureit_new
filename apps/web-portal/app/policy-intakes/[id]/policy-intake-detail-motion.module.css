@@ -1,11 +1,11 @@
 /* Policy Intake Details: subtle, automatic motion; badges keep their normal colors and sizes. */
 @keyframes intakeDotBreathing {
-  0%, 100% { opacity: .85; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: .60; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.14); }
 }
 @keyframes intakeDetailIconFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-0.5px); }
+  50% { transform: translateY(-1px); }
 }
 /* No background halos, box shadows, scale changes or large ripples on pill wrappers. */
 .fetchedBadge, .reviewStatusBadge, .workflowBadge, .rejectedBadge, .reviewerBadge { }
@@ -16,11 +16,11 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  animation: intakeDotBreathing 7s ease-in-out infinite;
+  animation: intakeDotBreathing 4.2s ease-in-out infinite;
 }
 .fetchedDot::after { content: none; }
 .reviewDot { background: currentColor; opacity: .7; }
-.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 5.6s ease-in-out infinite; }
+.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 5.2s ease-in-out infinite; }
 .sectionNumber { }
 .submitterDot {
   display: inline-block;
@@ -29,7 +29,7 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: #2c7ac9;
-  animation: intakeDotBreathing 5s ease-in-out infinite;
+  animation: intakeDotBreathing 4.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .fetchedBadge, .fetchedDot, .fetchedDot::after, .reviewDot, .sectionIcon,
