@@ -339,7 +339,7 @@ console.log("All historical and current display-copy controls and scope regressi
 // Missing OCR must render a scoped recovery state, not an ordinary editor or bypass.
 assert.match(server,/class EndorsementRelationshipError extends Error/);
 assert.match(server,/if\(v\.error\|\|!incoming\|\|!\(/);
-assert.equal((server.match(/throw new EndorsementRelationshipError\(!incoming\)/g)??[]).length,2);
+assert.equal((server.match(/throw new EndorsementRelationshipError\(!incoming(?:,|\))/g)??[]).length,2);
 const recoveryRoute=editRoute.slice(editRoute.indexOf("let endorsement: Awaited"),editRoute.indexOf("const endorsementEditor="));
 assert.match(recoveryRoute,/await loadEndorsementContext\(policy\.id, endorsementReference\)/);
 assert.match(recoveryRoute,/if \(!\(failure instanceof EndorsementRelationshipError\) \|\| !endorsementReference \|\| endorsementReference === "direct"\) throw failure/);
@@ -351,3 +351,28 @@ assert.match(recoveryRoute,/No endorsement has been saved/);
 assert.doesNotMatch(recoveryRoute,/\.update\(|\.insert\(|\.rpc\(|StandardPolicyEditPage/);
 assert.match(actions,/payload\.endorsement\?await loadEndorsementContext/);
 console.log("Pending OCR endorsement recovery and fail-closed save guards passed");
+
+const manualSql=read("../../../supabase/migrations/20261210070000_manual_endorsement_verification.sql");
+const manualAction=read("../app/policies/manual-endorsement-verification-actions.ts");
+const manualForm=read("../components/manual-endorsement-verification-form.tsx");
+assert.match(manualSql,/enable row level security/);
+assert.match(manualSql,/grant select,insert on public.policy_endorsement_manual_verifications to service_role/);
+assert.match(manualSql,/o\.updated_at is distinct from p_object_updated_at/);
+assert.match(manualSql,/e\.verified_by=p_actor/);
+assert.match(manualSql,/i\.processing_lane='manual'/);
+assert.match(manualSql,/number_match and \(registration_match or chassis_match\)/);
+assert.match(manualSql,/registration_match and chassis_match/);
+assert.match(manualSql,/v_number is distinct from v_input_number/);
+assert.match(manualSql,/manual_verification_id\)/);
+assert.match(manualSql,/MANUAL_ENDORSEMENT_CANONICAL_SOURCE_DRIFT/);
+assert.doesNotMatch(manualSql,/update public\.policy_intake_requests set ocr_fields/);
+assert.match(manualAction,/requirePolicyEditor\(policyId\)/);
+assert.match(manualAction,/e\.manualDocumentVersion\?\.objectId!==objectId/);
+assert.match(manualAction,/p_object_updated_at:objectUpdatedAt/);
+assert.match(manualForm,/Verify & Continue/);
+assert.match(recoveryRoute,/ManualEndorsementVerificationForm/);
+assert.match(server,/get_manual_endorsement_verification_v1/);
+assert.match(server,/get_manual_endorsement_document_version_v1/);
+assert.match(form,/endorsement\.manualVerification\?/);
+assert.match(fullServer,/ctx\.manualVerification&&reference\.uploadedCopy/);
+console.log("Manual endorsement verification source contracts passed");
