@@ -377,6 +377,9 @@ jobs:
         run: node --experimental-strip-types scripts/policy-date-otp-regression.mjs
       - name: Policy Intake list white background regression
         run: node scripts/policy-intake-white-background-regression.mjs
+      - name: Policy Intake single-border status filters regression
+        run: node scripts/policy-intake-status-tabs-border-regression.mjs
+
       - name: Policy intake workflow regression
         run: npm run policy-intake:workflow-regression
       - name: Semi-auto Motor Intake booking readiness and security regression
