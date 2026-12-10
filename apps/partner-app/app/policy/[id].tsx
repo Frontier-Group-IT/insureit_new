@@ -318,7 +318,7 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
     </View> : null}
 
     <Pressable accessibilityRole="button" style={styles.historyButton} onPress={onCurrent}>
-      <Ionicons name="arrow-back" size={18} color="#FFFFFF"/><Text style={styles.historyButtonText}>Endorsement Policy Details</Text>
+      <Text style={styles.historyButtonText}>Endorsement Policy Details</Text>
       <Ionicons name="chevron-forward" size={18} color="#FFFFFF"/>
     </Pressable>
     {!isOriginal ? <View style={styles.historyIdentity}>
@@ -354,11 +354,17 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
           <DetailRow>
             <OverviewItem iconKind="issuance-date" label="Issuance Date" value={formatDate(v.issuance_date)}/>
             <OverviewItem iconKind="idv" label="IDV" value={nullableMoney(v.idv)}/>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Total Premium, '+nullableMoney(v.gross_premium)+', premium breakup'}
-              accessibilityState={{expanded:showPremium}} onPress={()=>setShowPremium(x=>!x)} style={styles.premiumToggle}>
-              <OverviewItem iconKind="premium-breakup" label="Total Premium" value={nullableMoney(v.gross_premium)}/>
-              <Ionicons name={showPremium?'chevron-up':'chevron-down'} size={14} color="#102A51"/>
-            </Pressable>
+            {isOriginal ? (
+              <View style={styles.premiumToggle}>
+                <OverviewItem iconKind="premium-breakup" label="Total Premium" value={nullableMoney(v.gross_premium)}/>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel={'Total Premium, '+nullableMoney(v.gross_premium)+', premium breakup'}
+                accessibilityState={{expanded:showPremium}} onPress={()=>setShowPremium(x=>!x)} style={styles.premiumToggle}>
+                <OverviewItem iconKind="premium-breakup" label="Total Premium" value={nullableMoney(v.gross_premium)}/>
+                <Ionicons name={showPremium?'chevron-up':'chevron-down'} size={14} color="#102A51"/>
+              </Pressable>
+            )}
           </DetailRow>
         </View>
         {showOverview?<View style={styles.detailGrid}>
@@ -367,7 +373,7 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
           <DetailRow><MiniInfo label="Registration" value={v.registration||'Not recorded'}/><MiniInfo label="Vehicle make / model" value={displayParts(v.make,v.model,v.year)||'Not recorded'}/></DetailRow>
         </View>:null}
       </View>
-      {showPremium?<View style={[styles.policyDetailSection,styles.premiumSection]}>
+      {(isOriginal || showPremium)?<View style={[styles.policyDetailSection,styles.premiumSection]}>
         <View style={styles.premiumDisclosure}><PartnerPolicyDetailIcon kind="premium-breakup" size={22} showBadge={false}/>
           <View style={styles.disclosureText}><Text style={styles.cardTitle}>Premium breakup</Text></View>
           <Text style={styles.premiumHeaderAmount}>{nullableMoney(v.gross_premium)}</Text></View>
