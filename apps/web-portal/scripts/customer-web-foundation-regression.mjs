@@ -386,7 +386,7 @@ assert(vehiclePreview.includes("private, no-store"), "Artwork preview remains pr
 
 assert(vehicleRc.includes('data-default-artwork={!artwork||imageFailed}'), "Enlarge only the default artwork, not matched model images");
 assert(vehicleOnboardingCss.includes('object-view-box:inset(17% 0 23% 0)') && vehicleOnboardingCss.includes('object-fit:contain'), "Default artwork trims transparent padding without distortion");
-assert(vehicleOnboardingCss.includes('gap:6px;align-items:stretch') && vehicleOnboardingCss.includes('.vehicle-onboarding-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:2px 6px}'), "Compact exterior card and progress spacing");
+assert(vehicleOnboardingCss.includes('gap:6px;align-items:stretch') && vehicleOnboardingCss.includes('.vehicle-onboarding-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;padding:2px 6px}'), "Compact exterior card and progress spacing");
 assert(addVehiclePage.includes('customer-add-vehicle-page space-y-1.5') && addVehicleForm.includes('space-y-1.5 disabled:opacity-70'), "Compact page and form section spacing");
 
 assert(vehicleRc.includes("Find Vehicle by RC Number") && vehicleRc.includes('htmlFor="customer-rc-registration"') && vehicleRc.includes('aria-describedby={account?"customer-rc-help":undefined}'), "Highlighted RC lookup retains associated accessible label and help");
@@ -394,3 +394,8 @@ assert(vehicleOnboardingCss.includes(".customer-add-vehicle-page .vehicle-onboar
 assert(vehicleRc.includes("bg-[#15364E] px-3 text-[12px] font-semibold text-white"), "Preserve the navy Fetch RC button and white text");
 assert(vehicleOnboardingCss.includes('[data-customer-theme="dark"] .customer-add-vehicle-page .vehicle-onboarding-search'), "RC search supports customer dark theme");
 assert(vehicleRc.includes('bg-[#15364E]') && vehicleRc.includes('onClick={()=>void lookup()}'), "Preserve navy Fetch RC button and original action");
+
+assert(addVehiclePage.includes('const sections=["Vehicle Specification","Compliance & Permit"]') && addVehiclePage.includes('href={"#vehicle-onboarding-section-"+(i+1)}'), "Two timeline links target the actual specification and compliance sections");
+assert(vehicleRc.indexOf('className="vehicle-onboarding-model-name"') > vehicleRc.indexOf('className="vehicle-onboarding-art"') && vehicleRc.indexOf('className="vehicle-onboarding-model-name"') < vehicleRc.indexOf('className="vehicle-onboarding-artwork-frame"'), "Fetched model name appears inside the image panel");
+assert(vehicleOnboardingCss.includes('.vehicle-onboarding-intro{align-self:stretch;width:100%}') && vehicleOnboardingCss.includes('.vehicle-onboarding-unified-card .vehicle-onboarding-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}'), "Full width RC lookup and equal desktop detail cards");
+assert(vehicleOnboardingCss.includes('grid-template-rows:auto minmax(0,1fr) auto') && vehicleOnboardingCss.includes('position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;object-position:center'), "Centered artwork does not force the equal-height row taller");
