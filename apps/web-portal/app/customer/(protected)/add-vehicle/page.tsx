@@ -72,7 +72,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
   }
   const field="mt-1 block h-9 w-full min-w-0 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]";
   const label="min-w-0 text-[11px] font-semibold text-[#445670]";
-  const sections=["Vehicle Ownership","Vehicle Specification","Compliance & Permit"];
+  const sections=["Vehicle Specification","Compliance & Permit"];
   return <div className="customer-add-vehicle-page space-y-1.5">
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-vehicle"/>
     <CustomerVehicleForm action={save}>
@@ -91,7 +91,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       </section>
       </CustomerRcLookup>
       <div className="vehicle-onboarding-steps" aria-label="Vehicle onboarding sections">
-        {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+i} key={name}><span>{i+1}</span>{name}</a>)}
+        {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+(i+1)} key={name}><span>{i+1}</span>{name}</a>)}
       </div>
       <div className="vehicle-onboarding-cards">
       <section id="vehicle-onboarding-section-1" className="vehicle-onboarding-card vehicle-onboarding-specification">
