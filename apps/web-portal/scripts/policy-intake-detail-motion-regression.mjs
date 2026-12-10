@@ -15,7 +15,7 @@ assert.ok(page.includes('tone === "blue" ? motion.workflowBadge'), "Workflow sta
 assert.ok(page.includes('motion.reviewerBadge'), "Reviewer label motion must not alter its text");
 assert.ok(page.includes('motion.reviewDot'), "Review Status should animate only a small indicator dot");
 assert.ok(page.includes('tone === "green" || tone === "blue" || tone === "amber"'), "Fetched, in-review and queued get subtle indicator dots");
-assert.match(css, /animation: intakeDotBreathing 4.2s ease-in-out infinite/, "Only slow indicator opacity changes are allowed");
+assert.match(css, /animation: intakeDotBreathing 3.2s ease-in-out infinite/, "Only slow indicator opacity changes are allowed");
 assert.match(css, /scale\(1\.14\)/, "Tiny detail status dots must breathe visibly");
 assert.doesNotMatch(css, /box-shadow\s*:/, "Badge backgrounds must not glow");
 assert.ok(!page.includes('hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)]'), "Review badges should not add shadow rings");
