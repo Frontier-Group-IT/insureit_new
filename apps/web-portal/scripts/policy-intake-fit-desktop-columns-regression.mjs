@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const page = readFileSync(new URL("../components/policy-intake-workspace.tsx",import.meta.url),"utf8");
+const table = page.slice(page.indexOf('<table className='),page.indexOf('</table>')+'</table>'.length);
+const thead = table.slice(table.indexOf('<thead'),table.indexOf('</thead>'));
+const widths = [...thead.matchAll(/<th className="w-\[(\d+)px\]/g)].map(m=>Number(m[1]));
+assert.equal(widths.length,10,"Preserve all ten Policy Intake columns");
+assert.ok(widths.reduce((a,b)=>a+b,0)<=1250,"Table columns must fit inside 2xl desktop content region without horizontal scroll");
+assert.ok(table.includes('w-full min-w-[1240px] table-fixed'),"Wide desktop table has a compact minimum width");
+assert.ok(page.includes('overflow-x-auto 2xl:flex'),"Full table is only used at sufficiently wide desktop sizes");
+assert.ok(page.includes('p-3 2xl:hidden'),"Use readable stacked cards rather than horizontal scrolling on smaller desktop/tablet screens");
+assert.ok(page.includes('<RegisterPagination'),"Pagination must stay");
+assert.ok(page.includes('<PolicyIntakeEmptyState />'),"Empty state must stay");
+assert.ok(page.includes('<IntakeStatusBadge row={row} />'),"Status badge must stay");
+assert.ok(page.includes('PolicyIntakeOcrRetryButton id={row.id} compact'),"Retry action must stay");
+assert.ok(table.includes('>Action</th>')&&table.includes('>Detail Status</th>')&&table.includes('>Status</th>'),"Right-side columns must remain visible");
+console.log("Policy Intake fits all ten columns on wide desktops without horizontal scroll and uses cards on narrower screens");
