@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 const css=readFileSync(new URL("../components/policy-intake-queue-motion.module.css",import.meta.url),"utf8");
 const page=readFileSync(new URL("../components/policy-intake-workspace.tsx",import.meta.url),"utf8");
 assert.match(css, /@keyframes queueDotBreathe/);
-assert.match(css, /@keyframes queueVehicleDrift/);
-assert.match(css, /@keyframes queueClockWiggle/);
+assert.doesNotMatch(css, /queueVehicleDrift|queueClockWiggle/, "Vehicle and queued icons must remain still");
+assert.match(css, /animation: queueDotBreathe 8s ease-in-out infinite/, "Only a very slow dot opacity change is allowed");
+assert.doesNotMatch(css, /transform:\s*scale|translateX|box-shadow|border-width/, "Badge motion must never change size, position or background outline");
 assert.ok(css.includes(".badge :global([data-register-status] > span:first-child)"), "Nested register dots should animate");
 assert.ok(css.includes(".badge[data-register-status] > span:first-child"), "Duplicate badge dot should animate");
 const rootBadge=css.slice(css.indexOf(".badge {"),css.indexOf("}",css.indexOf(".badge {"))+1);
@@ -13,5 +14,5 @@ assert.doesNotMatch(css, /queueStatusPulse|box-shadow|scale\(1\.045\)|will-chang
 assert.match(css,/prefers-reduced-motion:\s*reduce/);
 assert.match(css,/animation:\s*none !important/);
 assert.ok(page.includes('queueMotion.badge'),"Queue badges retain scoped CSS");
-assert.ok(page.includes('queueMotion.queued')&&page.includes('queueMotion.fetching'),"Queued and fetching animations are retained");
+assert.ok(page.includes('queueMotion.queued')&&page.includes('queueMotion.fetching'),"Queued styling and actual fetching spinner are retained");
 console.log("Policy Intake queue subtle dot-only motion without rectangular halos verified");
