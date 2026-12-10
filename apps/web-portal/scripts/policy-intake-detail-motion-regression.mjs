@@ -18,6 +18,9 @@ assert.ok(page.includes('tone === "green" || tone === "blue"'), "Fetched and In 
 assert.ok(!page.includes('hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)]'), "Review badges should not add shadow rings");
 assert.ok(css.includes('.reviewerBadge { }') || css.includes('.reviewerBadge {'), "Reviewer badge retains original static background");
 assert.ok(css.includes('.fetchedDot::after { content: none; }'), "Do not add expanding rings around fetched state");
+assert.match(css, /\.pendingBadge\s*\{\s*\}/, "Fetching and Queued pills must have no animation or background pulses");
+assert.doesNotMatch(css, /@keyframes intakeDetailBreath|\.pendingBadge\s*\{[^}]*animation\s*:/, "Never fade the entire pending badge or its background");
+assert.ok(page.includes('tone === "amber" ? motion.pendingBadge'), "Queued status remains mapped to the static pending class");
 assert.doesNotMatch(css,/box-shadow\s*:|scale\(1\.04\)|queueStatusPulse|intakeReviewNeutralGlow/, "Thick glowing halos are forbidden");
 assert.match(css,/prefers-reduced-motion:\s*reduce/);
 assert.match(css,/animation:\s*none !important/);
