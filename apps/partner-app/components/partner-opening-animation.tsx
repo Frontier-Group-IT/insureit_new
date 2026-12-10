@@ -263,8 +263,9 @@ export function PartnerOpeningAnimation() {
   const carouselBottom = Math.max(insets.bottom + 16, 30);
   const carouselTop = height - carouselBottom - 145;
   const carTop = Math.max(insets.top + 195, Math.min(height * 0.475, carouselTop - carWidth * 0.87 - 20));
-  const upperCardTop = carTop - (compact ? 55 : 63);
-  const lowerCardTop = carTop + carWidth * 0.51;
+  // Reference image: upper pair above the front of the vehicle, lower pair level with its roof.
+  const upperCardTop = carTop - Math.min(124, height * 0.11);
+  const lowerCardTop = carTop + Math.min(56, height * 0.055);
 
   return (
     <Animated.View
