@@ -70,6 +70,11 @@ assert(!quickLinks.includes("Clock3"), "In Review must not render a separate sta
 assert(!quickLinks.includes("ChevronRight"), "Policy Intake status links must not add chevrons that waste header space");
 
 const queue = read("components/policy-intake-workspace.tsx");
+assert(queue.includes('aria-label="Policy intake status filters"'), "Queue status filters retain their accessible group label");
+for (const style of ["[&>div]:!border-0", "[&>div]:!bg-transparent", "[&>div]:!rounded-none", "[&>div]:!p-0", "[&>div]:!flex-wrap", "[&>div]:!overflow-visible"]) {
+  assert(queue.includes(style), "Policy Intake status filters must have no outer border/background and remain fully visible: " + style);
+}
+
 
 assert(!queue.includes('>Policy / Insurer</th>'), "Redundant Policy / Insurer heading must not appear in the intake queue");
 assert(queue.includes('>Insurer / Policy</th>'), "Keep the leading Insurer / Policy column");
