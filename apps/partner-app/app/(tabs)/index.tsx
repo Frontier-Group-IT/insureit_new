@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useActivityMotion } from '@/components/activity-motion';
 import * as Haptics from 'expo-haptics';
 import { PartnerScreen } from '@/components/partner-screen';
+import { PartnerRoadHomeHero } from '@/components/partner-road-home-hero';
 import { PartnerAnchoredDropdown } from '@/components/ui/partner-anchored-dropdown';
 import { PartnerBanner } from '@/components/ui/partner-banner';
 import { PartnerCommissionEarnedIcon, PartnerPoliciesSoldIcon } from '@/components/ui/partner-home-metric-icons';
@@ -177,6 +178,7 @@ export default function PartnerHomeScreen() {
         ),
       }}
     >
+      <PartnerRoadHomeHero />
       {workspace.loading && !data ? (
         <HomeSkeleton />
       ) : !data ? (
