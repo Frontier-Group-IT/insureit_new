@@ -18,7 +18,6 @@ const SERVICES = [
   { label: 'Policies', icon: 'file-document-outline' },
   { label: 'Claims', icon: 'clipboard-check-outline' },
   { label: 'Renewals', icon: 'calendar-sync-outline' },
-  { label: 'Business', icon: 'chart-line' },
 ] as const;
 
 const FLOATING_SERVICES = [
@@ -33,9 +32,10 @@ type FloatIcon = (typeof FLOATING_SERVICES)[number]['icon'];
 type ServiceIconName = (typeof SERVICES)[number]['icon'];
 
 // Session readiness controls visibility; the animation is no longer a fixed-duration mask.
-const MIN_INTRO_MS = 3400;
+const MIN_INTRO_MS = 6000;
 const SLOW_CONNECTION_MS = 5500;
-const CAROUSEL_TICK_MS = 750;
+const CAROUSEL_STEP_MS = 1400;
+const CAROUSEL_MOVE_MS = 950;
 const CARD_STEP = 82;
 const CARD_WIDTH = 70;
 let playedInThisRuntime = false;
@@ -43,18 +43,13 @@ let playedInThisRuntime = false;
 function ArtworkIcon({
   name, size = 27, selected = false,
 }: { name: FloatIcon | ServiceIconName; size?: number; selected?: boolean }) {
+  // Layered blue/white glyphs give a dimensional finish without any icon tile background.
   return (
-    <View style={[styles.artwork, { width: size + 18, height: size + 18 }]}>
-      <View style={[styles.artworkDepth, selected && styles.artworkDepthSelected]} />
-      <View style={[styles.artworkFace, selected && styles.artworkFaceSelected]}>
-        <View style={styles.artworkShine} />
-        <MaterialCommunityIcons
-          name={name}
-          color={selected ? '#FFFFFF' : '#1559D9'}
-          size={size}
-          style={styles.artworkGlyph}
-        />
-      </View>
+    <View style={[styles.artwork, { width: size + 10, height: size + 10 }]}>
+      <MaterialCommunityIcons name={name} size={size} color={selected ? '#143E9E' : '#7DB4FF'}
+        style={styles.artworkBackGlyph} />
+      <MaterialCommunityIcons name={name} size={size} color={selected ? '#FFFFFF' : '#1260E4'}
+        style={styles.artworkFrontGlyph} />
     </View>
   );
 }
@@ -90,29 +85,6 @@ function FloatingService({
   );
 }
 
-function CurvedArrow({ side, top, compact, reveal }: {
-  side: Side; top: number; compact: boolean; reveal: Animated.Value;
-}) {
-  const arrowWidth = compact ? 37 : 52;
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.arrowArea,
-        side === 'left' ? { left: compact ? 38 : 56 } : { right: compact ? 38 : 56 },
-        { top, width: arrowWidth, opacity: reveal },
-      ]}
-    >
-      <View style={[styles.curve, side === 'left' ? styles.curveLeft : styles.curveRight]} />
-      <MaterialCommunityIcons
-        name={side === 'left' ? 'arrow-top-left' : 'arrow-top-right'}
-        size={compact ? 17 : 20}
-        color="#3179EB"
-        style={side === 'left' ? styles.arrowTipLeft : styles.arrowTipRight}
-      />
-    </Animated.View>
-  );
-}
 
 function ServiceIcon({ icon, label, selected }: {
   icon: ServiceIconName; label: string; selected: boolean;
@@ -147,7 +119,7 @@ function ServiceIcon({ icon, label, selected }: {
   );
 }
 
-export function PartnerOpeningAnimation() {
+export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => void }) {
   const { status: sessionStatus } = usePartnerSession();
   const { isOffline } = usePartnerNetwork();
   const [show, setShow] = useState(() => !playedInThisRuntime);
@@ -155,6 +127,7 @@ export function PartnerOpeningAnimation() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [slowLoading, setSlowLoading] = useState(false);
   const [active, setActive] = useState(0);
+  const finishedNotified = useRef(false);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -170,12 +143,12 @@ export function PartnerOpeningAnimation() {
     let live = true;
     let introTimer: ReturnType<typeof setTimeout> | undefined;
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
-    let tick: ReturnType<typeof setInterval> | undefined;
+    const carouselTimers: ReturnType<typeof setTimeout>[] = [];
     let drive: Animated.CompositeAnimation | undefined;
     let bounce: Animated.CompositeAnimation | undefined;
     let entrance: Animated.CompositeAnimation | undefined;
     let move: Animated.CompositeAnimation | undefined;
-    let step = 0;
+    // Three smooth moves; Renewals (index 3) remains selected until the intro fades out.
 
     void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce) => {
       if (!live) return;
@@ -209,17 +182,20 @@ export function PartnerOpeningAnimation() {
         drive.start();
         bounce.start();
         entrance.start();
-        tick = setInterval(() => {
-          if (!live) return;
-          step = (step + 1) % SERVICES.length;
-          setActive(step);
-          move?.stop();
-          move = Animated.timing(slideIndex, {
-            toValue: step, duration: 560,
-            easing: Easing.inOut(Easing.cubic), useNativeDriver: true,
-          });
-          move.start();
-        }, CAROUSEL_TICK_MS);
+        for (let index = 1; index < SERVICES.length; index += 1) {
+          carouselTimers.push(setTimeout(() => {
+            if (!live) return;
+            move?.stop();
+            move = Animated.timing(slideIndex, {
+              toValue: index, duration: CAROUSEL_MOVE_MS,
+              easing: Easing.inOut(Easing.cubic), useNativeDriver: true,
+              isInteraction: false,
+            });
+            move.start(({ finished }) => {
+              if (live && finished) setActive(index);
+            });
+          }, index * CAROUSEL_STEP_MS));
+        }
       } else {
         reveal.setValue(1);
       }
@@ -231,7 +207,7 @@ export function PartnerOpeningAnimation() {
       live = false;
       if (introTimer) clearTimeout(introTimer);
       if (slowTimer) clearTimeout(slowTimer);
-      if (tick) clearInterval(tick);
+      carouselTimers.forEach(clearTimeout);
       drive?.stop(); bounce?.stop(); entrance?.stop(); move?.stop();
     };
   }, [show, roadDrive, carDrive, reveal, slideIndex]);
@@ -248,6 +224,13 @@ export function PartnerOpeningAnimation() {
     fade.start(({ finished }) => { if (finished) setShow(false); });
     return () => fade.stop();
   }, [show, introComplete, reducedMotion, sessionStatus, fadeOut]);
+
+  // The lock modal is allowed to appear only after the intro has completely faded.
+  useEffect(() => {
+    if (show || finishedNotified.current) return;
+    finishedNotified.current = true;
+    onFinished?.();
+  }, [show, onFinished]);
 
   if (!show) return null;
 
@@ -307,10 +290,6 @@ export function PartnerOpeningAnimation() {
           compact={compact}
         />
       ))}
-      <CurvedArrow side="left" top={upperCardTop + 66} reveal={reveal} compact={compact} />
-      <CurvedArrow side="right" top={upperCardTop + 66} reveal={reveal} compact={compact} />
-      <CurvedArrow side="left" top={lowerCardTop + 65} reveal={reveal} compact={compact} />
-      <CurvedArrow side="right" top={lowerCardTop + 65} reveal={reveal} compact={compact} />
 
       {sessionStatus === 'loading' && (slowLoading || isOffline) ? (
         <View pointerEvents="none" style={[styles.connectionNote, { top: Math.max(insets.top + 165, carTop - 102) }]}>
@@ -364,43 +343,16 @@ const styles = StyleSheet.create({
   },
   floatingCard: {
     position: 'absolute', width: 87, minHeight: 92,
-    backgroundColor: 'rgba(255,255,255,0.98)', borderRadius: 22,
     justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 7,
-    borderWidth: 1, borderColor: '#E9F1FF',
-    shadowColor: '#2767D6', shadowOpacity: 0.21, shadowRadius: 14,
-    shadowOffset: { width: 0, height: 9 }, elevation: 8,
   },
-  floatingCardCompact: { width: 68, minHeight: 83, borderRadius: 17 },
+  floatingCardCompact: { width: 68, minHeight: 83 },
   floatLeft: { left: 8 },
   floatRight: { right: 8 },
   floatingLabel: { color: '#081E4A', fontSize: 11, fontWeight: '800', marginTop: 3, textAlign: 'center' },
   floatingLabelCompact: { fontSize: 9 },
   artwork: { alignItems: 'center', justifyContent: 'center' },
-  artworkDepth: {
-    position: 'absolute', width: '90%', height: '90%', borderRadius: 14,
-    backgroundColor: '#A6C7FF', transform: [{ translateY: 3 }, { translateX: 1 }],
-  },
-  artworkDepthSelected: { backgroundColor: '#133D9D' },
-  artworkFace: {
-    position: 'absolute', width: '90%', height: '90%', borderRadius: 14,
-    backgroundColor: '#E4EEFF', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#C1D6FF', overflow: 'hidden',
-  },
-  artworkFaceSelected: { backgroundColor: '#3978F6', borderColor: '#6394FF' },
-  artworkShine: {
-    position: 'absolute', top: 2, left: 4, right: 4, height: '32%',
-    borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.42)',
-  },
-  artworkGlyph: { textShadowColor: 'rgba(15,48,109,0.18)', textShadowRadius: 2 },
-  arrowArea: { position: 'absolute', height: 32 },
-  curve: {
-    position: 'absolute', top: 6, height: 22, width: '100%',
-    borderBottomWidth: 3, borderColor: '#8CB7FF',
-  },
-  curveLeft: { borderBottomLeftRadius: 48, transform: [{ rotate: '-13deg' }] },
-  curveRight: { borderBottomRightRadius: 48, transform: [{ rotate: '13deg' }] },
-  arrowTipLeft: { position: 'absolute', left: -3, top: -1 },
-  arrowTipRight: { position: 'absolute', right: -3, top: -1 },
+  artworkBackGlyph: { position: 'absolute', transform: [{ translateY: 2 }, { translateX: 1 }] },
+  artworkFrontGlyph: { textShadowColor: 'rgba(8,53,138,0.26)', textShadowRadius: 3 },
   vehicleBox: { position: 'absolute' },
   carShadow: {
     position: 'absolute', left: '17%', right: '17%', bottom: '3%',
