@@ -343,8 +343,8 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
     </View>
 
     <View style={styles.separatedDetails}>
-      <View style={[styles.policyDetailSection,styles.policyOverviewSection]}>
-        <CardHeader iconKind="policy-overview" title="Policy Overview" actionLabel="View All" onAction={()=>setShowOverview(x=>!x)}/>
+      <View style={[styles.policyDetailSection,styles.policyOverviewSection,isOriginal && styles.originalWhiteValues]}>
+        <View style={isOriginal ? styles.originalOverviewHeader : undefined}><CardHeader iconKind="policy-overview" title="Policy Overview" actionLabel="View All" onAction={()=>setShowOverview(x=>!x)}/></View>
         <View style={styles.overviewGrid}>
           <DetailRow>
             <OverviewItem iconKind="category" label="Category" value={category}/>
@@ -373,8 +373,8 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
           <DetailRow><MiniInfo label="Registration" value={v.registration||'Not recorded'}/><MiniInfo label="Vehicle make / model" value={displayParts(v.make,v.model,v.year)||'Not recorded'}/></DetailRow>
         </View>:null}
       </View>
-      {(isOriginal || showPremium)?<View style={[styles.policyDetailSection,styles.premiumSection]}>
-        <View style={styles.premiumDisclosure}><PartnerPolicyDetailIcon kind="premium-breakup" size={22} showBadge={false}/>
+      {(isOriginal || showPremium)?<View style={[styles.policyDetailSection,styles.premiumSection,isOriginal && styles.originalWhiteValues]}>
+        <View style={[styles.premiumDisclosure,isOriginal && styles.originalPremiumHeader]}><PartnerPolicyDetailIcon kind="premium-breakup" size={22} showBadge={false}/>
           <View style={styles.disclosureText}><Text style={styles.cardTitle}>Premium breakup</Text></View>
           <Text style={styles.premiumHeaderAmount}>{nullableMoney(v.gross_premium)}</Text></View>
         <View style={styles.premiumDetailGrid}>
@@ -382,8 +382,8 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
           <DetailRow><MiniInfo compact label="GST" value={nullableMoney(v.gst_amount)}/><MiniInfo compact label="CPA" value={nullableMoney(v.cpa_amount)}/></DetailRow>
         </View>
       </View>:null}
-      <View style={[styles.policyDetailSection,styles.salesSection]}>
-        <Pressable accessibilityRole="button" accessibilityState={{expanded:showCommercial}} onPress={()=>setShowCommercial(x=>!x)} style={styles.commercialRow}>
+      <View style={[styles.policyDetailSection,styles.salesSection,isOriginal && styles.originalWhiteValues]}>
+        <Pressable accessibilityRole="button" accessibilityState={{expanded:showCommercial}} onPress={()=>setShowCommercial(x=>!x)} style={[styles.commercialRow,isOriginal && styles.originalSalesHeader]}>
           <PartnerPolicyDetailIcon kind="sales-ownership" size={22} showBadge={false}/>
           <View style={styles.disclosureText}><Text style={styles.cardTitle}>Sales ownership</Text>
             <Text numberOfLines={1} style={styles.disclosureSummary}>{unavailable}</Text></View>
@@ -394,8 +394,8 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
         </View>:null}
       </View>
     </View>
-    <View style={styles.historicalDocumentSection}>
-      <View style={styles.historicalDocumentsHeading}>
+    <View style={[styles.historicalDocumentSection,isOriginal && styles.originalWhiteValues]}>
+      <View style={[styles.historicalDocumentsHeading,isOriginal && styles.originalDocumentsHeader]}>
         <View style={styles.historicalDocumentsIcon}><Ionicons name="folder-open-outline" color="#1769BB" size={20}/></View>
         <View style={styles.disclosureText}><Text style={styles.cardTitle}>Documents</Text><Text style={styles.disclosureSummary}>Historical policy attachments</Text></View>
         <Text style={styles.historicalDocumentCount}>{v.document_id?'1 file':'0 files'}</Text>
@@ -552,6 +552,11 @@ function formatDate(value: string | null) { return formatAppDate(value, '—'); 
 function nullableMoney(value: number | string | null) { return value == null ? 'Not recorded' : formatIndianCurrency(value); }
 
 const styles = StyleSheet.create({
+  originalWhiteValues: { backgroundColor: '#FFFFFF' },
+  originalOverviewHeader: { backgroundColor: '#EAF3FF' },
+  originalPremiumHeader: { backgroundColor: '#E8F7F0' },
+  originalSalesHeader: { backgroundColor: '#F0ECFF' },
+  originalDocumentsHeader: { backgroundColor: '#E9F2FC', borderRadius: 9, paddingVertical: 4, paddingHorizontal: 4 },
   historyIdentity: { gap: 5, marginVertical: 3 },
   historyIdentityText: { color: '#102A51', fontSize: 12, fontWeight: '700' },
   historyTabText: { color: '#102A51', fontSize: 12, fontWeight: '700' },
