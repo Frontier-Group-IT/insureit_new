@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const page = readFileSync(new URL("../components/policy-intake-workspace.tsx", import.meta.url), "utf8");
+assert.ok(page.includes('w-full min-w-[1400px] table-fixed'), "Keep a compact table while preserving horizontal scrolling on narrow screens");
+assert.ok(page.includes('<th className="w-[195px] px-2.5 py-2">Detail Status</th><th className="w-[115px] px-2.5 py-2">Status</th>'), "Place Detail Status and Status at compact widths");
+assert.ok(!page.includes('w-[230px] px-2.5 py-2">Detail Status'), "Avoid oversized Detail Status gap");
+assert.ok(page.includes('<IntakeStatusBadge row={row} />'), "Preserve status pill");
+assert.ok(page.includes('PolicyIntakeOcrRetryButton id={row.id} compact'), "Preserve retry fetch action");
+assert.ok(page.includes('<RegisterPagination'), "Preserve pagination");
+console.log("Policy Intake table column spacing and action preservation verified");
