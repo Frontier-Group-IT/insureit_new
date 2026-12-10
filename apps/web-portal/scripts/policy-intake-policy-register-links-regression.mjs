@@ -71,6 +71,10 @@ assert(!quickLinks.includes("ChevronRight"), "Policy Intake status links must no
 
 const queue = read("components/policy-intake-workspace.tsx");
 assert(queue.includes('aria-label="Policy intake status filters"'), "Queue status filters retain their accessible group label");
+assert(queue.includes('completed: "bg-white hover:bg-[#F8FBFF]"'), "Completed queue rows must remain white instead of green");
+assert(queue.includes('processing: "bg-white hover:bg-[#F8FBFF]"'), "Processing queue rows must remain white instead of blue");
+assert(!queue.includes('bg-emerald-50/45') && !queue.includes('bg-blue-50/55'), "Queue rows must not use status-tinted backgrounds");
+
 for (const style of ["[&>div]:!border-0", "[&>div]:!bg-transparent", "[&>div]:!rounded-none", "[&>div]:!p-0", "[&>div]:!flex-wrap", "[&>div]:!overflow-visible"]) {
   assert(queue.includes(style), "Policy Intake status filters must have no outer border/background and remain fully visible: " + style);
 }
