@@ -383,6 +383,9 @@ jobs:
       - name: Policy Intake pill-safe subtle animations regression
         run: node scripts/policy-intake-subtle-animation-regression.mjs
 
+      - name: Policy Intake fit all desktop columns regression
+        run: node scripts/policy-intake-fit-desktop-columns-regression.mjs
+
       - name: Policy Intake compact status column regression
         run: node scripts/policy-intake-queue-column-spacing-regression.mjs
 
