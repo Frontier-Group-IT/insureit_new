@@ -246,6 +246,6 @@ assert(actions.includes('.eq("processing_lane","manual").is("final_policy_id",nu
 
 assert(intakeList.includes("const rows = allRows;") && workspace.includes('if (view === "all") return true;'), "All Records must retain both authorized lanes");
 assert(workspace.includes('if (["open","action","in_review","processing","mine"].includes(view) && !isManualWork(row)) return false;'), "Actionable views must remain manual only");
-assert(workspace.includes("Intake Type") && workspace.includes('if (!isManualWork(row)) return false;'), "Show lane and suppress automatic retry");
+assert(workspace.includes("Intake Type") && workspace.includes('row.ai_queue_state === "pending"') && workspace.includes('row.policy_type !== "motor"'), "Show lane but only expose safe current AI queue retries for open Motor intakes");
 assert(detail.includes('!duplicateBlocked && data.processing_lane === "manual" && owner'), "Only manual intakes can receive correction uploads");
 assert(actions.includes('intake.processing_lane!=="manual"') && actions.includes('data.processing_lane!=="manual"'), "Both replacement upload stages must reject automatic intakes");
