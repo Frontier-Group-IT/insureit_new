@@ -48,7 +48,7 @@ export async function loadEndorsedVehicleDetails(admin:ReturnType<typeof createS
 }
 /** Expected, recoverable relationship validation failure; never bypass the save guard. */
 export class EndorsementRelationshipError extends Error {
- constructor(public readonly missingPolicyNumber:boolean,public readonly manualDocumentId:string|null=null,public readonly manualMotor=false){super("Original policy relationship requires verification");this.name="EndorsementRelationshipError";}
+ constructor(public readonly missingPolicyNumber:boolean,public readonly manualDocumentId:string|null=null,public readonly manualMotor=false,public readonly manualDocumentVersion:{objectId:string;updatedAt:string}|null=null){super("Original policy relationship requires verification");this.name="EndorsementRelationshipError";}
 }
 export async function loadEndorsementContext(policyId:string,intakeId:string){
  if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true")throw Error("Endorsements are not enabled");
@@ -63,6 +63,7 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  let fields:Array<{key:string;value:string}>=[];
  let intakePolicyType=p.data.business_line==="Non Motor"?"non_motor":String(p.data.business_line).toLowerCase();
  let documentId="direct",fileName="",manualEligible=false,manualVerification=false;
+ let manualDocumentVersion:{objectId:string;updatedAt:string}|null=null;
  if(!direct){
  const scope=await getPartnerEmployeeIntakeReadScope({actor_kind:"employee",profile_id:profile.id});
  let scoped=admin.from("policy_intake_requests").select("id,status,policy_type,final_policy_id,assigned_to_profile_id,ocr_fields,storage_bucket,storage_path,processing_lane").eq("id",intakeId);
@@ -85,13 +86,17 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
    // During a rolling release the old schema must still fail closed, not crash the recovery UI.
    if(evidence.error&&!["PGRST202","42883"].includes(evidence.error.code))throw Error("Manual endorsement verification unavailable");
    if(evidence.data){manualVerification=true;fields=[{key:"policy_number",value:evidence.data.printed_policy_number},{key:"vehicle_registration_number",value:evidence.data.registration},{key:"vehicle_chassis_number",value:evidence.data.chassis}];}
+   else if(!evidence.error){
+     const version=await admin.rpc("get_manual_endorsement_document_version_v1",{p_intake_id:intakeId,p_document_id:documentId,p_actor:profile.id}).maybeSingle<{object_id:string;object_updated_at:string}>();
+     if(!version.error&&version.data)manualDocumentVersion={objectId:version.data.object_id,updatedAt:version.data.object_updated_at};
+   }
  }
  const field=(k:string)=>normalizePolicyNumber(fields.find(f=>f.key===k)?.value??"");
  const incoming=field("policy_number");
  const alias=incoming?await admin.from("policy_endorsement_numbers").select("policy_id").eq("normalized_number",incoming).maybeSingle():null;
  if(alias?.error)throw Error("Policy number verification unavailable");
  if(alias?.data&&alias.data.policy_id!==policyId)throw Error("Policy number belongs to another policy");
- if(v.error||!incoming||!(incoming===normalizePolicyNumber(p.data.policy_no)||alias?.data?.policy_id===policyId||field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.data?.vehicle_no??"")||field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.data?.chassis_no??"")))throw new EndorsementRelationshipError(!incoming,!incoming&&manualEligible?documentId:null,p.data.business_line==="Motor");
+ if(v.error||!incoming||!(incoming===normalizePolicyNumber(p.data.policy_no)||alias?.data?.policy_id===policyId||field("vehicle_registration_number")&&field("vehicle_registration_number")===normalizePolicyNumber(v.data?.vehicle_no??"")||field("vehicle_chassis_number")&&field("vehicle_chassis_number")===normalizePolicyNumber(v.data?.chassis_no??"")))throw new EndorsementRelationshipError(!incoming,!incoming&&manualDocumentVersion?documentId:null,p.data.business_line==="Motor",manualDocumentVersion);
  if(["Life","Health"].includes(p.data.business_line)&&(intakePolicyType!==p.data.business_line.toLowerCase()||!(incoming===normalizePolicyNumber(p.data.policy_no)||alias?.data?.policy_id===policyId)))throw new EndorsementRelationshipError(!incoming);
  const targetVehicles=!direct&&p.data.business_line==="Non Motor"&&canAccessPolicyCommercials(profile,profile.role==="operations_head_life")?await admin.from("vehicles").select("id,vehicle_no,chassis_no,vehicle_class_code,vehicle_type,updated_at").eq("customer_id",p.data.customer_id).order("vehicle_no").limit(500):{data:[],error:null};
  if(targetVehicles.error)throw Error("Customer vehicles unavailable");
