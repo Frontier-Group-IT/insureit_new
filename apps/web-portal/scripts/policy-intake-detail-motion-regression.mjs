@@ -5,6 +5,14 @@ const css = readFileSync(new URL("../app/policy-intakes/[id]/policy-intake-detai
 assert.ok(page.includes('import motion from "./policy-intake-detail-motion.module.css"'));
 for(const required of ["motion.fetchedBadge", "motion.fetchedDot", "motion.sectionIcon", "motion.sectionNumber", "motion.pendingBadge", "motion.reviewStatusBadge"]) assert.ok(page.includes(required), required + " is missing from detail view");
 for(const selector of [".fetchedBadge", ".fetchedDot::after", ".sectionIcon", ".sectionNumber", ".pendingBadge", ".reviewStatusBadge"]) assert.ok(css.includes(selector), selector + " missing");
+for (const className of ["submitterDot","workflowBadge","rejectedBadge","reviewerBadge"]) {
+  assert.ok(page.includes("motion." + className), className + " must be used in intake detail");
+  assert.ok(css.includes("." + className), className + " CSS must be defined");
+}
+assert.ok(page.includes('Submitted by <span className="inline-flex items-center gap-1">'), "Submitter value stays readable with a separate animated dot");
+assert.ok(page.includes('tone === "red" ? motion.rejectedBadge'), "Rejected status must animate independently");
+assert.ok(page.includes('tone === "blue" ? motion.workflowBadge'), "Workflow status must have continuous motion");
+assert.ok(page.includes('motion.reviewerBadge'), "Reviewer label motion must not alter its text");
 assert.match(css,/prefers-reduced-motion:\s*reduce/);
 assert.match(css,/animation:\s*none !important/);
 assert.match(page,/data\.ocr_status === "completed" \? motion\.fetchedBadge/);
