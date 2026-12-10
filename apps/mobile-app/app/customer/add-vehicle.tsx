@@ -466,7 +466,7 @@ export default function AddVehicleScreen() {
   }
 
   return (
-    <Screen title="Add Vehicle" showLogout showTitleHeader={false} keyboardLayout="aware" topSpacing="customer-register" showVerticalScrollIndicator>
+    <Screen title="Add Vehicle" showLogout showTitleHeader={false} keyboardLayout="aware" keyboardSelectorSpace topSpacing="customer-register" showVerticalScrollIndicator>
       <View style={styles.stickyPageHeading}>
         <Text accessibilityRole="header" style={styles.compactTitle}>Add Vehicle</Text>
       </View>
