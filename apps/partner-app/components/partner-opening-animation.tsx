@@ -38,7 +38,7 @@ const CAROUSEL_STEP_MS = 1400;
 const CAROUSEL_MOVE_MS = 950;
 const CARD_STEP = 82;
 const CARD_WIDTH = 70;
-const ROAD_FLOW_MS = 8000;
+const ROAD_FLOW_MS = 4800;
 let playedInThisRuntime = false;
 
 function ArtworkIcon({
@@ -154,19 +154,19 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
       if (!live) return;
       setReducedMotion(reduce);
       if (!reduce) {
-        // Crossfade between two full-road images moving slowly forward.
-        // Each layer resets its transform only while fully transparent.
+        // Faster continuous full-road motion. The lower road layer stays opaque
+        // while the upper one covers the lower layer's hidden transform reset.
         drive = Animated.loop(Animated.timing(roadDrive, {
           toValue: 1, duration: ROAD_FLOW_MS, easing: Easing.linear,
           useNativeDriver: true, isInteraction: false,
         }));
         bounce = Animated.loop(Animated.sequence([
           Animated.timing(carDrive, {
-            toValue: 1, duration: 1900, easing: Easing.inOut(Easing.sin),
+            toValue: 1, duration: 1350, easing: Easing.inOut(Easing.sin),
             useNativeDriver: true, isInteraction: false,
           }),
           Animated.timing(carDrive, {
-            toValue: 0, duration: 1900, easing: Easing.inOut(Easing.sin),
+            toValue: 0, duration: 1350, easing: Easing.inOut(Easing.sin),
             useNativeDriver: true, isInteraction: false,
           }),
         ]));
@@ -229,9 +229,10 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
 
   if (!show) return null;
 
-  // Two entire-road layers trade visibility while both drift toward the viewer.
-  // A layer returns to its initial scale only when fully transparent.
-  // No synthetic dashes or markings are drawn.
+  // Both layers use the same untouched road photo at full original colour.
+  // Front (lower) road stays fully opaque. The upper road fades over it only
+  // while the lower road resets, avoiding washed-out white canvas flashes.
+  // No synthetic dashed markings or colour filters are drawn.
   const roadFrontScale = roadDrive.interpolate({
     inputRange: [0, 0.49, 0.5, 1],
     outputRange: [1.11, 1.20, 1.04, 1.11],
@@ -248,10 +249,6 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
     inputRange: [0, 0.01, 0.5, 1],
     outputRange: [17, 0, 0, 17],
   });
-  const roadFrontOpacity = roadDrive.interpolate({
-    inputRange: [0, 0.32, 0.49, 0.82, 0.99, 1],
-    outputRange: [1, 1, 0, 0, 1, 1],
-  });
   const roadBackOpacity = roadDrive.interpolate({
     inputRange: [0, 0.32, 0.49, 0.82, 0.99, 1],
     outputRange: [0, 0, 1, 1, 0, 0],
@@ -266,9 +263,11 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
   const carouselBottom = Math.max(insets.bottom + 16, 30);
   const carouselTop = height - carouselBottom - 145;
   const carTop = Math.max(insets.top + 195, Math.min(height * 0.475, carouselTop - carWidth * 0.87 - 20));
-  // Reference image: upper pair above the front of the vehicle, lower pair level with its roof.
-  const upperCardTop = carTop - Math.min(124, height * 0.11);
-  const lowerCardTop = carTop + Math.min(56, height * 0.055);
+  // Raise the four side services and stagger right-column icons downward
+  // for a clear zigzag; keep side labels away from the centre of the car.
+  const upperCardTop = carTop - Math.min(163, height * 0.155);
+  const lowerCardTop = carTop - Math.min(20, height * 0.025);
+  const stagger = Math.min(48, height * 0.055);
 
   return (
     <Animated.View
@@ -280,7 +279,7 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
         source={road}
         resizeMode="stretch"
         style={[styles.perspectiveRoad, {
-          width, height, opacity: roadFrontOpacity,
+          width, height,
           transform: [{ translateY: roadFrontY }, { scale: roadFrontScale }],
         }]}
       />
@@ -314,7 +313,7 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
           label={item.label}
           icon={item.icon}
           side={item.side}
-          top={item.row === 0 ? upperCardTop : lowerCardTop}
+          top={(item.row === 0 ? upperCardTop : lowerCardTop) + (item.side === 'right' ? stagger : 0)}
           reveal={reveal}
           compact={compact}
         />
