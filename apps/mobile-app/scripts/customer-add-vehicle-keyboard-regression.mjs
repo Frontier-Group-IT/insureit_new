@@ -26,7 +26,7 @@ assert.ok(selector.includes('nestedScrollEnabled={inline || scrollAnchored}'), '
 assert.ok(selector.includes('maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28))'), 'Results use responsive height, not hard-coded top offsets');
 assert.ok(selector.includes('!inline && !scrollAnchored && (!fixedInput || open)'), 'Add Vehicle dropdowns must never use absolute-positioned modal');
 assert.ok(selector.includes('if (scrollAnchored) { onToggle(); return; }'), 'All selectors open without measuring modal coordinates');
-assert.ok(screen.includes('keyboardSelectorSpace ? 290 : 108'), 'Increase scrollable room only for Add Vehicle selectors');
+assert.ok(screen.includes('keyboardVisible && keyboardSelectorSpace && { paddingBottom: 290 }'), 'Increase scrollable room only for Add Vehicle selectors');
 assert.ok(screen.includes('scrollResponderScrollNativeHandleToKeyboard(handle, 170, true)'), 'Scroll search field upward to reserve results room');
 assert.ok(form.includes('keyboardLayout="aware" keyboardSelectorSpace'), 'Add Vehicle alone opts into the enhanced keyboard scroll');
 assert.ok(selector.includes('maxHeight: adjustedMenuMaxHeight'), 'Keep legacy modal positioning for other screens');
