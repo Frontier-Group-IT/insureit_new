@@ -9,6 +9,7 @@ import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate"
 import { checkAiBookingReprocessHold } from "@/lib/ai-intake-reprocess-ledger-guard";
 import { reprocessAiPolicyIntake } from "@/app/development/ai-policy-onboarding/actions";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
+import { getPartnerEmployeeIntakeReadScope } from "@/lib/partner-policy-intake-read-access";
 
 /** "Retry Fetch" only requests controlled extraction; it never books a policy.
  * The old manual OCR path is retired. The current AI worker uses a durable
@@ -35,9 +36,16 @@ export async function retryPolicyIntakeOcr(id: string): Promise<RetryPolicyIntak
   const profile = await requirePolicyIntakeReviewer(id);
   if (!aiQueueEnabled()) return { ok: false, error: "AI Policy Studio extraction queue is not enabled." };
   const admin = createSupabaseAdminClient();
-  const { data: intake, error: intakeError } = await admin.from("policy_intake_requests")
+  // An operator's general review capability must not authorize a private
+  // Intake outside their read hierarchy. Match the queue page's scope.
+  const scope = await getPartnerEmployeeIntakeReadScope({ actor_kind: "employee", profile_id: profile.id });
+  let intakeQuery = admin.from("policy_intake_requests")
     .select("id,intake_number,status,policy_type,final_policy_id,created_at,ocr_fields")
-    .eq("id", id).maybeSingle<{
+    .eq("id", id);
+  if (scope.mode === "or") intakeQuery = intakeQuery.or(scope.predicates);
+  else if (scope.mode === "submitter") intakeQuery = intakeQuery.eq("submitted_by_profile_id", scope.profileId);
+  else if (scope.mode === "none") return { ok: false, error: "This Intake is unavailable." };
+  const { data: intake, error: intakeError } = await intakeQuery.maybeSingle<{
       id: string; intake_number: string; status: string; policy_type: string | null;
       final_policy_id: string | null; created_at: string; ocr_fields: PolicyIntakeOcrField[] | null;
     }>();
