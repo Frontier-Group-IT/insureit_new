@@ -63,6 +63,6 @@ assert.ok(page.includes('bg-[#DCFCE7] text-[#166534]'), "Completed must have a g
 assert.match(page, /role="status" aria-live="polite"/, "Right header shows detail extraction progress");
 assert.match(page, /Fetching Policy & Vehicle Details/, "Retain prominent fetch message");
 assert.match(page, /xl:whitespace-nowrap/, "Keep compact submitter line");
-assert.ok(page.includes('automatic ? "bg-[#D4EEFF] text-[#124F9B]" : (duplicateMatch || data.status === "rejected") ? "bg-[#C62828] text-white"'), "View Only must use the original light-blue badge even for historically rejected records");
+assert.ok(page.includes('(duplicateMatch || data.status === "rejected") ? "bg-[#C62828] text-white" : automatic ? "bg-[#D4EEFF] text-[#124F9B]"'), "Rejected and duplicate View Only must remain red, while other View Only statuses are light blue");
 assert.ok(page.includes('{automatic ? "View Only"'), "View Only label must remain for automatic records");
 console.log("Policy Intake review static sections, joined Sales card, white OCR cells, secured document access and header/detail status contracts passed");
