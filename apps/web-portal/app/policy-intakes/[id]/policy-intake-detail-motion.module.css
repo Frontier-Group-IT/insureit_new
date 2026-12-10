@@ -1,0 +1,40 @@
+/* Subtle, automatic Policy Intake detail motion. No layout changes or inputs. */
+@keyframes intakeDetailHalo {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(47, 143, 111, 0); }
+  52% { box-shadow: 0 0 0 4px rgba(47, 143, 111, .12); }
+}
+@keyframes intakeDetailRipple {
+  0% { transform: scale(.6); opacity: .7; }
+  72%, 100% { transform: scale(2); opacity: 0; }
+}
+@keyframes intakeDetailBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .82; }
+}
+@keyframes intakeDetailIconFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes intakeDetailPendingGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(35, 112, 208, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(35, 112, 208, .1); }
+}
+.fetchedBadge { animation: intakeDetailHalo 4.8s ease-in-out infinite; }
+.fetchedDot { position: relative; }
+.fetchedDot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1.5px solid currentColor;
+  border-radius: 9999px;
+  animation: intakeDetailRipple 3.4s ease-out infinite;
+}
+.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 4.4s ease-in-out infinite; }
+.sectionNumber { animation: intakeDetailPendingGlow 5.6s ease-in-out infinite; }
+.pendingBadge { animation: intakeDetailBreath 3.8s ease-in-out infinite; }
+.reviewStatusBadge { animation: intakeDetailHalo 5.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fetchedBadge, .fetchedDot::after, .sectionIcon, .sectionNumber, .pendingBadge, .reviewStatusBadge {
+    animation: none !important;
+  }
+}
