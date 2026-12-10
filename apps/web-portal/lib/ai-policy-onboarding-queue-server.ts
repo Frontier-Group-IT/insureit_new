@@ -24,6 +24,7 @@ export type AiQueueDisplay = {
   state: AiQueueState;
   exception_codes: AiPolicyExceptionCode[];
   processed_at: string | null;
+  retry_after: string | null;
   document_id: string;
   parser_id: string | null;
   diagnostic_code: string | null;
@@ -152,7 +153,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
   // first 75/100 visible rows. Partial reads must not invent eligibility.
   for(let offset=0;offset<ids.length;offset+=100){
     const {data,error} = await admin.from("policy_intake_ai_processing_queue")
-      .select("intake_id,document_id,state,exception_codes,processed_at,last_error_code,parser_id,checks_passed,extraction_fingerprint")
+      .select("intake_id,document_id,state,exception_codes,processed_at,retry_after,last_error_code,parser_id,checks_passed,extraction_fingerprint")
       .in("intake_id",ids.slice(offset,offset+100));
     if (error) return new Map<string,AiQueueDisplay>(); // Migration not applied.
     for (const r of data??[]) {
@@ -161,6 +162,7 @@ export async function loadAiQueueDisplay(ids: readonly string[]): Promise<Map<st
         state:r.state as AiQueueState,
         exception_codes:safeCodes(Array.isArray(r.exception_codes)?r.exception_codes:[]),
         processed_at:r.processed_at??null,
+        retry_after:r.retry_after??null,
         document_id:r.document_id,
         parser_id:typeof r.parser_id==="string"?r.parser_id:null,
         source_verified:typeof r.parser_id==="string"
