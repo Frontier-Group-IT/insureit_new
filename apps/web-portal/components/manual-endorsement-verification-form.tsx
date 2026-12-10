@@ -3,7 +3,7 @@ import { useState,type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { verifyManualEndorsement } from "@/app/policies/manual-endorsement-verification-actions";
 
-export function ManualEndorsementVerificationForm({policyId,intakeId,documentId,motor}:{policyId:string;intakeId:string;documentId:string;motor:boolean}){
+export function ManualEndorsementVerificationForm({policyId,intakeId,documentId,motor,objectId,objectUpdatedAt}:{policyId:string;intakeId:string;documentId:string;motor:boolean;objectId:string;objectUpdatedAt:string}){
  const router=useRouter();
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -14,7 +14,7 @@ export function ManualEndorsementVerificationForm({policyId,intakeId,documentId,
    const form=new FormData(e.currentTarget);
    setBusy(true);setError("");
    try{
-     const result=await verifyManualEndorsement(policyId,intakeId,documentId,form);
+     const result=await verifyManualEndorsement(policyId,intakeId,documentId,objectId,objectUpdatedAt,form);
      if(!result.ok){setError(result.error);return;}
      setVerified(true);router.refresh();
    }catch{setError("Verification could not be confirmed. Reload the page before retrying.");}
