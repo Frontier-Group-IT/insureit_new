@@ -12,7 +12,7 @@ assert.ok(page.includes('<aside aria-label="Policy Copy & Review" className="min
 assert.ok(page.indexOf('<aside aria-label="Policy Copy & Review"') < page.indexOf('<ReviewSection number="04"'), "Section 04 is inside sidebar");
 assert.match(page, /col-span-full flex min-w-0 flex-col gap-3/, "Sidebar actions must stack rather than form wide columns");
 assert.doesNotMatch(page, /<details open|<summary|ChevronDown/, "All sections remain visible without disclosure controls");
-assert.match(page, /return <section className="min-w-0 overflow-hidden rounded-2xl/, "Use permanent semantic sections");
+assert.match(page, /return <section className="group\/intake-section min-w-0 overflow-hidden rounded-2xl/, "Use permanently visible, motion-safe sections");
 
 for (const [number, title] of [["01","Source & Customer"],["02","Vehicle Details"],["03","Policy & Premium"],["04","Policy Copy & Review"]]) {
   assert.ok(page.includes('<ReviewSection number="'+number+'"'), "Section "+number+" missing");
@@ -23,7 +23,7 @@ assert.match(page, /sm:grid-cols-3/, "Joined Sales card uses three columns at de
 for (const token of ["Customer","Lead Source","Intermediary","data.customer_mobile","data.lead_source_name","data.lead_source_code","Submitted by","submittedBy"]) {
   assert.ok(page.includes(token), "Joined Sales card missing "+token);
 }
-assert.ok(page.includes("bg-white px-3 py-2.5 sm:border-r"), "OCR detail cells must be white");
+assert.ok(page.includes("bg-white px-3 py-2.5") && page.includes("sm:border-r"), "OCR detail cells must be white with responsive dividers");
 assert.match(page, /source="OCR"/, "Vehicle and policy fields retain OCR provenance");
 assert.ok(page.includes("ocrLabel(data.ocr_status)"), "Detail Fetch must use the actual short OCR state labels");
 assert.match(page, /<SideMeta label="Detail Fetch"/, "Detail Fetch label must replace the previous verbose label");
