@@ -1,14 +1,13 @@
 Partner production OTA trigger
-release=partner-original-policy-history
+release=partner-original-and-endorsement-policy-layout
 source=verified-merged-main
-source_pr=5718
-source_merge=075ba0cf5a5e6802d27932d2314bbbc684163fc4
-reviewed_main=a177a29fced53fe9bff3998d9bb1a139da4f2d5d
-reason=publish-approved-history-after-applied-migration-and-successful-preview
+source_pr=5790
+source_merge=4590fcbde9baeab19207bd8375a85ca9728d8545
+reason=release-approved-historical-policy-layout-after-partner-and-web-ci-passed
 channel=production
 runtime=0.2.0
-requested=2026-12-08
-backend_changes=already_applied_20261208120533
+requested=2026-12-10
+backend_changes=none
 no_native_build=true
 no_apk=true
 no_aab=true
