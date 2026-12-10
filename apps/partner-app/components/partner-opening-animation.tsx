@@ -320,7 +320,6 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
         style={[styles.perspectiveRoad, { width, height }]}
       />
       <Animated.Image
-        pointerEvents="none"
         source={road}
         resizeMode="stretch"
         style={[styles.perspectiveRoad, {
