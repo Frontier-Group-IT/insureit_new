@@ -89,24 +89,29 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
 <CustomerPolicySelectionProvider key={account.id} vehicles={vehicles} blocked={policies.filter(p=>p.vehicle_id&&p.start_date<=today&&p.end_date>=today).map(p=>p.vehicle_id as string)} initial={q.vehicle}>
     <CustomerPolicySaveForm action={save} accountId={account.id}>
       <input type="hidden" name="account" value={account.id}/>
-      <header className={styles.hero}>
-        <div className={styles.heroCopy}>
-          <h1><span className={styles.heroIcon}><ShieldCheck size={24}/></span>Add Policy</h1>
-          <PolicyVehiclePicker/>
-        </div>
-        <PolicyHeroVehicle accountId={account.id}/>
+      <header className={styles.pageHeader}>
+        <h1><span className={styles.heroIcon}><ShieldCheck size={24}/></span>Add Policy</h1>
         <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className={styles.back}>Back</Link>
       </header>
+      <div className={styles.topLayout}>
+        <div className={styles.imageCard} aria-label="Selected vehicle artwork">
+          <PolicyHeroVehicle accountId={account.id}/>
+        </div>
+        <div className={styles.topRightStack}>
+          <section className={styles.selectCard}>
+            <PolicyVehiclePicker/>
+          </section>
+          <section id="policy-step-vehicle" className={styles.card}>
+            <h2 className={`${styles.heading} ${styles.vehicleHeading}`}><span><PolicyManufacturerIcon/></span>Vehicle Details</h2>
+            <PolicyVehicleDetails/>
+          </section>
+        </div>
+      </div>
       <nav aria-label="Policy form sections" className={styles.steps}>
-        <a href="#policy-step-vehicle"><b>1</b>Vehicle Details</a><span aria-hidden="true"/>
-        <a href="#policy-step-details"><b>2</b>Policy Details</a><span aria-hidden="true"/>
-        <a href="#policy-step-coverage"><b>3</b>Coverage &amp; Premium</a>
+        <a href="#policy-step-details"><b>1</b>Policy Details</a><span aria-hidden="true"/>
+        <a href="#policy-step-coverage"><b>2</b>Coverage &amp; Premium</a>
       </nav>
       <div className={styles.grid}>
-        <section id="policy-step-vehicle" className={styles.card}>
-          <h2 className={`${styles.heading} ${styles.vehicleHeading}`}><span><PolicyManufacturerIcon/></span>Vehicle Details</h2>
-          <PolicyVehicleDetails/>
-        </section>
         <section id="policy-step-details" className={styles.card}>
           <h2 className={`${styles.heading} ${styles.insuranceHeading}`}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Insurance Details</h2>
           <div className={styles.insuranceGrid}>
