@@ -280,7 +280,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
   function reset() { setQuery(""); setSource("all"); setOcr("all"); setFromDate(""); setToDate(""); setView(resetView ?? (reviewer ? "action" : "open")); setPage(1); }
   function changeView(value: string) { setView(value as ViewKey); setPage(1); }
 
-  return <section className="mx-auto flex min-h-[calc(100dvh-190px)] max-w-[1480px] flex-col overflow-hidden rounded-2xl sm:min-h-[calc(100dvh-126px)] lg:min-h-[calc(100dvh-134px)] border border-[#DCE5EF] bg-white shadow-[0_18px_55px_rgba(15,23,42,0.07)]">
+  return <section className="flex w-full min-w-0 min-h-[calc(100dvh-140px)] flex-col overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white shadow-[0_18px_55px_rgba(15,23,42,0.07)] sm:min-h-[calc(100dvh-88px)] lg:min-h-[calc(100dvh-64px)]">
     <div className="border-b border-[#E5ECF5] bg-[#F8FAFC] px-4 py-3 sm:px-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
