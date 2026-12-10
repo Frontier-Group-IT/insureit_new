@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const css=readFileSync(new URL("../components/policy-intake-queue-motion.module.css",import.meta.url),"utf8");
+const page=readFileSync(new URL("../components/policy-intake-workspace.tsx",import.meta.url),"utf8");
+assert.match(css, /@keyframes queueDotBreathe/);
+assert.match(css, /@keyframes queueVehicleDrift/);
+assert.match(css, /@keyframes queueClockWiggle/);
+assert.ok(css.includes(".badge :global([data-register-status] > span:first-child)"), "Nested register dots should animate");
+assert.ok(css.includes(".badge[data-register-status] > span:first-child"), "Duplicate badge dot should animate");
+const rootBadge=css.slice(css.indexOf(".badge {"),css.indexOf("}",css.indexOf(".badge {"))+1);
+assert.doesNotMatch(rootBadge,/animation:|box-shadow|scale\(/,"Badge wrapper must remain static to avoid rectangular halos");
+assert.doesNotMatch(css, /queueStatusPulse|box-shadow|scale\(1\.045\)|will-change:\s*transform/, "Remove large pulsating outlines and layout movement");
+assert.match(css,/prefers-reduced-motion:\s*reduce/);
+assert.match(css,/animation:\s*none !important/);
+assert.ok(page.includes('queueMotion.badge'),"Queue badges retain scoped CSS");
+assert.ok(page.includes('queueMotion.queued')&&page.includes('queueMotion.fetching'),"Queued and fetching animations are retained");
+console.log("Policy Intake queue subtle dot-only motion without rectangular halos verified");
