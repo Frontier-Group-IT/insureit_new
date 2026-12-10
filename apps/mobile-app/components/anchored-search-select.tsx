@@ -87,10 +87,18 @@ export function AnchoredSearchSelect({
   }, []);
 
   useEffect(() => {
-    if (!open || fixedInput || inline) return;
+    if (!open || (fixedInput && !keyboardAwareOverlay) || inline) return;
     const frame = measureAnchor();
     return () => cancelAnimationFrame(frame);
-  }, [open, fixedInput, inline, measureAnchor]);
+  }, [open, fixedInput, inline, keyboardAwareOverlay, measureAnchor]);
+
+  // The keyboard and scroll-aware Customer Add Vehicle picker must remeasure its
+  // actual field after keyboard-induced resizing, not reuse pre-keyboard coordinates.
+  useEffect(() => {
+    if (!open || !keyboardAwareOverlay || inline) return;
+    const frame = measureAnchor();
+    return () => cancelAnimationFrame(frame);
+  }, [open, keyboardAwareOverlay, inline, keyboardTop, viewport.height, viewport.width, scrollOffset, measureAnchor]);
 
   useEffect(() => {
     if (!inline || !open) return;
@@ -108,13 +116,13 @@ export function AnchoredSearchSelect({
     const update = (event: import('react-native').KeyboardEvent) => { setKeyboardHeight(event.endCoordinates.height); setKeyboardTop(event.endCoordinates.screenY); };
     const show = Keyboard.addListener('keyboardDidShow', update);
     const hide = Keyboard.addListener('keyboardDidHide', () => { setKeyboardHeight(0); setKeyboardTop(null); });
-    const change = inline && Platform.OS === 'ios' ? Keyboard.addListener('keyboardWillChangeFrame', update) : null;
+    const change = (inline || keyboardAwareOverlay) && Platform.OS === 'ios' ? Keyboard.addListener('keyboardWillChangeFrame', update) : null;
     return () => {
       show.remove();
       hide.remove();
       change?.remove();
     };
-  }, [inline]);
+  }, [inline, keyboardAwareOverlay]);
 
   function focusSearchInput() {
     requestAnimationFrame(() => {
@@ -162,8 +170,27 @@ export function AnchoredSearchSelect({
   const inlineResultsHeight = anchor.height > 0 ? Math.max(0, Math.min(270, Math.floor(inlineVisibleBottom - anchor.y - anchor.height - 10))) : 0;
   // Keep floating search results visible when the phone keyboard opens.
   const keyboardBoundary = keyboardTop === null ? windowSize.height : Math.min(windowSize.height, keyboardTop - (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0));
-  const adjustedMenuTop = keyboardAwareOverlay && keyboardTop !== null ? Math.min(menuTop, Math.max(insets.top + 8, keyboardBoundary - 210)) : menuTop;
-  const adjustedMenuMaxHeight = keyboardAwareOverlay && keyboardTop !== null ? Math.max(90, Math.min(330, keyboardBoundary - adjustedMenuTop - 8)) : menuMaxHeight;
+  // A floating Add Vehicle selector is a popup BELOW its measured input, not a
+  // replacement drawn over it. Calculate the *whole* popup (search + results)
+  // against the visible screen/keyboard, rather than shifting its top by a
+  // fixed number of pixels when the keyboard appears.
+  const overlayBottom = Math.min(windowSize.height - insets.bottom, keyboardBoundary);
+  const overlayTop = insets.top + 8;
+  const popupGap = 4;
+  const popupBottomStart = anchor.y + anchor.height + popupGap;
+  const availableBelow = Math.max(0, overlayBottom - popupBottomStart - 8);
+  const availableAbove = Math.max(0, anchor.y - overlayTop - popupGap);
+  // Allow a search field and at least one result below whenever possible.
+  // If the keyboard leaves less space, use the larger side without reflowing
+  // or scrolling the underlying form.
+  const placeBelow = availableBelow >= 112 || availableBelow >= availableAbove;
+  const availablePopupHeight = placeBelow ? availableBelow : availableAbove;
+  const anchoredPopupHeight = Math.max(0, Math.min(330, availablePopupHeight));
+  const anchoredPopupTop = placeBelow
+    ? popupBottomStart
+    : Math.max(overlayTop, anchor.y - popupGap - anchoredPopupHeight);
+  const adjustedMenuTop = keyboardAwareOverlay ? anchoredPopupTop : menuTop;
+  const adjustedMenuMaxHeight = keyboardAwareOverlay ? anchoredPopupHeight : menuMaxHeight;
   const customValue = query.trim();
   const hasExactOption = options.some((option) => option.label.trim().toLowerCase() === customValue.toLowerCase());
 
@@ -268,7 +295,7 @@ export function AnchoredSearchSelect({
         statusBarTranslucent
         presentationStyle={anchorSearchAtField ? 'overFullScreen' : undefined}
         onRequestClose={closeSelector}
-        onShow={focusSearchInput}
+        onShow={() => { if (keyboardAwareOverlay) measureAnchor(); focusSearchInput(); }}
       >
         <Pressable accessibilityRole="button" accessibilityLabel={`Close ${label.replace(/\s*\*$/, '').toLowerCase()} selector`} onPress={closeSelector} style={styles.overlay}>
           <Pressable
