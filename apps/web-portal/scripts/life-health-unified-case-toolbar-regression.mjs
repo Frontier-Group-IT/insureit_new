@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const page = readFileSync(new URL("../app/policies/life-health-cases/page.tsx", import.meta.url), "utf8");
+const register = readFileSync(new URL("../components/life-health-case-register.tsx", import.meta.url), "utf8");
+
+assert.ok(page.includes('heading={<div className="min-w-[158px] shrink-0">'), "Title must be placed on left of the register search toolbar");
+assert.ok(page.includes('>Case register</p>') && page.includes('>Life &amp; Health Cases</h1>'), "Title and subtitle are retained");
+assert.ok(page.includes('actions={<div className="flex flex-wrap items-center justify-end gap-2">'), "All filters and Add button must be on right of search");
+assert.ok(page.includes('<LifeHealthLineFilter line={lineFilter} status={filter} />'), "Business line filter stays functional");
+for(const status of ['pending','rejected','issued','all']) assert.ok(page.includes('{ key: "'+status+'"'), "Status option missing: "+status);
+assert.ok(page.includes('href="/policies/new"'), "Add Policy / Case action stays functional");
+assert.ok(page.includes('{mayCreate ? <Link'), "Creation remains permission-gated");
+assert.doesNotMatch(page, /<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-\[#D9E2F0\]/, "No separate top title/filter card");
+assert.ok(register.includes('type ReactNode'), "Server-provided toolbar content must be supported as React nodes");
+assert.ok(register.includes('{heading}') && register.includes('{actions ?'), "Title and filter actions share the search toolbar");
+assert.ok(register.includes('flex flex-wrap items-center gap-3 border-b border-[#E8EDF3]'), "Unified toolbar stays within table outer card");
+assert.ok(register.includes('value={query}') && register.includes('onChange={(event) => setQuery(event.target.value)}'), "Existing interactive search stays working");
+assert.ok(register.includes('across all statuses'), "Global search behavior stays unchanged");
+assert.ok(register.includes('<table className="w-full min-w-[1120px]'), "Case table layout stays unchanged");
+console.log("Life & Health single-row title/search/filters toolbar and permission/search behavior verified.");
