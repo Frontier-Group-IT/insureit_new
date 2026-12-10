@@ -10,9 +10,9 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function verifyManualEndorsement(policyId:string,intakeId:string,documentId:string,form:FormData):Promise<{ok:true}|{ok:false;error:string}>{
  const denied={ok:false as const,error:"Manual verification is unavailable. Check the intake assignment, current PDF and policy permissions."};
  if(process.env.POLICY_ENDORSEMENT_ENABLED!=="true"||![policyId,intakeId,documentId].every(x=>typeof x==="string"&&uuid.test(x)))return denied;
- const read=(key:string,max:number)=>{const x=form.get(key);return typeof x==="string"&&x.length<=max?normalizePolicyNumber(x):null;};
+ const read=(key:string,max:number)=>{const x=form.get(key);return typeof x==="string"&&x.length<=max?x.trim():null;};
  const number=read("policyNumber",100),registration=read("registration",30),chassis=read("chassis",80);
- if(!number||registration===null||chassis===null||form.get("confirmed")!=="yes")return {ok:false,error:"Enter the identifiers printed on the uploaded PDF and confirm that you checked the document."};
+ if(!number||!normalizePolicyNumber(number)||registration===null||chassis===null||form.get("confirmed")!=="yes")return {ok:false,error:"Enter the identifiers printed on the uploaded PDF and confirm that you checked the document."};
  try{
    const actor=await requirePolicyEditor(policyId);
    if(!canStartPolicyEditEndorsementForRole(actor.role)||!await hasEffectiveCapability(actor,"finalize_policy_intakes","approve"))return denied;
