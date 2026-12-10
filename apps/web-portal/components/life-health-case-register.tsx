@@ -67,7 +67,7 @@ export function LifeHealthCaseRegister({
   }, [normalizedQuery, rows, statusFilter]);
 
   return (
-    <section className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm">
+    <section className="flex min-h-[calc(100dvh-260px)] flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm sm:min-h-[calc(100dvh-230px)]">
       <div className="border-b border-[#E8EDF3] bg-white px-4 py-3">
         <div className="relative max-w-[720px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
@@ -98,10 +98,10 @@ export function LifeHealthCaseRegister({
       </div>
 
       <div className="min-w-0 overflow-x-auto">
-        <table className="w-full min-w-[1120px] text-center text-[10px]">
+        <table className="w-full min-w-[1260px] table-fixed text-center text-[10px]">
           <thead className="border-b bg-[#F8FAFC] text-[8px] uppercase tracking-[.05em] text-[#64748B]">
             <tr>
-              <th className="px-4 py-3">Case</th>
+              <th className="px-3 py-3 text-left">Case</th>
               <th className="px-3 py-3">Customer</th>
               <th className="px-3 py-3">Insurer / Product</th>
               <th className="px-3 py-3">Proposal</th>
@@ -109,14 +109,14 @@ export function LifeHealthCaseRegister({
               <th className="px-3 py-3">RM / Source</th>
               <th className="px-3 py-3 text-center">Premium</th>
               <th className="px-3 py-3">Status</th>
-              <th className="px-4 py-3 text-center">Action</th>
+              <th className="px-3 py-3 text-center">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E8EDF3]">
             {filteredRows.map((row) => (
               <tr key={row.id} className="hover:bg-[#FAFCFF]">
-                <td className="px-4 py-3">
-                  <p className="font-bold text-[#17365D]">{row.caseNumber}</p>
+                <td className="px-3 py-3 text-left align-middle">
+                  <p className="break-words [overflow-wrap:anywhere] font-bold text-[#17365D]">{row.caseNumber}</p>
                   <p className="mt-0.5 text-[8px] text-[#667085]">{row.businessLine}</p>
                 </td>
                 <td className="px-3 py-3">
@@ -135,11 +135,12 @@ export function LifeHealthCaseRegister({
                 </td>
                 <td className="px-3 py-3 text-center font-semibold">₹{Number(row.premiumAmount || 0).toLocaleString("en-IN")}</td>
                 <td className="whitespace-nowrap px-3 py-3">
-                  <span data-register-status={row.finalPolicyId ? "green" : row.status === "rejected" ? "red" : "amber"} className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : row.status === "rejected" ? "bg-red-50 text-red-700" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
-                    {row.finalPolicyId ? "Issued" : row.status === "rejected" ? "Rejected" : "Awaiting policy"}
+                  <span data-register-status={row.finalPolicyId ? "green" : row.status === "rejected" ? "red" : "amber"} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : row.status === "rejected" ? "bg-red-50 text-red-700" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse motion-reduce:animate-none" />
+                     {row.finalPolicyId ? "Issued" : row.status === "rejected" ? "Rejected" : "Awaiting policy"}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-center">
+                <td className="whitespace-nowrap px-3 py-3 text-center">
                   {row.finalPolicyId ? (
                     row.readOnly ? <Link href={`/policies/${encodeURIComponent(row.finalPolicyId)}`} className="inline-flex rounded-lg border border-[#CAD7E7] px-2.5 py-1.5 font-bold text-[#315B9A]">View policy</Link> : <LifeHealthIssuedPolicyButton policyId={row.finalPolicyId} />
                   ) : (
