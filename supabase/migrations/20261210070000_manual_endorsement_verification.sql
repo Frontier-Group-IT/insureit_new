@@ -47,7 +47,26 @@ $$;
 revoke all on function public.get_manual_endorsement_verification_v1(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.get_manual_endorsement_verification_v1(uuid,uuid,uuid,uuid) to service_role;
 
-create function public.record_manual_endorsement_verification_v1(p_policy_id uuid,p_intake_id uuid,p_document_id uuid,p_actor uuid,p_number text,p_registration text,p_chassis text,p_confirmed boolean)
+-- Bind the confirmation screen to the exact current storage object version.
+create function public.get_manual_endorsement_document_version_v1(p_intake_id uuid,p_document_id uuid,p_actor uuid)
+returns table(object_id uuid,object_updated_at timestamptz)
+language sql stable security invoker set search_path='' as $
+ select o.id,o.updated_at from public.policy_intake_requests i
+ join public.policy_intake_documents d on d.intake_id=i.id and d.id=p_document_id and d.is_current
+ join storage.objects o on o.bucket_id=d.storage_bucket and o.name=d.storage_path
+ join public.profiles pr on pr.id=p_actor and pr.is_active and pr.role in ('it_super_user','it_user','super_admin')
+ where current_user='service_role' and i.id=p_intake_id and i.processing_lane='manual'
+ and i.final_policy_id is null and i.status in ('processing','ready_for_review','in_review','needs_attention')
+ and (i.assigned_to_profile_id is null or i.assigned_to_profile_id=p_actor)
+ and d.mime_type='application/pdf' and i.storage_bucket=d.storage_bucket and i.storage_path=d.storage_path
+ and o.updated_at is not null
+ and not exists(select 1 from public.policy_intake_ai_auto_booking_attempts a where a.intake_id=i.id)
+ and not exists(select 1 from public.policy_intake_ai_processing_queue q where q.intake_id=i.id and q.state not in ('duplicate','exception','unsupported','failed'));
+$;
+revoke all on function public.get_manual_endorsement_document_version_v1(uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.get_manual_endorsement_document_version_v1(uuid,uuid,uuid) to service_role;
+
+create function public.record_manual_endorsement_verification_v1(p_policy_id uuid,p_intake_id uuid,p_document_id uuid,p_actor uuid,p_number text,p_registration text,p_chassis text,p_confirmed boolean,p_object_id uuid,p_object_updated_at timestamptz)
 returns uuid language plpgsql security invoker set search_path='' as $$
 declare
  p public.policies%rowtype; i public.policy_intake_requests%rowtype; d public.policy_intake_documents%rowtype;
@@ -80,14 +99,14 @@ begin
  if exists(select 1 from public.policies x where x.id<>p.id and x.policy_no_normalized=n)
  or exists(select 1 from public.policy_endorsement_numbers a where a.policy_id<>p.id and a.normalized_number=n) then raise exception 'MANUAL_ENDORSEMENT_NUMBER_USED'; end if;
  select * into o from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
- if not found or o.updated_at is null then raise exception 'MANUAL_ENDORSEMENT_DOCUMENT_CHANGED'; end if;
+ if not found or o.updated_at is null or o.id is distinct from p_object_id or o.updated_at is distinct from p_object_updated_at then raise exception 'MANUAL_ENDORSEMENT_DOCUMENT_CHANGED'; end if;
  insert into public.policy_endorsement_manual_verifications(policy_id,intake_id,document_id,verified_by,policy_revision,vehicle_revision,storage_object_id,storage_object_updated_at,policy_number,printed_policy_number,registration,chassis)
  values(p.id,i.id,d.id,p_actor,p.updated_at,v.updated_at,o.id,o.updated_at,n,btrim(p_number),r,c) returning id into evidence_id;
  return evidence_id;
 end;
 $$;
-revoke all on function public.record_manual_endorsement_verification_v1(uuid,uuid,uuid,uuid,text,text,text,boolean) from public,anon,authenticated;
-grant execute on function public.record_manual_endorsement_verification_v1(uuid,uuid,uuid,uuid,text,text,text,boolean) to service_role;
+revoke all on function public.record_manual_endorsement_verification_v1(uuid,uuid,uuid,uuid,text,text,text,boolean,uuid,timestamptz) from public,anon,authenticated;
+grant execute on function public.record_manual_endorsement_verification_v1(uuid,uuid,uuid,uuid,text,text,text,boolean,uuid,timestamptz) to service_role;
 
 -- Change only the relationship-evidence block in the current canonical function.
 -- Abort migration if its expected source anchor has drifted; never overwrite later fixes.
