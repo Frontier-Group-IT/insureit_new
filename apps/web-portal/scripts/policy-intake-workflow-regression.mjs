@@ -116,7 +116,7 @@ assert(queue.includes('status: duplicate ? "Duplicate" : row.status') && queue.i
 assert(queue.includes("policy_type"),"Policy Intake queue payload must include the stored policy type");
 const retryActions=read("app/policy-intakes/retry-actions.ts");
 assert(retryActions.includes("requirePolicyIntakeViewer(id)"),"Retry-state lookup must verify ownership of the requested intake, including RM submitters");
-assert(/retryable:\\s*false/.test(retryActions),"Legacy retry-state lookup must never offer the retired OCR pathway");
+assert(/retryable:\s*false/.test(retryActions),"Legacy retry-state lookup must never offer the retired OCR pathway");
 assert(retryActions.includes("await requirePolicyIntakeReviewer(id);"),"Actual OCR retry execution must remain reviewer-only");
 assert(!retryActions.includes("old manual OCR retry is retired"),"Do not route Retry Fetch to retired manual OCR");
 assert(retryActions.includes("processAiQueueBatch({ preferredIntakeId: id, maxBatch: 1 })"),"Retry must request the existing AI workbench worker");
