@@ -245,14 +245,14 @@ function ReviewSection({ kind, title, subtitle, children }: { kind: "customer" |
    <span className={`grid h-12 w-12 shrink-0 place-items-center ${motion.sectionIcon} motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/intake-section:scale-105`}><PolicyIntake3DIcon kind={kind}/></span>
    <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className={`mt-0.5 block text-[10px] leading-4 text-[#627997] ${kind === "document" ? "whitespace-nowrap" : ""}`}>{subtitle}</span></span>
   </div>
-  <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+  <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5">
    {children}
   </div>
  </section>;
 }
 function ReviewField({ label, value, source, confidence }: { label: string; value: string; source: "Sales" | "OCR"; confidence?: number | null }) {
  const review = source === "OCR" && typeof confidence === "number" && confidence < .9;
- return <div className="group/intake-field min-w-0 border-[#ECF0F7] bg-white px-3 py-2.5 motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 hover:bg-[#F8FBFF] hover:shadow-[inset_0_0_0_1px_#DCE9FA] sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
+ return <div className="group/intake-field min-w-0 border-[#ECF0F7] bg-white px-3 py-2.5 motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 hover:bg-[#F8FBFF] hover:shadow-[inset_0_0_0_1px_#DCE9FA] sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(5n)]:border-r-0">
   <div className="flex flex-wrap items-center gap-1.5"><p className="text-[9px] font-bold uppercase tracking-[.03em] text-[#667A94]">{label}</p>
    <span className={`rounded px-1.5 py-0.5 text-[8px] font-semibold ring-1 ring-transparent motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 group-hover/intake-field:ring-[#B8D5FB] group-hover/intake-field:shadow-[0_0_0_2px_rgba(59,130,246,.08)] motion-safe:group-hover/intake-field:scale-[1.05] ${source==="OCR"?"bg-[#E5F0FF] text-[#3168A9]":"bg-[#E5EEFF] text-[#255DA9]"}`}>{source}</span>
    {review ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[8px] font-bold text-amber-800 ring-1 ring-amber-200 motion-safe:transition-[box-shadow] motion-safe:duration-200 group-hover/intake-field:shadow-[0_0_0_3px_rgba(245,158,11,.12)]">Review</span> : null}
