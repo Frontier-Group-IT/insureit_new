@@ -74,4 +74,9 @@ assert.match(page, /Fetching Policy & Vehicle Details/, "Retain prominent fetch 
 assert.match(page, /xl:whitespace-nowrap/, "Keep compact submitter line");
 assert.ok(page.includes('(duplicateMatch || data.status === "rejected") ? "bg-[#C62828] text-white" : automatic ? "bg-[#D4EEFF] text-[#124F9B]"'), "Rejected and duplicate View Only must remain red, while other View Only statuses are light blue");
 assert.ok(page.includes('{automatic ? "View Only"'), "View Only label must remain for automatic records");
+const detailMotion = readFileSync(new URL("../app/policy-intakes/[id]/policy-intake-detail-motion.module.css", import.meta.url), "utf8");
+assert.ok(detailMotion.includes("translateY(-5px)") && detailMotion.includes("2.4s ease-in-out infinite"), "3D icons must visibly float continuously");
+assert.ok(detailMotion.includes("6px rgba(47, 143, 111, .30)") && detailMotion.includes("5px rgba(42, 99, 170, .30)"), "Status badge glows must be visibly strong");
+assert.ok(detailMotion.includes("@media (prefers-reduced-motion: reduce)"), "Respect reduced motion preferences");
+assert.ok(page.includes('automatic ? motion.reviewerBadge : motion.workflowBadge'), "Header status badges must animate for all workflow states");
 console.log("Policy Intake review static sections, joined Sales card, white OCR cells, secured document access and header/detail status contracts passed");
