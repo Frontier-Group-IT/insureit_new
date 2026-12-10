@@ -43,13 +43,15 @@ type ViewKey = PolicyIntakeViewKey;
 const NORMAL_PAGE_SIZE = 15;
 const STALE_OCR_MS = 5 * 60 * 1000;
 
+// Keep all Policy Intake rows on a clean white canvas. Workflow states remain
+// visible through the existing status and detail-fetch badges, not row tints.
 const rowTones: Record<string, string> = {
-  processing: "bg-blue-50/55 hover:bg-blue-50/85",
-  ready_for_review: "bg-indigo-50/55 hover:bg-indigo-50/85",
-  in_review: "bg-violet-50/55 hover:bg-violet-50/85",
-  needs_attention: "bg-amber-50/60 hover:bg-amber-50/90",
-  completed: "bg-emerald-50/45 hover:bg-emerald-50/75",
-  rejected: "bg-rose-50/50 hover:bg-rose-50/80",
+  processing: "bg-white hover:bg-[#FAFCFF]",
+  ready_for_review: "bg-white hover:bg-[#FAFCFF]",
+  in_review: "bg-white hover:bg-[#FAFCFF]",
+  needs_attention: "bg-white hover:bg-[#FAFCFF]",
+  completed: "bg-white hover:bg-[#FAFCFF]",
+  rejected: "bg-white hover:bg-[#FAFCFF]",
 };
 
 function field(row: PolicyIntakeWorkspaceRow, key: string) {
@@ -106,6 +108,16 @@ function statusTone(row: PolicyIntakeWorkspaceRow): "navy" | "green" | "amber" |
   if (row.status === "ready_for_review" || row.status === "in_review") return "navy";
   return "slate";
 }
+function IntakeStatusBadge({ row }: { row: PolicyIntakeWorkspaceRow }) {
+  if (intakeBucket(row) === "duplicate") {
+    return <span data-register-status="duplicate" className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#F3D38A] bg-[#FFF7E6] px-2.5 py-1 text-[9.5px] font-bold text-[#9A6700]">
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D89B00]" aria-hidden="true" />
+      Duplicate
+    </span>;
+  }
+  return <RegisterStatusPill tone={statusTone(row)}>{statusLabel(row)}</RegisterStatusPill>;
+}
+
 function detailLabel(row: PolicyIntakeWorkspaceRow) {
   
   if (row.ocr_status === "completed") return "Fetched";
@@ -281,12 +293,12 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
       </div>
     </div>
 
-    <div className={`flex-1 p-3 md:hidden ${!pageRows.length ? "flex flex-col justify-center" : ""}`}>{pageRows.map((row) => <div key={row.id} className={`mb-2 rounded-xl border border-[#E2E8F0] p-3 ${rowTones[row.status] ?? "bg-white"}`}><Link href={`/policy-intakes/${row.id}`} className="block"><div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-1.5">{getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> : null}<p className="text-[10px] font-bold text-[#17365D]">{row.intake_number}</p></div><p className="mt-1 text-[9px] text-[#475569]">{field(row, "vehicle_registration_number") || row.customer_mobile}</p></div><RegisterStatusPill tone={statusTone(row)}>{statusLabel(row)}</RegisterStatusPill></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[8.5px] text-[#64748B]"><p><span className="font-semibold text-[#334155]">Source:</span> {row.lead_source_name}</p><p><span className="font-semibold text-[#334155]">Policy type:</span> {policyTypeLabel(row.policy_type)}</p><p><span className="font-semibold text-[#334155]">Intake type:</span> {intakeTypeLabel(row)}</p><p><span className="font-semibold text-[#334155]">Details:</span> {detailLabel(row)}</p><p><span className="font-semibold text-[#334155]">Document:</span> {isProposal(row)?"Proposal form":"Policy copy"}</p><p className="col-span-2"><span className="font-semibold text-[#334155]">Submitted by:</span> <span className="font-semibold text-[#334155]">{row.submitted_by_name}</span> · {formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></div></Link>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="mt-2" /> : null}</div>)}{!pageRows.length ? <RegisterEmpty title="No matching policy intakes" description="Adjust the filters or status view." /> : null}</div>
+    <div className={`flex-1 p-3 md:hidden ${!pageRows.length ? "flex flex-col justify-center" : ""}`}>{pageRows.map((row) => <div key={row.id} className={`mb-2 rounded-xl border border-[#E2E8F0] p-3 ${rowTones[row.status] ?? "bg-white"}`}><Link href={`/policy-intakes/${row.id}`} className="block"><div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-1.5">{getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> : null}<p className="text-[10px] font-bold text-[#17365D]">{row.intake_number}</p></div><p className="mt-1 text-[9px] text-[#475569]">{field(row, "vehicle_registration_number") || row.customer_mobile}</p></div><IntakeStatusBadge row={row} /></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[8.5px] text-[#64748B]"><p><span className="font-semibold text-[#334155]">Source:</span> {row.lead_source_name}</p><p><span className="font-semibold text-[#334155]">Policy type:</span> {policyTypeLabel(row.policy_type)}</p><p><span className="font-semibold text-[#334155]">Intake type:</span> {intakeTypeLabel(row)}</p><p><span className="font-semibold text-[#334155]">Details:</span> {detailLabel(row)}</p><p><span className="font-semibold text-[#334155]">Document:</span> {isProposal(row)?"Proposal form":"Policy copy"}</p><p className="col-span-2"><span className="font-semibold text-[#334155]">Submitted by:</span> <span className="font-semibold text-[#334155]">{row.submitted_by_name}</span> · {formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></div></Link>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="mt-2" /> : null}</div>)}{!pageRows.length ? <RegisterEmpty title="No matching policy intakes" description="Adjust the filters or status view." /> : null}</div>
 
     <div className="hidden min-w-0 flex-1 flex-col overflow-x-auto md:flex">
       <table className="w-full min-w-[1500px] table-fixed text-left text-[10px] text-[#334155]">
-        <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[8.5px] font-bold uppercase tracking-[.06em] text-[#64748B]"><tr><th className="w-[142px] px-3 py-2">Insurer / Policy</th><th className="w-[160px] px-2.5 py-2">Customer</th><th className="w-[190px] px-2.5 py-2">Lead Source</th><th className="w-[120px] px-2.5 py-2">Policy Type</th><th className="w-[100px] px-2.5 py-2">Intake Type</th><th className="w-[170px] px-2.5 py-2">Vehicle</th><th className="w-[170px] px-2.5 py-2">Submitted</th><th className="w-[230px] px-2.5 py-2">Detail Status</th><th className="w-[150px] px-2.5 py-2">Status</th><th className="w-[60px] px-2.5 py-2">Action</th></tr></thead>
-        <tbody className="divide-y divide-[#E8EDF4]">{pageRows.map((row) => <tr key={row.id} className={`group h-[52px] motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 motion-safe:ease-out hover:shadow-[inset_3px_0_0_#4B83D2] ${rowTones[row.status] ?? "hover:bg-[#FAFCFF]"}`} onClick={() => { window.location.href = `/policy-intakes/${row.id}`; }} style={{ cursor: "pointer" }}>
+        <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-white text-[8.5px] font-bold uppercase tracking-[.06em] text-[#64748B]"><tr><th className="w-[142px] px-3 py-2">Insurer / Policy</th><th className="w-[160px] px-2.5 py-2">Customer</th><th className="w-[190px] px-2.5 py-2">Lead Source</th><th className="w-[120px] px-2.5 py-2">Policy Type</th><th className="w-[100px] px-2.5 py-2">Intake Type</th><th className="w-[170px] px-2.5 py-2">Vehicle</th><th className="w-[170px] px-2.5 py-2">Submitted</th><th className="w-[230px] px-2.5 py-2">Detail Status</th><th className="w-[150px] px-2.5 py-2">Status</th><th className="w-[60px] px-2.5 py-2">Action</th></tr></thead>
+        <tbody className="divide-y divide-[#E8EDF4]">{pageRows.map((row) => <tr key={row.id} className={`group h-[52px] motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 motion-safe:ease-out hover:shadow-[inset_3px_0_0_#4B83D2] ${rowTones[row.status] ?? "bg-white hover:bg-[#FAFCFF]"}`} onClick={() => { window.location.href = `/policy-intakes/${row.id}`; }} style={{ cursor: "pointer" }}>
           <td className="px-3 py-1.5"><div className="flex min-w-0 items-start gap-2">
             {!isProposal(row) && getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 object-contain" /> :
               <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[3px] ${row.ocr_status === "completed" ? "bg-[#D6F7E8] text-[#13885D]" : "bg-[#E3EFFF] text-[#2166C2]"}`}><FileText className="h-3 w-3" aria-hidden="true"/></span>}
@@ -299,7 +311,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
           <td className="px-2.5 py-1.5"><p className="truncate font-mono font-semibold leading-4" title={isProposal(row) ? "—" : field(row, "vehicle_registration_number")}>{isProposal(row) ? "—" : field(row, "vehicle_registration_number") || (row.ocr_status === "completed" ? "Unregistered" : "Fetching…")}</p><p className="truncate text-[8px] leading-3 text-[#7A8798]" title={[field(row, "vehicle_make"), field(row, "vehicle_model")].filter(Boolean).join(" · ")}>{isProposal(row) ? "No vehicle OCR" : [field(row, "vehicle_make"), field(row, "vehicle_model")].filter(Boolean).join(" · ") || field(row, "vehicle_class") || ""}</p></td>
           <td className="px-2.5 py-1.5"><p className="truncate font-semibold leading-4 text-[#334155]" title={row.submitted_by_name}>{row.submitted_by_name}</p><p className="truncate text-[8px] leading-3 text-[#7A8798]">{formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></td>
           <td className="px-2.5 py-1.5"><div className="flex min-w-max flex-nowrap items-center gap-2 whitespace-nowrap"><span className="inline-flex shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5">{detailLabel(row) === "Queued" ? <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#C9DEFA] bg-[#EDF5FF] px-2.5 py-1 text-[9.5px] font-semibold text-[#155EBD]"><Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>Queued</span> : <RegisterStatusPill tone={detailTone(row)}>{detailLabel(row)}</RegisterStatusPill>}</span>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="shrink-0" /> : null}</div></td>
-          <td className="px-2.5 py-1.5"><span className="inline-flex motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5"><RegisterStatusPill tone={statusTone(row)}>{statusLabel(row)}</RegisterStatusPill></span></td>
+          <td className="px-2.5 py-1.5"><span className="inline-flex motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5"><IntakeStatusBadge row={row} /></span></td>
           <td className="px-2.5 py-1.5"><Link href={`/policy-intakes/${row.id}`} onClick={event=>event.stopPropagation()} aria-label={`View policy intake ${row.intake_number}`} className="inline-flex min-h-8 items-center rounded-lg px-1.5 font-semibold text-[#1554A3] underline-offset-2 motion-safe:transition-[background-color,color,transform] motion-safe:duration-200 hover:bg-[#EDF4FF] hover:underline motion-safe:hover:translate-x-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1554A3]">View</Link></td>
         </tr>)}</tbody>
       </table>
