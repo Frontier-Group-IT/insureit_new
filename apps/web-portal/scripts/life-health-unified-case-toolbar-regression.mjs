@@ -17,5 +17,5 @@ assert.ok(register.includes('{heading}') && register.includes('{actions ?'), "Ti
 assert.ok(register.includes('flex flex-wrap items-center gap-3 border-b border-[#E8EDF3]'), "Unified toolbar stays within table outer card");
 assert.ok(register.includes('value={query}') && register.includes('onChange={(event) => setQuery(event.target.value)}'), "Existing interactive search stays working");
 assert.ok(register.includes('across all statuses'), "Global search behavior stays unchanged");
-assert.ok(register.includes('<table className="w-full min-w-[1120px]'), "Case table layout stays unchanged");
+assert.ok(register.includes('<table className="w-full min-w-[1260px] table-fixed text-center text-[10px]"'), "Case table retains all columns with approved equal-width fixed layout");
 console.log("Life & Health single-row title/search/filters toolbar and permission/search behavior verified.");
