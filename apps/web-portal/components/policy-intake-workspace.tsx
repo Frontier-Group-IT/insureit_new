@@ -44,12 +44,12 @@ const NORMAL_PAGE_SIZE = 15;
 const STALE_OCR_MS = 5 * 60 * 1000;
 
 const rowTones: Record<string, string> = {
-  processing: "bg-blue-50/55 hover:bg-blue-50/85",
-  ready_for_review: "bg-indigo-50/55 hover:bg-indigo-50/85",
-  in_review: "bg-violet-50/55 hover:bg-violet-50/85",
-  needs_attention: "bg-amber-50/60 hover:bg-amber-50/90",
-  completed: "bg-emerald-50/45 hover:bg-emerald-50/75",
-  rejected: "bg-rose-50/50 hover:bg-rose-50/80",
+  processing: "bg-white hover:bg-[#F8FBFF]",
+  ready_for_review: "bg-white hover:bg-[#F8FBFF]",
+  in_review: "bg-white hover:bg-[#F8FBFF]",
+  needs_attention: "bg-white hover:bg-[#F8FBFF]",
+  completed: "bg-white hover:bg-[#F8FBFF]",
+  rejected: "bg-white hover:bg-[#F8FBFF]",
 };
 
 function field(row: PolicyIntakeWorkspaceRow, key: string) {
@@ -286,7 +286,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
     <div className="hidden min-w-0 flex-1 flex-col overflow-x-auto md:flex">
       <table className="w-full min-w-[1500px] table-fixed text-left text-[10px] text-[#334155]">
         <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[8.5px] font-bold uppercase tracking-[.06em] text-[#64748B]"><tr><th className="w-[142px] px-3 py-2">Insurer / Policy</th><th className="w-[160px] px-2.5 py-2">Customer</th><th className="w-[190px] px-2.5 py-2">Lead Source</th><th className="w-[120px] px-2.5 py-2">Policy Type</th><th className="w-[100px] px-2.5 py-2">Intake Type</th><th className="w-[170px] px-2.5 py-2">Vehicle</th><th className="w-[170px] px-2.5 py-2">Submitted</th><th className="w-[230px] px-2.5 py-2">Detail Status</th><th className="w-[150px] px-2.5 py-2">Status</th><th className="w-[60px] px-2.5 py-2">Action</th></tr></thead>
-        <tbody className="divide-y divide-[#E8EDF4]">{pageRows.map((row) => <tr key={row.id} className={`group h-[52px] motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 motion-safe:ease-out hover:shadow-[inset_3px_0_0_#4B83D2] ${rowTones[row.status] ?? "hover:bg-[#FAFCFF]"}`} onClick={() => { window.location.href = `/policy-intakes/${row.id}`; }} style={{ cursor: "pointer" }}>
+        <tbody className="divide-y divide-[#E8EDF4]">{pageRows.map((row) => <tr key={row.id} className={`group h-[52px] motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 motion-safe:ease-out hover:shadow-[inset_3px_0_0_#4B83D2] ${rowTones[row.status] ?? "bg-white hover:bg-[#F8FBFF]"}`} onClick={() => { window.location.href = `/policy-intakes/${row.id}`; }} style={{ cursor: "pointer" }}>
           <td className="px-3 py-1.5"><div className="flex min-w-0 items-start gap-2">
             {!isProposal(row) && getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 object-contain" /> :
               <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[3px] ${row.ocr_status === "completed" ? "bg-[#D6F7E8] text-[#13885D]" : "bg-[#E3EFFF] text-[#2166C2]"}`}><FileText className="h-3 w-3" aria-hidden="true"/></span>}
