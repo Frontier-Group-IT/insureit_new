@@ -9,7 +9,7 @@ for (const className of ["submitterDot","workflowBadge","rejectedBadge","reviewe
   assert.ok(page.includes("motion." + className), className + " must be used in intake detail");
   assert.ok(css.includes("." + className), className + " CSS must be defined");
 }
-assert.ok(page.includes('Submitted by <span className="inline-flex items-center gap-1">'), "Submitter value stays readable with a separate animated dot");
+assert.ok(page.includes('Submitted by - <span className="inline-flex shrink-0 items-center gap-1">'), "Submitter stays on one line at the right of Source & Customer with its animated dot");
 assert.ok(page.includes('tone === "red" ? motion.rejectedBadge'), "Rejected status must animate independently");
 assert.ok(page.includes('tone === "blue" ? motion.workflowBadge'), "Workflow status must have continuous motion");
 assert.ok(page.includes('motion.reviewerBadge'), "Reviewer label motion must not alter its text");
