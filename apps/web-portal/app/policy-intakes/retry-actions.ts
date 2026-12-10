@@ -8,6 +8,7 @@ import { aiQueueEnabled, processAiQueueBatch } from "@/lib/ai-policy-onboarding-
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
 import { checkAiBookingReprocessHold } from "@/lib/ai-intake-reprocess-ledger-guard";
 import { reprocessAiPolicyIntake } from "@/app/development/ai-policy-onboarding/actions";
+import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 
 /** "Retry Fetch" only requests controlled extraction; it never books a policy.
  * The old manual OCR path is retired. The current AI worker uses a durable
@@ -35,10 +36,10 @@ export async function retryPolicyIntakeOcr(id: string): Promise<RetryPolicyIntak
   if (!aiQueueEnabled()) return { ok: false, error: "AI Policy Studio extraction queue is not enabled." };
   const admin = createSupabaseAdminClient();
   const { data: intake, error: intakeError } = await admin.from("policy_intake_requests")
-    .select("id,intake_number,status,policy_type,final_policy_id,created_at")
+    .select("id,intake_number,status,policy_type,final_policy_id,created_at,ocr_fields")
     .eq("id", id).maybeSingle<{
       id: string; intake_number: string; status: string; policy_type: string | null;
-      final_policy_id: string | null; created_at: string;
+      final_policy_id: string | null; created_at: string; ocr_fields: PolicyIntakeOcrField[] | null;
     }>();
   if (intakeError || !intake || intake.policy_type !== "motor"
       || !OPEN.includes(intake.status) || intake.final_policy_id) {
