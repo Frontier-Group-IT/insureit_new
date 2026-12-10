@@ -204,7 +204,7 @@ export function Screen({ title, subtitle, children, showLogout = false, showTitl
         <ScrollView
           ref={scrollRef}
           style={[styles.screen, whiteBackground && styles.whiteContent]}
-          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && { paddingBottom: keyboardSelectorSpace ? 290 : 108 }, hasFixedContentHeader && { paddingTop: 0 }, hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }, whiteBackground && styles.whiteContent]}
+          contentContainerStyle={[styles.screenContent, showProfile && [styles.screenContentWithTabs, { paddingTop: profileTopPadding }], !showProfile && { paddingTop: insets.top + 18 }, compactTopSpacing && { paddingTop: insets.top + topPaddingFor('compact') }, legalTopSpacing && { paddingTop: insets.top + topPaddingFor('default') }, loadingOnly && styles.screenContentLoading, awareKeyboardLayout && keyboardVisible && !keyboardSelectorSpace && { paddingBottom: 108 }, awareKeyboardLayout && keyboardVisible && keyboardSelectorSpace && { paddingBottom: 290 }, hasFixedContentHeader && { paddingTop: 0 }, hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }, whiteBackground && styles.whiteContent]}
           keyboardShouldPersistTaps="handled"
           nestedScrollEnabled={hasPinnedCustomerTitle}
           keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}
