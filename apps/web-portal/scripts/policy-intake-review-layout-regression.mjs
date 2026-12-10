@@ -21,8 +21,11 @@ for (const [kind, title] of [["customer","Source & Customer"],["vehicle","Vehicl
 const art = readFileSync(new URL("../components/policy-intake-3d-icon.tsx", import.meta.url), "utf8");
 assert.ok(page.includes('<PolicyIntake3DIcon kind={kind}/>'), "Section titles must use the new dimensional icon component");
 assert.ok(!page.includes('number="01"') && !page.includes('number="02"') && !page.includes('number="03"') && !page.includes('number="04"'), "Do not display section index numbers");
-for (const kind of ["customer","vehicle","policy","document"]) assert.ok(art.includes('kind === "'+kind+'"'), "Missing dimensional icon: "+kind);
-assert.ok(art.includes('<linearGradient') && art.includes('<feDropShadow'), "Section icons should use dimensional artwork rather than plain outline sketches");
+for (const kind of ["customer","vehicle","policy","document"]) {
+  assert.ok(art.includes('section-'+kind+'.webp'), "Missing user-provided 3D icon asset reference: "+kind);
+}
+assert.ok(art.includes('import Image from "next/image"') && art.includes("object-contain"), "Render supplied section artwork with correctly sized local images");
+assert.ok(!art.includes("<svg"), "Do not substitute sketch/vector artwork for the supplied 3D image icons");
 assert.match(page, /col-span-full grid overflow-hidden rounded-xl border/, "Sales source values must share a joined card");
 assert.match(page, /sm:grid-cols-3/, "Joined Sales card uses three columns at desktop widths");
 for (const token of ["Customer","Lead Source","Intermediary","data.customer_mobile","data.lead_source_name","data.lead_source_code","Submitted by","submittedBy"]) {
