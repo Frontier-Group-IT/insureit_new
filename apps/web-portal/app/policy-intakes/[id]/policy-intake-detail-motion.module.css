@@ -7,13 +7,9 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-1px); }
 }
-@keyframes intakeDetailBreath {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .94; }
-}
 /* No background halos, box shadows, scale changes or large ripples on pill wrappers. */
 .fetchedBadge, .reviewStatusBadge, .workflowBadge, .rejectedBadge, .reviewerBadge { }
-.pendingBadge { animation: intakeDetailBreath 5.6s ease-in-out infinite; }
+.pendingBadge { }
 .fetchedDot, .reviewDot {
   display: inline-block;
   width: 6px;
