@@ -76,6 +76,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
   return <div className="customer-add-vehicle-page space-y-1.5">
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-vehicle"/>
     <CustomerVehicleForm action={save}>
+      <div className="vehicle-onboarding-unified-card">
       <CustomerRcLookup account={account.id} backHref={"/customer/vehicles?account="+encodeURIComponent(account.id)}/>
       <div className="vehicle-onboarding-steps" aria-label="Vehicle onboarding sections">
         {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+i} key={name}><span>{i+1}</span>{name}</a>)}
@@ -111,10 +112,11 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
         </div>
       </section>
       </div>
-      <section aria-label="Vehicle form actions" className="flex min-h-[68px] items-center justify-end gap-2 rounded-xl border border-[#DCE4EE] bg-white px-4 py-3">
+      <section aria-label="Vehicle form actions" className="vehicle-onboarding-actions flex min-h-[68px] items-center justify-end gap-2 px-4 py-3">
         <Link href={{pathname:"/customer/vehicles",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#CBD8E8] bg-white px-5 text-[12px] font-semibold text-[#17365F] transition hover:bg-[#F1F6FD]">Cancel</Link>
         <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#E94D5C] px-5 text-[12px] font-semibold text-white">Save Vehicle</button>
       </section>
+      </div>
     </CustomerVehicleForm>
   </div>;
 }

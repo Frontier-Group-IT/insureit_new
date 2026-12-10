@@ -58,3 +58,21 @@ assert.match(css, /max-width:650px\)[^\n]*vehicle-onboarding-title-row\{grid-col
 assert.match(css, /max-width:650px\)[^\n]*vehicle-onboarding-art\{grid-column:1;grid-row:auto/);
 assert.match(css, /\.vehicle-onboarding-cards\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 console.log("Customer web Add Vehicle raised artwork and detail cards regression passed");
+
+// One outer card includes the heading, RC lookup, dynamic vehicle image,
+// step indicator, all three editable sections and the form actions.
+const outerStart=page.indexOf('<div className="vehicle-onboarding-unified-card">');
+const outerEnd=page.indexOf('</CustomerVehicleForm>');
+assert.ok(outerStart>page.indexOf('<CustomerVehicleForm action={save}>'));
+assert.ok(outerEnd>outerStart);
+const inner=page.slice(outerStart,outerEnd);
+for (const item of ['<CustomerRcLookup','className="vehicle-onboarding-steps"','className="vehicle-onboarding-cards"','id="vehicle-onboarding-section-0"','id="vehicle-onboarding-section-1"','id="vehicle-onboarding-section-2"','aria-label="Vehicle form actions"']) {
+  assert.ok(inner.includes(item), 'Unified card contains '+item);
+}
+assert.match(inner, /<\/section>\s*<\/div>\s*<section aria-label="Vehicle form actions"/);
+assert.match(inner, /<\/section>\s*<\/div>\s*$/);
+assert.match(css, /\.vehicle-onboarding-unified-card\{[^}]*border:1px solid #dce5ef/);
+assert.match(css, /\.vehicle-onboarding-unified-card \.vehicle-onboarding-card\{[^}]*box-shadow:none/);
+assert.ok(!component.includes('fetch("/api/customer/rc-lookup"') || component.includes('credentials:"same-origin"'));
+assert.ok(page.includes('create_customer_vehicle_v2'));
+console.log("Customer Add Vehicle unified card containment regression passed");
