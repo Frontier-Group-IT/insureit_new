@@ -13,7 +13,7 @@ assert.ok(screen.includes("Keyboard.addListener('keyboardDidShow', bringFocusedI
 assert.ok(screen.includes("show.remove()"), 'Dispose keyboard listener');
 assert.ok(screen.includes("!stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined"), 'No double keyboard avoidance on iOS');
 assert.ok(screen.includes("automaticallyAdjustKeyboardInsets={!stableKeyboardLayout}"), 'Native keyboard insets enabled for aware scroll');
-assert.ok(screen.includes("awareKeyboardLayout && keyboardVisible && { paddingBottom: 108 }"), 'Add extra bottom scroll room');
+assert.ok(screen.includes("awareKeyboardLayout && keyboardVisible && !keyboardSelectorSpace && { paddingBottom: 108 }"), 'Preserve ordinary keyboard scroll room for other screens');
 assert.ok(screen.includes('keyboardDismissMode={awareKeyboardLayout ? "on-drag" : "none"}'), 'Enable user-controlled keyboard dismissal');
 assert.ok(form.includes('Vehicle ownership')&&form.includes('Vehicle specification')&&form.includes('Policy details · Optional'), 'Existing form sections remain intact');
 assert.ok(form.includes('onPress={save}')&&form.includes('onFetch={() => void fetchRcDetails()}'), 'Save and RC lookup unchanged');
