@@ -21,11 +21,11 @@
 .badge[data-register-status] > span:first-child,
 .badge > span:first-child:not([data-register-status]) {
   transform-origin: center;
-  animation: queueIndicatorBreathe 4.2s ease-in-out infinite;
+  animation: queueIndicatorBreathe 3.2s ease-in-out infinite;
 }
 /* The vehicle and queued clock are distinguishably alive but barely move. */
-.badge > svg { animation: queueIconNudge 5.2s ease-in-out infinite; }
-.queued svg { transform-origin: center; animation: queueClockTilt 5.2s ease-in-out infinite; }
+.badge > svg { animation: queueIconNudge 3.8s ease-in-out infinite; }
+.queued svg { transform-origin: center; animation: queueClockTilt 2.8s ease-in-out infinite; }
 .fetching svg { transform-origin: center; animation: queueFetching 2.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .badge :global([data-register-status] > span:first-child),
