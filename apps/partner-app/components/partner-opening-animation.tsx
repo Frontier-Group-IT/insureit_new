@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const partnerLogo = require('../assets/partner-app-icon.jpg');
 const car = require('../assets/partner-intro/blue-suzuki-rear-transparent.png');
 const road = require('../assets/partner-intro/road-perspective-IMAGEEE.jpeg');
-const greenery = require('../assets/partner-intro/road-aerial-no-centerline.png');
 
 const SERVICES = [
   { label: 'Insurance', icon: 'shield-car' },
@@ -17,6 +16,13 @@ const SERVICES = [
   { label: 'Claims', icon: 'clipboard-check-outline' },
   { label: 'Renewals', icon: 'calendar-sync-outline' },
   { label: 'Business', icon: 'chart-line' },
+] as const;
+
+const FLOATING_SERVICES = [
+  { label: 'Insurance', icon: 'shield-check-outline', side: 'left', row: 0 },
+  { label: 'Renewals', icon: 'calendar-sync-outline', side: 'left', row: 1 },
+  { label: 'Policies', icon: 'file-document-outline', side: 'right', row: 0 },
+  { label: 'Claims', icon: 'clipboard-check-outline', side: 'right', row: 1 },
 ] as const;
 
 const INTRO_MS = 3800;
@@ -65,6 +71,39 @@ function ServiceIcon({
   );
 }
 
+function FloatingService({
+  label, icon, side, top, reveal, compact,
+}: {
+  label: string;
+  icon: typeof FLOATING_SERVICES[number]['icon'];
+  side: 'left' | 'right';
+  top: number;
+  reveal: Animated.Value;
+  compact: boolean;
+}) {
+  const translateX = reveal.interpolate({
+    inputRange: [0, 1],
+    outputRange: [side === 'left' ? -18 : 18, 0],
+  });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.floatingCard,
+        compact && styles.floatingCardCompact,
+        side === 'left' ? styles.floatLeft : styles.floatRight,
+        { top, opacity: reveal, transform: [{ translateX }] },
+      ]}
+    >
+      <MaterialCommunityIcons name={icon} size={compact ? 19 : 22} color="#2464E8" />
+      <Text numberOfLines={1} style={[styles.floatingLabel, compact && styles.floatingLabelCompact]}>
+        {label}
+      </Text>
+    </Animated.View>
+  );
+}
+
 export function PartnerOpeningAnimation() {
   const [show, setShow] = useState(() => !playedInThisRuntime);
   const [active, setActive] = useState(0);
@@ -73,6 +112,7 @@ export function PartnerOpeningAnimation() {
   const roadDrive = useRef(new Animated.Value(0)).current;
   const carEnter = useRef(new Animated.Value(0)).current;
   const labelOpacity = useRef(new Animated.Value(0)).current;
+  const sideReveal = useRef(new Animated.Value(0)).current;
   const fadeOut = useRef(new Animated.Value(1)).current;
   const slideIndex = useRef(new Animated.Value(0)).current;
 
@@ -101,6 +141,9 @@ export function PartnerOpeningAnimation() {
         }),
         Animated.timing(labelOpacity, {
           toValue: 1, delay: 350, duration: 420, useNativeDriver: true,
+        }),
+        Animated.timing(sideReveal, {
+          toValue: 1, delay: 650, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true,
         }),
       ]);
       animations.push(enter);
@@ -137,7 +180,7 @@ export function PartnerOpeningAnimation() {
       if (ticker) clearInterval(ticker);
       animations.forEach((a) => a.stop());
     };
-  }, [show, roadDrive, carEnter, labelOpacity, fadeOut, slideIndex]);
+  }, [show, roadDrive, carEnter, labelOpacity, sideReveal, fadeOut, slideIndex]);
 
   if (!show) return null;
 
@@ -154,7 +197,9 @@ export function PartnerOpeningAnimation() {
   const carouselHeight = 132;
   const carouselTop = height - carouselBottom - carouselHeight;
   const carTop = Math.max(insets.top + 185, Math.min(height * 0.47, carouselTop - carWidth * 0.86 - 20));
-  const edgeWidth = Math.max(30, width * 0.11);
+  const compact = width < 365;
+  const floatingRowGap = Math.min(150, Math.max(105, carWidth * 0.57));
+  const floatingTop = carTop + 12;
 
   return (
     <Animated.View
@@ -169,14 +214,6 @@ export function PartnerOpeningAnimation() {
           transform: [{ translateY: roadTranslate }, { scale: roadScale }],
         }]}
       />
-
-      {/* Foliage from the existing licensed road asset, restricted to the distant roadside. */}
-      <View pointerEvents="none" style={[styles.foliageClip, { left: 0, top: 0, width: edgeWidth, height: height * 0.33 }]}>
-        <Image source={greenery} resizeMode="stretch" style={{ width, height, left: 0, top: 0, position: 'absolute' }} />
-      </View>
-      <View pointerEvents="none" style={[styles.foliageClip, { right: 0, top: 0, width: edgeWidth, height: height * 0.33 }]}>
-        <Image source={greenery} resizeMode="stretch" style={{ width, height, right: 0, top: 0, position: 'absolute' }} />
-      </View>
 
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 24) + 14 }]}>
         <Image source={partnerLogo} resizeMode="contain" style={styles.brandMark} />
@@ -193,6 +230,19 @@ export function PartnerOpeningAnimation() {
         <View style={styles.carShadow} />
         <Image source={car} resizeMode="contain" style={styles.vehicle} />
       </Animated.View>
+
+      {/* App-opening only: service categories float beside the Suzuki, never in the Home dashboard. */}
+      {FLOATING_SERVICES.map((item) => (
+        <FloatingService
+          key={item.label}
+          label={item.label}
+          icon={item.icon}
+          side={item.side}
+          top={floatingTop + item.row * floatingRowGap}
+          reveal={sideReveal}
+          compact={compact}
+        />
+      ))}
 
       {/* Launch-service carousel mirrors the reference animation; real app tabs remain untouched. */}
       <Animated.View style={[styles.carousel, { bottom: carouselBottom, opacity: labelOpacity }]}>
@@ -226,7 +276,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF', overflow: 'hidden', zIndex: 30000, elevation: 30000,
   },
   perspectiveRoad: { position: 'absolute', left: 0, top: 0 },
-  foliageClip: { position: 'absolute', overflow: 'hidden' },
   header: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   brandMark: { width: 65, height: 65, borderRadius: 18, marginBottom: 5 },
   logo: {
@@ -244,6 +293,19 @@ const styles = StyleSheet.create({
     color: '#071D49', backgroundColor: 'rgba(255,255,255,0.94)',
     paddingHorizontal: 15, paddingVertical: 5, borderRadius: 14, overflow: 'hidden',
   },
+  floatingCard: {
+    position: 'absolute', width: 76, minHeight: 73,
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    borderRadius: 18, justifyContent: 'center', alignItems: 'center',
+    paddingHorizontal: 4, paddingVertical: 9,
+    shadowColor: '#2D68DA', shadowOpacity: 0.18, shadowRadius: 10,
+    elevation: 4,
+  },
+  floatingCardCompact: { width: 61, minHeight: 66, paddingHorizontal: 2 },
+  floatingLabel: { marginTop: 5, fontSize: 10, fontWeight: '800', color: '#081E4A', textAlign: 'center' },
+  floatingLabelCompact: { fontSize: 8 },
+  floatLeft: { left: 8 },
+  floatRight: { right: 8 },
   vehicleBox: { position: 'absolute' },
   carShadow: {
     position: 'absolute', left: '17%', right: '17%', bottom: '3%', height: 24,

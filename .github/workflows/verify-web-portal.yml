@@ -375,6 +375,8 @@ jobs:
         run: node scripts/motor-addon-payin-tds-consistency-regression.mjs
       - name: Policy issuance email OTP rule regression
         run: node --experimental-strip-types scripts/policy-date-otp-regression.mjs
+      - name: Policy Intake list white background regression
+        run: node scripts/policy-intake-white-background-regression.mjs
       - name: Policy intake workflow regression
         run: npm run policy-intake:workflow-regression
       - name: Semi-auto Motor Intake booking readiness and security regression
