@@ -133,7 +133,7 @@ assert(workspace.includes('inReview: bucketCounts.in_review') && statusBuckets.i
 const queueMotion = read("components/policy-intake-queue-motion.module.css");
 assert(queueMotion.includes("infinite"), "Queue badges need genuinely continuous motion");
 assert(queueMotion.includes("@keyframes queueIndicatorBreathe"), "Queue status dots must animate softly without hover");
-assert(queueMotion.includes("animation: queueIndicatorBreathe 4.2s ease-in-out infinite"), "Queue dot opacity animation must be subtle and slow");
+assert(queueMotion.includes("animation: queueIndicatorBreathe 3.2s ease-in-out infinite"), "Queue dot opacity animation must be subtle and slow");
 assert(!queueMotion.includes("@keyframes queueStatusPulse") && !queueMotion.includes("box-shadow"), "Queue badges must not display pulsing background halos");
 assert(queueMotion.includes("@keyframes queueClockTilt"), "Queued clock has a gentle two-degree movement");
 assert(queueMotion.includes("@media (prefers-reduced-motion: reduce)"), "Respect system reduced motion");
