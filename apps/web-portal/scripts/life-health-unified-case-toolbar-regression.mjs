@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 const page = readFileSync(new URL("../app/policies/life-health-cases/page.tsx", import.meta.url), "utf8");
 const register = readFileSync(new URL("../components/life-health-case-register.tsx", import.meta.url), "utf8");
 
-assert.ok(page.includes('heading={<div className="min-w-[158px] shrink-0">'), "Title must be placed on left of the register search toolbar");
+assert.ok(page.includes('heading={<div className="flex shrink-0 items-center gap-3">'), "Title and icon must be on the left of the register search toolbar");
+assert.ok(page.includes('rounded-xl bg-[#17365D] text-white shadow-sm') && page.includes('<FileText className="h-6 w-6"'), "Navy document icon appears to the left of the Case register title");
 assert.ok(page.includes('>Case register</p>') && page.includes('>Life &amp; Health Cases</h1>'), "Title and subtitle are retained");
 assert.ok(page.includes('actions={<div className="flex flex-wrap items-center justify-end gap-2">'), "All filters and Add button must be on right of search");
 assert.ok(page.includes('<LifeHealthLineFilter line={lineFilter} status={filter} />'), "Business line filter stays functional");
