@@ -334,3 +334,20 @@ assert.match(allCopyUI,/state\?\.canManage/);
 assert.match(allCopyUI,/Delete "\+label\+" Copy/);
 assert.match(allCopyUI,/Replace "\+label\+" Copy/);
 console.log("All historical and current display-copy controls and scope regression passed");
+
+
+// Missing OCR must render a scoped recovery state, not an ordinary editor or bypass.
+assert.match(server,/class EndorsementRelationshipError extends Error/);
+assert.match(server,/if\(v\.error\|\|!incoming\|\|!\(/);
+assert.equal((server.match(/throw new EndorsementRelationshipError\(!incoming\)/g)??[]).length,2);
+const recoveryRoute=editRoute.slice(editRoute.indexOf("let endorsement: Awaited"),editRoute.indexOf("const endorsementEditor="));
+assert.match(recoveryRoute,/await loadEndorsementContext\(policy\.id, endorsementReference\)/);
+assert.match(recoveryRoute,/if \(!\(failure instanceof EndorsementRelationshipError\) \|\| !endorsementReference \|\| endorsementReference === "direct"\) throw failure/);
+assert.match(recoveryRoute,/role="alert"/);
+assert.match(recoveryRoute,/failure\.missingPolicyNumber/);
+assert.match(recoveryRoute,/Return to Intake/);
+assert.match(recoveryRoute,/View Uploaded Copy/);
+assert.match(recoveryRoute,/No endorsement has been saved/);
+assert.doesNotMatch(recoveryRoute,/\.update\(|\.insert\(|\.rpc\(|StandardPolicyEditPage/);
+assert.match(actions,/payload\.endorsement\?await loadEndorsementContext/);
+console.log("Pending OCR endorsement recovery and fail-closed save guards passed");
