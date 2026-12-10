@@ -24,12 +24,21 @@ assert.ok(!page.includes('number="01"') && !page.includes('number="02"') && !pag
 for (const kind of ["customer","vehicle","policy","document"]) assert.ok(art.includes('section-'+kind+'.webp'), "Missing icon "+kind);
 assert.ok(page.includes('subtitle="Document, status & review actions."') && page.includes('kind === "document" ? "whitespace-nowrap" : ""'), "Policy Copy subtitle single line");
 assert.ok(page.includes("motion.sectionIcon"), "Preserve updated detail animations");
+assert.ok(page.includes('subtitle="Customer and source related information." headerExtra={<span'), "Submitted by must be in Source & Customer header");
+assert.ok(page.includes('headerExtra?: React.ReactNode'), "Review section must support an optional right-aligned header value");
+assert.ok(page.includes('whitespace-nowrap text-right text-[9px]'), "Submitted by and name stay on one line");
+assert.ok(page.includes('>Submitted by - <span className="inline-flex shrink-0 items-center gap-1"'), "Show Submitted by - NAME on one line");
+assert.ok(page.includes('ml-auto min-w-0 shrink-0 self-start sm:self-center'), "Submitter must align at far right without changing section layout");
+assert.ok(!page.includes('col-span-full border-b border-[#E9EEF7] px-3 py-2 text-[10px] text-[#607593]">Submitted by'), "No duplicate Submitted by row beneath customer cards");
 assert.match(page, /col-span-full grid overflow-hidden rounded-xl border/, "Sales source values must share a joined card");
 assert.match(page, /sm:grid-cols-3/, "Joined Sales card uses three columns at desktop widths");
 for (const token of ["Customer","Lead Source","Intermediary","data.customer_mobile","data.lead_source_name","data.lead_source_code","Submitted by","submittedBy"]) {
   assert.ok(page.includes(token), "Joined Sales card missing "+token);
 }
 assert.ok(page.includes("bg-white px-3 py-2.5") && page.includes("sm:border-r"), "OCR detail cells must be white with responsive dividers");
+assert.ok(page.includes("sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5"), "Extracted details must show five fields in a desktop row");
+assert.ok(page.includes("lg:[&:nth-child(5n)]:border-r-0"), "Last field of each five-column row must not have a right divider");
+assert.ok(!page.includes("lg:grid-cols-4"), "Do not revert to four extracted detail columns");
 assert.match(page, /source="OCR"/, "Vehicle and policy fields retain OCR provenance");
 assert.ok(page.includes("ocrLabel(data.ocr_status)"), "Detail Fetch must use the actual short OCR state labels");
 assert.match(page, /<SideMeta label="Detail Fetch"/, "Detail Fetch label must replace the previous verbose label");
