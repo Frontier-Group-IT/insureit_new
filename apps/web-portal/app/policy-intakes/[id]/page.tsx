@@ -239,9 +239,9 @@ function orderedFields(fields: PolicyIntakeOcrField[], order: string[]) {
 }
 function ReviewSection({ number, icon, title, subtitle, color, children }: { number: string; icon: React.ReactNode; title: string; subtitle: string; color:"blue"|"mint"|"violet"; children: React.ReactNode }) {
  const colors={blue:"bg-[#E6EFFF] text-[#2055A6]",mint:"bg-[#D7F6EF] text-[#08836B]",violet:"bg-[#EAE6FF] text-[#5543B9]"}[color];
- return <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)]">
+ return <section className="group/intake-section min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)] motion-safe:transition-[box-shadow,border-color,transform] motion-safe:duration-200 motion-safe:ease-out hover:border-[#BED5F4] hover:shadow-[0_8px_24px_rgba(20,54,105,.10)] motion-safe:hover:-translate-y-0.5">
   <div className="flex items-center gap-3 px-4 py-3 text-[#17365D] sm:px-5">
-   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ${colors}`}>{number}</span>
+   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ring-1 ring-transparent motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 group-hover/intake-section:ring-[#C5D8F5] group-hover/intake-section:shadow-[0_0_0_3px_rgba(59,130,246,.08)] motion-safe:group-hover/intake-section:scale-[1.04] ${colors}`}>{number}</span>
    <span className="text-[#1554A3]">{icon}</span>
    <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className="mt-0.5 block text-[10px] leading-4 text-[#627997]">{subtitle}</span></span>
   </div>
@@ -252,17 +252,17 @@ function ReviewSection({ number, icon, title, subtitle, color, children }: { num
 }
 function ReviewField({ label, value, source, confidence }: { label: string; value: string; source: "Sales" | "OCR"; confidence?: number | null }) {
  const review = source === "OCR" && typeof confidence === "number" && confidence < .9;
- return <div className="min-w-0 border-[#ECF0F7] bg-white px-3 py-2.5 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
+ return <div className="group/intake-field min-w-0 border-[#ECF0F7] bg-white px-3 py-2.5 motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 hover:bg-[#F8FBFF] hover:shadow-[inset_0_0_0_1px_#DCE9FA] sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(4n)]:border-r-0">
   <div className="flex flex-wrap items-center gap-1.5"><p className="text-[9px] font-bold uppercase tracking-[.03em] text-[#667A94]">{label}</p>
-   <span className={`rounded px-1.5 py-0.5 text-[8px] font-semibold ${source==="OCR"?"bg-[#E5F0FF] text-[#3168A9]":"bg-[#E5EEFF] text-[#255DA9]"}`}>{source}</span>
-   {review ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[8px] font-bold text-amber-800">Review</span> : null}
+   <span className={`rounded px-1.5 py-0.5 text-[8px] font-semibold ring-1 ring-transparent motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 group-hover/intake-field:ring-[#B8D5FB] group-hover/intake-field:shadow-[0_0_0_2px_rgba(59,130,246,.08)] motion-safe:group-hover/intake-field:scale-[1.05] ${source==="OCR"?"bg-[#E5F0FF] text-[#3168A9]":"bg-[#E5EEFF] text-[#255DA9]"}`}>{source}</span>
+   {review ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[8px] font-bold text-amber-800 ring-1 ring-amber-200 motion-safe:transition-[box-shadow] motion-safe:duration-200 group-hover/intake-field:shadow-[0_0_0_3px_rgba(245,158,11,.12)]">Review</span> : null}
   </div>
-  <p className="mt-1 break-words text-[11px] font-semibold leading-4 text-[#172C50]">{value || "—"}</p>
+  <p className="mt-1 break-words text-[11px] font-semibold leading-4 text-[#172C50] motion-safe:transition-colors motion-safe:duration-200">{value || "—"}</p>
   {review && typeof confidence === "number" ? <p className="mt-1 text-[8px] text-amber-700">{Math.round(confidence*100)}% extraction confidence</p> : null}
  </div>;
 }
-function SectionEmpty({ text,loading=false }: { text: string;loading?:boolean }) { return <div role="status" className="col-span-full flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#EAF2FF] px-3 py-2 text-center text-[11px] font-semibold text-[#2B528A]">{loading?<LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true"/>:null}{text}</div>; }
+function SectionEmpty({ text,loading=false }: { text: string;loading?:boolean }) { return <div role="status" className={`col-span-full flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#EAF2FF] px-3 py-2 text-center text-[11px] font-semibold text-[#2B528A] ${loading ? "motion-safe:animate-pulse" : ""}`}>{loading?<LoaderCircle className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true"/>:null}{text}</div>; }
 function SideMeta({ label, value, tone="neutral" }: { label: string; value: string; tone?:"blue"|"amber"|"green"|"red"|"neutral" }) {
  const toneClass={blue:"bg-[#E9F0FF] text-[#1A51A3]",amber:"bg-[#FFF2D5] text-[#93610B]",green:"bg-[#DFF8EA] text-[#15804A]",red:"bg-[#FFE7E7] text-[#B42318]",neutral:"bg-[#EDF2FA] text-[#203655]"}[tone];
- return <div className="flex items-center justify-between gap-2 py-1"><span className="text-[10px] text-[#657793]">{label}</span><span className={`max-w-[65%] rounded-full px-2.5 py-1 text-right text-[10px] font-semibold ${toneClass}`}>{value}</span></div>;
+ return <div className="flex items-center justify-between gap-2 py-1"><span className="text-[10px] text-[#657793]">{label}</span><span className={`max-w-[65%] rounded-full px-2.5 py-1 text-right text-[10px] font-semibold ring-1 ring-transparent motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)] motion-safe:hover:scale-[1.03] ${toneClass}`}>{value}</span></div>;
 }

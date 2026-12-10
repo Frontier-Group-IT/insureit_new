@@ -78,14 +78,17 @@ const headingMarkup = tableMarkup.slice(tableMarkup.indexOf('<thead'), tableMark
 assert.equal((headingMarkup.match(/<th /g) ?? []).length, 10, "Policy Intake queue must retain eight original headers plus Intake Type and Action");
 const tableRowMarkup = tableMarkup.slice(tableMarkup.indexOf('<tbody'), tableMarkup.indexOf('</tbody>'));
 assert.equal((tableRowMarkup.match(/<td /g) ?? []).length, 10, "Policy Intake queue must have ten data cells aligned with headers");
-assert(tableMarkup.includes('min-w-[1340px]'), "Table minimum width must accommodate both new columns");
+assert(tableMarkup.includes('min-w-[1500px]'), "Table minimum width must keep queued status and Retry Fetch in one line");
+assert(tableMarkup.includes('flex-nowrap items-center gap-2 whitespace-nowrap'), "Queued status and Retry Fetch must remain side by side");
+assert(tableMarkup.includes('>Queued</span>') && tableMarkup.includes('Clock3'), "Queued status retains blue clock icon styling");
+assert(tableMarkup.includes('PolicyIntakeOcrRetryButton'), "Authorized Retry Fetch action must remain available");
 assert(headingMarkup.includes(">Intake Type</th>") && headingMarkup.includes(">Action</th>"), "Intake Type and Action columns must be present");
 assert(tableRowMarkup.includes("intakeTypeLabel(row)") && tableRowMarkup.includes(">View</Link>"), "New columns must display lane and View action");
 
 assert(!queue.includes('row.policy_type?"Policy copy":"Historical"'), "Policy Type table rows must not display a redundant Policy copy subtitle");
 assert(queue.includes('row.ocr_status === "completed" ? "Unregistered" : "Fetching…"'), "Fetched vehicles without a registration number display Unregistered");
 assert(queue.includes('field(row, "vehicle_registration_number") ||'), "Existing registration numbers remain visible");
-assert(queue.includes('isProposal(row)?"—":field(row, "vehicle_registration_number")'), "Proposal-only rows keep their existing non-vehicle placeholder");
+assert(/isProposal\(row\)\s*\?\s*"—"\s*:\s*field\(row, "vehicle_registration_number"\)/.test(queue), "Proposal-only rows keep their existing non-vehicle placeholder");
 const intakePage = read("app/policy-intakes/page.tsx");
 assert(intakePage.includes("type PolicyIntakeSearchParams = { view?: string }"), "Policy Intake route must accept the view query parameter");
 assert(intakePage.includes('if (value === "in_review") return "in_review"'), "In Review deep links must be valid for reviewer and owner views");
