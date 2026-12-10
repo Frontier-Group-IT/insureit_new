@@ -13,6 +13,17 @@ assert.ok(page.includes('Submitted by - <span className="inline-flex shrink-0 it
 assert.ok(page.includes('tone === "red" ? motion.rejectedBadge'), "Rejected status must animate independently");
 assert.ok(page.includes('tone === "blue" ? motion.workflowBadge'), "Workflow status must have continuous motion");
 assert.ok(page.includes('motion.reviewerBadge'), "Reviewer label motion must not alter its text");
+assert.ok(page.includes('motion.reviewDot'), "Review Status should animate only a small indicator dot");
+assert.ok(page.includes('tone === "green" || tone === "blue" || tone === "amber"'), "Fetched, in-review and queued get subtle indicator dots");
+assert.match(css, /animation: intakeDotBreathing 7s ease-in-out infinite/, "Only slow indicator opacity changes are allowed");
+assert.doesNotMatch(css, /transform:\s*scale|box-shadow\s*:/, "Status dot must not grow or cast glowing backgrounds");
+assert.ok(!page.includes('hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)]'), "Review badges should not add shadow rings");
+assert.ok(css.includes('.reviewerBadge { }') || css.includes('.reviewerBadge {'), "Reviewer badge retains original static background");
+assert.ok(css.includes('.fetchedDot::after { content: none; }'), "Do not add expanding rings around fetched state");
+assert.match(css, /\.pendingBadge\s*\{\s*\}/, "Fetching and Queued pills must have no animation or background pulses");
+assert.doesNotMatch(css, /@keyframes intakeDetailBreath|\.pendingBadge\s*\{[^}]*animation\s*:/, "Never fade the entire pending badge or its background");
+assert.ok(page.includes('tone === "amber" ? motion.pendingBadge'), "Queued status remains mapped to the static pending class");
+assert.doesNotMatch(css,/box-shadow\s*:|scale\(1\.04\)|queueStatusPulse|intakeReviewNeutralGlow/, "Thick glowing halos are forbidden");
 assert.match(css,/prefers-reduced-motion:\s*reduce/);
 assert.match(css,/animation:\s*none !important/);
 assert.match(page,/data\.ocr_status === "completed" \? motion\.fetchedBadge/);
