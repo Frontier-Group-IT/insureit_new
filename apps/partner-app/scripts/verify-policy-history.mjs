@@ -12,6 +12,10 @@ assert.match(ui,/isOriginal \? \(originalPolicyNumber \|\| 'Original policy numb
 assert.match(ui,/\{isOriginal \? 'Original' : category\}/);
 assert.match(ui,/\{!isOriginal \? <View style=\{styles\.quickSection\}>/);
 assert.match(ui,/\{!isOriginal \? <View style=\{styles\.historyIdentity\}>/);
+assert.match(ui,/\{\(isOriginal \|\| showPremium\)\?<View style=\{\[styles\.policyDetailSection,styles\.premiumSection\]\}>/);
+assert.match(ui,/\{isOriginal \? \(/);
+assert.match(ui,/<Text style=\{styles\.historyButtonText\}>Endorsement Policy Details<\/Text>/);
+assert.doesNotMatch(ui,/<Ionicons name="arrow-back" size=\{18\} color="#FFFFFF"\/><Text style=\{styles\.historyButtonText\}>Endorsement Policy Details/);
 assert.ok(ui.includes('View only'));
 assert.match(ui,/history\.map\(/);
 assert.match(ui,/setHistoryIndex\(null\)/);
