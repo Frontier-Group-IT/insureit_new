@@ -1,11 +1,11 @@
 /* Policy Intake Details: subtle, automatic motion; badges keep their normal colors and sizes. */
 @keyframes intakeDotBreathing {
-  0%, 100% { opacity: .7; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.12); }
+  0%, 100% { opacity: .85; }
+  50% { opacity: 1; }
 }
 @keyframes intakeDetailIconFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1px); }
+  50% { transform: translateY(-0.5px); }
 }
 /* No background halos, box shadows, scale changes or large ripples on pill wrappers. */
 .fetchedBadge, .reviewStatusBadge, .workflowBadge, .rejectedBadge, .reviewerBadge { }
@@ -16,7 +16,7 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  animation: intakeDotBreathing 5s ease-in-out infinite;
+  animation: intakeDotBreathing 7s ease-in-out infinite;
 }
 .fetchedDot::after { content: none; }
 .reviewDot { background: currentColor; opacity: .7; }
