@@ -33,8 +33,32 @@
 .sectionNumber { animation: intakeDetailPendingGlow 5.6s ease-in-out infinite; }
 .pendingBadge { animation: intakeDetailBreath 3.8s ease-in-out infinite; }
 .reviewStatusBadge { animation: intakeDetailHalo 5.2s ease-in-out infinite; }
+@keyframes intakeReviewSoftGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(42, 99, 170, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(42, 99, 170, .09); }
+}
+@keyframes intakeReviewRejectedGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(184, 35, 24, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(184, 35, 24, .08); }
+}
+@keyframes intakeReviewNeutralGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(67, 93, 132, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(67, 93, 132, .08); }
+}
+.submitterDot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2c7ac9;
+  animation: intakeDetailHalo 4.6s ease-in-out infinite;
+}
+.workflowBadge { animation: intakeReviewSoftGlow 5.4s ease-in-out infinite; }
+.rejectedBadge { animation: intakeReviewRejectedGlow 5.8s ease-in-out infinite; }
+.reviewerBadge { animation: intakeReviewNeutralGlow 6.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .fetchedBadge, .fetchedDot::after, .sectionIcon, .sectionNumber, .pendingBadge, .reviewStatusBadge {
+  .fetchedBadge, .fetchedDot::after, .sectionIcon, .sectionNumber, .pendingBadge, .reviewStatusBadge, .submitterDot, .workflowBadge, .rejectedBadge, .reviewerBadge {
     animation: none !important;
   }
 }
