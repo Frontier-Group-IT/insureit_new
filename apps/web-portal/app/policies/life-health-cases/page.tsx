@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { LifeHealthLineFilter } from "@/components/life-health-line-filter";
 import { AppShell } from "@/components/shell";
 import { LifeHealthSuperUserDeletePanel } from "@/components/life-health-superuser-delete-panel";
@@ -91,7 +92,7 @@ export default async function LifeHealthCasesPage({ searchParams }: { searchPara
       rows={registerRows}
       statusFilter={filter}
       emptyLabel={`No ${lineFilter === "all" ? "Life / Health" : lineFilter === "life" ? "Life" : "Health"} ${filter === "all" ? "" : filter} cases found.`}
-      heading={<div className="min-w-[158px] shrink-0"><p className="text-[8px] font-bold uppercase tracking-[.1em] text-[#64748B]">Case register</p><h1 className="mt-1 whitespace-nowrap text-[15px] font-semibold text-[#17365D]">Life &amp; Health Cases</h1></div>}
+      heading={<div className="flex shrink-0 items-center gap-3"><span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-xl bg-[#17365D] text-white shadow-sm" aria-hidden="true"><FileText className="h-6 w-6" strokeWidth={1.8} /></span><div className="min-w-[158px]"><p className="text-[8px] font-bold uppercase tracking-[.1em] text-[#64748B]">Case register</p><h1 className="mt-1 whitespace-nowrap text-[15px] font-semibold text-[#17365D]">Life &amp; Health Cases</h1></div></div>}
       actions={<div className="flex flex-wrap items-center justify-end gap-2"><LifeHealthLineFilter line={lineFilter} status={filter} /><div className="flex items-center rounded-xl border border-[#D9E2F0] bg-[#F8FAFC] p-1">{filters.map((item) => <Link key={item.key} href={`/policies/life-health-cases?${new URLSearchParams({ ...(item.key === "pending" ? {} : { status: item.key }), ...(lineFilter === "all" ? {} : { line: lineFilter }) }).toString()}`} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[9px] font-bold transition-colors ${filter === item.key ? "bg-[#17365D] text-white shadow-sm" : "text-[#64748B] hover:bg-white hover:text-[#17365D]"}`}><span>{item.label}</span><span className={`tabular-nums ${filter === item.key ? "text-white/80" : "text-[#98A2B3]"}`}>{item.count}</span></Link>)}</div>{mayCreate ? <Link href="/policies/new" className="whitespace-nowrap rounded-xl bg-[#17365D] px-4 py-2.5 text-[10px] font-bold text-white">Add Policy / Case</Link> : null}</div>}
     /></div></AppShell>;
 }
