@@ -21,6 +21,7 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
   const [imageFailed,setImageFailed]=useState(false);
   const [fetched,setFetched]=useState(false);
   const generation=useRef(0);
+  const validRegistration=/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{1,4}$/.test(reg.replace(/[^a-zA-Z0-9]/g,"").toUpperCase());
   function changeRegistration(value:string) {
     generation.current++;
     setReg(value.toUpperCase());setArtwork(null);setImageFailed(false);setFetched(false);setNotice("");setBusy(false);
@@ -73,20 +74,22 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
       <span className="vehicle-onboarding-search-icon"><CarFront aria-hidden="true"/></span>
       <div className="min-w-0"><label htmlFor="customer-rc-registration">Find Vehicle by RC Number <span aria-hidden="true">*</span></label><p id="customer-rc-help">Fetch your vehicle details automatically</p></div>
     </div>:<label htmlFor="customer-rc-registration" className="block text-[11px] font-semibold text-[#445670]">Registration number *</label>}
-    <div className="mt-1 flex gap-2"><input id="customer-rc-registration" name="registration" aria-label="Registration number" aria-describedby={account?"customer-rc-help":undefined} value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
+    <div className="mt-1 flex gap-2"><input id="customer-rc-registration" name="registration" aria-label="Registration number" aria-describedby={account?"customer-rc-help":undefined} value={reg} onChange={e=>changeRegistration(e.target.value)} required maxLength={15} placeholder="MH19BN4334" className="h-10 min-w-0 flex-1 rounded-lg border border-[#D9E3F0] bg-white px-3 text-[12px] text-[#142746]"/><button type="button" disabled={busy||!validRegistration} onClick={()=>void lookup()} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-[#15364E] px-3 text-[12px] font-semibold text-white disabled:opacity-60">{busy?<LoaderCircle className="h-4 w-4 animate-spin"/>:<Search className="h-4 w-4"/>} Fetch RC</button></div>
     {notice&&<p role="alert" className="mt-1 text-[11px] text-[#A43B49]">{notice}</p>}
   </div>;
   if(!account)return search;
   return <section className="vehicle-onboarding-hero">
     <div className="vehicle-onboarding-title-row">
       <h1>Vehicle Onboarding</h1>
-      {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
+      <div className="vehicle-onboarding-header-right">
+        <p role="status" className="vehicle-onboarding-model-name">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
+        {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
+      </div>
     </div>
     <div className="vehicle-onboarding-intro">
       <div className="vehicle-onboarding-search">{search}</div>
     </div>
     <div className="vehicle-onboarding-art">
-      <p role="status" className="vehicle-onboarding-model-name">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img data-default-artwork={!artwork||imageFailed} key={artwork?.url??"default"} src={artwork&&!imageFailed?artwork.url:"/assets/exchange-vehicles/pcp-car.webp"} alt={artwork&&!imageFailed?artwork.name:"Illustrative vehicle artwork"} onError={()=>setImageFailed(true)}/>
       {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
