@@ -69,7 +69,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       </section>
     </AppShell>;
   }
-  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,endorsement.intakeId!=="direct"&&query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
+  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,endorsement.intakeId!=="direct"&&!endorsement.manualVerification&&query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
   if(endorsementEditor==="same-line"&&!canStartPolicyEditEndorsementForRole(policyEditor.role))notFound();
   if (!error && policy && (policy.business_line === "Life" || policy.business_line === "Health")) {
     const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED === "true" && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,policy.id,"view_policies",true);
