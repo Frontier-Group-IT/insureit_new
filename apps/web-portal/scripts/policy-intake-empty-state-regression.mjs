@@ -7,6 +7,9 @@ assert.equal(page.split('!pageRows.length ? <PolicyIntakeEmptyState />').length-
 assert.match(page,/!pageRows\.length \? <div className="flex flex-1 flex-col justify-center"><PolicyIntakeEmptyState \/><\/div>/,"Desktop empty state must appear below table headings");
 assert.ok(page.includes('<thead className="sticky top-0'),"Keep desktop table headings");
 assert.ok(page.includes('<RegisterPagination'),"Keep pagination");
+assert.ok(page.includes('flex w-full min-w-0 min-h-[calc(100dvh-140px)]'), "Queue section must fill available width and tall viewport");
+assert.ok(page.includes('lg:min-h-[calc(100dvh-64px)]'), "Desktop queue section must extend to available page bottom");
+assert.ok(!page.includes('max-w-[1480px] flex-col overflow-hidden'), "Do not constrain main queue panel width");
 assert.ok(empty.includes('role="status"'),"Screen readers should receive empty state");
 assert.ok(empty.includes('<svg aria-hidden="true"'),"Illustration must be decorative");
 assert.ok(empty.includes('No policy intakes found'));
