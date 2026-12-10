@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../app/policy-intakes/[id]/page.tsx", import.meta.url), "utf8");
 const documentButton = readFileSync(new URL("../components/policy-intake-document-button.tsx", import.meta.url), "utf8");
+const handoffButton = readFileSync(new URL("../components/policy-intake-handoff-button.tsx", import.meta.url), "utf8");
+assert.match(handoffButton, /createPortal\(<div className="fixed inset-0/, "Reviewer confirmation must render in a body-level portal, not inside sticky sidebar");
+assert.match(handoffButton, /document\.body\)/, "Reviewer dialog must anchor to the document viewport");
+assert.match(handoffButton, /preparePolicyIntakeHandoff\(id, takeOver\)/, "Preserve authorized reviewer takeover action");
 
 assert.ok(page.includes("bg-gradient-to-r from-[#062D7E]"), "Keep navy Insurance Record header");
 assert.match(page, /<main className="min-w-0 space-y-3">/);

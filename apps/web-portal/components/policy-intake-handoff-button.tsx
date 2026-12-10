@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useState, useTransition } from "react";
 import { preparePolicyIntakeHandoff } from "@/app/policy-intakes/handoff-actions";
 
@@ -36,7 +37,7 @@ export function PolicyIntakeHandoffButton({ id, status }: { id: string; status?:
       {error ? <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[9px] font-semibold text-red-700">{error}</p> : null}
     </div>
 
-    {takeoverReviewer ? <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-4" role="dialog" aria-modal="true" aria-labelledby="policy-intake-reviewer-change-title">
+    {takeoverReviewer && typeof document !== "undefined" ? createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-4" role="dialog" aria-modal="true" aria-labelledby="policy-intake-reviewer-change-title">
       <div className="w-full max-w-[420px] rounded-2xl border border-[#DCE5EF] bg-white p-5 shadow-[0_24px_70px_rgba(15,23,42,.28)]">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -53,6 +54,6 @@ export function PolicyIntakeHandoffButton({ id, status }: { id: string; status?:
           <button type="button" disabled={pending} onClick={() => continueToOnboarding(true)} className="h-10 rounded-xl bg-[#17365D] text-[9px] font-bold text-white disabled:opacity-60">{pending ? "Changing…" : "Change reviewer & continue"}</button>
         </div>
       </div>
-    </div> : null}
+    </div>, document.body) : null}
   </>;
 }
