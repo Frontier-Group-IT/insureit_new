@@ -18,7 +18,6 @@ const SERVICES = [
   { label: 'Policies', icon: 'file-document-outline' },
   { label: 'Claims', icon: 'clipboard-check-outline' },
   { label: 'Renewals', icon: 'calendar-sync-outline' },
-  { label: 'Business', icon: 'chart-line' },
 ] as const;
 
 const FLOATING_SERVICES = [
@@ -35,8 +34,8 @@ type ServiceIconName = (typeof SERVICES)[number]['icon'];
 // Session readiness controls visibility; the animation is no longer a fixed-duration mask.
 const MIN_INTRO_MS = 6000;
 const SLOW_CONNECTION_MS = 5500;
-const CAROUSEL_STEP_MS = 1100;
-const CAROUSEL_MOVE_MS = 850;
+const CAROUSEL_STEP_MS = 1400;
+const CAROUSEL_MOVE_MS = 950;
 const CARD_STEP = 82;
 const CARD_WIDTH = 70;
 let playedInThisRuntime = false;
@@ -149,7 +148,7 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
     let bounce: Animated.CompositeAnimation | undefined;
     let entrance: Animated.CompositeAnimation | undefined;
     let move: Animated.CompositeAnimation | undefined;
-    // Four finite moves; Business (index 4) stays selected when the sequence completes.
+    // Three smooth moves; Renewals (index 3) remains selected until the intro fades out.
 
     void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce) => {
       if (!live) return;
