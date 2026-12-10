@@ -18,6 +18,8 @@ for (const [kind, title] of [["customer","Source & Customer"],["vehicle","Vehicl
   assert.ok(page.includes('<ReviewSection kind="'+kind+'"'), "Section "+kind+" missing");
   assert.ok(page.includes('title="'+title+'"'), "Section title missing: "+title);
 }
+assert.ok(page.includes('subtitle="Document, status & review actions."'), "Keep Policy Copy subtitle concise enough for the right sidebar");
+assert.ok(page.includes('kind === "document" ? "whitespace-nowrap" : ""'), "Policy Copy subtitle must remain on a single line");
 const art = readFileSync(new URL("../components/policy-intake-3d-icon.tsx", import.meta.url), "utf8");
 assert.ok(page.includes('<PolicyIntake3DIcon kind={kind}/>'), "Section titles must use the new dimensional icon component");
 assert.ok(!page.includes('number="01"') && !page.includes('number="02"') && !page.includes('number="03"') && !page.includes('number="04"'), "Do not display section index numbers");
