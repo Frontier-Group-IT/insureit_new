@@ -11,7 +11,12 @@ assert.ok(page.includes('flex w-full min-w-0 min-h-[calc(100dvh-140px)]'), "Queu
 assert.ok(page.includes('lg:min-h-[calc(100dvh-64px)]'), "Desktop queue section must extend to available page bottom");
 assert.ok(!page.includes('max-w-[1480px] flex-col overflow-hidden'), "Do not constrain main queue panel width");
 assert.ok(empty.includes('role="status"'),"Screen readers should receive empty state");
-assert.ok(empty.includes('<svg aria-hidden="true"'),"Illustration must be decorative");
+assert.ok(empty.includes('src="/images/policy-intake-empty-3d.webp"'),"Use the new 3D clipboard illustration");
+assert.ok(empty.includes('alt=""') && empty.includes('aria-hidden="true"'),"Illustration must remain decorative");
+const illustration = readFileSync(new URL("../public/images/policy-intake-empty-3d.webp", import.meta.url));
+assert.equal(illustration.toString("ascii",0,4),"RIFF","Illustration file must be RIFF WebP");
+assert.equal(illustration.toString("ascii",8,12),"WEBP","Illustration file must be a valid WebP asset");
+assert.ok(illustration.length>2500,"3D illustration asset should not be empty");
 assert.ok(empty.includes('No policy intakes found'));
 for(const token of ['search','lead source','detail status','date range','status view']) assert.ok(empty.includes(token),"Missing filter guidance: "+token);
 assert.doesNotMatch(empty,/Clear filters|Reset filters|<button|onClick|setQuery|setView|Linking/,"Empty state must not offer a reset button");
