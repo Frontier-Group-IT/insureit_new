@@ -38,7 +38,7 @@ const CAROUSEL_STEP_MS = 1400;
 const CAROUSEL_MOVE_MS = 950;
 const CARD_STEP = 82;
 const CARD_WIDTH = 70;
-const ROAD_FLOW_MS = 4800;
+const ROAD_FLOW_MS = 3000;
 let playedInThisRuntime = false;
 
 function ArtworkIcon({
@@ -132,7 +132,6 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
   const insets = useSafeAreaInsets();
 
   const roadDrive = useRef(new Animated.Value(0)).current;
-  const carDrive = useRef(new Animated.Value(0)).current;
   const reveal = useRef(new Animated.Value(0)).current;
   const fadeOut = useRef(new Animated.Value(1)).current;
   const slideIndex = useRef(new Animated.Value(0)).current;
@@ -145,7 +144,6 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
     const carouselTimers: ReturnType<typeof setTimeout>[] = [];
     let drive: Animated.CompositeAnimation | undefined;
-    let bounce: Animated.CompositeAnimation | undefined;
     let entrance: Animated.CompositeAnimation | undefined;
     let move: Animated.CompositeAnimation | undefined;
     // Three smooth moves; Renewals (index 3) remains selected until the intro fades out.
@@ -160,22 +158,11 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
           toValue: 1, duration: ROAD_FLOW_MS, easing: Easing.linear,
           useNativeDriver: true, isInteraction: false,
         }));
-        bounce = Animated.loop(Animated.sequence([
-          Animated.timing(carDrive, {
-            toValue: 1, duration: 1350, easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true, isInteraction: false,
-          }),
-          Animated.timing(carDrive, {
-            toValue: 0, duration: 1350, easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true, isInteraction: false,
-          }),
-        ]));
         entrance = Animated.timing(reveal, {
           toValue: 1, duration: 650, delay: 230,
           easing: Easing.out(Easing.cubic), useNativeDriver: true,
         });
         drive.start();
-        bounce.start();
         entrance.start();
         for (let index = 1; index < SERVICES.length; index += 1) {
           carouselTimers.push(setTimeout(() => {
@@ -203,9 +190,9 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
       if (introTimer) clearTimeout(introTimer);
       if (slowTimer) clearTimeout(slowTimer);
       carouselTimers.forEach(clearTimeout);
-      drive?.stop(); bounce?.stop(); entrance?.stop(); move?.stop();
+      drive?.stop(); entrance?.stop(); move?.stop();
     };
-  }, [show, roadDrive, carDrive, reveal, slideIndex]);
+  }, [show, roadDrive, reveal, slideIndex]);
 
   useEffect(() => {
     if (!show || !introComplete || sessionStatus === 'loading') return;
@@ -253,7 +240,6 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
     inputRange: [0, 0.32, 0.49, 0.82, 0.99, 1],
     outputRange: [0, 0, 1, 1, 0, 0],
   });
-  const carY = carDrive.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
   const carouselX = slideIndex.interpolate({
     inputRange: [0, SERVICES.length - 1],
     outputRange: [0, -(SERVICES.length - 1) * CARD_STEP],
@@ -298,14 +284,13 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
         <Text style={styles.partner}>PARTNER</Text>
       </View>
 
-      <Animated.View style={[styles.vehicleBox, {
+      <View style={[styles.vehicleBox, {
         width: carWidth, height: carWidth * 0.86,
         left: (width - carWidth) / 2, top: carTop,
-        transform: [{ translateY: carY }],
       }]}>
         <View style={styles.carShadow} />
         <Image source={car} resizeMode="contain" style={styles.vehicle} />
-      </Animated.View>
+      </View>
 
       {FLOATING_SERVICES.map((item) => (
         <FloatingService
