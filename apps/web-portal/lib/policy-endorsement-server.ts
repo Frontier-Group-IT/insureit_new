@@ -81,10 +81,10 @@ export async function loadEndorsementContext(policyId:string,intakeId:string){
  const correctedVehicle=p.data.vehicle_id?await loadEndorsedVehicleDetails(admin,policyId,String(p.data.vehicle_id),true):null;
  if(direct)fields=[{key:"policy_number",value:String(p.data.policy_no??"")}];
  if(manualEligible&&!normalizePolicyNumber(fields.find(f=>f.key==="policy_number")?.value??"")){
-   const evidence=await admin.rpc("get_manual_endorsement_verification_v1",{p_policy_id:policyId,p_intake_id:intakeId,p_document_id:documentId,p_actor:profile.id}).maybeSingle<{policy_number:string;registration:string;chassis:string}>();
+   const evidence=await admin.rpc("get_manual_endorsement_verification_v1",{p_policy_id:policyId,p_intake_id:intakeId,p_document_id:documentId,p_actor:profile.id}).maybeSingle<{policy_number:string;printed_policy_number:string;registration:string;chassis:string}>();
    // During a rolling release the old schema must still fail closed, not crash the recovery UI.
    if(evidence.error&&!["PGRST202","42883"].includes(evidence.error.code))throw Error("Manual endorsement verification unavailable");
-   if(evidence.data){manualVerification=true;fields=[{key:"policy_number",value:evidence.data.policy_number},{key:"vehicle_registration_number",value:evidence.data.registration},{key:"vehicle_chassis_number",value:evidence.data.chassis}];}
+   if(evidence.data){manualVerification=true;fields=[{key:"policy_number",value:evidence.data.printed_policy_number},{key:"vehicle_registration_number",value:evidence.data.registration},{key:"vehicle_chassis_number",value:evidence.data.chassis}];}
  }
  const field=(k:string)=>normalizePolicyNumber(fields.find(f=>f.key===k)?.value??"");
  const incoming=field("policy_number");
