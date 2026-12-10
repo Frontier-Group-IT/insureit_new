@@ -85,11 +85,12 @@ export default function PolicyDetailScreen() {
     }
   }, [id,history]);
   const category = data ? policyCategory(data) : 'Policy';
+  const screenTitle = historyIndex === 0 ? 'Original Policy Details' : historyIndex !== null || history.length > 0 ? 'Endorsement Policy Details' : 'Policy Details';
   const policyNumber = data?.policy.policy_no || data?.policy.policy_code || 'Policy';
   const isVerified = data ? ['active', 'issued', 'in_force', 'in force'].includes((data.policy.status || data.policy.lifecycle_status || '').toLowerCase().replaceAll('-', '_')) : false;
 
   return (
-    <PartnerScreen title="Policy Details" hideTopBar navyStatusBar bottomNavigationNavy bottomNavigation={<PartnerCaseBottomNavigation activeTab="Policies" />}>
+    <PartnerScreen title={screenTitle} hideTopBar navyStatusBar bottomNavigationNavy bottomNavigation={<PartnerCaseBottomNavigation activeTab="Policies" />}>
       <View style={styles.pageHeader}>
         <View style={styles.headerTitleRow}>
           <Pressable
@@ -102,7 +103,7 @@ export default function PolicyDetailScreen() {
             <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </Pressable>
           <Ionicons name="document-text" size={23} color="#FFFFFF" />
-          <Text style={styles.headerTitle}>Policy Details</Text>
+          <Text style={styles.headerTitle}>{screenTitle}</Text>
         </View>
       </View>
 
@@ -160,7 +161,7 @@ export default function PolicyDetailScreen() {
             </View>
           </View>
 
-          {history.length>0?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(0)}><Ionicons name="time-outline" size={19} color="#FFFFFF"/><Text style={styles.historyButtonText}>Original Policy Detail</Text><Ionicons name="chevron-forward" size={18} color="#FFFFFF"/></Pressable>:historyError?<Pressable onPress={()=>void load()}><Text style={styles.cardTitle}>Policy history unavailable · Retry</Text></Pressable>:null}
+          {history.length>0?<Pressable accessibilityRole="button" style={styles.historyButton} onPress={()=>setHistoryIndex(0)}><Ionicons name="time-outline" size={19} color="#FFFFFF"/><Text style={styles.historyButtonText}>Original Policy Details</Text><Ionicons name="chevron-forward" size={18} color="#FFFFFF"/></Pressable>:historyError?<Pressable onPress={()=>void load()}><Text style={styles.cardTitle}>Policy history unavailable · Retry</Text></Pressable>:null}
 
           <View style={styles.externalSection}>
             <View style={styles.externalSectionHeading}><CardHeader title="Customer & Vehicle Details" /></View>
@@ -285,45 +286,47 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
   onCurrent: () => void; onSelect: (index:number) => void;
   onOpen: (version: PartnerHistoricalPolicy, download?:boolean) => Promise<void>;
 }) {
-  const router = useRouter();
   const [showOverview,setShowOverview] = useState(false);
   const [showPremium,setShowPremium] = useState(false);
   const [showCommercial,setShowCommercial] = useState(true);
   const category = historicalCategory(v);
-  const title = index===0 ? 'Original Policy Detail' : 'Endorsement '+index+' Detail';
+  const isOriginal = index === 0;
+  const title = isOriginal ? 'Original Policy Details' : 'Endorsement '+index+' Details';
+  // The first before-details snapshot is the original policy, not the latest endorsed policy.
+  const originalPolicyNumber = history[0]?.policy_number?.trim();
   const sameVehicle = Boolean(current.vehicle && v.registration && current.vehicle.vehicle_no?.trim().toUpperCase() === v.registration.trim().toUpperCase());
   const unavailable = 'Not available in historical snapshot';
   return <>
     <View style={styles.summaryCard}><View style={styles.summaryTop}>
       <View style={styles.summaryArtworkWrap}><PartnerInsurerLogo name={v.insurer_name||''} fallback={policyArtwork(category)} style={styles.summaryArtwork}/></View>
-      <View style={styles.summaryBody}><View style={styles.policyNoRow}><Text numberOfLines={1} style={styles.summaryPolicyNo}>{v.policy_number||'Policy'}</Text></View>
+      <View style={styles.summaryBody}><View style={styles.policyNoRow}><Text numberOfLines={1} style={styles.summaryPolicyNo}>{isOriginal ? (originalPolicyNumber || 'Original policy number unavailable') : (v.policy_number || 'Policy')}</Text></View>
         <Text style={styles.summaryNetPremium}>Net Premium - {nullableMoney(v.net_premium)}</Text></View>
-      <View style={styles.summaryBadges}><View style={[styles.categoryPill,category==='Motor'&&styles.motorCategoryPill]}>
-        <Ionicons name={category==='Motor'?'car':'shield-checkmark'} color={category==='Motor'?'#FFFFFF':'#12498D'} size={15}/>
-        <Text style={[styles.categoryLabel,category==='Motor'&&styles.motorCategoryLabel]}>{category}</Text></View>
+      <View style={styles.summaryBadges}><View style={[styles.categoryPill,(isOriginal || category==='Motor')&&styles.motorCategoryPill]}>
+        <Ionicons name={isOriginal ? 'document-text' : category==='Motor'?'car':'shield-checkmark'} color={isOriginal || category==='Motor'?'#FFFFFF':'#12498D'} size={15}/>
+        <Text style={[styles.categoryLabel,(isOriginal || category==='Motor')&&styles.motorCategoryLabel]}>{isOriginal ? 'Original' : category}</Text></View>
         <Text style={styles.periodValue}>{formatDate(v.start_date)} – {formatDate(v.end_date)}</Text></View>
     </View></View>
 
-    <View style={styles.quickSection}><Text style={styles.quickSectionHeading}>Quick Actions</Text>
+    {!isOriginal ? <View style={styles.quickSection}><Text style={styles.quickSectionHeading}>Quick Actions</Text>
       <View style={styles.quickGrid}>
         <QuickAction iconKind="policy-document" label="Policy Document" onPress={()=>void onOpen(v)}/>
         <QuickAction iconKind="renew-policy" label="Renew Policy" onPress={()=>router.push('/renewals' as never)}/>
         <QuickAction iconKind="raise-claim" label="Raise Claim" onPress={()=>router.push('/claims' as never)}/>
         <QuickAction iconKind="customer-details" label="Customer Details" onPress={()=>customerId?router.push(('/customer/'+customerId) as never):undefined}/>
       </View>
-    </View>
+    </View> : null}
 
     <Pressable accessibilityRole="button" style={styles.historyButton} onPress={onCurrent}>
-      <Ionicons name="arrow-back" size={18} color="#FFFFFF"/><Text style={styles.historyButtonText}>Current Policy Details</Text>
+      <Ionicons name="arrow-back" size={18} color="#FFFFFF"/><Text style={styles.historyButtonText}>Endorsement Policy Details</Text>
       <Ionicons name="chevron-forward" size={18} color="#FFFFFF"/>
     </Pressable>
-    <View style={styles.historyIdentity}>
+    {!isOriginal ? <View style={styles.historyIdentity}>
       <Text style={styles.historyIdentityText}>{title} · View only</Text>
       <View style={styles.historyTabs}>{history.map((item,tabIndex)=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:tabIndex===index}}
         style={[styles.historyTab,tabIndex===index&&styles.historyTabSelected]} onPress={()=>onSelect(tabIndex)}>
         <Text style={[styles.historyTabText,tabIndex===index&&styles.historyTabTextSelected]}>{tabIndex===0?'Original':'Endorsement '+tabIndex}</Text>
       </Pressable>)}</View>
-    </View>
+    </View> : null}
 
     <View style={styles.externalSection}>
       <View style={styles.externalSectionHeading}><CardHeader title="Customer & Vehicle Details"/></View>
