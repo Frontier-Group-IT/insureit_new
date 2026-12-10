@@ -286,6 +286,7 @@ function HistoricalDetails({version: v, index, history, current, customerId, onC
   onCurrent: () => void; onSelect: (index:number) => void;
   onOpen: (version: PartnerHistoricalPolicy, download?:boolean) => Promise<void>;
 }) {
+  const router = useRouter();
   const [showOverview,setShowOverview] = useState(false);
   const [showPremium,setShowPremium] = useState(false);
   const [showCommercial,setShowCommercial] = useState(true);
