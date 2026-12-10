@@ -25,10 +25,11 @@
 .fields{padding:6px;display:grid;gap:6px;min-width:0}
 .insuranceRows{grid-template-rows:repeat(4,minmax(0,1fr))}
 .vehicleRows{padding:6px;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
-.vehicleFieldRow{min-width:0;display:flex;align-items:center;gap:8px}
-.vehicleFieldIcon{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#edf4fc;color:#14213e}
-.vehicleFieldLabel{min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px;align-items:center;font-size:12px;font-weight:650;color:#14213e}
-.vehicleFieldLabel .input{margin-top:0}.fields label{font-size:12px;font-weight:600;color:#14213e;min-width:0}
+.vehicleFieldRow{min-width:0}
+.vehicleFieldIcon{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#edf4fc;color:#14213e}
+.vehicleFieldLabel{display:block;min-width:0;font-size:12px;font-weight:600;color:#14213e}
+.vehicleFieldCaption{display:flex;align-items:center;gap:6px;min-height:22px}
+.vehicleFieldLabel .input{margin-top:4px}.fields label{font-size:12px;font-weight:600;color:#14213e;min-width:0}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
 .input,.fields select{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:34px;margin-top:4px;padding:6px 8px;border:1px solid #dce1e9;border-radius:7px;background:#fff;color:#14213e;font-size:12px;outline:none}
 .input:focus,.fields select:focus{border-color:#8b5bd8;box-shadow:0 0 0 2px #eee8fc}.input:disabled{opacity:.65;background:#f0f2f5}.input[readonly]{background:#fafbfc}
