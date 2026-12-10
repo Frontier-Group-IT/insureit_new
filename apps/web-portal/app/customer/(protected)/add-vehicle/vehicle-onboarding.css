@@ -27,7 +27,7 @@
 .vehicle-onboarding-model-name:empty{display:none}
 .vehicle-onboarding-art small{font-size:10px;color:#516071}
 .vehicle-onboarding-back{position:static;flex:none;font-size:11px;font-weight:600;border:1px solid #dce3eb;background:#fff;padding:6px 12px;border-radius:7px;color:#17365f;z-index:2}
-.vehicle-onboarding-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:2px 6px}
+.vehicle-onboarding-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;padding:2px 6px}
 .vehicle-onboarding-steps a{display:flex;align-items:center;justify-content:center;gap:9px;font-size:12px;font-weight:600;color:#435168;position:relative;text-align:center}
 .vehicle-onboarding-steps a:after{content:"";height:1px;flex:1;min-width:10px;max-width:100px;background:#d8dfe7;margin-left:5px}
 .vehicle-onboarding-steps a span{display:grid;place-items:center;flex-shrink:0;width:27px;height:27px;border:1px solid #dce3e9;border-radius:50%;background:#fff;color:#344256}
@@ -76,8 +76,23 @@
 .customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-search{max-width:none;width:100%;box-sizing:border-box}
 .customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-ownership{flex:1;display:flex;flex-direction:column}
 .customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-ownership .vehicle-onboarding-fields{flex:1;align-content:start}
-.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-cards{grid-template-columns:minmax(0,1fr);gap:12px}
+.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .customer-add-vehicle-page .vehicle-onboarding-cards .vehicle-onboarding-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 .customer-compact[data-customer-theme="dark"] .customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-art{background:var(--customer-dark-inset);border-color:var(--customer-dark-border)}
 @container customer-workspace (max-width:760px){.customer-add-vehicle-page .vehicle-onboarding-body{grid-template-columns:minmax(0,1fr)}.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-art{min-height:250px}.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-art img,.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-art img[data-default-artwork="true"]{min-height:200px;max-height:320px}.customer-add-vehicle-page .vehicle-onboarding-cards .vehicle-onboarding-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container customer-workspace (max-width:450px){.customer-add-vehicle-page .vehicle-onboarding-cards .vehicle-onboarding-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Balanced desktop layout: the right column determines the shared row height. */
+.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-intro{align-self:stretch;width:100%}
+.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-art{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;justify-content:stretch;padding:12px;gap:6px}
+.customer-add-vehicle-page .vehicle-onboarding-art .vehicle-onboarding-model-name{grid-row:1;margin:0;text-align:left;align-self:start}
+.customer-add-vehicle-page .vehicle-onboarding-artwork-frame{grid-row:2;position:relative;min-width:0;min-height:0}
+.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-artwork-frame img,.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-artwork-frame img[data-default-artwork="true"]{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;object-position:center;margin:auto}
+.customer-add-vehicle-page .vehicle-onboarding-art small{grid-row:3;text-align:center}
+.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-compliance{grid-column:auto}
+.customer-add-vehicle-page .vehicle-onboarding-cards .vehicle-onboarding-fields{gap:8px;padding:10px}
+.customer-add-vehicle-page .vehicle-onboarding-cards .vehicle-onboarding-fields input,.customer-add-vehicle-page .vehicle-onboarding-cards .vehicle-onboarding-fields select{padding-inline:7px}
+.vehicle-onboarding-steps a:first-child{color:#8733bc}.vehicle-onboarding-steps a:first-child span{background:#f2e2fc;color:#8733bc;border-color:#c68ce9}
+.vehicle-onboarding-steps a:last-child{color:#3266ab}.vehicle-onboarding-steps a:last-child span{background:#e8f0ff;color:#3266ab;border-color:#a9c5ec}
+@container customer-workspace (max-width:950px){.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-cards{grid-template-columns:minmax(0,1fr)}}
+@container customer-workspace (max-width:760px){.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-artwork-frame{min-height:220px}.customer-add-vehicle-page .vehicle-onboarding-header-right{flex:0 0 auto}}
