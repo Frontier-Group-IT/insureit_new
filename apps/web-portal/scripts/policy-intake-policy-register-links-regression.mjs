@@ -93,8 +93,8 @@ const headingMarkup = tableMarkup.slice(tableMarkup.indexOf('<thead'), tableMark
 assert.equal((headingMarkup.match(/<th /g) ?? []).length, 10, "Policy Intake queue must retain eight original headers plus Intake Type and Action");
 const tableRowMarkup = tableMarkup.slice(tableMarkup.indexOf('<tbody'), tableMarkup.indexOf('</tbody>'));
 assert.equal((tableRowMarkup.match(/<td /g) ?? []).length, 10, "Policy Intake queue must have ten data cells aligned with headers");
-assert(tableMarkup.includes('min-w-[1400px]'), "Compact queue keeps enough width and scrolling for queued status and Retry Fetch");
-assert(headingMarkup.includes('w-[195px] px-2.5 py-2">Detail Status') && headingMarkup.includes('w-[115px] px-2.5 py-2">Status'), "Status columns have approved compact widths");
+assert(tableMarkup.includes('min-w-[1240px]'), "Compact queue keeps enough width and scrolling for queued status and Retry Fetch");
+assert(headingMarkup.includes('w-[195px] px-2.5 py-2">Detail Status') && headingMarkup.includes('w-[120px] px-2.5 py-2">Status'), "Status columns have approved compact widths");
 assert(tableMarkup.includes('flex-nowrap items-center gap-2 whitespace-nowrap'), "Queued status and Retry Fetch must remain side by side");
 assert(tableMarkup.includes('>Queued</span>') && tableMarkup.includes('Clock3'), "Queued status retains blue clock icon styling");
 assert(tableMarkup.includes('PolicyIntakeOcrRetryButton'), "Authorized Retry Fetch action must remain available");
