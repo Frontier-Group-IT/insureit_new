@@ -118,7 +118,10 @@ const retryActions=read("app/policy-intakes/retry-actions.ts");
 assert(retryActions.includes("requirePolicyIntakeViewer(id)"),"Retry-state lookup must verify ownership of the requested intake, including RM submitters");
 assert(retryActions.includes("retryable:false"),"No user can initiate legacy OCR retry once n8n is authoritative");
 assert(retryActions.includes("await requirePolicyIntakeReviewer(id);"),"Actual OCR retry execution must remain reviewer-only");
-assert(retryActions.includes("old manual OCR retry is retired"),"Legacy manual retry must fail closed in favour of AI workbench");
+assert(!retryActions.includes("old manual OCR retry is retired"),"Do not route Retry Fetch to retired manual OCR");
+assert(retryActions.includes("processAiQueueBatch({ preferredIntakeId: id, maxBatch: 1 })"),"Retry must request the existing AI workbench worker");
+assert(retryActions.includes("checkAiBookingReprocessHold"),"Retry must fail closed on booking reconciliation holds");
+assert(retryActions.includes("reprocessAiPolicyIntake(id)"),"Terminal AI queue resets must use the existing operator-restricted flow");
 
 const detail=read("app/policy-intakes/[id]/page.tsx");
 assert(detail.includes("PolicyIntakeResponseUpload"),"Needs-attention intake must expose the response uploader to its initiator");
