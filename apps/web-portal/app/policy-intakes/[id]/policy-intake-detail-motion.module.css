@@ -1,53 +1,31 @@
-/* Visible, automatic Policy Intake detail motion; all animations repeat without hover. */
-@keyframes intakeDetailHalo {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(47, 143, 111, 0); transform: scale(1); }
-  52% { box-shadow: 0 0 0 6px rgba(47, 143, 111, .30), 0 3px 10px rgba(47, 143, 111, .24); transform: scale(1.04); }
-}
-@keyframes intakeDetailRipple {
-  0% { transform: scale(.6); opacity: .7; }
-  72%, 100% { transform: scale(2); opacity: 0; }
-}
-@keyframes intakeDetailBreath {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .74; }
+/* Policy Intake Details: subtle, automatic motion; badges keep their normal colors and sizes. */
+@keyframes intakeDotBreathing {
+  0%, 100% { opacity: .7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
 }
 @keyframes intakeDetailIconFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px) rotate(2deg) scale(1.05); }
+  50% { transform: translateY(-1px); }
 }
-@keyframes intakeDetailPendingGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(35, 112, 208, 0); transform: scale(1); }
-  50% { box-shadow: 0 0 0 6px rgba(35, 112, 208, .30), 0 3px 10px rgba(35,112,208,.18); transform: scale(1.04); }
+@keyframes intakeDetailBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .94; }
 }
-.fetchedBadge { animation: intakeDetailHalo 2.5s ease-in-out infinite; }
-.fetchedDot { position: relative; }
-.fetchedDot::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border: 1.5px solid currentColor;
-  border-radius: 9999px;
-  animation: intakeDetailRipple 1.8s ease-out infinite;
+/* No background halos, box shadows, scale changes or large ripples on pill wrappers. */
+.fetchedBadge, .reviewStatusBadge, .workflowBadge, .rejectedBadge, .reviewerBadge { }
+.pendingBadge { animation: intakeDetailBreath 5.6s ease-in-out infinite; }
+.fetchedDot, .reviewDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  animation: intakeDotBreathing 5s ease-in-out infinite;
 }
-.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 2.4s ease-in-out infinite; }
-.sectionNumber { animation: intakeDetailPendingGlow 2.5s ease-in-out infinite; }
-.pendingBadge { animation: intakeDetailBreath 1.8s ease-in-out infinite; }
-.reviewStatusBadge { animation: intakeDetailHalo 2.6s ease-in-out infinite; }
-@keyframes intakeReviewSoftGlow {
-  0%, 100% { transform: scale(1); }
-  0%, 100% { box-shadow: 0 0 0 0 rgba(42, 99, 170, 0); }
-  50% { box-shadow: 0 0 0 5px rgba(42, 99, 170, .30); transform: scale(1.04); }
-}
-@keyframes intakeReviewRejectedGlow {
-  0%, 100% { transform: scale(1); }
-  0%, 100% { box-shadow: 0 0 0 0 rgba(184, 35, 24, 0); }
-  50% { box-shadow: 0 0 0 5px rgba(184, 35, 24, .28); transform: scale(1.04); }
-}
-@keyframes intakeReviewNeutralGlow {
-  0%, 100% { transform: scale(1); }
-  0%, 100% { box-shadow: 0 0 0 0 rgba(67, 93, 132, 0); }
-  50% { box-shadow: 0 0 0 5px rgba(67, 93, 132, .26); transform: scale(1.04); }
-}
+.fetchedDot::after { content: none; }
+.reviewDot { background: currentColor; opacity: .7; }
+.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 5.6s ease-in-out infinite; }
+.sectionNumber { }
 .submitterDot {
   display: inline-block;
   width: 5px;
@@ -55,13 +33,10 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: #2c7ac9;
-  animation: intakeDetailHalo 2.3s ease-in-out infinite;
+  animation: intakeDotBreathing 5s ease-in-out infinite;
 }
-.workflowBadge { animation: intakeReviewSoftGlow 2.6s ease-in-out infinite; }
-.rejectedBadge { animation: intakeReviewRejectedGlow 2.8s ease-in-out infinite; }
-.reviewerBadge { animation: intakeReviewNeutralGlow 2.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .fetchedBadge, .fetchedDot::after, .sectionIcon, .sectionNumber, .pendingBadge, .reviewStatusBadge, .submitterDot, .workflowBadge, .rejectedBadge, .reviewerBadge {
-    animation: none !important;
-  }
+  .fetchedBadge, .fetchedDot, .fetchedDot::after, .reviewDot, .sectionIcon,
+  .sectionNumber, .pendingBadge, .reviewStatusBadge, .submitterDot,
+  .workflowBadge, .rejectedBadge, .reviewerBadge { animation: none !important; }
 }
