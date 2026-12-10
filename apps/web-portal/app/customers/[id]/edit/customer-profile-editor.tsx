@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, CarFront, CircleAlert, CircleCheck, CirclePlus, Phone, UserCheck, UserRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarDays, CarFront, CircleAlert, CircleCheck, CirclePlus, FileText, IdCard, MapPin, Phone, UserCheck, UserRound, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import { CustomerMobileOtpField } from "./customer-mobile-otp-field";
@@ -119,69 +119,83 @@ export function CustomerProfileEditor({ customer, documents, vehicles, agents, i
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-[var(--shadow-panel)]">
-          <div className="border-b border-[var(--border)] px-4 py-3">
-            <h3 className="text-[12px] font-semibold text-[var(--text)]">Personal Information</h3>
-            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div data-customer-edit-layout="reference-cards" className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2">
+          <section aria-labelledby="customer-personal-heading" className="rounded-xl border border-[#DEE5F0] bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.035)] sm:p-3.5">
+            <h3 id="customer-personal-heading" className="mb-3 flex items-center gap-2 text-[12px] font-bold text-[#102B56]">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#EDF2FF] text-[#2459C9]"><UserRound className="h-4 w-4" /></span>
+              Personal Information
+            </h3>
+            <div className="space-y-2.5">
               <Field label="Customer name" name="contact_name" defaultValue={customer.contact_name} required />
-              <CustomerMobileOtpField customerId={customer.id} initialMobile={customer.phone} />
-              <Field label="Email" name="email" type="email" defaultValue={customer.email ?? ""} />
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <CustomerMobileOtpField customerId={customer.id} initialMobile={customer.phone} />
+                <Field label="Email" name="email" type="email" defaultValue={customer.email ?? ""} />
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div className="border-b border-[var(--border)] px-4 py-3">
-            <h3 className="text-[12px] font-semibold text-[var(--text)]">Address Details</h3>
-            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          <section aria-labelledby="customer-address-heading" className="rounded-xl border border-[#DEE5F0] bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.035)] sm:p-3.5">
+            <h3 id="customer-address-heading" className="mb-3 flex items-center gap-2 text-[12px] font-bold text-[#102B56]">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#EDF2FF] text-[#2459C9]"><MapPin className="h-4 w-4" /></span>
+              Address Details
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <Field label="Street" name="address_street" defaultValue={customer.address_street ?? ""} />
               <Field label="Locality" name="address_locality" defaultValue={customer.address_locality ?? ""} />
+            </div>
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
               <Field label="City" name="city" defaultValue={customer.city ?? ""} />
               <Field label="State" name="state" defaultValue={customer.state ?? ""} />
               <Field label="PIN code" name="postal_code" defaultValue={customer.postal_code ?? ""} />
             </div>
-          </div>
+          </section>
+        </div>
 
-          <div className="border-b border-[var(--border)] px-4 py-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="text-[12px] font-semibold text-[var(--text)]">KYC and GST Details</h3>
-              <label className="inline-flex items-center gap-2 text-[10.5px] font-semibold text-[#475569]">
-                <input type="checkbox" name="is_gst_registered" value="true" checked={gstRegistered} onChange={(event) => setGstRegistered(event.target.checked)} className="h-3.5 w-3.5 rounded border-[#CBD5E1]" />
-                GST Registered
-              </label>
-            </div>
-            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <Field label="PAN number" name="pan_number" defaultValue={customer.pan_number ?? ""} maxLength={10} uppercase />
-              <ReadOnlyField label="Aadhaar" value={customer.aadhaar_last_four ? `**** ${customer.aadhaar_last_four}` : "Not available"} />
-              <Field label="Legal trade name" name="legal_trade_name" defaultValue={customer.legal_trade_name ?? customer.company_name ?? ""} />
-              {gstRegistered ? <Field label="GST number" name="gst_number" defaultValue={customer.gst_number ?? ""} maxLength={15} uppercase /> : null}
-            </div>
+        <section aria-labelledby="customer-kyc-heading" className="rounded-xl border border-[#DEE5F0] bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.035)] sm:p-3.5">
+          <h3 id="customer-kyc-heading" className="mb-3 flex items-center gap-2 text-[12px] font-bold text-[#102B56]">
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#EDF2FF] text-[#2459C9]"><IdCard className="h-4 w-4" /></span>
+            KYC &amp; GST Details
+          </h3>
+          <div className="grid items-end gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <Field label="PAN number" name="pan_number" defaultValue={customer.pan_number ?? ""} maxLength={10} uppercase />
+            <ReadOnlyField label="Aadhaar" value={customer.aadhaar_last_four ? `**** ${customer.aadhaar_last_four}` : "Not available"} />
+            <Field label="Legal trade name" name="legal_trade_name" defaultValue={customer.legal_trade_name ?? customer.company_name ?? ""} />
+            <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-[#E7EBF2] px-3 text-[10.5px] font-semibold text-[#334155]">
+              <span>GST Registered</span>
+              <input type="checkbox" name="is_gst_registered" value="true" checked={gstRegistered} onChange={(event) => setGstRegistered(event.target.checked)} className="h-4 w-4 shrink-0 accent-[#315FEA]" />
+            </label>
+            {gstRegistered ? <div className="sm:col-span-2 xl:col-span-2"><Field label="GST number" name="gst_number" defaultValue={customer.gst_number ?? ""} maxLength={15} uppercase /></div> : null}
           </div>
+        </section>
 
-          <div id="documents" className="scroll-mt-20 border-b border-[var(--border)] bg-[#F7F8FF] px-4 py-3">
-            <h3 className="text-[12px] font-semibold text-[var(--text)]">Documents</h3>
-            <div className={`mt-3 grid gap-2.5 ${requiredTypes.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
-              {requiredTypes.map((type) => {
-                const document = documentMap.get(type);
-                const selectedFileName = selectedFileNames[type];
-                const displayedFileName = selectedFileName ?? document?.file_name ?? "Not uploaded";
-                return (
-                  <div key={type} className="rounded-xl border border-[#E0E5EE] bg-white p-2.5 shadow-[0_3px_10px_rgba(15,23,42,0.04)]">
-                    <div className="flex items-center gap-2">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#EEF1FF] text-[12px] text-[#315FEA]">↥</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10.5px] font-semibold text-[var(--text)]">{documentLabel(type)}</p>
-                        <p className={`truncate text-[9px] ${selectedFileName ? "font-semibold text-[#4F46E5]" : "text-[var(--muted)]"}`}>{displayedFileName}</p>
-                        {selectedFileName ? <p className="mt-0.5 text-[8px] font-semibold text-amber-700">Selected · save changes to upload</p> : null}
-                      </div>
-                      {selectedFileName ? <span className="rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[8px] font-semibold text-indigo-700">Ready</span> : document ? <div className="text-right"><DocumentStatus status={document.verification_status} />{document.signedUrl ? <a href={document.signedUrl} target="_blank" rel="noreferrer" className="mt-1 block text-[9px] font-semibold text-[var(--accent)]">Open</a> : null}</div> : <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[8px] font-semibold text-amber-700">Missing</span>}
+        <section id="documents" aria-labelledby="customer-documents-heading" className="scroll-mt-20 rounded-xl border border-[#DEE5F0] bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.035)] sm:p-3.5">
+          <h3 id="customer-documents-heading" className="mb-3 flex items-center gap-2 text-[12px] font-bold text-[#102B56]">
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#EDF2FF] text-[#2459C9]"><FileText className="h-4 w-4" /></span>
+            Documents
+          </h3>
+          <div className={`grid gap-2.5 ${requiredTypes.length === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
+            {requiredTypes.map((type) => {
+              const document = documentMap.get(type);
+              const selectedFileName = selectedFileNames[type];
+              const displayedFileName = selectedFileName ?? document?.file_name ?? "Not uploaded";
+              return (
+                <div key={type} className="rounded-xl border border-[#E0E5EE] bg-white p-2.5 shadow-[0_2px_7px_rgba(15,23,42,0.035)]">
+                  <div className="flex items-center gap-2">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#EDF2FF] text-[#2459C9]"><FileText className="h-4 w-4" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[10.5px] font-semibold text-[#102B56]">{documentLabel(type)}</p>
+                      <p className={`${selectedFileName ? "font-semibold text-[#4F46E5]" : "text-[var(--muted)]"} truncate text-[9px]`}>{displayedFileName}</p>
+                      {selectedFileName ? <p className="mt-0.5 text-[8px] font-semibold text-amber-700">Selected · save changes to upload</p> : null}
                     </div>
-                    <label className="mt-2 flex h-7 cursor-pointer items-center justify-center rounded-md border border-dashed border-[#C8D2E0] bg-white text-[9.5px] font-semibold text-[#475569] hover:border-[#6366F1] hover:text-[#4F46E5]">
-                      {selectedFileName ? "Change selected file" : document ? "Replace document" : "Upload document"}
-                      <input type="file" name={type} accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="sr-only" onChange={(event) => handleDocumentSelection(type, event.target.files?.[0] ?? null)} />
-                    </label>
+                    {selectedFileName ? <span className="rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[8px] font-semibold text-indigo-700">Ready</span> : document ? <div className="text-right"><DocumentStatus status={document.verification_status} />{document.signedUrl ? <a href={document.signedUrl} target="_blank" rel="noreferrer" className="mt-1 block text-[9px] font-semibold text-[var(--accent)]">Open</a> : null}</div> : <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[8px] font-semibold text-amber-700">Missing</span>}
                   </div>
-                );
-              })}
-            </div>
+                  <label className="mt-2 flex h-8 cursor-pointer items-center justify-center rounded-md border border-dashed border-[#C8D2E0] bg-white text-[9.5px] font-semibold text-[#475569] hover:border-[#6366F1] hover:text-[#4F46E5]">
+                    {selectedFileName ? "Change selected file" : document ? "Replace document" : "Upload document"}
+                    <input type="file" name={type} accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="sr-only" onChange={(event) => handleDocumentSelection(type, event.target.files?.[0] ?? null)} />
+                  </label>
+                </div>
+              );
+            })}
           </div>
         </section>
 
