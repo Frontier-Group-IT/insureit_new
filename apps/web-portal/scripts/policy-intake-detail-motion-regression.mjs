@@ -13,6 +13,12 @@ assert.ok(page.includes('Submitted by - <span className="inline-flex shrink-0 it
 assert.ok(page.includes('tone === "red" ? motion.rejectedBadge'), "Rejected status must animate independently");
 assert.ok(page.includes('tone === "blue" ? motion.workflowBadge'), "Workflow status must have continuous motion");
 assert.ok(page.includes('motion.reviewerBadge'), "Reviewer label motion must not alter its text");
+assert.ok(page.includes('motion.reviewDot'), "Review Status should animate only a small indicator dot");
+assert.ok(page.includes('tone === "green" || tone === "blue"'), "Fetched and In review get subtle indicator dots");
+assert.ok(!page.includes('hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)]'), "Review badges should not add shadow rings");
+assert.ok(css.includes('.reviewerBadge { }') || css.includes('.reviewerBadge {'), "Reviewer badge retains original static background");
+assert.ok(css.includes('.fetchedDot::after { content: none; }'), "Do not add expanding rings around fetched state");
+assert.doesNotMatch(css,/box-shadow\s*:|scale\(1\.04\)|queueStatusPulse|intakeReviewNeutralGlow/, "Thick glowing halos are forbidden");
 assert.match(css,/prefers-reduced-motion:\s*reduce/);
 assert.match(css,/animation:\s*none !important/);
 assert.match(page,/data\.ocr_status === "completed" \? motion\.fetchedBadge/);
