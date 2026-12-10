@@ -76,6 +76,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
   return <div className="customer-add-vehicle-page space-y-1.5">
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-vehicle"/>
     <CustomerVehicleForm action={save}>
+      <div className="vehicle-onboarding-unified-card">
       <CustomerRcLookup account={account.id} backHref={"/customer/vehicles?account="+encodeURIComponent(account.id)}/>
       <div className="vehicle-onboarding-steps" aria-label="Vehicle onboarding sections">
         {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+i} key={name}><span>{i+1}</span>{name}</a>)}
@@ -85,17 +86,16 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
       <section id="vehicle-onboarding-section-0" className="vehicle-onboarding-card vehicle-onboarding-ownership">
         <div className="vehicle-onboarding-card-header"><span><UserRound aria-hidden="true"/></span><div><h2>Vehicle Ownership</h2><p>Owner and registration details</p></div></div>
         <div className="vehicle-onboarding-fields">
-          <label className={label}>Registration number *<input readOnly id="vehicle-onboarding-registration-display" aria-label="Fetched registration number" className={field+" bg-[#F4F7FB]"}/></label>
           <label className={label}>Registration date<input name="registrationDate" type="date" className={field}/></label>
           <label className={label}>Manufacturer *<input name="make" required maxLength={100} className={field}/></label>
           <label className={label}>MFG Year *<input name="year" type="number" required min="1950" max={new Date().getFullYear()+1} className={field}/></label>
           <label className={label}>Model *<input name="model" required maxLength={100} className={field}/></label>
+          <label className={label}>Class *<select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
         </div>
       </section>
       <section id="vehicle-onboarding-section-1" className="vehicle-onboarding-card vehicle-onboarding-specification">
-        <div className="vehicle-onboarding-card-header"><span><CarFront aria-hidden="true"/></span><div><h2>Vehicle Specification</h2><p>Vehicle class, chassis and capacity details</p></div></div>
+        <div className="vehicle-onboarding-card-header"><span><CarFront aria-hidden="true"/></span><div><h2>Vehicle Specification</h2><p>Chassis, engine and capacity details</p></div></div>
         <div className="vehicle-onboarding-fields">
-          <label className={label}>Class *<select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
           <label className={label}>Chassis number<input name="chassis" maxLength={50} className={field}/></label>
           <label className={label}>Engine number<input name="engine" maxLength={50} className={field}/></label>
           <label className={label}>Fuel type<select name="fuel" className={field}><option value="">Select</option>{["Petrol","Diesel","CNG","Electric","Hybrid","Bi-Fuel","Other"].map(v=><option key={v}>{v}</option>)}</select></label>
@@ -111,10 +111,11 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
         </div>
       </section>
       </div>
-      <section aria-label="Vehicle form actions" className="flex min-h-[68px] items-center justify-end gap-2 rounded-xl border border-[#DCE4EE] bg-white px-4 py-3">
+      <section aria-label="Vehicle form actions" className="vehicle-onboarding-actions flex min-h-[68px] items-center justify-end gap-2 px-4 py-3">
         <Link href={{pathname:"/customer/vehicles",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#CBD8E8] bg-white px-5 text-[12px] font-semibold text-[#17365F] transition hover:bg-[#F1F6FD]">Cancel</Link>
-        <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#E94D5C] px-5 text-[12px] font-semibold text-white">Save Vehicle</button>
+        <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#071D49] px-5 text-[12px] font-semibold text-white">Save Vehicle</button>
       </section>
+      </div>
     </CustomerVehicleForm>
   </div>;
 }

@@ -107,7 +107,16 @@ assert(!phaseOneData.includes("@/lib/partner-web"), "Customer Phase 1 must not d
 const addVehiclePage = read("app/customer/(protected)/add-vehicle/page.tsx");
 assert(!addVehiclePage.includes("RC lookup uses the existing Customer API. Verify fetched details before saving."), "Remove the unnecessary RC lookup helper from Add Vehicle");
 assert(addVehiclePage.includes('aria-label="Vehicle form actions"'), "Add Vehicle must have a dedicated action footer");
-assert(addVehiclePage.includes('rounded-xl border border-[#DCE4EE] bg-white px-4 py-3'), "Add Vehicle footer must match the bordered white reference section");
+// The unified card replaces the former standalone bordered footer. Keep the
+// form actions inside that card, with a clearly separated footer surface.
+const addVehicleCss = read("app/customer/(protected)/add-vehicle/vehicle-onboarding.css");
+const unifiedCardStart = addVehiclePage.indexOf('<div className="vehicle-onboarding-unified-card">');
+const unifiedCardEnd = addVehiclePage.indexOf('</CustomerVehicleForm>');
+const unifiedCardMarkup = addVehiclePage.slice(unifiedCardStart, unifiedCardEnd);
+assert(unifiedCardStart !== -1 && unifiedCardEnd > unifiedCardStart, "Add Vehicle must retain its unified bordered card");
+assert(unifiedCardMarkup.includes('<section aria-label="Vehicle form actions" className="vehicle-onboarding-actions'), "Add Vehicle actions must stay inside the unified card");
+assert(addVehicleCss.includes('.customer-add-vehicle-page .vehicle-onboarding-unified-card{') && addVehicleCss.includes('border:1px solid #dce5ef'), "Add Vehicle unified card must retain its bordered white surface");
+assert(addVehicleCss.includes('.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-actions{border-top:1px solid #e9eef5'), "Add Vehicle footer must retain a divider inside the unified card");
 assert(addVehiclePage.includes('name="account" value={account.id}'), "Preserve the selected Customer account when saving a vehicle");
 assert(addVehiclePage.includes('<button type="submit"'), "Preserve vehicle form submission");
 assert(addVehiclePage.includes('pathname:"/customer/vehicles"'), "Preserve Cancel navigation to customer vehicles");
@@ -367,7 +376,7 @@ const vehiclePreview = read("app/api/customer/vehicle-image-preview/route.ts");
 assert(addVehiclePage.includes("vehicle-onboarding-cards") && vehicleOnboardingCss.includes("repeat(3,minmax(0,1fr))"), "Add Vehicle desktop uses three equal cards");
 for (const field of ["make","model","year","registrationDate","class","chassis","engine","fuel","capacityGvw","capacityEngine","capacitySeating","fitnessDate","pucDate","roadTaxDate","nationalPermitDate","localPermitDate"]) assert(addVehiclePage.includes('"'+field+'"'), "Existing vehicle field retained: "+field);
 assert(addVehiclePage.includes("create_customer_vehicle_v2"), "Preserve canonical vehicle save RPC");
-assert(vehicleRc.includes('name="registration"') && vehicleRc.includes("vehicle-onboarding-registration-display"), "Single submitted registration with ownership display");
+assert(vehicleRc.includes('name="registration"') && !addVehiclePage.includes("vehicle-onboarding-registration-display") && !vehicleRc.includes("vehicle-onboarding-registration-display"), "Single submitted RC registration field without duplicated ownership display");
 assert(vehicleRc.includes('fetch("/api/customer/rc-lookup"') && vehicleRc.includes("requestId!==generation.current"), "RC lookup and stale response protection");
 assert(vehicleRc.includes("/api/customer/vehicle-image-preview?") && vehicleRc.includes("imageFailed") && vehicleRc.includes("setArtwork(null)"), "Dynamic artwork and reset/fallback");
 assert(vehiclePreview.includes("getCustomerServerAccessToken()") && vehiclePreview.includes('auth.profile.role !== "customer"') && vehiclePreview.includes('get_accessible_customer_contexts') && vehiclePreview.includes("row.customer_id === account"), "Cookie and bearer preview retain account authorization");
