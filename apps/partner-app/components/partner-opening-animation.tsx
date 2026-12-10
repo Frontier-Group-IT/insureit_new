@@ -5,7 +5,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// Partner-only, locally bundled imagery. The new road is the owner's IMAGEEE.jpeg.
+import { usePartnerNetwork } from '@/providers/partner-network-provider';
+import { usePartnerSession } from '@/providers/partner-session-provider';
+
+// Use only the owner's locally bundled Partner-specific images.
 const partnerLogo = require('../assets/partner-app-icon.jpg');
 const car = require('../assets/partner-intro/blue-suzuki-rear-transparent.png');
 const road = require('../assets/partner-intro/road-perspective-IMAGEEE.jpeg');
@@ -19,49 +22,122 @@ const SERVICES = [
 ] as const;
 
 const FLOATING_SERVICES = [
-  { label: 'Insurance', icon: 'shield-check-outline', side: 'left', row: 0 },
-  { label: 'Renewals', icon: 'calendar-sync-outline', side: 'left', row: 1 },
-  { label: 'Policies', icon: 'file-document-outline', side: 'right', row: 0 },
-  { label: 'Claims', icon: 'clipboard-check-outline', side: 'right', row: 1 },
+  { label: 'Insurance', icon: 'shield-check', side: 'left', row: 0 },
+  { label: 'Renewals', icon: 'autorenew', side: 'left', row: 1 },
+  { label: 'Policies', icon: 'file-document', side: 'right', row: 0 },
+  { label: 'Claims', icon: 'clipboard-check', side: 'right', row: 1 },
 ] as const;
 
-const INTRO_MS = 3800;
-const CARD_STEP = 80;
-const CARD_WIDTH = 68;
-const CAROUSEL_TICK_MS = 640;
+type Side = 'left' | 'right';
+type FloatIcon = (typeof FLOATING_SERVICES)[number]['icon'];
+type ServiceIconName = (typeof SERVICES)[number]['icon'];
+
+// Session readiness controls visibility; the animation is no longer a fixed-duration mask.
+const MIN_INTRO_MS = 3400;
+const SLOW_CONNECTION_MS = 5500;
+const CAROUSEL_TICK_MS = 750;
+const CARD_STEP = 82;
+const CARD_WIDTH = 70;
 let playedInThisRuntime = false;
 
-function ServiceIcon({
-  icon, label, selected,
+function ArtworkIcon({
+  name, size = 27, selected = false,
+}: { name: FloatIcon | ServiceIconName; size?: number; selected?: boolean }) {
+  return (
+    <View style={[styles.artwork, { width: size + 18, height: size + 18 }]}>
+      <View style={[styles.artworkDepth, selected && styles.artworkDepthSelected]} />
+      <View style={[styles.artworkFace, selected && styles.artworkFaceSelected]}>
+        <View style={styles.artworkShine} />
+        <MaterialCommunityIcons
+          name={name}
+          color={selected ? '#FFFFFF' : '#1559D9'}
+          size={size}
+          style={styles.artworkGlyph}
+        />
+      </View>
+    </View>
+  );
+}
+
+function FloatingService({
+  label, icon, side, top, reveal, compact,
 }: {
-  icon: typeof SERVICES[number]['icon'];
   label: string;
-  selected: boolean;
+  icon: FloatIcon;
+  side: Side;
+  top: number;
+  reveal: Animated.Value;
+  compact: boolean;
+}) {
+  const slide = reveal.interpolate({
+    inputRange: [0, 1], outputRange: [side === 'left' ? -15 : 15, 0],
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.floatingCard,
+        compact && styles.floatingCardCompact,
+        side === 'left' ? styles.floatLeft : styles.floatRight,
+        { top, opacity: reveal, transform: [{ translateX: slide }] },
+      ]}
+    >
+      <ArtworkIcon name={icon} size={compact ? 23 : 28} />
+      <Text style={[styles.floatingLabel, compact && styles.floatingLabelCompact]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Animated.View>
+  );
+}
+
+function CurvedArrow({ side, top, compact, reveal }: {
+  side: Side; top: number; compact: boolean; reveal: Animated.Value;
+}) {
+  const arrowWidth = compact ? 37 : 52;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.arrowArea,
+        side === 'left' ? { left: compact ? 38 : 56 } : { right: compact ? 38 : 56 },
+        { top, width: arrowWidth, opacity: reveal },
+      ]}
+    >
+      <View style={[styles.curve, side === 'left' ? styles.curveLeft : styles.curveRight]} />
+      <MaterialCommunityIcons
+        name={side === 'left' ? 'arrow-top-left' : 'arrow-top-right'}
+        size={compact ? 17 : 20}
+        color="#3179EB"
+        style={side === 'left' ? styles.arrowTipLeft : styles.arrowTipRight}
+      />
+    </Animated.View>
+  );
+}
+
+function ServiceIcon({ icon, label, selected }: {
+  icon: ServiceIconName; label: string; selected: boolean;
 }) {
   const progress = useRef(new Animated.Value(selected ? 1 : 0)).current;
-
   useEffect(() => {
     const a = Animated.spring(progress, {
-      toValue: selected ? 1 : 0, friction: 7, tension: 85, useNativeDriver: true,
+      toValue: selected ? 1 : 0, friction: 8, tension: 80, useNativeDriver: true,
     });
     a.start();
     return () => a.stop();
   }, [progress, selected]);
-
-  const selectedScale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] });
-  const rippleScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.45] });
-
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.13] });
+  const glow = progress.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.5] });
   return (
     <View style={styles.serviceSlot}>
       <View style={styles.iconCenter}>
         <Animated.View style={[styles.selectedHalo, {
-          opacity: progress, transform: [{ scale: rippleScale }],
+          opacity: progress, transform: [{ scale: glow }],
         }]} />
-        <Animated.View style={[
-          styles.serviceCircle, selected && styles.serviceCircleSelected,
-          { transform: [{ scale: selectedScale }] },
-        ]}>
-          <MaterialCommunityIcons name={icon} size={27} color="#FFFFFF" />
+        <Animated.View style={[styles.carouselIcon, {
+          transform: [{ scale }],
+          backgroundColor: selected ? '#2864EB' : 'rgba(7,29,73,0.84)',
+        }]}>
+          <ArtworkIcon name={icon} size={25} selected />
         </Animated.View>
       </View>
       <Text style={[styles.serviceLabel, selected && styles.serviceLabelSelected]} numberOfLines={1}>
@@ -71,150 +147,139 @@ function ServiceIcon({
   );
 }
 
-function FloatingService({
-  label, icon, side, top, reveal, compact,
-}: {
-  label: string;
-  icon: typeof FLOATING_SERVICES[number]['icon'];
-  side: 'left' | 'right';
-  top: number;
-  reveal: Animated.Value;
-  compact: boolean;
-}) {
-  const translateX = reveal.interpolate({
-    inputRange: [0, 1],
-    outputRange: [side === 'left' ? -18 : 18, 0],
-  });
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.floatingCard,
-        compact && styles.floatingCardCompact,
-        side === 'left' ? styles.floatLeft : styles.floatRight,
-        { top, opacity: reveal, transform: [{ translateX }] },
-      ]}
-    >
-      <MaterialCommunityIcons name={icon} size={compact ? 19 : 22} color="#2464E8" />
-      <Text numberOfLines={1} style={[styles.floatingLabel, compact && styles.floatingLabelCompact]}>
-        {label}
-      </Text>
-    </Animated.View>
-  );
-}
-
 export function PartnerOpeningAnimation() {
+  const { status: sessionStatus } = usePartnerSession();
+  const { isOffline } = usePartnerNetwork();
   const [show, setShow] = useState(() => !playedInThisRuntime);
+  const [introComplete, setIntroComplete] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [active, setActive] = useState(0);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+
   const roadDrive = useRef(new Animated.Value(0)).current;
-  const carEnter = useRef(new Animated.Value(0)).current;
-  const labelOpacity = useRef(new Animated.Value(0)).current;
-  const sideReveal = useRef(new Animated.Value(0)).current;
+  const carDrive = useRef(new Animated.Value(0)).current;
+  const reveal = useRef(new Animated.Value(0)).current;
   const fadeOut = useRef(new Animated.Value(1)).current;
   const slideIndex = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!show) return;
     playedInThisRuntime = true;
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let ticker: ReturnType<typeof setInterval> | undefined;
+    let live = true;
+    let introTimer: ReturnType<typeof setTimeout> | undefined;
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
+    let tick: ReturnType<typeof setInterval> | undefined;
+    let drive: Animated.CompositeAnimation | undefined;
+    let bounce: Animated.CompositeAnimation | undefined;
+    let entrance: Animated.CompositeAnimation | undefined;
+    let move: Animated.CompositeAnimation | undefined;
     let step = 0;
-    const animations: Animated.CompositeAnimation[] = [];
 
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (!alive) return;
-      if (reduced) {
-        setShow(false);
-        return;
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce) => {
+      if (!live) return;
+      setReducedMotion(reduce);
+      if (!reduce) {
+        // Continuous subtle perspective movement while startup needs the overlay.
+        drive = Animated.loop(Animated.sequence([
+          Animated.timing(roadDrive, {
+            toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true, isInteraction: false,
+          }),
+          Animated.timing(roadDrive, {
+            toValue: 0, duration: 2600, easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true, isInteraction: false,
+          }),
+        ]));
+        bounce = Animated.loop(Animated.sequence([
+          Animated.timing(carDrive, {
+            toValue: 1, duration: 1200, easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true, isInteraction: false,
+          }),
+          Animated.timing(carDrive, {
+            toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true, isInteraction: false,
+          }),
+        ]));
+        entrance = Animated.timing(reveal, {
+          toValue: 1, duration: 650, delay: 230,
+          easing: Easing.out(Easing.cubic), useNativeDriver: true,
+        });
+        drive.start();
+        bounce.start();
+        entrance.start();
+        tick = setInterval(() => {
+          if (!live) return;
+          step = (step + 1) % SERVICES.length;
+          setActive(step);
+          move?.stop();
+          move = Animated.timing(slideIndex, {
+            toValue: step, duration: 560,
+            easing: Easing.inOut(Easing.cubic), useNativeDriver: true,
+          });
+          move.start();
+        }, CAROUSEL_TICK_MS);
+      } else {
+        reveal.setValue(1);
       }
-
-      const enter = Animated.parallel([
-        Animated.timing(roadDrive, {
-          toValue: 1, duration: INTRO_MS, easing: Easing.linear, useNativeDriver: true,
-        }),
-        Animated.spring(carEnter, {
-          toValue: 1, speed: 9, bounciness: 2, useNativeDriver: true,
-        }),
-        Animated.timing(labelOpacity, {
-          toValue: 1, delay: 350, duration: 420, useNativeDriver: true,
-        }),
-        Animated.timing(sideReveal, {
-          toValue: 1, delay: 650, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true,
-        }),
-      ]);
-      animations.push(enter);
-      enter.start();
-
-      ticker = setInterval(() => {
-        if (!alive || step >= SERVICES.length - 1) {
-          if (ticker) clearInterval(ticker);
-          return;
-        }
-        step += 1;
-        setActive(step);
-        const move = Animated.timing(slideIndex, {
-          toValue: step, duration: 510, easing: Easing.inOut(Easing.cubic), useNativeDriver: true,
-        });
-        animations.push(move);
-        move.start();
-      }, CAROUSEL_TICK_MS);
-
-      timer = setTimeout(() => {
-        const outro = Animated.timing(fadeOut, {
-          toValue: 0, duration: 280, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
-        });
-        animations.push(outro);
-        outro.start(({ finished }) => {
-          if (alive && finished) setShow(false);
-        });
-      }, INTRO_MS - 280);
-    }).catch(() => { if (alive) setShow(false); });
+      introTimer = setTimeout(() => { if (live) setIntroComplete(true); }, reduce ? 250 : MIN_INTRO_MS);
+      slowTimer = setTimeout(() => { if (live) setSlowLoading(true); }, SLOW_CONNECTION_MS);
+    });
 
     return () => {
-      alive = false;
-      if (timer) clearTimeout(timer);
-      if (ticker) clearInterval(ticker);
-      animations.forEach((a) => a.stop());
+      live = false;
+      if (introTimer) clearTimeout(introTimer);
+      if (slowTimer) clearTimeout(slowTimer);
+      if (tick) clearInterval(tick);
+      drive?.stop(); bounce?.stop(); entrance?.stop(); move?.stop();
     };
-  }, [show, roadDrive, carEnter, labelOpacity, sideReveal, fadeOut, slideIndex]);
+  }, [show, roadDrive, carDrive, reveal, slideIndex]);
+
+  useEffect(() => {
+    if (!show || !introComplete || sessionStatus === 'loading') return;
+    if (reducedMotion) {
+      setShow(false);
+      return;
+    }
+    const fade = Animated.timing(fadeOut, {
+      toValue: 0, duration: 260, useNativeDriver: true,
+    });
+    fade.start(({ finished }) => { if (finished) setShow(false); });
+    return () => fade.stop();
+  }, [show, introComplete, reducedMotion, sessionStatus, fadeOut]);
 
   if (!show) return null;
 
-  const roadScale = roadDrive.interpolate({ inputRange: [0, 1], outputRange: [1, 1.055] });
-  const roadTranslate = roadDrive.interpolate({ inputRange: [0, 1], outputRange: [0, 15] });
-  const carTranslate = carEnter.interpolate({ inputRange: [0, 1], outputRange: [42, 0] });
-  const carScale = carEnter.interpolate({ inputRange: [0, 1], outputRange: [0.87, 1] });
-  const slideTranslate = slideIndex.interpolate({
+  const roadScale = roadDrive.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] });
+  const roadY = roadDrive.interpolate({ inputRange: [0, 1], outputRange: [0, 7] });
+  const carY = carDrive.interpolate({ inputRange: [0, 1], outputRange: [0, -4] });
+  const carouselX = slideIndex.interpolate({
     inputRange: [0, SERVICES.length - 1],
     outputRange: [0, -(SERVICES.length - 1) * CARD_STEP],
   });
-  const carWidth = Math.min(width * 0.58, 255);
-  const carouselBottom = Math.max(insets.bottom + 20, 40);
-  const carouselHeight = 132;
-  const carouselTop = height - carouselBottom - carouselHeight;
-  const carTop = Math.max(insets.top + 185, Math.min(height * 0.47, carouselTop - carWidth * 0.86 - 20));
   const compact = width < 365;
-  const floatingRowGap = Math.min(150, Math.max(105, carWidth * 0.57));
-  const floatingTop = carTop + 12;
+  const carWidth = Math.min(width * 0.57, 258);
+  const carouselBottom = Math.max(insets.bottom + 16, 30);
+  const carouselTop = height - carouselBottom - 145;
+  const carTop = Math.max(insets.top + 195, Math.min(height * 0.475, carouselTop - carWidth * 0.87 - 20));
+  // Reference image: upper pair above the front of the vehicle, lower pair level with its roof.
+  const upperCardTop = carTop - Math.min(124, height * 0.11);
+  const lowerCardTop = carTop + Math.min(56, height * 0.055);
 
   return (
     <Animated.View
-      style={[styles.overlay, { opacity: fadeOut }]}
-      accessibilityLabel="INSUREIT Partner opening road animation"
       pointerEvents="auto"
+      accessibilityLabel="INSUREIT Partner startup loading animation"
+      style={[styles.overlay, { opacity: fadeOut }]}
     >
       <Animated.Image
-        source={road} resizeMode="stretch"
+        source={road}
+        resizeMode="stretch"
         style={[styles.perspectiveRoad, {
-          width, height,
-          transform: [{ translateY: roadTranslate }, { scale: roadScale }],
+          width, height, transform: [{ translateY: roadY }, { scale: roadScale }],
         }]}
       />
-
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 24) + 14 }]}>
         <Image source={partnerLogo} resizeMode="contain" style={styles.brandMark} />
         <Text style={styles.logo}>insureit</Text>
@@ -225,39 +290,43 @@ export function PartnerOpeningAnimation() {
       <Animated.View style={[styles.vehicleBox, {
         width: carWidth, height: carWidth * 0.86,
         left: (width - carWidth) / 2, top: carTop,
-        transform: [{ translateY: carTranslate }, { scale: carScale }],
+        transform: [{ translateY: carY }],
       }]}>
         <View style={styles.carShadow} />
         <Image source={car} resizeMode="contain" style={styles.vehicle} />
       </Animated.View>
 
-      {/* App-opening only: service categories float beside the Suzuki, never in the Home dashboard. */}
       {FLOATING_SERVICES.map((item) => (
         <FloatingService
           key={item.label}
           label={item.label}
           icon={item.icon}
           side={item.side}
-          top={floatingTop + item.row * floatingRowGap}
-          reveal={sideReveal}
+          top={item.row === 0 ? upperCardTop : lowerCardTop}
+          reveal={reveal}
           compact={compact}
         />
       ))}
+      <CurvedArrow side="left" top={upperCardTop + 66} reveal={reveal} compact={compact} />
+      <CurvedArrow side="right" top={upperCardTop + 66} reveal={reveal} compact={compact} />
+      <CurvedArrow side="left" top={lowerCardTop + 65} reveal={reveal} compact={compact} />
+      <CurvedArrow side="right" top={lowerCardTop + 65} reveal={reveal} compact={compact} />
 
-      {/* Launch-service carousel mirrors the reference animation; real app tabs remain untouched. */}
-      <Animated.View style={[styles.carousel, { bottom: carouselBottom, opacity: labelOpacity }]}>
+      {sessionStatus === 'loading' && (slowLoading || isOffline) ? (
+        <View pointerEvents="none" style={[styles.connectionNote, { top: Math.max(insets.top + 165, carTop - 102) }]}>
+          <Text style={styles.connectionText}>
+            {isOffline ? 'No internet connection. Checking connectivity…' : 'Connecting securely…'}
+          </Text>
+        </View>
+      ) : null}
+
+      <Animated.View style={[styles.carousel, { bottom: carouselBottom, opacity: reveal }]}>
         <View style={styles.carouselClip}>
           <Animated.View style={[styles.carouselStrip, {
-            left: (width - CARD_WIDTH) / 2,
-            transform: [{ translateX: slideTranslate }],
+            left: (width - CARD_WIDTH) / 2, transform: [{ translateX: carouselX }],
           }]}>
             {SERVICES.map((service, i) => (
-              <ServiceIcon
-                key={service.label}
-                icon={service.icon}
-                label={service.label}
-                selected={active === i}
-              />
+              <ServiceIcon key={service.label} icon={service.icon} label={service.label} selected={active === i} />
             ))}
           </Animated.View>
         </View>
@@ -294,50 +363,81 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15, paddingVertical: 5, borderRadius: 14, overflow: 'hidden',
   },
   floatingCard: {
-    position: 'absolute', width: 76, minHeight: 73,
-    backgroundColor: 'rgba(255,255,255,0.97)',
-    borderRadius: 18, justifyContent: 'center', alignItems: 'center',
-    paddingHorizontal: 4, paddingVertical: 9,
-    shadowColor: '#2D68DA', shadowOpacity: 0.18, shadowRadius: 10,
-    elevation: 4,
+    position: 'absolute', width: 87, minHeight: 92,
+    backgroundColor: 'rgba(255,255,255,0.98)', borderRadius: 22,
+    justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 7,
+    borderWidth: 1, borderColor: '#E9F1FF',
+    shadowColor: '#2767D6', shadowOpacity: 0.21, shadowRadius: 14,
+    shadowOffset: { width: 0, height: 9 }, elevation: 8,
   },
-  floatingCardCompact: { width: 61, minHeight: 66, paddingHorizontal: 2 },
-  floatingLabel: { marginTop: 5, fontSize: 10, fontWeight: '800', color: '#081E4A', textAlign: 'center' },
-  floatingLabelCompact: { fontSize: 8 },
+  floatingCardCompact: { width: 68, minHeight: 83, borderRadius: 17 },
   floatLeft: { left: 8 },
   floatRight: { right: 8 },
+  floatingLabel: { color: '#081E4A', fontSize: 11, fontWeight: '800', marginTop: 3, textAlign: 'center' },
+  floatingLabelCompact: { fontSize: 9 },
+  artwork: { alignItems: 'center', justifyContent: 'center' },
+  artworkDepth: {
+    position: 'absolute', width: '90%', height: '90%', borderRadius: 14,
+    backgroundColor: '#A6C7FF', transform: [{ translateY: 3 }, { translateX: 1 }],
+  },
+  artworkDepthSelected: { backgroundColor: '#133D9D' },
+  artworkFace: {
+    position: 'absolute', width: '90%', height: '90%', borderRadius: 14,
+    backgroundColor: '#E4EEFF', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: '#C1D6FF', overflow: 'hidden',
+  },
+  artworkFaceSelected: { backgroundColor: '#3978F6', borderColor: '#6394FF' },
+  artworkShine: {
+    position: 'absolute', top: 2, left: 4, right: 4, height: '32%',
+    borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.42)',
+  },
+  artworkGlyph: { textShadowColor: 'rgba(15,48,109,0.18)', textShadowRadius: 2 },
+  arrowArea: { position: 'absolute', height: 32 },
+  curve: {
+    position: 'absolute', top: 6, height: 22, width: '100%',
+    borderBottomWidth: 3, borderColor: '#8CB7FF',
+  },
+  curveLeft: { borderBottomLeftRadius: 48, transform: [{ rotate: '-13deg' }] },
+  curveRight: { borderBottomRightRadius: 48, transform: [{ rotate: '13deg' }] },
+  arrowTipLeft: { position: 'absolute', left: -3, top: -1 },
+  arrowTipRight: { position: 'absolute', right: -3, top: -1 },
   vehicleBox: { position: 'absolute' },
   carShadow: {
-    position: 'absolute', left: '17%', right: '17%', bottom: '3%', height: 24,
-    borderRadius: 30, backgroundColor: 'rgba(0,0,0,0.27)',
+    position: 'absolute', left: '17%', right: '17%', bottom: '3%',
+    height: 24, borderRadius: 30, backgroundColor: 'rgba(0,0,0,0.29)',
     transform: [{ scaleX: 0.95 }],
   },
   vehicle: { width: '100%', height: '100%' },
-  carousel: { position: 'absolute', left: 0, right: 0, height: 132 },
-  carouselClip: { width: '100%', height: 100, overflow: 'hidden' },
+  carousel: { position: 'absolute', left: 0, right: 0, height: 140 },
+  carouselClip: { width: '100%', height: 105, overflow: 'hidden' },
   carouselStrip: { position: 'absolute', top: 0, flexDirection: 'row' },
   serviceSlot: { width: CARD_WIDTH, marginRight: CARD_STEP - CARD_WIDTH, alignItems: 'center' },
-  iconCenter: { width: 68, height: 76, alignItems: 'center', justifyContent: 'center' },
+  iconCenter: { width: 76, height: 79, alignItems: 'center', justifyContent: 'center' },
   selectedHalo: {
-    position: 'absolute', width: 62, height: 62, borderRadius: 31,
-    backgroundColor: 'rgba(51,111,255,0.25)',
+    position: 'absolute', width: 63, height: 63, borderRadius: 32,
+    backgroundColor: 'rgba(51,111,255,0.29)',
   },
-  serviceCircle: {
-    width: 57, height: 57, borderRadius: 29, alignItems: 'center',
-    justifyContent: 'center', backgroundColor: 'rgba(13,31,64,0.62)',
-  },
-  serviceCircleSelected: {
-    backgroundColor: '#3164F2',
-    shadowColor: '#3770FF', shadowOpacity: 0.75, shadowRadius: 12, elevation: 10,
+  carouselIcon: {
+    width: 60, height: 60, borderRadius: 31, alignItems: 'center',
+    justifyContent: 'center', shadowColor: '#3770FF',
+    shadowOpacity: 0.35, shadowRadius: 9, elevation: 5,
   },
   serviceLabel: {
-    marginTop: 1, color: '#FFFFFF', fontSize: 10, fontWeight: '600', textAlign: 'center',
+    marginTop: 1, color: '#FFFFFF', fontSize: 11, fontWeight: '700', textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5,
   },
-  serviceLabelSelected: { fontWeight: '900', color: '#DCE8FF' },
+  serviceLabelSelected: { color: '#E3EEFF', fontWeight: '900' },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 },
   footerText: {
     color: '#FFFFFF', fontSize: 9, fontWeight: '800',
     textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 5,
+  },
+  connectionNote: {
+    position: 'absolute', left: 65, right: 65, alignItems: 'center',
+  },
+  connectionText: {
+    backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12,
+    color: '#132E5B', fontSize: 11, fontWeight: '700',
+    textAlign: 'center', paddingHorizontal: 9, paddingVertical: 7,
   },
 });

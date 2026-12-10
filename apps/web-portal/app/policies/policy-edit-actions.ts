@@ -173,6 +173,7 @@ export async function updatePolicyOnboarding(policyId: string, payload: PolicyEd
     };
     const context=payload.endorsement?await loadEndorsementContext(policyId,payload.endorsement.intakeId):null;
     if(payload.endorsement&&(!context||!payload.endorsement.confirmed||context.documentId!==payload.endorsement.documentId||context.revision!==payload.endorsement.revision||context.customerRevision!==payload.endorsement.customerRevision||context.vehicleRevision!==payload.endorsement.vehicleRevision))return {ok:false,error:"Policy or intake changed. Reload before saving."};
+    if(context?.manualVerification&&(payload.endorsement?.uploadedCopy||payload.endorsement?.conversion))return {ok:false,error:"Use the manually verified intake PDF and the same business line. Replace the intake document and verify it again if needed."};
     let autoPlan:Record<string,unknown>|null=null;
     if(payload.endorsement?.automaticAdjustment){
       if(!canAccessPolicyCommercials(profile,profile.role==="operations_head_life")||payload.endorsement.conversion)return {ok:false,error:"Financial adjustment access denied."};

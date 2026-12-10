@@ -15,6 +15,7 @@ export async function saveFullPolicyEndorsement(policyId:string,reference:FullEn
  try{
  const ctx=await loadEndorsementContext(policyId,reference.intakeId);
  if(ctx.sourceBusinessLine!==line||ctx.intakePolicyType!==({ "Non Motor":"non_motor",Life:"life",Health:"health"}[line])||ctx.documentId!==reference.documentId||ctx.revision!==reference.revision||ctx.customerRevision!==reference.customerRevision)return {ok:false,error:"Policy, intake or PDF has changed. Reload before saving."};
+ if(ctx.manualVerification&&reference.uploadedCopy)return {ok:false,error:"Use the manually verified intake PDF. Replace the intake document and verify it again if needed."};
  const admin=createSupabaseAdminClient();
  const allowed=canAccessPolicyCommercials(profile,profile.role==="operations_head_life");
  const directEndorsement=ctx.intakeId==="direct";
