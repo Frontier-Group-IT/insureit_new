@@ -116,9 +116,12 @@ assert(queue.includes('status: duplicate ? "Duplicate" : row.status') && queue.i
 assert(queue.includes("policy_type"),"Policy Intake queue payload must include the stored policy type");
 const retryActions=read("app/policy-intakes/retry-actions.ts");
 assert(retryActions.includes("requirePolicyIntakeViewer(id)"),"Retry-state lookup must verify ownership of the requested intake, including RM submitters");
-assert(retryActions.includes("retryable:false"),"No user can initiate legacy OCR retry once n8n is authoritative");
+assert(/retryable:\s*false/.test(retryActions),"Legacy retry-state lookup must never offer the retired OCR pathway");
 assert(retryActions.includes("await requirePolicyIntakeReviewer(id);"),"Actual OCR retry execution must remain reviewer-only");
-assert(retryActions.includes("old manual OCR retry is retired"),"Legacy manual retry must fail closed in favour of AI workbench");
+assert(!retryActions.includes("old manual OCR retry is retired"),"Do not route Retry Fetch to retired manual OCR");
+assert(retryActions.includes("processAiQueueBatch({ preferredIntakeId: id, maxBatch: 1 })"),"Retry must request the existing AI workbench worker");
+assert(retryActions.includes("checkAiBookingReprocessHold"),"Retry must fail closed on booking reconciliation holds");
+assert(retryActions.includes("reprocessAiPolicyIntake(id)"),"Terminal AI queue resets must use the existing operator-restricted flow");
 
 const detail=read("app/policy-intakes/[id]/page.tsx");
 assert(detail.includes("PolicyIntakeResponseUpload"),"Needs-attention intake must expose the response uploader to its initiator");
@@ -243,6 +246,6 @@ assert(actions.includes('.eq("processing_lane","manual").is("final_policy_id",nu
 
 assert(intakeList.includes("const rows = allRows;") && workspace.includes('if (view === "all") return true;'), "All Records must retain both authorized lanes");
 assert(workspace.includes('if (["open","action","in_review","processing","mine"].includes(view) && !isManualWork(row)) return false;'), "Actionable views must remain manual only");
-assert(workspace.includes("Intake Type") && workspace.includes('if (!isManualWork(row)) return false;'), "Show lane and suppress automatic retry");
+assert(workspace.includes("Intake Type") && workspace.includes('row.ai_queue_state === "pending"') && workspace.includes('row.policy_type !== "motor"'), "Show lane but only expose safe current AI queue retries for open Motor intakes");
 assert(detail.includes('!duplicateBlocked && data.processing_lane === "manual" && owner'), "Only manual intakes can receive correction uploads");
 assert(actions.includes('intake.processing_lane!=="manual"') && actions.includes('data.processing_lane!=="manual"'), "Both replacement upload stages must reject automatic intakes");

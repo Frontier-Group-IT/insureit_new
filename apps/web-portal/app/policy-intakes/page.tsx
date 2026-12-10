@@ -172,12 +172,16 @@ export default async function PolicyIntakesPage({ searchParams }: { searchParams
     ? await loadAiQueueDisplay(openRows.map(row => row.id))
     : new Map();
   const autoRequested = autoBookingEnabled();
+  // Only authorized IT operators may reset a failed/exception AI queue.
+  // Normal reviewers can request a due, already-pending worker fetch.
+  const canResetAiQueue = ["it_super_user", "super_admin"].includes(profile.role ?? "")
+    && await hasEffectiveCapability(profile, "manage_system", "approve");
   const workspaceRows: PolicyIntakeWorkspaceRow[] = duplicateCheck?.ok
     ? rowsWithSubmitters.map(row => {
       const duplicate = duplicateCheck.matches.has(row.id);
       const evidence = queue.get(row.id);
       const effective_bucket = effectivePolicyIntakeBucket(row, duplicate, evidence, autoRequested);
-      return { ...row, status: duplicate ? "Duplicate" : row.status, effective_bucket };
+      return { ...row, status: duplicate ? "Duplicate" : row.status, effective_bucket, ai_queue_state: queue.get(row.id)?.state ?? null, ai_queue_retry_after: queue.get(row.id)?.retry_after ?? null };
     })
     : [];
   if (duplicateCheck && !duplicateCheck.ok) {
@@ -199,6 +203,6 @@ export default async function PolicyIntakesPage({ searchParams }: { searchParams
         detail: [intake.status.replaceAll("_", " "), intake.lead_source_name, intake.customer_mobile].filter(Boolean).join(" • "),
       }))}
     /> : null}
-    {unavailable ? <div className="mx-auto max-w-[1480px] rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[10px] font-semibold text-red-700">Policy Intakes are temporarily unavailable. Please refresh this page. If the issue continues, contact support and mention the Policy Intake Queue.</div> : <PolicyIntakeWorkspace rows={workspaceRows} reviewer={reviewer} creator={creator} currentProfileId={profile.id} initialView={initialView} resetView={organizationViewer ? "open" : undefined} />}
+    {unavailable ? <div className="mx-auto max-w-[1480px] rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[10px] font-semibold text-red-700">Policy Intakes are temporarily unavailable. Please refresh this page. If the issue continues, contact support and mention the Policy Intake Queue.</div> : <PolicyIntakeWorkspace rows={workspaceRows} reviewer={reviewer} creator={creator} canResetAiQueue={canResetAiQueue} currentProfileId={profile.id} initialView={initialView} resetView={organizationViewer ? "open" : undefined} />}
   </AppShell>;
 }

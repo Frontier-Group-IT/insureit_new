@@ -37,6 +37,8 @@ export type PolicyIntakeWorkspaceRow = {
   processing_lane: "manual" | "automation";
   assigned_to_profile_id: string | null;
   effective_bucket?: Exclude<IntakeStatusBucket, "all">;
+  ai_queue_state?: "pending" | "processing" | "failed" | "exception" | "unsupported" | "verified" | "duplicate" | null;
+  ai_queue_retry_after?: string | null;
 };
 
 export type PolicyIntakeViewKey = "open" | "action" | "in_review" | "mine" | "processing" | "completed" | "duplicate" | "rejected" | "all";
@@ -94,13 +96,21 @@ function isManualWork(row: PolicyIntakeWorkspaceRow) {
   return row.processing_lane === "manual";
 }
 function intakeTypeLabel(row: PolicyIntakeWorkspaceRow) { return row.processing_lane === "automation" ? "Automatic" : row.processing_lane === "manual" ? "Manual" : "Unknown"; }
-function canRetryOcr(row: PolicyIntakeWorkspaceRow) {
-  if (!isManualWork(row)) return false;
-  if (isProposal(row) || row.status !== "processing") return false;
-  if (row.ocr_status === "failed") return true;
-  if (!new Set(["pending", "processing"]).has(row.ocr_status)) return false;
-  const created = new Date(row.created_at).getTime();
-  return Number.isFinite(created) && Date.now() - created >= STALE_OCR_MS;
+function canRetryOcr(row: PolicyIntakeWorkspaceRow, canResetAiQueue: boolean) {
+  // This is the current n8n worker queue, NOT the legacy OCR Queued label.
+  // Completed, booked, duplicate, life and health records are never exposed
+  // as retryable just because the old OCR status happens to be "pending".
+  if (row.policy_type !== "motor" || isProposal(row)
+      || intakeBucket(row) === "duplicate"
+      || !["processing", "ready_for_review", "in_review", "needs_attention"].includes(row.status)) return false;
+  if (row.ai_queue_state === "pending") {
+    if (row.ai_queue_retry_after && new Date(row.ai_queue_retry_after).getTime() > Date.now()) return false;
+    const created = new Date(row.created_at).getTime();
+    return row.ocr_status === "failed" ||
+      (["pending", "processing"].includes(row.ocr_status) &&
+       Number.isFinite(created) && Date.now() - created >= STALE_OCR_MS);
+  }
+  return canResetAiQueue && ["failed", "exception", "unsupported"].includes(row.ai_queue_state ?? "");
 }
 function statusLabel(row: PolicyIntakeWorkspaceRow) {
   if (intakeBucket(row) === "duplicate") return "Duplicate";
@@ -202,7 +212,7 @@ function PolicyIntakeDateRangeFilter({
   </details>;
 }
 
-export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileId, initialView, resetView }: { rows: PolicyIntakeWorkspaceRow[]; reviewer: boolean; creator: boolean; currentProfileId: string; initialView?: PolicyIntakeViewKey; resetView?: PolicyIntakeViewKey }) {
+export function PolicyIntakeWorkspace({ rows, reviewer, creator, canResetAiQueue = false, currentProfileId, initialView, resetView }: { rows: PolicyIntakeWorkspaceRow[]; reviewer: boolean; creator: boolean; canResetAiQueue?: boolean; currentProfileId: string; initialView?: PolicyIntakeViewKey; resetView?: PolicyIntakeViewKey }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewKey>(initialView ?? (reviewer ? "action" : "open"));
   const [source, setSource] = useState("all");
@@ -313,7 +323,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
       </div>
     </div>
 
-    <div className={`flex-1 p-3 md:hidden ${!pageRows.length ? "flex flex-col justify-center" : ""}`}>{pageRows.map((row) => <div key={row.id} className={`mb-2 rounded-xl border border-[#E2E8F0] p-3 ${rowTones[row.status] ?? "bg-white"}`}><Link href={`/policy-intakes/${row.id}`} className="block"><div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-1.5">{getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> : null}<p className="text-[10px] font-bold text-[#17365D]">{row.intake_number}</p></div><p className="mt-1 text-[9px] text-[#475569]">{field(row, "vehicle_registration_number") || row.customer_mobile}</p></div><IntakeStatusBadge row={row} /></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[8.5px] text-[#64748B]"><p><span className="font-semibold text-[#334155]">Source:</span> {row.lead_source_name}</p><p><span className="font-semibold text-[#334155]">Policy type:</span> {policyTypeLabel(resolvedPolicyType(row))}</p><p><span className="font-semibold text-[#334155]">Intake type:</span> {intakeTypeLabel(row)}</p><p><span className="font-semibold text-[#334155]">Details:</span> {detailLabel(row)}</p><p><span className="font-semibold text-[#334155]">Document:</span> {isProposal(row)?"Proposal form":"Policy copy"}</p><p className="col-span-2"><span className="font-semibold text-[#334155]">Submitted by:</span> <span className="font-semibold text-[#334155]">{row.submitted_by_name}</span> · {formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></div></Link>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="mt-2" /> : null}</div>)}{!pageRows.length ? <PolicyIntakeEmptyState /> : null}</div>
+    <div className={`flex-1 p-3 md:hidden ${!pageRows.length ? "flex flex-col justify-center" : ""}`}>{pageRows.map((row) => <div key={row.id} className={`mb-2 rounded-xl border border-[#E2E8F0] p-3 ${rowTones[row.status] ?? "bg-white"}`}><Link href={`/policy-intakes/${row.id}`} className="block"><div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-1.5">{getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> : null}<p className="text-[10px] font-bold text-[#17365D]">{row.intake_number}</p></div><p className="mt-1 text-[9px] text-[#475569]">{field(row, "vehicle_registration_number") || row.customer_mobile}</p></div><IntakeStatusBadge row={row} /></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[8.5px] text-[#64748B]"><p><span className="font-semibold text-[#334155]">Source:</span> {row.lead_source_name}</p><p><span className="font-semibold text-[#334155]">Policy type:</span> {policyTypeLabel(resolvedPolicyType(row))}</p><p><span className="font-semibold text-[#334155]">Intake type:</span> {intakeTypeLabel(row)}</p><p><span className="font-semibold text-[#334155]">Details:</span> {detailLabel(row)}</p><p><span className="font-semibold text-[#334155]">Document:</span> {isProposal(row)?"Proposal form":"Policy copy"}</p><p className="col-span-2"><span className="font-semibold text-[#334155]">Submitted by:</span> <span className="font-semibold text-[#334155]">{row.submitted_by_name}</span> · {formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></div></Link>{reviewer && canRetryOcr(row, canResetAiQueue) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="mt-2" /> : null}</div>)}{!pageRows.length ? <PolicyIntakeEmptyState /> : null}</div>
 
     <div className="hidden min-w-0 flex-1 flex-col overflow-x-auto md:flex">
       <table className="w-full min-w-[1500px] table-fixed text-left text-[10px] text-[#334155]">
@@ -330,7 +340,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
           <td className="px-2.5 py-1.5"><span className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-bold ${queueMotion.badge} ${row.processing_lane === "automation" ? "border-[#C8DDFB] bg-[#EAF3FF] text-[#1859AE]" : "border-[#C6EBDD] bg-[#EFFAF6] text-[#176D55]"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"/>{intakeTypeLabel(row)}</span></td>
           <td className="px-2.5 py-1.5"><p className="truncate font-mono font-semibold leading-4" title={isProposal(row) ? "—" : field(row, "vehicle_registration_number")}>{isProposal(row) ? "—" : field(row, "vehicle_registration_number") || (row.ocr_status === "completed" ? "Unregistered" : "Fetching…")}</p><p className="truncate text-[8px] leading-3 text-[#7A8798]" title={[field(row, "vehicle_make"), field(row, "vehicle_model")].filter(Boolean).join(" · ")}>{isProposal(row) ? "No vehicle OCR" : [field(row, "vehicle_make"), field(row, "vehicle_model")].filter(Boolean).join(" · ") || field(row, "vehicle_class") || ""}</p></td>
           <td className="px-2.5 py-1.5"><p className="truncate font-semibold leading-4 text-[#334155]" title={row.submitted_by_name}>{row.submitted_by_name}</p><p className="truncate text-[8px] leading-3 text-[#7A8798]">{formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></td>
-          <td className="px-2.5 py-1.5"><div className="flex min-w-max flex-nowrap items-center gap-2 whitespace-nowrap"><span className="inline-flex shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5">{detailLabel(row) === "Queued" ? <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#C9DEFA] bg-[#EDF5FF] px-2.5 py-1 text-[9.5px] font-semibold text-[#155EBD] ${queueMotion.badge} ${queueMotion.queued}`}><Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>Queued</span> : <span className={`${queueMotion.badge} ${detailLabel(row) === "Fetching" ? queueMotion.fetching : ""}`}><RegisterStatusPill tone={detailTone(row)}>{detailLabel(row)}</RegisterStatusPill></span>}</span>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="shrink-0" /> : null}</div></td>
+          <td className="px-2.5 py-1.5"><div className="flex min-w-max flex-nowrap items-center gap-2 whitespace-nowrap"><span className="inline-flex shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5">{detailLabel(row) === "Queued" ? <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#C9DEFA] bg-[#EDF5FF] px-2.5 py-1 text-[9.5px] font-semibold text-[#155EBD] ${queueMotion.badge} ${queueMotion.queued}`}><Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>Queued</span> : <span className={`${queueMotion.badge} ${detailLabel(row) === "Fetching" ? queueMotion.fetching : ""}`}><RegisterStatusPill tone={detailTone(row)}>{detailLabel(row)}</RegisterStatusPill></span>}</span>{reviewer && canRetryOcr(row, canResetAiQueue) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="shrink-0" /> : null}</div></td>
           <td className="px-2.5 py-1.5"><span className="inline-flex motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5"><IntakeStatusBadge row={row} /></span></td>
           <td className="px-2.5 py-1.5"><Link href={`/policy-intakes/${row.id}`} onClick={event=>event.stopPropagation()} aria-label={`View policy intake ${row.intake_number}`} className="inline-flex min-h-8 items-center rounded-lg px-1.5 font-semibold text-[#1554A3] underline-offset-2 motion-safe:transition-[background-color,color,transform] motion-safe:duration-200 hover:bg-[#EDF4FF] hover:underline motion-safe:hover:translate-x-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1554A3]">View</Link></td>
         </tr>)}</tbody>
