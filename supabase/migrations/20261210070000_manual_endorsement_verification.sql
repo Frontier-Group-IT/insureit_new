@@ -50,7 +50,7 @@ grant execute on function public.get_manual_endorsement_verification_v1(uuid,uui
 -- Bind the confirmation screen to the exact current storage object version.
 create function public.get_manual_endorsement_document_version_v1(p_intake_id uuid,p_document_id uuid,p_actor uuid)
 returns table(object_id uuid,object_updated_at timestamptz)
-language sql stable security invoker set search_path='' as $
+language sql stable security invoker set search_path='' as $$
  select o.id,o.updated_at from public.policy_intake_requests i
  join public.policy_intake_documents d on d.intake_id=i.id and d.id=p_document_id and d.is_current
  join storage.objects o on o.bucket_id=d.storage_bucket and o.name=d.storage_path
@@ -62,7 +62,7 @@ language sql stable security invoker set search_path='' as $
  and o.updated_at is not null
  and not exists(select 1 from public.policy_intake_ai_auto_booking_attempts a where a.intake_id=i.id)
  and not exists(select 1 from public.policy_intake_ai_processing_queue q where q.intake_id=i.id and q.state not in ('duplicate','exception','unsupported','failed'));
-$;
+$$;
 revoke all on function public.get_manual_endorsement_document_version_v1(uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.get_manual_endorsement_document_version_v1(uuid,uuid,uuid) to service_role;
 
