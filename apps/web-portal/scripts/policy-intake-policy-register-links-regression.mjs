@@ -147,6 +147,7 @@ assert(retryAction.includes("checkAiBookingReprocessHold") && retryAction.includ
 assert(retryAction.includes('queue.document_id !== copy.id') && retryAction.includes('queue.state === "processing"'), "Never retry changed or actively processing PDFs");
 assert(retryAction.includes("reprocessAiPolicyIntake(id)") && retryAction.includes('"it_super_user", "super_admin"'), "Terminal resets must remain privileged and use existing operator flow");
 assert(retryAction.includes("requirePolicyIntakeReviewer(id)") && retryAction.includes("aiQueueEnabled()"), "Only authorized reviewers and enabled queues may request a retry");
+assert(retryAction.includes("getPartnerEmployeeIntakeReadScope") && retryAction.includes('scope.mode === "or"'), "Retry must enforce the same intake hierarchy scope as the register");
 assert(!retryAction.includes("old manual OCR retry is retired"), "Retry action must no longer always return retired-OCR error");
 assert(retryButton.includes('Retry Fetch'), "Retain compact Retry Fetch button text");
 assert(workspace.includes('canRetryOcr(row, canResetAiQueue)') && workspace.includes('row.ai_queue_state === "pending"'), "Retry visibility must derive from current AI queue");
