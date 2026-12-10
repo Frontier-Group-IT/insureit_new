@@ -376,7 +376,7 @@ const vehiclePreview = read("app/api/customer/vehicle-image-preview/route.ts");
 assert(addVehiclePage.includes("vehicle-onboarding-cards") && vehicleOnboardingCss.includes("repeat(3,minmax(0,1fr))"), "Add Vehicle desktop uses three equal cards");
 for (const field of ["make","model","year","registrationDate","class","chassis","engine","fuel","capacityGvw","capacityEngine","capacitySeating","fitnessDate","pucDate","roadTaxDate","nationalPermitDate","localPermitDate"]) assert(addVehiclePage.includes('"'+field+'"'), "Existing vehicle field retained: "+field);
 assert(addVehiclePage.includes("create_customer_vehicle_v2"), "Preserve canonical vehicle save RPC");
-assert(vehicleRc.includes('name="registration"') && vehicleRc.includes("vehicle-onboarding-registration-display"), "Single submitted registration with ownership display");
+assert(vehicleRc.includes('name="registration"') && !addVehiclePage.includes("vehicle-onboarding-registration-display") && !vehicleRc.includes("vehicle-onboarding-registration-display"), "Single submitted RC registration field without duplicated ownership display");
 assert(vehicleRc.includes('fetch("/api/customer/rc-lookup"') && vehicleRc.includes("requestId!==generation.current"), "RC lookup and stale response protection");
 assert(vehicleRc.includes("/api/customer/vehicle-image-preview?") && vehicleRc.includes("imageFailed") && vehicleRc.includes("setArtwork(null)"), "Dynamic artwork and reset/fallback");
 assert(vehiclePreview.includes("getCustomerServerAccessToken()") && vehiclePreview.includes('auth.profile.role !== "customer"') && vehiclePreview.includes('get_accessible_customer_contexts') && vehiclePreview.includes("row.customer_id === account"), "Cookie and bearer preview retain account authorization");
