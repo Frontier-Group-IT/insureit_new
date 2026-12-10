@@ -1,3 +1,4 @@
+import { ManualEndorsementVerificationForm } from "@/components/manual-endorsement-verification-form";
 import { PolicyEndorsementSuccessToast } from "@/components/policy-endorsement-success-toast";
 import { EndorsementRelationshipError, loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
 import { EndorsementHistoryPanel, EndorsementVersionActions } from "@/components/policy-endorsement-history";
@@ -56,13 +57,14 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
       <section role="alert" className="mx-auto my-8 max-w-lg rounded-xl border border-amber-200 bg-white p-6 shadow-sm dark:border-amber-800 dark:bg-slate-900">
         <h2 className="text-lg font-semibold">Policy relationship verification required</h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{failure.missingPolicyNumber
-          ? "The uploaded policy copy does not have a verified policy number yet. Return to the intake and extract or verify the document details before processing this endorsement."
+          ? "The uploaded policy copy does not have a verified policy number yet. Verify the PDF manually below if eligible, or return to the intake for extraction."
           : "The uploaded policy details could not be matched to the original policy. Return to the intake and verify the policy number or vehicle identity before continuing."}</p>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">No endorsement has been saved.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <a href={intakeHref} className="rounded-lg bg-[#17365D] px-4 py-2 text-sm font-semibold text-white">Return to Intake</a>
           <a href={`${intakeHref}/document`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">View Uploaded Copy</a>
         </div>
+        {failure.manualDocumentId?<ManualEndorsementVerificationForm policyId={resolvedParams.id} intakeId={endorsementReference} documentId={failure.manualDocumentId} motor={failure.manualMotor}/>:null}
       </section>
     </AppShell>;
   }
