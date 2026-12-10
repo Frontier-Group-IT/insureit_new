@@ -55,6 +55,15 @@ assert.match(css, /\.grid\{[^}]*align-items:stretch/);
 assert.match(css, /\.insuranceRows\{grid-template-rows:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(css, /\.vehicleRows\{[^}]*grid-template-rows:repeat\(4,minmax\(0,1fr\)\)/);
 assert.equal((hero.match(/\{field\("(?:Registration date|Manufacturer|MFG Year|Model)"/g)||[]).length,4);
+assert.match(hero, /const field = \(label:string,value:string\|number\|null\|undefined,icon:ReactNode\) => <div className=\{styles.vehicleFieldRow\}>/);
+assert.match(hero, /<label className=\{styles.vehicleFieldLabel\}>[\s\S]*?<span className=\{styles.vehicleFieldCaption\}>[\s\S]*?<input className=\{styles.input\} readOnly value=\{value\?\?""\}/);
+assert.match(css, /\.vehicleRows\{[^}]*grid-template-rows:repeat\(4,minmax\(0,1fr\)\)/);
+assert.match(css, /\.vehicleFieldRow\{min-width:0\}/);
+assert.match(css, /\.vehicleFieldLabel\{display:block;min-width:0;font-size:12px;font-weight:600;color:#14213e\}/);
+assert.match(css, /\.vehicleFieldCaption\{display:flex;align-items:center;gap:6px;min-height:22px\}/);
+assert.match(css, /\.vehicleFieldLabel \.input\{margin-top:4px\}/);
+assert.ok(!css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)"), "Vehicle Details must not use horizontal label/value columns");
+
 assert.ok(hero.includes("getVehicleBrandLogo(make)"));
 assert.ok(hero.includes("getInsurerLogo(name)"));
 assert.equal((page.match(/<CustomerPolicyProductField referenceStyle\/>/g)||[]).length,1);
