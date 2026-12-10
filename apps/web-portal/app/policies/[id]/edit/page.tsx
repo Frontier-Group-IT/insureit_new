@@ -1,7 +1,9 @@
+import { ManualEndorsementVerificationForm } from "@/components/manual-endorsement-verification-form";
 import { PolicyEndorsementSuccessToast } from "@/components/policy-endorsement-success-toast";
-import { loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
+import { EndorsementRelationshipError, loadEndorsementContext, loadEndorsementHistory, loadEndorsedCustomerDetails } from "@/lib/policy-endorsement-server";
 import { EndorsementHistoryPanel, EndorsementVersionActions } from "@/components/policy-endorsement-history";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { AppShell } from "@/components/shell";
 import { LifeHealthIssuedPolicyEditForm, type LifeHealthIssuedEditSource } from "@/components/life-health-issued-policy-edit-form";
 import { requirePolicyEditor } from "@/lib/policy-access-server";
@@ -44,8 +46,30 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
   }
   // Both intake duplicate and Edit Policy header enter this same route.
   const endorsementReference=query?.endorsement_direct==="1"?"direct":query?.endorsement_intake;
-  const endorsement=!error&&policy&&endorsementReference?await loadEndorsementContext(policy.id,endorsementReference):null;
-  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,endorsement.intakeId!=="direct"&&query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
+  let endorsement: Awaited<ReturnType<typeof loadEndorsementContext>> | null = null;
+  try {
+    if (!error && policy && endorsementReference) endorsement = await loadEndorsementContext(policy.id, endorsementReference);
+  } catch (failure) {
+    // Only recover expected relationship validation failures, after the existing
+    // editor, intake-finalizer, policy-scope and source-document checks pass.
+    if (!(failure instanceof EndorsementRelationshipError) || !endorsementReference || endorsementReference === "direct") throw failure;
+    const intakeHref = `/policy-intakes/${encodeURIComponent(endorsementReference)}`;
+    return <AppShell title="Process as Endorsement">
+      <section role="alert" className="mx-auto my-8 max-w-lg rounded-xl border border-amber-200 bg-white p-6 shadow-sm dark:border-amber-800 dark:bg-slate-900">
+        <h2 className="text-lg font-semibold">Policy relationship verification required</h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{failure.missingPolicyNumber
+          ? "The uploaded policy copy does not have a verified policy number yet. Verify the PDF manually below if eligible, or return to the intake for extraction."
+          : "The uploaded policy details could not be matched to the original policy. Return to the intake and verify the policy number or vehicle identity before continuing."}</p>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">No endorsement has been saved.</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href={intakeHref} className="rounded-lg bg-[#17365D] px-4 py-2 text-sm font-semibold text-white">Return to Intake</Link>
+          <a href={`${intakeHref}/document`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">View Uploaded Copy</a>
+        </div>
+        {failure.manualDocumentId&&failure.manualDocumentVersion?<ManualEndorsementVerificationForm policyId={resolvedParams.id} intakeId={endorsementReference} documentId={failure.manualDocumentId} motor={failure.manualMotor} objectId={failure.manualDocumentVersion.objectId} objectUpdatedAt={failure.manualDocumentVersion.updatedAt}/>:null}
+      </section>
+    </AppShell>;
+  }
+  const endorsementEditor=endorsement?chooseEndorsementEditor(endorsement.sourceBusinessLine,endorsement.intakePolicyType,endorsement.intakeId!=="direct"&&!endorsement.manualVerification&&query?.endorsement_conversion==="1",canStartPolicyEditEndorsementForRole(policyEditor.role)):null;
   if(endorsementEditor==="same-line"&&!canStartPolicyEditEndorsementForRole(policyEditor.role))notFound();
   if (!error && policy && (policy.business_line === "Life" || policy.business_line === "Health")) {
     const canShowEndorsement = process.env.POLICY_ENDORSEMENT_ENABLED === "true" && canStartPolicyEditEndorsementForRole(policyEditor.role) && await hasEffectiveCapability(policyEditor,"finalize_policy_intakes","approve") && await canAccessPolicy(policyEditor.id,policyEditor.role,policy.id,"view_policies",true);
