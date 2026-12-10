@@ -29,7 +29,7 @@ type PartnerBiometricLockValue = {
 
 const PartnerBiometricLockContext = createContext<PartnerBiometricLockValue | null>(null);
 
-export function PartnerBiometricLockProvider({ children }: PropsWithChildren) {
+export function PartnerBiometricLockProvider({ children, startupIntroPending = false }: PropsWithChildren<{ startupIntroPending?: boolean }>) {
   const session = usePartnerSession();
   const [enabled, setEnabledState] = useState(false);
   const [patternEnabled,setPatternEnabled]=useState(false);
@@ -131,7 +131,7 @@ export function PartnerBiometricLockProvider({ children }: PropsWithChildren) {
   },[]);
 
   useEffect(() => {
-    if (!ready || (!enabled && !patternEnabled && !storageError) || session.status !== 'ready' || Platform.OS === 'web') {
+    if (!ready || startupIntroPending || (!enabled && !patternEnabled && !storageError) || session.status !== 'ready' || Platform.OS === 'web') {
       if (session.status !== 'ready') {promptedForReadySession.current = false;setLocked(false);}
       return;
     }
@@ -139,7 +139,7 @@ export function PartnerBiometricLockProvider({ children }: PropsWithChildren) {
     promptedForReadySession.current = true;
     setLocked(true);
     if (enabled && !patternEnabled) void unlock();
-  }, [ready, enabled, patternEnabled, storageError, session.status, unlock]);
+  }, [ready, startupIntroPending, enabled, patternEnabled, storageError, session.status, unlock]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
@@ -165,10 +165,13 @@ export function PartnerBiometricLockProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(() => ({ enabled, patternEnabled, configurePattern, available, locked, ready, setEnabled, unlock }), [enabled, patternEnabled, configurePattern, available, locked, ready, setEnabled, unlock]);
 
-  const showLock=Platform.OS!=='web' && session.status==='ready' && (!ready||locked||((enabled||patternEnabled||storageError)&&!promptedForReadySession.current));
+  // While the intro owns the screen, suppress only lock presentation, never the security gate.
+  const lockRequired = Platform.OS !== 'web' && session.status === 'ready'
+    && (!ready || locked || ((enabled || patternEnabled || storageError) && !promptedForReadySession.current));
+  const showLock = lockRequired && !startupIntroPending;
   return (
     <PartnerBiometricLockContext.Provider value={value}>
-      <View style={{flex:1}} importantForAccessibility={showLock?'no-hide-descendants':'auto'} accessibilityElementsHidden={showLock}>{children}</View>
+      <View style={{flex:1}} importantForAccessibility={lockRequired?'no-hide-descendants':'auto'} accessibilityElementsHidden={lockRequired}>{children}</View>
       {showLock ? (
         <Modal visible animationType="none" presentationStyle="fullScreen" onRequestClose={()=>{}}>
         <View accessibilityViewIsModal style={styles.overlay}>
