@@ -82,14 +82,16 @@ export function CustomerRcLookup({ account, backHref, children }: { account?: st
     <div className="vehicle-onboarding-title-row">
       <h1>Vehicle Onboarding</h1>
       <div className="vehicle-onboarding-header-right">
-        <p role="status" className="vehicle-onboarding-model-name">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
         {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
       </div>
     </div>
     <div className="vehicle-onboarding-body">
     <div className="vehicle-onboarding-art">
+        <p role="status" className="vehicle-onboarding-model-name">{busy?"Fetching vehicle details…":fetched?(artwork?.name??"Vehicle details fetched"):""}</p>
+      <div className="vehicle-onboarding-artwork-frame">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img data-default-artwork={!artwork||imageFailed} key={artwork?.url??"default"} src={artwork&&!imageFailed?artwork.url:"/assets/exchange-vehicles/pcp-car.webp"} alt={artwork&&!imageFailed?artwork.name:"Illustrative vehicle artwork"} onError={()=>setImageFailed(true)}/>
+      </div>
       {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
     </div>
     <div className="vehicle-onboarding-right">
