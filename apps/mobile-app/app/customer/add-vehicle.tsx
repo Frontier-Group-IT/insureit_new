@@ -71,7 +71,7 @@ export default function AddVehicleScreen() {
   const [roadTaxExpiryDate, setRoadTaxExpiryDate] = useState('');
   const [nationalPermitExpiryDate, setNationalPermitExpiryDate] = useState('');
   const [localPermitExpiryDate, setLocalPermitExpiryDate] = useState('');
-  const [dateTarget, setDateTarget] = useState<{ label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean } | null>(null);
+  const [dateTarget, setDateTarget] = useState<{ label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean; range?: { start: string; end: string } } | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorPopup, setErrorPopup] = useState<ErrorPopupState>(null);
   const [rcLookupState, setRcLookupState] = useState<RcLookupState>('idle');
@@ -516,7 +516,7 @@ export default function AddVehicleScreen() {
           <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
           <MaskedCodeField locked={policyNumberFetchedLocked} icon="identifier" label="Policy no." value={policyNo} onChangeText={setPolicyNo} />
           <View style={styles.twoColumnRow}>
-            <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy start date', value: policyStartDate, onChange: (value) => { setPolicyStartDate(value); setPolicyEndDate((current) => current || defaultPolicyEndDate(value)); }, autoEnd: true })} /></View>
+            <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy validity range', value: policyStartDate, onChange: setPolicyStartDate, range: { start: policyStartDate, end: policyEndDate } })} /></View>
             <View style={styles.column}><ReadonlyDateField label="End date" value={policyEndDate} /></View>
           </View>
           <View style={styles.twoColumnRow}>
@@ -535,7 +535,7 @@ export default function AddVehicleScreen() {
           <Pressable accessibilityRole="button" accessibilityState={{ busy: saving, disabled: saving || rcLookupState === 'loading' }} disabled={saving || rcLookupState === 'loading'} onPress={save} style={({ pressed }) => [styles.saveButton, (pressed || saving || rcLookupState === 'loading') && styles.actionDim]}>{saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}<Text style={styles.saveText}>{saving ? 'Saving...' : 'Save Vehicle'}</Text></Pressable>
         </View>
       </View>
-      <PremiumCalendarModal target={dateTarget} onClose={() => setDateTarget(null)} onSelect={(value) => { dateTarget?.onChange(value); setDateTarget(null); }} />
+      <PremiumCalendarModal target={dateTarget} onClose={() => setDateTarget(null)} onSelect={(value) => { dateTarget?.onChange(value); setDateTarget(null); }} onSelectRange={(start, end) => { setPolicyStartDate(start); setPolicyEndDate(end); setDateTarget(null); }} />
       <Modal visible={Boolean(rcSuccessPopup)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setRcSuccessPopup('')}>
         <View style={styles.fetchPopupOverlay}>
           <View style={styles.fetchPopupCard}>
@@ -604,20 +604,71 @@ function MaskedCodeField({ label, icon, value, onChangeText, locked = false }: {
 
 function VehicleTypeDropdown({ value, onSelect, required = false }: { value: string; onSelect: (value: string) => void; required?: boolean }) {
   const [open, setOpen] = useState(false);
-  const selected = vehicleClasses.find((item) => item.value === value);
-  return <View style={styles.field}><Text style={styles.fieldLabel}>Vehicle class{required ? ' *' : ''}</Text><Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={styles.selectButton}><View style={styles.selectIcon}><MaterialCommunityIcons name="truck-outline" size={18} color="#0A43A3" /></View><Text style={[styles.selectValue, !selected && styles.placeholder]}>{selected?.label ?? 'Select class'}</Text><MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} /></Pressable>{open ? <View style={styles.selectMenu}>{vehicleClasses.map((item) => <Pressable key={item.value} onPress={() => { onSelect(item.value); setOpen(false); }} style={[styles.selectOption, value === item.value && styles.selectOptionActive]}><Text style={[styles.selectOptionText, value === item.value && styles.selectOptionTextActive]}>{item.label}</Text>{value === item.value ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>)}</View> : null}</View>;
+  const [query, setQuery] = useState('');
+  const selected = vehicleClasses.find(item => item.value === value);
+  return <AnchoredSearchSelect
+    label={'Vehicle class' + (required ? ' *' : '')}
+    selectedId={value || null}
+    selectedLabel={selected?.label ?? null}
+    placeholder="Select class"
+    searchPlaceholder="Search vehicle class"
+    query={query}
+    open={open}
+    options={vehicleClasses.filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase())).map(item => ({ id: item.value, label: item.label }))}
+    icon="truck-outline"
+    fixedInput
+    anchorSearchAtField
+    keyboardAwareOverlay
+    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    onQueryChange={setQuery}
+    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+  />;
 }
 
 function YearDropdown({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const maxYear = new Date().getFullYear() + 1;
   const years = useMemo(() => Array.from({ length: maxYear - 1949 }, (_, index) => String(maxYear - index)), [maxYear]);
-  return <View style={styles.field}><Text style={styles.fieldLabel}>Manufacturing year *</Text><Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={styles.selectButton}><View style={styles.selectIcon}><MaterialCommunityIcons name="calendar-blank-outline" size={18} color="#0A43A3" /></View><Text style={[styles.selectValue, !value && styles.placeholder]}>{value || 'Select year'}</Text><MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} /></Pressable>{open ? <View style={styles.yearMenu}><ScrollView nestedScrollEnabled showsVerticalScrollIndicator>{years.map((item) => <Pressable key={item} onPress={() => { onSelect(item); setOpen(false); }} style={[styles.selectOption, value === item && styles.selectOptionActive]}><Text style={[styles.selectOptionText, value === item && styles.selectOptionTextActive]}>{item}</Text>{value === item ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>)}</ScrollView></View> : null}</View>;
+  return <AnchoredSearchSelect
+    label="Manufacturing year *"
+    selectedId={value || null}
+    selectedLabel={value || null}
+    placeholder="Select year"
+    searchPlaceholder="Search year"
+    query={query}
+    open={open}
+    options={years.filter(item => item.includes(query.trim())).map(item => ({ id: item, label: item }))}
+    icon="calendar-blank-outline"
+    fixedInput
+    anchorSearchAtField
+    keyboardAwareOverlay
+    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    onQueryChange={setQuery}
+    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+  />;
 }
 
 function FuelDropdown({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
   const [open, setOpen] = useState(false);
-  return <View style={styles.field}><Text style={styles.fieldLabel}>Fuel type</Text><Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)} style={styles.selectButton}><View style={styles.selectIcon}><MaterialCommunityIcons name="gas-station-outline" size={18} color="#0A43A3" /></View><Text style={[styles.selectValue, !value && styles.placeholder]}>{value || 'Select fuel (optional)'}</Text><MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={21} color={palette.navy} /></Pressable>{open ? <View style={styles.selectMenu}>{fuelOptions.map((item) => <Pressable key={item} onPress={() => { onSelect(item); setOpen(false); }} style={[styles.selectOption, value === item && styles.selectOptionActive]}><Text style={[styles.selectOptionText, value === item && styles.selectOptionTextActive]}>{item}</Text>{value === item ? <MaterialCommunityIcons name="check-circle" size={17} color={palette.navy} /> : null}</Pressable>)}</View> : null}</View>;
+  const [query, setQuery] = useState('');
+  return <AnchoredSearchSelect
+    label="Fuel type"
+    selectedId={value || null}
+    selectedLabel={value || null}
+    placeholder="Select fuel (optional)"
+    searchPlaceholder="Search fuel"
+    query={query}
+    open={open}
+    options={fuelOptions.filter(item => item.toLowerCase().includes(query.trim().toLowerCase())).map(item => ({ id: item, label: item }))}
+    icon="gas-station-outline"
+    fixedInput
+    anchorSearchAtField
+    keyboardAwareOverlay
+    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    onQueryChange={setQuery}
+    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+  />;
 }
 
 function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onChange, onSelect, locked = false }: { query: string; selectedInsurer: InsuranceCompany | null; companies: InsuranceCompany[]; open: boolean; onToggle: () => void; onChange: (value: string) => void; onSelect: (company: InsuranceCompany) => void; locked?: boolean }) {
@@ -636,6 +687,9 @@ function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onCh
       open={open}
       options={companies.map((company) => ({ id: company.id, label: company.name, logo: getInsurerLogoSource(company.name) }))}
       icon="domain"
+      fixedInput
+      anchorSearchAtField
+      keyboardAwareOverlay
       onToggle={onToggle}
       onQueryChange={onChange}
       onSelect={(option) => {
@@ -682,6 +736,9 @@ function MakeDropdown({ manufacturers, selectedMake, query, open, onToggle, onQu
       open={open}
       options={visibleManufacturers.map((manufacturer) => ({ id: manufacturer, label: manufacturer, logo: getVehicleBrandLogoSource(manufacturer) }))}
       icon="factory"
+      fixedInput
+      anchorSearchAtField
+      keyboardAwareOverlay
       onToggle={onToggle}
       onQueryChange={onQueryChange}
       onSelect={(option) => onSelect(option.label)}
@@ -697,14 +754,42 @@ function PremiumDateField({ label, value, onPress }: { label: string; value: str
   return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.dateButton}><View style={styles.dateIcon}><MaterialCommunityIcons name="calendar-month-outline" size={17} color="#0A43A3" /></View><Text style={[styles.dateValue, !value && styles.datePlaceholder]} numberOfLines={1}>{value ? formatDisplayDate(value) : 'Select date'}</Text></Pressable></View>;
 }
 
-function PremiumCalendarModal({ target, onClose, onSelect }: { target: { label: string; value: string; onChange: (value: string) => void } | null; onClose: () => void; onSelect: (value: string) => void }) {
+function PremiumCalendarModal({ target, onClose, onSelect, onSelectRange }: { target: { label: string; value: string; onChange: (value: string) => void; autoEnd?: boolean; range?: { start: string; end: string } } | null; onClose: () => void; onSelect: (value: string) => void; onSelectRange: (start: string, end: string) => void }) {
   const [cursor, setCursor] = useState(() => monthStart(parseDate(target?.value ?? '') ?? new Date()));
+  const [rangeStart, setRangeStart] = useState<string | null>(null);
   const selected = parseDate(target?.value ?? '');
-  const days = useMemo(() => buildMonthDays(cursor), [cursor]);
-  useEffect(() => { if (target) setCursor(monthStart(parseDate(target.value) ?? new Date())); }, [target]);
-  function moveMonth(delta: number) { setCursor((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1)); }
-  function moveYear(delta: number) { setCursor((current) => new Date(current.getFullYear() + delta, current.getMonth(), 1)); }
-  return <Modal visible={Boolean(target)} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}><View style={styles.calendarScreen}><View pointerEvents="none" style={styles.calendarAccent} /><View style={styles.calendarTopBar}><Pressable accessibilityRole="button" onPress={onClose} style={styles.calendarClose}><MaterialCommunityIcons name="close" size={22} color={palette.navy} /></Pressable><View style={styles.calendarHeadingCopy}><Text style={styles.calendarEyebrow}>Vehicle onboarding</Text><Text style={styles.calendarHeading} numberOfLines={1}>Select {target?.label ?? 'date'}</Text></View></View><View style={styles.calendarHero}><View style={styles.calendarHeroIcon}><MaterialCommunityIcons name="calendar-check-outline" size={27} color="#FFFFFF" /></View><View style={styles.flex}><Text style={styles.calendarHeroTitle}>{target?.label ?? 'Date'}</Text><Text style={styles.calendarHeroText}>{target?.value ? formatDisplayDate(target.value) : 'No date selected yet'}</Text></View></View><View style={styles.calendarCard}><View style={styles.monthControl}><Pressable accessibilityRole="button" onPress={() => moveYear(-1)} style={styles.yearButton}><MaterialCommunityIcons name="chevron-double-left" size={19} color={palette.navy} /></Pressable><Pressable accessibilityRole="button" onPress={() => moveMonth(-1)} style={styles.monthButton}><MaterialCommunityIcons name="chevron-left" size={22} color={palette.navy} /></Pressable><View style={styles.monthTitleWrap}><Text style={styles.monthTitle}>{cursor.toLocaleDateString('en-IN', { month: 'long' })}</Text><Text style={styles.yearTitle}>{cursor.getFullYear()}</Text></View><Pressable accessibilityRole="button" onPress={() => moveMonth(1)} style={styles.monthButton}><MaterialCommunityIcons name="chevron-right" size={22} color={palette.navy} /></Pressable><Pressable accessibilityRole="button" onPress={() => moveYear(1)} style={styles.yearButton}><MaterialCommunityIcons name="chevron-double-right" size={19} color={palette.navy} /></Pressable></View><View style={styles.weekRow}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((item, index) => <Text key={`${item}-${index}`} style={styles.weekDay}>{item}</Text>)}</View><View style={styles.calendarGrid}>{days.map((day, index) => { const isSelected = Boolean(selected && sameDate(selected, day.date)); return <Pressable key={`${day.date.toISOString()}-${index}`} accessibilityRole="button" onPress={() => onSelect(formatIsoDate(day.date))} style={[styles.dayCell, !day.inMonth && styles.dayMuted, isSelected && styles.daySelected]}><Text style={[styles.dayText, !day.inMonth && styles.dayTextMuted, isSelected && styles.dayTextSelected]}>{day.date.getDate()}</Text></Pressable>; })}</View></View><View style={styles.calendarFooter}><Pressable accessibilityRole="button" onPress={() => onSelect(formatIsoDate(new Date()))} style={styles.todayButton}><Text style={styles.todayButtonText}>Use Today</Text></Pressable><Pressable accessibilityRole="button" onPress={onClose} style={styles.doneButton}><Text style={styles.doneButtonText}>Done</Text></Pressable></View></View></Modal>;
+  const startDate = parseDate(rangeStart ?? target?.range?.start ?? '');
+  const endDate = rangeStart ? null : parseDate(target?.range?.end ?? '');
+  const chooseDate = (value: string) => {
+    if (!target?.range) { onSelect(value); return; }
+    if (!rangeStart) { setRangeStart(value); return; }
+    const first = value < rangeStart ? value : rangeStart;
+    const last = value < rangeStart ? rangeStart : value;
+    setRangeStart(null);
+    onSelectRange(first, last);
+  };
+  const days = useMemo(() => buildMondayMonthDays(cursor), [cursor]);
+  useEffect(() => { if (target) { setCursor(monthStart(parseDate(target.value) ?? new Date())); setRangeStart(null); } }, [target]);
+  return (
+    <Modal visible={Boolean(target)} transparent animationType="fade" presentationStyle="overFullScreen" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" style={styles.compactCalendarBackdrop} onPress={onClose}>
+        <Pressable onPress={event => event.stopPropagation()} style={styles.compactCalendarDialog}>
+          <View style={styles.compactCalendarTop}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() - 1, 1))}><MaterialCommunityIcons name="chevron-left" size={22} color="#6451B8" /></Pressable>
+            <Text accessibilityRole="header" style={styles.compactCalendarMonth}>{cursor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={styles.compactCalendarArrow} onPress={() => setCursor(c => new Date(c.getFullYear(), c.getMonth() + 1, 1))}><MaterialCommunityIcons name="chevron-right" size={22} color="#6451B8" /></Pressable>
+          </View>
+          {target?.range ? <Text style={styles.compactRangeHint}>{rangeStart ? 'Select end date' : 'Select start date, then end date'}</Text> : null}
+          <View style={styles.compactCalendarWeek}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => <Text key={index} style={styles.compactCalendarWeekday}>{label}</Text>)}</View>
+          <View style={styles.compactCalendarGrid}>{days.map((day, index) => {
+            const chosen = Boolean(target?.range ? ((startDate && sameDate(startDate, day.date)) || (endDate && sameDate(endDate, day.date))) : (selected && sameDate(selected, day.date)));
+            const inRange = Boolean(target?.range && startDate && endDate && day.date > startDate && day.date < endDate);
+            return <Pressable key={index} accessibilityRole="button" accessibilityLabel={day.inMonth ? formatDisplayDate(formatIsoDate(day.date)) : undefined} accessibilityState={{ selected: chosen, disabled: !day.inMonth }} disabled={!day.inMonth} onPress={() => chooseDate(formatIsoDate(day.date))} style={[styles.compactCalendarDay, !day.inMonth && styles.compactCalendarDayMuted, inRange && styles.compactCalendarInRange, chosen && styles.compactCalendarDaySelected]}><Text style={[styles.compactCalendarDayText, !day.inMonth && styles.compactCalendarDayTextMuted, chosen && styles.compactCalendarDayTextSelected]} >{day.inMonth ? day.date.getDate() : ''}</Text></Pressable>;
+          })}</View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
 }
 
 function normalizeRc(value: string) { return value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
@@ -787,7 +872,7 @@ function isDuplicateVehicleRegistrationError(error: { code?: string; message?: s
 }
 function parseDate(value: string) { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null; const [year, month, day] = value.split('-').map(Number); const parsed = new Date(year, month - 1, day); if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return null; return parsed; }
 function monthStart(date: Date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
-function buildMonthDays(month: Date) { const first = monthStart(month); const start = new Date(first); start.setDate(first.getDate() - first.getDay()); return Array.from({ length: 42 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return { date, inMonth: date.getMonth() === month.getMonth() }; }); }
+function buildMondayMonthDays(month: Date) { const first = monthStart(month); const offset = (first.getDay() + 6) % 7; const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(); return Array.from({ length: Math.ceil((offset + daysInMonth) / 7) * 7 }, (_, index) => { const date = new Date(first); date.setDate(index - offset + 1); return { date, inMonth: index >= offset && index < offset + daysInMonth }; }); }
 function sameDate(a: Date, b: Date) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 function formatIsoDate(date: Date) { const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }
 function formatDisplayDate(value: string) { const parsed = parseDate(value); return parsed ? parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : value; }
@@ -912,6 +997,27 @@ const styles = StyleSheet.create({
   fetchPopupIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#13915F', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   fetchPopupText: { flex: 1, minWidth: 0, color: '#14744E', fontSize: 10.2, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '800' },
   fetchPopupClose: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  compactCalendarBackdrop: { flex: 1, backgroundColor: 'rgba(9,20,43,0.48)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  compactCalendarDialog: { width: '100%', maxWidth: 370, padding: 14, borderRadius: 19, backgroundColor: '#FFFFFF', shadowColor: '#071D49', shadowOpacity: 0.14, shadowRadius: 18, elevation: 12 },
+  compactCalendarTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42, marginBottom: 8 },
+  compactCalendarArrow: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  compactCalendarMonth: { color: '#151725', fontSize: 15, fontWeight: '700' },
+  compactCalendarWeek: { flexDirection: 'row', marginBottom: 5 },
+  compactCalendarWeekday: { width: '14.285714%', textAlign: 'center', color: '#526078', fontSize: 11, fontWeight: '600' },
+  compactCalendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  compactCalendarDay: { width: '14.285714%', height: 39, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  compactCalendarDayMuted: { opacity: 0.35 },
+  compactCalendarInRange: { backgroundColor: '#E9E6FF' },
+  compactRangeHint: { color: '#6451B8', fontSize: 11, fontWeight: '700', textAlign: 'center', marginBottom: 9 },
+  compactCalendarDaySelected: { backgroundColor: '#6451B8' },
+  compactCalendarDayText: { color: palette.navy, fontSize: 13, fontWeight: '600' },
+  compactCalendarDayTextMuted: { color: '#8B96A8' },
+  compactCalendarDayTextSelected: { color: '#FFFFFF', fontWeight: '800' },
+  compactCalendarActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 9 },
+  compactCalendarToday: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, backgroundColor: '#F2F6FF' },
+  compactCalendarTodayText: { color: palette.navy, fontSize: 12, fontWeight: '700' },
+  compactCalendarDone: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, backgroundColor: '#0A43A3' },
+  compactCalendarDoneText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   calendarScreen: { flex: 1, backgroundColor: '#EEF7FF', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 18 },
   calendarAccent: { position: 'absolute', left: -70, right: -70, top: 118, height: 120, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.64)', transform: [{ rotate: '-7deg' }] },
   calendarTopBar: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
