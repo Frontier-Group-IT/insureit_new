@@ -5,7 +5,7 @@ const page=readFileSync(new URL("../components/policy-intake-workspace.tsx",impo
 assert.match(css, /@keyframes queueIndicatorBreathe/);
 assert.match(css, /@keyframes queueIconNudge/, "Vehicle should move by only one pixel");
 assert.match(css, /@keyframes queueClockTilt/, "Clock should tilt by only two degrees");
-assert.match(css, /animation: queueIndicatorBreathe 4\.2s ease-in-out infinite/, "Dot movement must be visible but restrained");
+assert.match(css, /animation: queueIndicatorBreathe 3\.2s ease-in-out infinite/, "Dot movement must be visible but restrained");
 assert.doesNotMatch(css, /box-shadow|border-width|queueStatusPulse|scale\(1\.045\)/, "Badge wrapper must never glow, resize or gain outlines");
 assert.match(css, /scale\(1\.14\)/, "Dot alone may breathe slightly");
 assert.ok(css.includes(".badge :global([data-register-status] > span:first-child)"), "Nested register dots should animate");
