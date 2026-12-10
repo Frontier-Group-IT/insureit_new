@@ -1,3 +1,4 @@
+import motion from "./policy-intake-detail-motion.module.css";
 import { policyEndorsementHref } from "@/lib/policy-endorsement-route";
 import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
@@ -142,7 +143,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
       <header className="relative overflow-hidden rounded-2xl border border-[#1A51A2] bg-gradient-to-r from-[#062D7E] via-[#0C459F] to-[#06357F] px-3 py-2.5 text-white shadow-[0_8px_22px_rgba(10,53,120,.22)] sm:px-5">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25 [background:linear-gradient(130deg,transparent_60%,#358BE8_60%,#358BE8_67%,transparent_67%,transparent_74%,#2976D3_74%,#2976D3_79%,transparent_79%)]" />
         <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 lg:flex-nowrap">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white/95 text-[#164D9D] sm:h-11 sm:w-11">
+          <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white/95 text-[#164D9D] sm:h-11 sm:w-11 ${motion.sectionNumber}`}>
             <FileCheck2 className="h-7 w-7" aria-hidden="true"/>
           </div>
           <div className="min-w-0 border-l border-white/35 pl-3">
@@ -153,13 +154,13 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
             <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="min-w-0 leading-4 xl:whitespace-nowrap">Submitted by <strong className="font-bold text-white">{submittedBy}</strong> · <time dateTime={data.created_at}>{new Date(data.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})}</time></span></span>
             <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-white/35 pl-3">
               <span className="font-medium text-[#DFECFF]">Status:</span>
-              <span className={`rounded-full px-2.5 py-1 font-bold ${(duplicateMatch || data.status === "rejected") ? "bg-[#C62828] text-white" : data.status === "processing" && !automatic ? "bg-[#FFF2C6] text-[#805600]" : data.status === "completed" ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#D4EEFF] text-[#124F9B]"}`}>{automatic ? "View Only" : data.status === "processing" && !duplicateMatch ? "Fetching Details" : statusLabel(data,Boolean(duplicateMatch))}</span>
+              <span className={`rounded-full px-2.5 py-1 font-bold ${!automatic && data.status === "processing" ? motion.pendingBadge : data.status === "completed" ? motion.reviewStatusBadge : ""} ${(duplicateMatch || data.status === "rejected") ? "bg-[#C62828] text-white" : data.status === "processing" && !automatic ? "bg-[#FFF2C6] text-[#805600]" : data.status === "completed" ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#D4EEFF] text-[#124F9B]"}`}>{automatic ? "View Only" : data.status === "processing" && !duplicateMatch ? "Fetching Details" : statusLabel(data,Boolean(duplicateMatch))}</span>
             </span>
           </div>
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <ShieldCheck className="hidden h-8 w-8 shrink-0 text-[#DEECFF] xl:block" aria-hidden="true"/>
-            <span role="status" aria-live="polite" className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold text-[#144A9E] shadow-sm">
-              {data.ocr_status === "completed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"/> : data.ocr_status === "failed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"/> : <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-[#3975C1]" aria-hidden="true"/>}
+            <span role="status" aria-live="polite" className={`inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white px-3 py-2 text-[10px] font-semibold text-[#144A9E] shadow-sm ${data.ocr_status === "completed" ? motion.fetchedBadge : data.ocr_status === "failed" ? "" : motion.pendingBadge}`}>
+              {data.ocr_status === "completed" ? <span className={`h-2 w-2 shrink-0 rounded-full bg-emerald-500 text-emerald-500 ${motion.fetchedDot}`} aria-hidden="true"/> : data.ocr_status === "failed" ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"/> : <LoaderCircle className="h-4 w-4 shrink-0 motion-safe:animate-spin text-[#3975C1]" aria-hidden="true"/>}
               <span className="min-w-0 break-words">{data.ocr_status === "completed" ? "Fetched Policy & Vehicle Details" : data.ocr_status === "failed" ? "Policy & Vehicle Fetch Needs Attention" : "Fetching Policy & Vehicle Details..."}</span>
             </span>
           </div>
@@ -182,7 +183,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
               <div className="min-w-0"><p className="text-[10px] font-semibold text-[#315B9A]">Intermediary</p><p className="break-words text-[12px] font-bold text-[#142D54]">{data.lead_source_type.toUpperCase()} - {data.lead_source_code ?? "—"}</p><p className="text-[9px] text-[#607593]">Original source document</p></div>
             </div>
           </div>
-          <div className="col-span-full border-b border-[#E9EEF7] px-3 py-2 text-[10px] text-[#607593]">Submitted by <strong className="font-semibold text-[#17365D]">{submittedBy}</strong></div>
+          <div className="col-span-full border-b border-[#E9EEF7] px-3 py-2 text-[10px] text-[#607593]">Submitted by <span className="inline-flex items-center gap-1"><span className={motion.submitterDot} aria-hidden="true" /><strong className="font-semibold text-[#17365D]">{submittedBy}</strong></span></div>
           <div className="col-span-full space-y-2 pt-2">
             {!automatic && ["it_super_user","super_admin"].includes(profile.role??"") ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] leading-relaxed text-[#17365D]"><span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#376BC0] text-[10px] font-bold text-white">i</span>All Intakes use AI Policy Studio for verified extraction and conversion. Problems remain in Action Required. <Link className="font-bold underline" href={"/development/ai-policy-onboarding?intake_id="+encodeURIComponent(data.id)}>Open AI workbench</Link> (IT/Admin access required).</div> : null}
             {automatic ? <div className="rounded-xl border border-[#C5D9F7] bg-[#E8F1FF] px-3.5 py-2.5 text-[10px] text-[#17365D]">Advance Note: View only. Processing is managed by AI Policy Studio.</div> : null}
@@ -241,8 +242,8 @@ function ReviewSection({ number, icon, title, subtitle, color, children }: { num
  const colors={blue:"bg-[#E6EFFF] text-[#2055A6]",mint:"bg-[#D7F6EF] text-[#08836B]",violet:"bg-[#EAE6FF] text-[#5543B9]"}[color];
  return <section className="group/intake-section min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)] motion-safe:transition-[box-shadow,border-color,transform] motion-safe:duration-200 motion-safe:ease-out hover:border-[#BED5F4] hover:shadow-[0_8px_24px_rgba(20,54,105,.10)] motion-safe:hover:-translate-y-0.5">
   <div className="flex items-center gap-3 px-4 py-3 text-[#17365D] sm:px-5">
-   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ring-1 ring-transparent motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 group-hover/intake-section:ring-[#C5D8F5] group-hover/intake-section:shadow-[0_0_0_3px_rgba(59,130,246,.08)] motion-safe:group-hover/intake-section:scale-[1.04] ${colors}`}>{number}</span>
-   <span className="text-[#1554A3]">{icon}</span>
+   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ${motion.sectionNumber} ring-1 ring-transparent motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 group-hover/intake-section:ring-[#C5D8F5] group-hover/intake-section:shadow-[0_0_0_3px_rgba(59,130,246,.08)] motion-safe:group-hover/intake-section:scale-[1.04] ${colors}`}>{number}</span>
+   <span className={`text-[#1554A3] ${motion.sectionIcon}`} style={{animationDelay: `${Number(number)*-0.85}s`}}>{icon}</span>
    <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className="mt-0.5 block text-[10px] leading-4 text-[#627997]">{subtitle}</span></span>
   </div>
   <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
@@ -264,5 +265,5 @@ function ReviewField({ label, value, source, confidence }: { label: string; valu
 function SectionEmpty({ text,loading=false }: { text: string;loading?:boolean }) { return <div role="status" className={`col-span-full flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#EAF2FF] px-3 py-2 text-center text-[11px] font-semibold text-[#2B528A] ${loading ? "motion-safe:animate-pulse" : ""}`}>{loading?<LoaderCircle className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true"/>:null}{text}</div>; }
 function SideMeta({ label, value, tone="neutral" }: { label: string; value: string; tone?:"blue"|"amber"|"green"|"red"|"neutral" }) {
  const toneClass={blue:"bg-[#E9F0FF] text-[#1A51A3]",amber:"bg-[#FFF2D5] text-[#93610B]",green:"bg-[#DFF8EA] text-[#15804A]",red:"bg-[#FFE7E7] text-[#B42318]",neutral:"bg-[#EDF2FA] text-[#203655]"}[tone];
- return <div className="flex items-center justify-between gap-2 py-1"><span className="text-[10px] text-[#657793]">{label}</span><span className={`max-w-[65%] rounded-full px-2.5 py-1 text-right text-[10px] font-semibold ring-1 ring-transparent motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)] motion-safe:hover:scale-[1.03] ${toneClass}`}>{value}</span></div>;
+ return <div className="flex items-center justify-between gap-2 py-1"><span className="text-[10px] text-[#657793]">{label}</span><span className={`max-w-[65%] rounded-full px-2.5 py-1 text-right text-[10px] font-semibold ${tone === "green" ? motion.fetchedBadge : tone === "amber" ? motion.pendingBadge : tone === "red" ? motion.rejectedBadge : tone === "blue" ? motion.workflowBadge : motion.reviewerBadge} ring-1 ring-transparent motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 hover:shadow-[0_0_0_3px_rgba(59,130,246,.09)] motion-safe:hover:scale-[1.03] ${toneClass}`}>{value}</span></div>;
 }
