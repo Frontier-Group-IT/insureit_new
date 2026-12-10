@@ -38,8 +38,7 @@ const CAROUSEL_STEP_MS = 1400;
 const CAROUSEL_MOVE_MS = 950;
 const CARD_STEP = 82;
 const CARD_WIDTH = 70;
-const ROAD_FLOW_MS = 4200;
-const ROAD_DASH_COUNT = 9;
+const ROAD_FLOW_MS = 8000;
 let playedInThisRuntime = false;
 
 function ArtworkIcon({
@@ -86,64 +85,6 @@ function FloatingService({
     </Animated.View>
   );
 }
-
-/**
- * Road stripes move only from the distant horizon toward the viewer.
- * Each stripe fades out before its modulo phase resets, hiding the seam.
- * The static bundled photograph stays behind them, so no image jumps backward.
- */
-function ForwardRoadMotion({ progress, width, height }: {
-  progress: Animated.Value;
-  width: number;
-  height: number;
-}) {
-  const horizon = height * 0.38;
-  const travel = height - horizon + 65;
-  return (
-    <View pointerEvents="none" style={styles.roadMarkingLayer}>
-      {Array.from({ length: ROAD_DASH_COUNT }, (_, index) => {
-        const phase = Animated.modulo(
-          Animated.add(progress, index / ROAD_DASH_COUNT), 1,
-        );
-        const translateY = phase.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0, travel],
-        });
-        const size = phase.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0.18, 1.85],
-        });
-        const opacity = phase.interpolate({
-          inputRange: [0, 0.11, 0.67, 0.88, 1],
-          outputRange: [0, 0.31, 0.36, 0.12, 0],
-        });
-        return ([-1, 1] as const).map((side) => {
-          const x = phase.interpolate({
-            inputRange: [0, 1],
-            outputRange: [side * width * 0.055, side * width * 0.245],
-          });
-          return (
-            <Animated.View
-              key={`${index}-${side}`}
-              style={[styles.roadDash, {
-                top: horizon,
-                left: width / 2 - 4,
-                opacity,
-                transform: [
-                  { translateY },
-                  { translateX: x },
-                  { scaleX: size },
-                  { scaleY: size },
-                ],
-              }]}
-            />
-          );
-        });
-      })}
-    </View>
-  );
-}
-
 
 function ServiceIcon({ icon, label, selected }: {
   icon: ServiceIconName; label: string; selected: boolean;
@@ -213,7 +154,8 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
       if (!live) return;
       setReducedMotion(reduce);
       if (!reduce) {
-        // Constant forward flow: one-way linear phases; opacity hides every reset seam.
+        // Crossfade between two full-road images moving slowly forward.
+        // Each layer resets its transform only while fully transparent.
         drive = Animated.loop(Animated.timing(roadDrive, {
           toValue: 1, duration: ROAD_FLOW_MS, easing: Easing.linear,
           useNativeDriver: true, isInteraction: false,
@@ -287,12 +229,32 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
 
   if (!show) return null;
 
-  // Overlay fades at both ends so the one-way zoom can restart invisibly.
-  const roadScale = roadDrive.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
-  const roadY = roadDrive.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
-  const roadFlowOpacity = roadDrive.interpolate({
-    inputRange: [0, 0.12, 0.72, 0.94, 1],
-    outputRange: [0, 0.16, 0.16, 0.035, 0],
+  // Two entire-road layers trade visibility while both drift toward the viewer.
+  // A layer returns to its initial scale only when fully transparent.
+  // No synthetic dashes or markings are drawn.
+  const roadFrontScale = roadDrive.interpolate({
+    inputRange: [0, 0.49, 0.5, 1],
+    outputRange: [1.11, 1.20, 1.04, 1.11],
+  });
+  const roadBackScale = roadDrive.interpolate({
+    inputRange: [0, 0.01, 0.5, 1],
+    outputRange: [1.20, 1.04, 1.11, 1.20],
+  });
+  const roadFrontY = roadDrive.interpolate({
+    inputRange: [0, 0.49, 0.5, 1],
+    outputRange: [0, 17, 0, 0],
+  });
+  const roadBackY = roadDrive.interpolate({
+    inputRange: [0, 0.01, 0.5, 1],
+    outputRange: [17, 0, 0, 17],
+  });
+  const roadFrontOpacity = roadDrive.interpolate({
+    inputRange: [0, 0.32, 0.49, 0.82, 0.99, 1],
+    outputRange: [1, 1, 0, 0, 1, 1],
+  });
+  const roadBackOpacity = roadDrive.interpolate({
+    inputRange: [0, 0.32, 0.49, 0.82, 0.99, 1],
+    outputRange: [0, 0, 1, 1, 0, 0],
   });
   const carY = carDrive.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
   const carouselX = slideIndex.interpolate({
@@ -314,20 +276,22 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
       accessibilityLabel="INSUREIT Partner startup loading animation"
       style={[styles.overlay, { opacity: fadeOut }]}
     >
-      <Image
+      <Animated.Image
         source={road}
         resizeMode="stretch"
-        style={[styles.perspectiveRoad, { width, height }]}
+        style={[styles.perspectiveRoad, {
+          width, height, opacity: roadFrontOpacity,
+          transform: [{ translateY: roadFrontY }, { scale: roadFrontScale }],
+        }]}
       />
       <Animated.Image
         source={road}
         resizeMode="stretch"
         style={[styles.perspectiveRoad, {
-          width, height, opacity: roadFlowOpacity,
-          transform: [{ translateY: roadY }, { scale: roadScale }],
+          width, height, opacity: roadBackOpacity,
+          transform: [{ translateY: roadBackY }, { scale: roadBackScale }],
         }]}
       />
-      <ForwardRoadMotion progress={roadDrive} width={width} height={height} />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 24) + 14 }]}>
         <Image source={partnerLogo} resizeMode="contain" style={styles.brandMark} />
         <Text style={styles.logo}>insureit</Text>
@@ -389,12 +353,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF', overflow: 'hidden', zIndex: 30000, elevation: 30000,
   },
   perspectiveRoad: { position: 'absolute', left: 0, top: 0 },
-  roadMarkingLayer: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
-  roadDash: {
-    position: 'absolute', width: 8, height: 26, borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#FFFFFF', shadowOpacity: 0.16, shadowRadius: 3,
-  },
   header: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   brandMark: { width: 65, height: 65, borderRadius: 18, marginBottom: 5 },
   logo: {
