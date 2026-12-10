@@ -6,7 +6,7 @@ const thead = table.slice(table.indexOf('<thead'),table.indexOf('</thead>'));
 const widths = [...thead.matchAll(/<th className="w-\[(\d+)px\]/g)].map(m=>Number(m[1]));
 assert.equal(widths.length,10,"Preserve all ten Policy Intake columns");
 assert.ok(widths.reduce((a,b)=>a+b,0)<=1250,"Table columns must fit inside 2xl desktop content region without horizontal scroll");
-assert.ok(table.includes('w-full min-w-[1240px] table-fixed'),"Wide desktop table has a compact minimum width");
+assert.ok(table.includes('w-full min-w-[1190px] table-fixed'),"Wide desktop table has a compact minimum width");
 assert.ok(page.includes('overflow-x-auto 2xl:flex'),"Full table is only used at sufficiently wide desktop sizes");
 assert.ok(page.includes('p-3 2xl:hidden'),"Use readable stacked cards rather than horizontal scrolling on smaller desktop/tablet screens");
 assert.ok(page.includes('<RegisterPagination'),"Pagination must stay");
