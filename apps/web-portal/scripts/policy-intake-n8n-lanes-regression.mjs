@@ -40,8 +40,11 @@ assert(handoff.includes('intake.processing_lane!=="manual"')
 assert(intakeWorkspace.includes('return row.processing_lane === "manual"')
   && studio.includes('.eq("processing_lane", "automation")'),
   "Normal Operations pending and AI Studio must have separate server-authorized queue scopes.");
-assert(retry.includes("old manual OCR retry is retired"),
-  "Legacy OCR retry cannot bypass n8n.");
+assert(!retry.includes("processStoredOcr(")
+  && retry.includes("processAiQueueBatch({ preferredIntakeId: id, maxBatch: 1 })")
+  && retry.includes("checkAiBookingReprocessHold")
+  && retry.includes("requirePolicyIntakeReviewer(id)"),
+  "Legacy OCR retry cannot bypass n8n; current worker retry must be scoped and authorized.");
 assert(migration.includes("set processing_lane='automation'")
   && migration.includes("set default 'automation'")
   && migration.includes("check (processing_lane = 'automation')")
