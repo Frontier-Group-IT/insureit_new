@@ -1,0 +1,40 @@
+/* Scoped to the Policy Intake Queue: continuously moving, clearly visible but compact. */
+@keyframes queueStatusPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--pulse) / .09), 0 1px 2px rgb(var(--pulse) / .08); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgb(var(--pulse) / .25), 0 2px 8px rgb(var(--pulse) / .20); transform: scale(1.045); }
+}
+@keyframes queueDotBeat {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .68; transform: scale(1.65); }
+}
+@keyframes queueClockWiggle {
+  0%, 100% { transform: rotate(-13deg); }
+  50% { transform: rotate(13deg); }
+}
+@keyframes queueFetching {
+  to { transform: rotate(360deg); }
+}
+.badge {
+  --pulse: 37 99 235;
+  display: inline-flex;
+  transform-origin: center;
+  animation: queueStatusPulse 2.1s ease-in-out infinite;
+  will-change: transform;
+}
+.badge[data-register-status="green"], .badge:has([data-register-status="green"]) { --pulse: 19 154 108; }
+.badge[data-register-status="amber"], .badge:has([data-register-status="amber"]),
+.badge[data-register-status="duplicate"], .badge:has([data-register-status="duplicate"]) { --pulse: 209 146 17; }
+.badge[data-register-status="red"], .badge:has([data-register-status="red"]) { --pulse: 211 58 58; }
+.badge[data-register-status="slate"], .badge:has([data-register-status="slate"]) { --pulse: 85 109 147; }
+.badge :global([data-register-status] > span:first-child),
+.badge[data-register-status] > span:first-child,
+.badge > span:first-child:not([data-register-status]) {
+  animation: queueDotBeat 1.3s ease-in-out infinite;
+}
+.queued { --pulse: 37 99 235; }
+.queued svg { transform-origin: center; animation: queueClockWiggle 1.25s ease-in-out infinite; }
+.fetching svg { transform-origin: center; animation: queueFetching 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .badge, .badge :global([data-register-status] > span:first-child), .badge[data-register-status] > span:first-child,
+  .badge > span:first-child:not([data-register-status]), .queued svg, .fetching svg { animation: none !important; }
+}

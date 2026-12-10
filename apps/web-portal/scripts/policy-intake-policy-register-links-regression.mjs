@@ -129,4 +129,13 @@ assert(workspace.includes('action: bucketCounts.action_required') && statusBucke
 assert(workspace.includes('inReview: bucketCounts.in_review') && statusBuckets.includes('row.status === "in_review"'), "In Review uses canonical effective classification");
 
 
+const queueMotion = read("components/policy-intake-queue-motion.module.css");
+assert(queueMotion.includes("infinite"), "Queue badges need genuinely continuous motion");
+assert(queueMotion.includes("@keyframes queueStatusPulse"), "Queue badges must pulse without hover");
+assert(queueMotion.includes("@keyframes queueDotBeat"), "Queue status dots must move automatically");
+assert(queueMotion.includes("@keyframes queueClockWiggle"), "Queued clock icon must animate");
+assert(queueMotion.includes("@media (prefers-reduced-motion: reduce)"), "Respect system reduced motion");
+assert(workspace.includes("queueMotion.badge"), "Queue status badges must use continuous motion");
+assert(workspace.includes("queueMotion.queued"), "Queued badge must use continuous motion");
+assert(workspace.includes("queueMotion.fetching"), "Fetching detail badge must use continuous motion");
 console.log("policy intake policy register links regression: ok");
