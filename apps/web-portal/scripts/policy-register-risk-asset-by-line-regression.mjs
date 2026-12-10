@@ -28,3 +28,7 @@ assert.match(source, /function [A-Za-z]+[\s\S]*?riskAssetPrimary\(policy\)/,
 assert.match(source, /function riskAssetSecondary\([\s\S]*?policyBusinessLine\(policy\) !== "Non Motor"\) return ""/,
   "Only Non Motor retains secondary risk information");
 console.log("Policy Register Risk / Asset by business line regression passed.");
+
+// Center only the Policy No. / Risk / Asset heading; keep column width, order and data cells intact.
+assert.ok(source.includes('<th className="w-[202px] px-2.5 py-2 text-center">{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>'), "Policy No. heading must remain centered for Life and Health");
+assert.ok(!source.includes('business === "Life" || business === "Health" ? "text-left" : "text-center"'), "Remove previous left alignment for Policy No. heading");
