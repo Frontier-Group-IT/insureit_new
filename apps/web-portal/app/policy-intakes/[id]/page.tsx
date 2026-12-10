@@ -4,7 +4,8 @@ import Link from "next/link";
 import { canAccessPolicy } from "@/lib/policy-access-scope";
 import { getEffectivePermission } from "@/lib/permission-management";
 import { isAppRole } from "@/lib/roles";
-import { CalendarDays, CarFront, FileCheck2, FileText, LoaderCircle, MapPin, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, FileCheck2, FileText, LoaderCircle, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { PolicyIntake3DIcon } from "@/components/policy-intake-3d-icon";
 import { AppShell } from "@/components/shell";
 import { PolicyIntakeDocumentButton } from "@/components/policy-intake-document-button";
 import { PolicyIntakeHandoffButton } from "@/components/policy-intake-handoff-button";
@@ -168,7 +169,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
       </header>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <main className="min-w-0 space-y-3">
-        <ReviewSection number="01" icon={<UsersRound className="h-5 w-5"/>} title="Source & Customer" subtitle="Customer and source related information." color="blue">
+        <ReviewSection kind="customer" title="Source & Customer" subtitle="Customer and source related information.">
           <div className="col-span-full grid overflow-hidden rounded-xl border border-[#E1EAF7] bg-white sm:grid-cols-3">
             <div className="flex min-w-0 items-center gap-3 border-b border-[#E1EAF7] px-3 py-3 sm:border-b-0 sm:border-r">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#E6EFFD] text-[#155DCA]"><UserRound className="h-6 w-6" aria-hidden="true" /></span>
@@ -191,11 +192,11 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
           </div>
         </ReviewSection>
 
-        <ReviewSection number="02" icon={<CarFront className="h-5 w-5"/>} title="Vehicle Details" subtitle={data.ocr_status === "completed" ? "Vehicle information extracted from the policy copy." : "Vehicle information will appear after extraction."} color="mint">
+        <ReviewSection kind="vehicle" title="Vehicle Details" subtitle={data.ocr_status === "completed" ? "Vehicle information extracted from the policy copy." : "Vehicle information will appear after extraction."}>
           {vehicleFields.length ? vehicleFields.map((item) => <ReviewField key={item.key} label={item.label} value={item.value} source="OCR" confidence={item.confidence} />) : <SectionEmpty loading={data.ocr_status!=="failed"} text={manualReview ? "Automatic vehicle extraction needs attention in AI Policy Studio." : data.status==="processing" ? "Fetching policy & vehicle details..." : "Vehicle details are not available yet."} />}
         </ReviewSection>
 
-        <ReviewSection number="03" icon={<ShieldCheck className="h-5 w-5"/>} title="Policy & Premium" subtitle={data.ocr_status === "completed" ? "Policy information for Operations confirmation." : "Policy information will appear after extraction."} color="violet">
+        <ReviewSection kind="policy" title="Policy & Premium" subtitle={data.ocr_status === "completed" ? "Policy information for Operations confirmation." : "Policy information will appear after extraction."}>
           {policyFields.length ? policyFields.map((item) => <ReviewField key={item.key} label={item.label} value={item.value} source="OCR" confidence={item.confidence} />) : <SectionEmpty loading={data.ocr_status!=="failed"} text={manualReview ? "Automatic policy extraction needs a supported parser; see AI Policy Studio." : data.status==="processing" ? "Fetching policy & vehicle details..." : "Policy details are not available yet."} />}
           <div className="col-span-full">
             {data.ocr_warnings?.length ? <div className="border-t border-[#E5ECF5] bg-amber-50/60 px-4 py-3 sm:px-5"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-amber-800">Review notes</p>{data.ocr_warnings.map((warning) => <p key={warning} className="mt-1 text-[9px] leading-4 text-amber-900">{warning}</p>)}</div> : null}
@@ -205,7 +206,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 
       </main>
       <aside aria-label="Policy Copy & Review" className="min-w-0 lg:sticky lg:top-[88px] lg:self-start">
-        <ReviewSection number="04" icon={<FileCheck2 className="h-5 w-5"/>} title="Policy Copy & Review" subtitle="Document, processing status and available review actions." color="blue">
+        <ReviewSection kind="document" title="Policy Copy & Review" subtitle="Document, status & review actions.">
           <div className="col-span-full flex min-w-0 flex-col gap-3">
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
@@ -238,13 +239,11 @@ function orderedFields(fields: PolicyIntakeOcrField[], order: string[]) {
   const byKey = new Map(fields.map((field) => [field.key, field]));
   return order.map((key) => byKey.get(key)).filter((field): field is PolicyIntakeOcrField => Boolean(field));
 }
-function ReviewSection({ number, icon, title, subtitle, color, children }: { number: string; icon: React.ReactNode; title: string; subtitle: string; color:"blue"|"mint"|"violet"; children: React.ReactNode }) {
- const colors={blue:"bg-[#E6EFFF] text-[#2055A6]",mint:"bg-[#D7F6EF] text-[#08836B]",violet:"bg-[#EAE6FF] text-[#5543B9]"}[color];
+function ReviewSection({ kind, title, subtitle, children }: { kind: "customer" | "vehicle" | "policy" | "document"; title: string; subtitle: string; children: React.ReactNode }) {
  return <section className="group/intake-section min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)] motion-safe:transition-[box-shadow,border-color,transform] motion-safe:duration-200 motion-safe:ease-out hover:border-[#BED5F4] hover:shadow-[0_8px_24px_rgba(20,54,105,.10)] motion-safe:hover:-translate-y-0.5">
   <div className="flex items-center gap-3 px-4 py-3 text-[#17365D] sm:px-5">
-   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-bold ${motion.sectionNumber} ring-1 ring-transparent motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 group-hover/intake-section:ring-[#C5D8F5] group-hover/intake-section:shadow-[0_0_0_3px_rgba(59,130,246,.08)] motion-safe:group-hover/intake-section:scale-[1.04] ${colors}`}>{number}</span>
-   <span className={`text-[#1554A3] ${motion.sectionIcon}`} style={{animationDelay: `${Number(number)*-0.85}s`}}>{icon}</span>
-   <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className="mt-0.5 block text-[10px] leading-4 text-[#627997]">{subtitle}</span></span>
+   <span className={`grid h-12 w-12 shrink-0 place-items-center ${motion.sectionIcon} motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/intake-section:scale-105`}><PolicyIntake3DIcon kind={kind}/></span>
+   <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className={`mt-0.5 block text-[10px] leading-4 text-[#627997] ${kind === "document" ? "whitespace-nowrap" : ""}`}>{subtitle}</span></span>
   </div>
   <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
    {children}
