@@ -83,10 +83,10 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
         <div className="vehicle-onboarding-card-header"><span><UserRound aria-hidden="true"/></span><div><h2>Vehicle Ownership</h2><p>Owner and registration details</p></div></div>
         <div className="vehicle-onboarding-fields">
           <label className={label}>Registration date<input name="registrationDate" type="date" className={field}/></label>
-          <label className={label}>Manufacturer *<input name="make" required maxLength={100} className={field}/></label>
-          <label className={label}>MFG Year *<input name="year" type="number" required min="1950" max={new Date().getFullYear()+1} className={field}/></label>
-          <label className={label}>Model *<input name="model" required maxLength={100} className={field}/></label>
-          <label className={label}>Class *<select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
+          <label className={label}>Manufacturer <span aria-hidden="true" className="text-[#DC2626]">*</span><input name="make" required maxLength={100} className={field}/></label>
+          <label className={label}>MFG Year <span aria-hidden="true" className="text-[#DC2626]">*</span><input name="year" type="number" required min="1950" max={new Date().getFullYear()+1} className={field}/></label>
+          <label className={label}>Model <span aria-hidden="true" className="text-[#DC2626]">*</span><input name="model" required maxLength={100} className={field}/></label>
+          <label className={label}>Class <span aria-hidden="true" className="text-[#DC2626]">*</span><select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
         </div>
       </section>
       </CustomerRcLookup>
