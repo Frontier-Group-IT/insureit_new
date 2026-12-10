@@ -65,7 +65,7 @@ export default async function EditPolicyPage({ params, searchParams }: { params:
           <Link href={intakeHref} className="rounded-lg bg-[#17365D] px-4 py-2 text-sm font-semibold text-white">Return to Intake</Link>
           <a href={`${intakeHref}/document`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">View Uploaded Copy</a>
         </div>
-        {failure.manualDocumentId?<ManualEndorsementVerificationForm policyId={resolvedParams.id} intakeId={endorsementReference} documentId={failure.manualDocumentId} motor={failure.manualMotor}/>:null}
+        {failure.manualDocumentId&&failure.manualDocumentVersion?<ManualEndorsementVerificationForm policyId={resolvedParams.id} intakeId={endorsementReference} documentId={failure.manualDocumentId} motor={failure.manualMotor} objectId={failure.manualDocumentVersion.objectId} objectUpdatedAt={failure.manualDocumentVersion.updatedAt}/>:null}
       </section>
     </AppShell>;
   }
