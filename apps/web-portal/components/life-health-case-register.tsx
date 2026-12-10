@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Search, ShieldCheck, X } from "lucide-react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { LifeHealthIssuedPolicyButton } from "@/components/life-health-issued-policy-button";
@@ -33,10 +33,14 @@ export function LifeHealthCaseRegister({
   rows,
   emptyLabel,
   statusFilter,
+  heading,
+  actions,
 }: {
   rows: LifeHealthCaseRegisterRow[];
   emptyLabel: string;
   statusFilter: "pending" | "rejected" | "issued" | "all";
+  heading?: ReactNode;
+  actions?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const normalizedQuery = normalize(query);
@@ -68,33 +72,37 @@ export function LifeHealthCaseRegister({
 
   return (
     <section className="flex min-h-[calc(100dvh-260px)] flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm sm:min-h-[calc(100dvh-230px)]">
-      <div className="border-b border-[#E8EDF3] bg-white px-4 py-3">
-        <div className="relative max-w-[720px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search case no., customer, mobile, insurer, product, proposal no., RM, source..."
-            aria-label="Search Life and Health case register"
-            className="h-10 w-full rounded-xl border border-[#C9D6E6] bg-[#FBFCFE] pl-10 pr-10 text-[11px] font-medium text-[#17203A] outline-none transition placeholder:text-[#98A2B3] focus:border-[#315B9A] focus:bg-white focus:ring-2 focus:ring-[#315B9A]/10"
-          />
+      <div className="flex flex-wrap items-center gap-3 border-b border-[#E8EDF3] bg-white px-4 py-3 xl:gap-4">
+        {heading}
+        <div className="min-w-[220px] flex-[1_1_250px]">
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search case no., customer, mobile, insurer, product, proposal no., RM, source..."
+              aria-label="Search Life and Health case register"
+              className="h-10 w-full rounded-xl border border-[#C9D6E6] bg-[#FBFCFE] pl-10 pr-10 text-[11px] font-medium text-[#17203A] outline-none transition placeholder:text-[#98A2B3] focus:border-[#315B9A] focus:bg-white focus:ring-2 focus:ring-[#315B9A]/10"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-[#98A2B3] hover:bg-[#EEF3F8] hover:text-[#17365D]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
           {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-[#98A2B3] hover:bg-[#EEF3F8] hover:text-[#17365D]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <p className="mt-1.5 text-[9px] font-medium text-[#667085]">
+              {filteredRows.length} of {rows.length} cases match “{query.trim()}” across all statuses
+            </p>
           ) : null}
         </div>
-        {query ? (
-          <p className="mt-1.5 text-[9px] font-medium text-[#667085]">
-            {filteredRows.length} of {rows.length} cases match “{query.trim()}” across all statuses
-          </p>
-        ) : null}
+        {actions ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
       </div>
 
       <div className="min-w-0 overflow-x-auto">
@@ -137,7 +145,7 @@ export function LifeHealthCaseRegister({
                 <td className="whitespace-nowrap px-3 py-3">
                   <span data-register-status={row.finalPolicyId ? "green" : row.status === "rejected" ? "red" : "amber"} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : row.status === "rejected" ? "bg-red-50 text-red-700" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
                     <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse motion-reduce:animate-none" />
-                     {row.finalPolicyId ? "Issued" : row.status === "rejected" ? "Rejected" : "Awaiting policy"}
+                    {row.finalPolicyId ? "Issued" : row.status === "rejected" ? "Rejected" : "Awaiting policy"}
                   </span>
                 </td>
                 <td className="whitespace-nowrap px-3 py-3 text-center">
