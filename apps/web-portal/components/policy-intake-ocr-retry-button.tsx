@@ -55,7 +55,7 @@ export function PolicyIntakeOcrRetryButton({
       onClick={retry}
       disabled={busy}
       title="Retry detail fetch from the saved policy copy"
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white font-bold text-amber-800 transition hover:bg-amber-50 disabled:cursor-wait disabled:opacity-60 ${compact ? "h-7 px-2 text-[8.5px]" : "h-9 px-3 text-[9.5px]"}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-400 bg-white font-bold text-amber-900 motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-[0_0_0_2px_rgba(245,158,11,.10)] disabled:cursor-wait disabled:opacity-60 ${compact ? "h-7 px-2.5 text-[9px]" : "h-9 px-3 text-[9.5px]"}`}
     >
       <RotateCcw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
       {busy ? "Retrying…" : "Retry Fetch"}
