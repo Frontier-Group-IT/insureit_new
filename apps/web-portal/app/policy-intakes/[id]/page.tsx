@@ -169,7 +169,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
       </header>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <main className="min-w-0 space-y-3">
-        <ReviewSection kind="customer" title="Source & Customer" subtitle="Customer and source related information." headerExtra={<span className="inline-flex min-w-0 flex-wrap items-center justify-end gap-1 text-right text-[10px] text-[#607593]">Submitted by <span className="inline-flex min-w-0 items-center gap-1"><span className={motion.submitterDot} aria-hidden="true" /><strong className="font-semibold text-[#17365D]">{submittedBy}</strong></span></span>}>
+        <ReviewSection kind="customer" title="Source & Customer" subtitle="Customer and source related information." headerExtra={<span className="inline-flex shrink-0 items-center justify-end gap-1 whitespace-nowrap text-right text-[9px] text-[#607593] sm:text-[10px]">Submitted by - <span className="inline-flex shrink-0 items-center gap-1"><span className={motion.submitterDot} aria-hidden="true" /><strong className="font-semibold text-[#17365D]">{submittedBy}</strong></span></span>}>
           <div className="col-span-full grid overflow-hidden rounded-xl border border-[#E1EAF7] bg-white sm:grid-cols-3">
             <div className="flex min-w-0 items-center gap-3 border-b border-[#E1EAF7] px-3 py-3 sm:border-b-0 sm:border-r">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#E6EFFD] text-[#155DCA]"><UserRound className="h-6 w-6" aria-hidden="true" /></span>
