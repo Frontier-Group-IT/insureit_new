@@ -1,38 +1,27 @@
-/* Policy Intake Queue: quiet, always-on micro-motion without rectangular halos. */
-/* Keep each badge and its existing rounded outline perfectly stationary. */
+/* Quiet Policy Intake Queue badges: stable pill backgrounds, borders and dimensions. */
+/* Only the small status dot changes opacity almost imperceptibly. */
 @keyframes queueDotBreathe {
-  0%, 100% { opacity: .72; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.12); }
-}
-@keyframes queueClockWiggle {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
 }
 @keyframes queueFetching {
   to { transform: rotate(360deg); }
 }
 .badge {
   display: inline-flex;
-  transform-origin: center;
 }
-/* Animate only the small status dot, never the badge's enclosing rectangle. */
+/* No animation on the pill itself or its surrounding wrappers. */
 .badge :global([data-register-status] > span:first-child),
 .badge[data-register-status] > span:first-child,
 .badge > span:first-child:not([data-register-status]) {
-  transform-origin: center;
-  animation: queueDotBreathe 4.6s ease-in-out infinite;
+  animation: queueDotBreathe 8s ease-in-out infinite;
 }
-/* The Motor icon moves only one pixel, without moving the blue pill. */
-.badge > svg { animation: queueVehicleDrift 5.8s ease-in-out infinite; }
-@keyframes queueVehicleDrift {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(1px); }
-}
-.queued svg { transform-origin: center; animation: queueClockWiggle 4.5s ease-in-out infinite; }
+/* Queued icons and Motor icons remain still; only actual fetching spins. */
+.queued { }
 .fetching svg { transform-origin: center; animation: queueFetching 2.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .badge :global([data-register-status] > span:first-child),
   .badge[data-register-status] > span:first-child,
   .badge > span:first-child:not([data-register-status]),
-  .badge > svg, .queued svg, .fetching svg { animation: none !important; }
+  .fetching svg { animation: none !important; }
 }
