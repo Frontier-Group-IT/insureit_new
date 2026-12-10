@@ -1,6 +1,6 @@
-import { useEffect, useRef, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { Redirect, Tabs } from 'expo-router';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -25,13 +25,12 @@ export default function PartnerTabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: '#163F94',
-        tabBarInactiveTintColor: '#536781',
+        tabBarActiveTintColor: '#FFFFFF',
+        tabBarInactiveTintColor: '#AFC1DE',
         tabBarLabelStyle: styles.label,
         tabBarIconStyle: styles.icon,
         tabBarItemStyle: styles.item,
-        // No solid bar panel; real Expo tabs and their permission-scoped routes are unchanged.
-        tabBarStyle: [styles.tabBar, { height: 70 + insets.bottom, paddingBottom: 9 + insets.bottom }],
+        tabBarStyle: [styles.tabBar, { height: 64 + insets.bottom, paddingBottom: 7 + insets.bottom }],
       }}
     >
       <Tabs.Screen name="index" options={{ href: canPartnerAccess(context, "view_dashboard") ? undefined : null, title: 'Home', tabBarIcon: tabIcon('home-outline', 'home') }} />
@@ -44,86 +43,44 @@ export default function PartnerTabsLayout() {
 }
 
 function tabIcon(inactive: IconName, active: IconName) {
-  return function PartnerTabIcon({ focused }: { color: string; size: number; focused: boolean }) {
-    return <AnimatedTabIcon inactive={inactive} active={active} focused={focused} />;
+  return function PartnerTabIcon({ color, focused }: { color: string; size: number; focused: boolean }) {
+    return (
+      <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+        <Ionicons name={focused ? active : inactive} color={color} size={focused ? 25 : 20} />
+      </View>
+    );
   };
 }
 
-function AnimatedTabIcon({
-  inactive, active, focused,
-}: { inactive: IconName; active: IconName; focused: boolean }) {
-  const progress = useRef(new Animated.Value(focused ? 1 : 0)).current;
-
-  useEffect(() => {
-    let alive = true;
-    let animation: Animated.CompositeAnimation | undefined;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (!alive) return;
-      if (reduce) {
-        progress.setValue(focused ? 1 : 0);
-        return;
-      }
-      animation = Animated.timing(progress, {
-        toValue: focused ? 1 : 0, duration: 240,
-        easing: Easing.out(Easing.cubic), useNativeDriver: true,
-      });
-      animation.start();
-    }).catch(() => progress.setValue(focused ? 1 : 0));
-    return () => { alive = false; animation?.stop(); };
-  }, [progress, focused]);
-
-  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] });
-  const haloScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.68, 1.28] });
-
-  return (
-    <View style={styles.iconWrap}>
-      <Animated.View style={[styles.glow, {
-        opacity: progress, transform: [{ scale: haloScale }],
-      }]} />
-      <Animated.View style={[
-        styles.iconCircle, focused && styles.iconCircleActive,
-        { transform: [{ scale }] },
-      ]}>
-        <Ionicons
-          name={focused ? active : inactive}
-          color={focused ? '#FFFFFF' : '#334C70'}
-          size={focused ? 24 : 22}
-        />
-      </Animated.View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  loading: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: partnerTheme.colors.canvas,
-  },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: partnerTheme.colors.canvas },
   tabBar: {
-    paddingTop: 9,
-    borderTopWidth: 0,
-    backgroundColor: 'transparent',
-    elevation: 0,
-    shadowOpacity: 0,
+    height: 64,
+    paddingTop: 5,
+    paddingBottom: 7,
+    backgroundColor: '#071E49',
+    borderTopColor: '#173968',
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  item: { minHeight: partnerTheme.control.minTouchTarget, paddingTop: 0 },
-  icon: { marginTop: -3 },
-  iconWrap: { width: 54, height: 46, alignItems: 'center', justifyContent: 'center' },
-  glow: {
-    width: 51, height: 51, borderRadius: 26, position: 'absolute',
-    backgroundColor: 'rgba(50,104,244,0.23)',
+  item: {
+    minHeight: partnerTheme.control.minTouchTarget,
+    paddingTop: 0,
   },
-  iconCircle: {
-    width: 43, height: 43, borderRadius: 22,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'transparent',
+  icon: { marginTop: 0 },
+  iconWrap: {
+    width: 44,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  iconCircleActive: {
-    backgroundColor: '#3164F2',
-    shadowColor: '#3164F2', shadowOpacity: 0.43, shadowRadius: 9, elevation: 7,
+  iconWrapActive: {
+    backgroundColor: '#203F79',
   },
   label: {
-    marginTop: 0, fontSize: 9.25, lineHeight: 12,
-    fontWeight: Platform.OS === 'ios' ? '600' : '700',
+    marginTop: 0,
+    fontSize: 9.25,
+    lineHeight: 12,
+    fontWeight: Platform.OS === 'ios' ? '400' : '600',
   },
 });

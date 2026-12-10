@@ -34,7 +34,13 @@ assert.ok(!page.includes("Add applicable compliance and permit details"));
 assert.ok(page.includes('name="account" value={account.id}'));
 assert.ok(page.includes("p_customer_id:authorized.id"));
 assert.ok(page.includes("create_customer_vehicle_v2"));
-assert.ok(page.includes("vehicle-onboarding-registration-display"));
+assert.ok(!page.includes("vehicle-onboarding-registration-display"), "Remove duplicate registration field from details");
+const ownership=page.slice(page.indexOf('id="vehicle-onboarding-section-0"'),page.indexOf('id="vehicle-onboarding-section-1"'));
+const specification=page.slice(page.indexOf('id="vehicle-onboarding-section-1"'),page.indexOf('id="vehicle-onboarding-section-2"'));
+assert.ok(ownership.includes('name="class" required'), "Vehicle Class must be in Vehicle Ownership");
+assert.ok(!specification.includes('name="class"'), "Vehicle Class must not appear twice");
+assert.equal((page.match(/name="class"/g)||[]).length,1,"Class keeps one required submitted field");
+assert.ok(page.includes('rounded-lg bg-[#071D49] px-5 text-[12px] font-semibold text-white">Save Vehicle'), "Save button uses navy blue");
 assert.ok(css.includes("--accent:#74d5cd;--icon-start:#b2efec"));
 assert.ok(css.includes("background:#b2efec;color:#125b60"));
 assert.ok(css.includes("--accent:#be51ed"));
@@ -58,3 +64,21 @@ assert.match(css, /max-width:650px\)[^\n]*vehicle-onboarding-title-row\{grid-col
 assert.match(css, /max-width:650px\)[^\n]*vehicle-onboarding-art\{grid-column:1;grid-row:auto/);
 assert.match(css, /\.vehicle-onboarding-cards\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 console.log("Customer web Add Vehicle raised artwork and detail cards regression passed");
+
+// One outer card includes the heading, RC lookup, dynamic vehicle image,
+// step indicator, all three editable sections and the form actions.
+const outerStart=page.indexOf('<div className="vehicle-onboarding-unified-card">');
+const outerEnd=page.indexOf('</CustomerVehicleForm>');
+assert.ok(outerStart>page.indexOf('<CustomerVehicleForm action={save}>'));
+assert.ok(outerEnd>outerStart);
+const inner=page.slice(outerStart,outerEnd);
+for (const item of ['<CustomerRcLookup','className="vehicle-onboarding-steps"','className="vehicle-onboarding-cards"','id="vehicle-onboarding-section-0"','id="vehicle-onboarding-section-1"','id="vehicle-onboarding-section-2"','aria-label="Vehicle form actions"']) {
+  assert.ok(inner.includes(item), 'Unified card contains '+item);
+}
+assert.match(inner, /<\/section>\s*<\/div>\s*<section aria-label="Vehicle form actions"/);
+assert.match(inner, /<\/section>\s*<\/div>\s*$/);
+assert.match(css, /\.vehicle-onboarding-unified-card\{[^}]*border:1px solid #dce5ef/);
+assert.match(css, /\.vehicle-onboarding-unified-card \.vehicle-onboarding-card\{[^}]*box-shadow:none/);
+assert.ok(!component.includes('fetch("/api/customer/rc-lookup"') || component.includes('credentials:"same-origin"'));
+assert.ok(page.includes('create_customer_vehicle_v2'));
+console.log("Customer Add Vehicle unified card containment regression passed");

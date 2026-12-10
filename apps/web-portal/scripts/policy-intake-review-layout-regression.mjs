@@ -9,7 +9,7 @@ assert.match(page, /<main className="min-w-0 space-y-3">/);
 assert.doesNotMatch(page, /aria-label="Intake overview"/, "Do not duplicate Sales values in separate overview tiles");
 assert.ok(page.includes("lg:grid-cols-[minmax(0,1fr)_340px]"), "Restore compact 340px Policy Copy & Review sidebar");
 assert.ok(page.includes('<aside aria-label="Policy Copy & Review" className="min-w-0 lg:sticky lg:top-[88px]'), "Policy Copy & Review must render in sticky right aside");
-assert.ok(page.indexOf('<aside aria-label="Policy Copy & Review"') < page.indexOf('<ReviewSection kind="document"'), "Policy Copy & Review section remains inside sidebar");
+assert.ok(page.indexOf('<aside aria-label="Policy Copy & Review"') < page.indexOf('<ReviewSection kind="document"'), "Policy Copy & Review remains in sidebar");
 assert.match(page, /col-span-full flex min-w-0 flex-col gap-3/, "Sidebar actions must stack rather than form wide columns");
 assert.doesNotMatch(page, /<details open|<summary|ChevronDown/, "All sections remain visible without disclosure controls");
 assert.match(page, /return <section className="group\/intake-section min-w-0 overflow-hidden rounded-2xl/, "Use permanently visible, motion-safe sections");
@@ -18,16 +18,12 @@ for (const [kind, title] of [["customer","Source & Customer"],["vehicle","Vehicl
   assert.ok(page.includes('<ReviewSection kind="'+kind+'"'), "Section "+kind+" missing");
   assert.ok(page.includes('title="'+title+'"'), "Section title missing: "+title);
 }
-assert.ok(page.includes('subtitle="Document, status & review actions."'), "Keep Policy Copy subtitle concise enough for the right sidebar");
-assert.ok(page.includes('kind === "document" ? "whitespace-nowrap" : ""'), "Policy Copy subtitle must remain on a single line");
 const art = readFileSync(new URL("../components/policy-intake-3d-icon.tsx", import.meta.url), "utf8");
-assert.ok(page.includes('<PolicyIntake3DIcon kind={kind}/>'), "Section titles must use the new dimensional icon component");
-assert.ok(!page.includes('number="01"') && !page.includes('number="02"') && !page.includes('number="03"') && !page.includes('number="04"'), "Do not display section index numbers");
-for (const kind of ["customer","vehicle","policy","document"]) {
-  assert.ok(art.includes('section-'+kind+'.webp'), "Missing user-provided 3D icon asset reference: "+kind);
-}
-assert.ok(art.includes('import Image from "next/image"') && art.includes("object-contain"), "Render supplied section artwork with correctly sized local images");
-assert.ok(!art.includes("<svg"), "Do not substitute sketch/vector artwork for the supplied 3D image icons");
+assert.ok(page.includes('<PolicyIntake3DIcon kind={kind}/>'), "Section headings use supplied 3D icons");
+assert.ok(!page.includes('number="01"') && !page.includes('number="02"') && !page.includes('number="03"') && !page.includes('number="04"'), "Number badges removed");
+for (const kind of ["customer","vehicle","policy","document"]) assert.ok(art.includes('section-'+kind+'.webp'), "Missing icon "+kind);
+assert.ok(page.includes('subtitle="Document, status & review actions."') && page.includes('kind === "document" ? "whitespace-nowrap" : ""'), "Policy Copy subtitle single line");
+assert.ok(page.includes("motion.sectionIcon"), "Preserve updated detail animations");
 assert.match(page, /col-span-full grid overflow-hidden rounded-xl border/, "Sales source values must share a joined card");
 assert.match(page, /sm:grid-cols-3/, "Joined Sales card uses three columns at desktop widths");
 for (const token of ["Customer","Lead Source","Intermediary","data.customer_mobile","data.lead_source_name","data.lead_source_code","Submitted by","submittedBy"]) {

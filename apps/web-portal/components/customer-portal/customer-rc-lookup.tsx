@@ -21,10 +21,6 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
   const [imageFailed,setImageFailed]=useState(false);
   const [fetched,setFetched]=useState(false);
   const generation=useRef(0);
-  useEffect(()=>{
-    const mirror=document.getElementById("vehicle-onboarding-registration-display");
-    if(mirror instanceof HTMLInputElement)mirror.value=reg;
-  },[reg]);
   function changeRegistration(value:string) {
     generation.current++;
     setReg(value.toUpperCase());setArtwork(null);setImageFailed(false);setFetched(false);setNotice("");setBusy(false);

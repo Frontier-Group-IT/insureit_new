@@ -421,6 +421,9 @@ jobs:
         run: node scripts/partner-policy-intake-document-auth-regression.mjs
       - name: Policy Intake Policy Register quick-link regression
         run: node scripts/policy-intake-policy-register-links-regression.mjs
+      - name: Policy Intake detail automatic motion regression
+        run: node scripts/policy-intake-detail-motion-regression.mjs
+
       - name: Policy Intake Review reference layout and security parity regression
         run: node scripts/policy-intake-review-layout-regression.mjs
       - name: Partner web core security regression
