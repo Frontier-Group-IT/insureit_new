@@ -13,12 +13,21 @@ assert.match(register, /alt=\{row\.insurerName \+ " logo"\}/, "Insurer logo must
 assert.match(register, /\{row\.productName\}/, "Product name must remain below insurer logo");
 assert.match(register, /className="max-h-6 max-w-\[52px\] object-contain"/, "Case register logos must use compact dimensions matching the insurer reference");
 assert.match(register, /className="whitespace-nowrap px-3 py-3"/, "Status cell must not wrap");
-assert.match(register, /inline-flex items-center whitespace-nowrap rounded-full/, "Status badge must stay on one line");
-assert.match(register, /className="whitespace-nowrap px-4 py-3 text-center"/, "Action cell stays single-line and centered");
+assert.match(register, /inline-flex items-center gap-1\.5 whitespace-nowrap rounded-full/, "Status badge must stay on one line with an unobtrusive pulse indicator");
+assert.match(register, /className="whitespace-nowrap px-3 py-3 text-center"/, "Action cell stays single-line and centered with consistent spacing");
 assert.match(register, /inline-flex items-center justify-center whitespace-nowrap rounded-lg/, "Open and Issue actions must stay on one line");
-assert.match(register, /<table className="w-full min-w-\[1120px\] text-center text-\[10px\]">/, "Every heading and data cell inherits centered alignment");
+assert.match(register, /<table className="w-full min-w-\[1260px\] table-fixed text-center text-\[10px\]">/, "All nine columns retain equal table widths with centered default alignment");
 assert.match(register, /<th className="px-3 py-3 text-center">Premium<\/th>/, "Premium header is centered");
-assert.match(register, /<th className="px-4 py-3 text-center">Action<\/th>/, "Action header is centered");
+assert.match(register, /<th className="px-3 py-3 text-center">Action<\/th>/, "Action header is centered");
 assert.match(register, /<td className="px-3 py-3 text-center font-semibold">/, "Premium value is centered under its heading");
 assert.match(register, /className="flex h-6 items-center justify-center"/, "Insurer logo is horizontally centered under its heading");
 console.log("Life/Health global search independent of status tabs regression passed.");
+
+// Screenshot layout: left-aligned Case, evenly distributed columns, full-page card, subtle status pulse.
+assert.match(register, /<th className="px-3 py-3 text-left">Case<\/th>/, "Case heading is left aligned");
+assert.ok(register.includes('className="px-3 py-3 text-left align-middle"'), "Case cells align left");
+assert.ok(register.includes('break-words [overflow-wrap:anywhere] font-bold'), "Long case numbers wrap within their equal-width column");
+assert.ok(register.includes('min-h-[calc(100dvh-260px)] flex-1'), "Case Register card fills the available viewport height");
+assert.ok(register.includes('motion-safe:animate-pulse motion-reduce:animate-none'), "Status pulse is subtle and honors reduced motion");
+assert.equal((register.match(/<th className=/g) || []).length, 9, "Maintain nine columns in their original order");
+console.log("Life / Health Case Register full-height, alignment and status pulse regression passed.");
