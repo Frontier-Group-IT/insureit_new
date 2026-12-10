@@ -107,3 +107,12 @@ assert.ok(css.includes('.vehicle-onboarding-body .vehicle-onboarding-search{max-
 assert.ok(css.includes('.vehicle-onboarding-cards .vehicle-onboarding-fields{grid-template-columns:repeat(3,minmax(0,1fr))}'), "Specification and compliance fields use three desktop columns");
 assert.ok(css.includes('@container customer-workspace (max-width:760px)'), "Layout stacks on smaller screens");
 console.log("Customer Add Vehicle balanced preview layout regression passed");
+
+// All required Add Vehicle labels display a visible red asterisk, without changing required validation.
+for (const label of ["Manufacturer","MFG Year","Model","Class"]) {
+  assert.ok(page.includes(`>${label} <span aria-hidden="true" className="text-[#DC2626]">*</span>`), "Red required star for "+label);
+}
+assert.ok(component.includes('Find Vehicle by RC Number <span aria-hidden="true" className="text-[#DC2626]">*</span>'), "Red required star for RC lookup");
+assert.ok(component.includes('Registration number <span aria-hidden="true" className="text-[#DC2626]">*</span>'), "Red required star for standalone RC input");
+assert.equal((page.match(/required/g)||[]).length >= 4, true, "Mandatory form validation unchanged");
+console.log("Customer Add Vehicle red mandatory stars regression passed");
