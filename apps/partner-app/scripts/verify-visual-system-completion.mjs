@@ -175,7 +175,11 @@ requireText(policyDetail, '<CardHeader title="Customer & Vehicle Details" />', '
 requireText(policyDetail, '<CardHeader title="Customer & Vehicle Details" /></View>\n            <Card highlighted>'.replace('\\n','\n'), 'Only the Customer & Vehicle section requests the blue border');
 requireText(policyDetail, "customerVehicleBorder: { borderColor: '#3993F5', borderWidth: 1, backgroundColor: '#FFFFFF' }", 'Customer & Vehicle card has a visible 1px blue border');
 requireText(policyDetail, 'highlighted && styles.customerVehicleBorder', 'Blue border is applied only when highlighted is set');
-if ((policyDetail.match(/<Card highlighted>/g) || []).length !== 1) throw new Error('Only Customer & Vehicle Details may have a highlighted card border');
+const policyHistoryStart = policyDetail.indexOf('function HistoricalDetails(');
+const policyHistoryEnd = policyDetail.indexOf('\nfunction Card(', policyHistoryStart);
+const policyCurrentView = policyDetail.slice(0, policyHistoryStart);
+const policyHistoricalView = policyDetail.slice(policyHistoryStart, policyHistoryEnd);
+if ((policyCurrentView.match(/<Card highlighted>/g) || []).length !== 1 || (policyHistoricalView.match(/<Card highlighted>/g) || []).length !== 1) throw new Error('Exactly one Customer & Vehicle card may be highlighted in each policy version layout');
 
 for(const heading of ['<CardHeader title="Customer Details" />', "'Vehicle Details' : 'Insured Risk Details'"]) {
   if(policyDetail.includes(heading))throw new Error('Separate customer/vehicle headings must not return');

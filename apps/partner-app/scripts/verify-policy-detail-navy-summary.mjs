@@ -45,7 +45,8 @@ for (const name of ['overviewItem', 'miniInfo']) {
 assert.match(source, /detailRow: [^\n]*borderTopWidth: StyleSheet.hairlineWidth/, 'Horizontal row dividers');
 assert.match(source, /detailCellDivider: [^\n]*borderLeftWidth: StyleSheet.hairlineWidth/, 'Vertical field dividers');
 assert.match(source, /index > 0 && styles.detailCellDivider/, 'No leading vertical divider');
-assert.equal((source.match(/<DetailRow>/g) || []).length, 8, 'All overview, expanded overview, premium and ownership rows are flat');
+const currentView = source.slice(source.indexOf(') : (\n        <View style={styles.contentWrap}>'), source.indexOf('\nfunction HistoricalDetails('));
+assert.equal((currentView.match(/<DetailRow>/g) || []).length, 8, 'Current policy overview, expanded overview, premium and ownership rows stay flat');
 const docs = readFileSync('apps/partner-app/components/partner-policy-documents.tsx', 'utf8');
 const fileStyle = docs.match(/\bfile: \{([^}]+)\}/);
 assert.ok(fileStyle);

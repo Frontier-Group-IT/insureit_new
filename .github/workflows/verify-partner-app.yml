@@ -134,6 +134,9 @@ jobs:
           console.log(`Verified Business header banner: ${width}x${height}, ${bytes.length} bytes, PNG.`);
           NODE
 
+      - name: Verify historical policy page matches current policy cards
+        run: node apps/partner-app/scripts/verify-historical-policy-layout-parity.mjs
+
       - name: Verify scoped original and historical policy details
         run: node apps/partner-app/scripts/verify-policy-history.mjs
 
