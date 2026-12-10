@@ -8,10 +8,10 @@ for (const removed of ["Add a new vehicle, capture details", "3 Easy Steps", "Fa
 assert.ok(!css.includes("vehicle-onboarding-benefits"));
 assert.ok(css.includes("font-size:clamp(22px,2.2vw,30px)"));
 assert.ok(css.includes("padding:2px 16px 0"));
-assert.ok(css.includes("grid-row:1/span 2;position:relative;text-align:left;min-width:0;align-self:start;padding-top:0"));
+assert.ok(css.includes("grid-row:2;position:relative;text-align:left;min-width:0;align-self:start;padding-top:0"));
 assert.ok(css.includes("height:clamp(130px,12vw,158px)"));
 assert.ok(css.includes(".customer-add-vehicle-page .vehicle-onboarding-search button{padding-inline:7px;gap:3px;"));
-assert.match(component, /type="button" disabled=\{busy\} onClick=\{\(\)=>void lookup\(\)\}/);
+assert.match(component, /type="button" disabled=\{busy\|\|!validRegistration\} onClick=\{\(\)=>void lookup\(\)\}/);
 assert.ok(component.includes('if(!account)return search;'));
 assert.ok(component.includes('/api/customer/vehicle-image-preview?'));
 assert.ok(component.includes('/assets/exchange-vehicles/pcp-car.webp'));
@@ -21,8 +21,8 @@ assert.ok(component.includes('role="status"'));
 assert.ok(css.includes("grid-template-columns:1fr"));
 assert.ok(!component.includes("vehicle-onboarding-eyebrow"));
 assert.ok(!component.includes(">ADD VEHICLE<"));
-assert.match(component, /<div className="vehicle-onboarding-title-row">\s*<h1>Vehicle Onboarding<\/h1>\s*\{backHref&&<Link/);
-assert.ok(css.includes("grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:space-between"));
+assert.match(component, /<div className="vehicle-onboarding-title-row">\s*<h1>Vehicle Onboarding<\/h1>\s*<div className="vehicle-onboarding-header-right">/);
+assert.ok(css.includes("grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between"));
 assert.ok(css.includes("background:transparent;color:#101a2c"));
 assert.ok(!css.includes(".vehicle-onboarding-hero:before"));
 assert.ok(!css.includes(".vehicle-onboarding-hero:after"));
@@ -45,20 +45,20 @@ assert.ok(css.includes("--accent:#74d5cd;--icon-start:#b2efec"));
 assert.ok(css.includes("background:#b2efec;color:#125b60"));
 assert.ok(css.includes("--accent:#be51ed"));
 assert.ok(css.includes("--accent:#4c8bfb"));
-assert.ok(css.includes("grid-template-rows:auto auto;align-items:start;column-gap:12px;row-gap:6px"), "hero must place image beside the heading and lookup");
+assert.ok(css.includes("grid-template-rows:auto auto;align-items:start;column-gap:12px;row-gap:6px"), "hero must place image beside RC lookup, below heading");
 assert.ok(css.includes(".vehicle-onboarding-intro{grid-column:1;grid-row:2;min-width:0;position:relative;z-index:1;align-self:start}"), "RC lookup must directly follow heading in left column");
 assert.ok(css.includes("height:clamp(130px,12cqw,158px)"), "default artwork region must be compact");
 const modelPosition=component.indexOf('<p role="status" className="vehicle-onboarding-model-name">');
 const imagePosition=component.indexOf("<img data-default-artwork=");
-assert.ok(modelPosition>-1&&imagePosition>modelPosition, "fetched model name must appear above image");
-assert.ok(css.includes(".vehicle-onboarding-art p{font-size:13px;font-weight:700;min-height:18px;margin:0;padding-right:76px;color:#17364e;text-align:left}"), "model name must align left without overlapping back");
+assert.ok(modelPosition>-1&&imagePosition>modelPosition, "fetched model name must appear in the header, before image");
+assert.ok(css.includes(".vehicle-onboarding-model-name{font-size:13px;font-weight:700;line-height:1.35"), "model name must align with the heading and back");
 console.log("Customer web Add Vehicle compact hero regression passed");
 
 // The image spans the hero's first two rows, while RC lookup stays below the heading.
 // This eliminates the large blank band before the step indicator and three detail cards.
-assert.match(css, /\.vehicle-onboarding-art\{grid-column:2;grid-row:1\/span 2;/);
+assert.match(css, /\.vehicle-onboarding-art\{grid-column:2;grid-row:2;/);
 assert.match(css, /\.vehicle-onboarding-intro\{grid-column:1;grid-row:2;/);
-assert.match(css, /\.vehicle-onboarding-back\{position:absolute;right:16px;top:3px;/);
+assert.match(css, /\.vehicle-onboarding-back\{position:static;/);
 assert.match(css, /\.vehicle-onboarding-steps\{[^\n]*padding:2px 6px/);
 assert.match(css, /max-width:650px\)[^\n]*vehicle-onboarding-title-row\{grid-column:1;grid-row:auto/);
 assert.match(css, /max-width:650px\)[^\n]*vehicle-onboarding-art\{grid-column:1;grid-row:auto/);
@@ -82,3 +82,14 @@ assert.match(css, /\.vehicle-onboarding-unified-card \.vehicle-onboarding-card\{
 assert.ok(!component.includes('fetch("/api/customer/rc-lookup"') || component.includes('credentials:"same-origin"'));
 assert.ok(page.includes('create_customer_vehicle_v2'));
 console.log("Customer Add Vehicle unified card containment regression passed");
+
+// Reference refinement: Fetch RC only with a complete number; keep retries possible after failed lookups.
+assert.match(component, /const validRegistration=\/\^\[A-Z\]/);
+assert.ok(component.includes('disabled={busy||!validRegistration}'));
+assert.ok(component.includes('setFetched(false)'));
+assert.ok(component.includes('setNotice(e instanceof Error?e.message'));
+assert.ok(css.includes('.vehicle-onboarding-steps a:after{content:""'), "Each timeline step, including the last, has a line");
+assert.ok(!css.includes('a:not(:last-child):after'), "The last step must retain its continuation line");
+assert.ok(css.includes('.vehicle-onboarding-unified-card .vehicle-onboarding-steps{padding:8px 6px 10px;border:0;background:transparent'), "Timeline has no background card or border");
+assert.ok(component.includes('className="vehicle-onboarding-header-right"'), "Model and Back share the heading row");
+console.log("Customer web Add Vehicle RC/button/timeline/header regression passed");
