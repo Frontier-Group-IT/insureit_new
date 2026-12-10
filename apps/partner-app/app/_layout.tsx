@@ -1,5 +1,6 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { PartnerAlertProvider } from '@/components/ui/partner-alert-provider';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -15,13 +16,14 @@ import { PartnerSessionProvider } from '@/providers/partner-session-provider';
 import { PartnerOpeningAnimation } from '@/components/partner-opening-animation';
 
 export default function RootLayout() {
+  const [startupIntroPending, setStartupIntroPending] = useState(true);
   return (
     <SafeAreaProvider>
       <PartnerErrorBoundary>
         <PartnerAlertProvider>
         <PartnerNetworkProvider>
         <PartnerSessionProvider>
-          <PartnerBiometricLockProvider>
+          <PartnerBiometricLockProvider startupIntroPending={startupIntroPending}>
             <PartnerNativeRuntimeProvider>
               <PartnerSensitivePrivacyProvider>
                 <PartnerSearchProvider>
@@ -66,7 +68,7 @@ export default function RootLayout() {
                     <Stack.Screen name="access-denied" />
                   </Stack>
                   </PartnerPermissionBoundary>
-                  <PartnerOpeningAnimation />
+                  <PartnerOpeningAnimation onFinished={() => setStartupIntroPending(false)} />
                 </PartnerSearchProvider>
               </PartnerSensitivePrivacyProvider>
             </PartnerNativeRuntimeProvider>
