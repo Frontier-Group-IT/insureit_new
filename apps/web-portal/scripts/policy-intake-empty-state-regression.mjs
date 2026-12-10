@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const page = readFileSync(new URL("../components/policy-intake-workspace.tsx", import.meta.url), "utf8");
+const empty = readFileSync(new URL("../components/policy-intake-empty-state.tsx", import.meta.url), "utf8");
+assert.ok(page.includes('import { PolicyIntakeEmptyState } from "@/components/policy-intake-empty-state"'));
+assert.equal(page.split('!pageRows.length ? <PolicyIntakeEmptyState />').length-1,1,"Mobile empty rows must use illustrated placeholder");
+assert.match(page,/!pageRows\.length \? <div className="flex flex-1 flex-col justify-center"><PolicyIntakeEmptyState \/><\/div>/,"Desktop empty state must appear below table headings");
+assert.ok(page.includes('<thead className="sticky top-0'),"Keep desktop table headings");
+assert.ok(page.includes('<RegisterPagination'),"Keep pagination");
+assert.ok(empty.includes('role="status"'),"Screen readers should receive empty state");
+assert.ok(empty.includes('<svg aria-hidden="true"'),"Illustration must be decorative");
+assert.ok(empty.includes('No policy intakes found'));
+for(const token of ['search','lead source','detail status','date range','status view']) assert.ok(empty.includes(token),"Missing filter guidance: "+token);
+assert.doesNotMatch(empty,/Clear filters|Reset filters|<button|onClick|setQuery|setView|Linking/,"Empty state must not offer a reset button");
+assert.doesNotMatch(page,/RegisterEmpty/,"Avoid mismatched generic empty state");
+console.log("Policy Intake illustrated empty state, responsive coverage, accessibility and no-button requirement passed");

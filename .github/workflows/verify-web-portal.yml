@@ -380,6 +380,9 @@ jobs:
       - name: Policy Intake single-border status filters regression
         run: node scripts/policy-intake-status-tabs-border-regression.mjs
 
+      - name: Policy Intake illustrated empty state regression
+        run: node scripts/policy-intake-empty-state-regression.mjs
+
       - name: Policy intake workflow regression
         run: npm run policy-intake:workflow-regression
       - name: Semi-auto Motor Intake booking readiness and security regression
