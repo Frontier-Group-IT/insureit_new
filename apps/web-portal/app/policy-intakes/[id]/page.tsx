@@ -205,7 +205,7 @@ export default async function PolicyIntakeDetail({ params }: { params: Promise<{
 
       </main>
       <aside aria-label="Policy Copy & Review" className="min-w-0 lg:sticky lg:top-[88px] lg:self-start">
-        <ReviewSection kind="document" title="Policy Copy & Review" subtitle="Document, processing status and available review actions.">
+        <ReviewSection kind="document" title="Policy Copy & Review" subtitle="Document, status & review actions.">
           <div className="col-span-full flex min-w-0 flex-col gap-3">
         <PolicyIntakeDocumentButton id={data.id} fileName={data.file_name} withHeader />
         <section className="overflow-hidden rounded-2xl border border-[#D2E1F3] bg-white shadow-sm">
@@ -242,7 +242,7 @@ function ReviewSection({ kind, title, subtitle, children }: { kind: "customer" |
  return <section className="group/intake-section min-w-0 overflow-hidden rounded-2xl border border-[#E1EAF7] bg-white shadow-[0_4px_16px_rgba(20,54,105,.06)] motion-safe:transition-[box-shadow,border-color,transform] motion-safe:duration-200 motion-safe:ease-out hover:border-[#BED5F4] hover:shadow-[0_8px_24px_rgba(20,54,105,.10)] motion-safe:hover:-translate-y-0.5">
   <div className="flex items-center gap-3 px-4 py-3 text-[#17365D] sm:px-5">
    <span className="grid h-12 w-12 shrink-0 place-items-center motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/intake-section:scale-105"><PolicyIntake3DIcon kind={kind}/></span>
-   <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className="mt-0.5 block text-[10px] leading-4 text-[#627997]">{subtitle}</span></span>
+   <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{title}</span><span className={`mt-0.5 block text-[10px] leading-4 text-[#627997] ${kind === "document" ? "whitespace-nowrap" : ""}`}>{subtitle}</span></span>
   </div>
   <div className="grid grid-cols-1 divide-y divide-[#E9EEF7] px-3 pb-3 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
    {children}
