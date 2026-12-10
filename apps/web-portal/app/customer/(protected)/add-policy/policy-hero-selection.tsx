@@ -153,8 +153,10 @@ export function PolicyVehicleDetails() {
   const date = vehicle?.registration_date;
   const displayDate = date ? date.slice(0,10).split("-").reverse().join("/") : "";
   const field = (label:string,value:string|number|null|undefined,icon:ReactNode) => <div className={styles.vehicleFieldRow}>
-    <span className={styles.vehicleFieldIcon} aria-hidden="true">{icon}</span>
-    <label className={styles.vehicleFieldLabel}><span>{label}</span><input className={styles.input} readOnly value={value??""} placeholder="—"/></label>
+    <label className={styles.vehicleFieldLabel}>
+      <span className={styles.vehicleFieldCaption}><span className={styles.vehicleFieldIcon} aria-hidden="true">{icon}</span><span>{label}</span></span>
+      <input className={styles.input} readOnly value={value??""} placeholder="—"/>
+    </label>
   </div>;
   return <div className={styles.vehicleRows} aria-live="polite">
     {field("Registration date",displayDate,<CalendarDays size={18}/>)}
