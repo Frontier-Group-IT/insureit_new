@@ -107,7 +107,16 @@ assert(!phaseOneData.includes("@/lib/partner-web"), "Customer Phase 1 must not d
 const addVehiclePage = read("app/customer/(protected)/add-vehicle/page.tsx");
 assert(!addVehiclePage.includes("RC lookup uses the existing Customer API. Verify fetched details before saving."), "Remove the unnecessary RC lookup helper from Add Vehicle");
 assert(addVehiclePage.includes('aria-label="Vehicle form actions"'), "Add Vehicle must have a dedicated action footer");
-assert(addVehiclePage.includes('rounded-xl border border-[#DCE4EE] bg-white px-4 py-3'), "Add Vehicle footer must match the bordered white reference section");
+// The unified card replaces the former standalone bordered footer. Keep the
+// form actions inside that card, with a clearly separated footer surface.
+const addVehicleCss = read("app/customer/(protected)/add-vehicle/vehicle-onboarding.css");
+const unifiedCardStart = addVehiclePage.indexOf('<div className="vehicle-onboarding-unified-card">');
+const unifiedCardEnd = addVehiclePage.indexOf('</CustomerVehicleForm>');
+const unifiedCardMarkup = addVehiclePage.slice(unifiedCardStart, unifiedCardEnd);
+assert(unifiedCardStart !== -1 && unifiedCardEnd > unifiedCardStart, "Add Vehicle must retain its unified bordered card");
+assert(unifiedCardMarkup.includes('<section aria-label="Vehicle form actions" className="vehicle-onboarding-actions'), "Add Vehicle actions must stay inside the unified card");
+assert(addVehicleCss.includes('.customer-add-vehicle-page .vehicle-onboarding-unified-card{') && addVehicleCss.includes('border:1px solid #dce5ef'), "Add Vehicle unified card must retain its bordered white surface");
+assert(addVehicleCss.includes('.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-actions{border-top:1px solid #e9eef5'), "Add Vehicle footer must retain a divider inside the unified card");
 assert(addVehiclePage.includes('name="account" value={account.id}'), "Preserve the selected Customer account when saving a vehicle");
 assert(addVehiclePage.includes('<button type="submit"'), "Preserve vehicle form submission");
 assert(addVehiclePage.includes('pathname:"/customer/vehicles"'), "Preserve Cancel navigation to customer vehicles");
