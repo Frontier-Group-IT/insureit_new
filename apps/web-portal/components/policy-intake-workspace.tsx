@@ -80,7 +80,7 @@ function resolvedPolicyType(row: PolicyIntakeWorkspaceRow): string | null {
   if (!explicit) return null;
   const candidates = [
     { type: "non_motor", match: /\b(?:non motor|fire insurance|marine insurance|property insurance|burglary insurance|engineering insurance)\b/i },
-    { type: "motor", match: /\b(?:motor|private car|two wheeler|commercial vehicle|goods carrying vehicle|passenger carrying vehicle|tractor insurance)\b/i },
+    { type: "motor", match: /\b(?:(?<!non )motor|private car|two wheeler|commercial vehicle|goods carrying vehicle|passenger carrying vehicle|tractor insurance)\b/i },
     { type: "health", match: /\b(?:health|medical insurance|mediclaim)\b/i },
     { type: "life", match: /\b(?:life insurance|term life|endowment|unit linked life)\b/i },
   ].filter(item => item.match.test(explicit));
