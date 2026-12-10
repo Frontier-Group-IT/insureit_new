@@ -12,12 +12,14 @@ create table public.policy_endorsement_manual_verifications (
  storage_object_id uuid not null,
  storage_object_updated_at timestamptz not null,
  policy_number text not null check (length(policy_number) between 1 and 100),
+ printed_policy_number text not null check (length(printed_policy_number) between 1 and 100),
  registration text not null check (length(registration)<=30),
  chassis text not null check (length(chassis)<=80)
 );
 alter table public.policy_endorsement_manual_verifications enable row level security;
 revoke all on public.policy_endorsement_manual_verifications from public,anon,authenticated,service_role;
 grant select,insert on public.policy_endorsement_manual_verifications to service_role;
+alter table public.policy_endorsements add column manual_verification_id uuid references public.policy_endorsement_manual_verifications(id);
 create index policy_endorsement_manual_lookup_idx on public.policy_endorsement_manual_verifications(policy_id,intake_id,document_id,verified_by,verified_at desc);
 
 -- Server-only lookup. The same selection is used by the locked save transaction.
@@ -56,7 +58,7 @@ declare
  number_match boolean; registration_match boolean; chassis_match boolean;
 begin
  if current_user<>'service_role' or p_confirmed is distinct from true or not exists(select 1 from public.profiles pr where pr.id=p_actor and pr.is_active and pr.role in ('it_super_user','it_user','super_admin')) then raise exception 'MANUAL_ENDORSEMENT_DENIED'; end if;
- if length(n) not between 1 and 100 or length(r)>30 or length(c)>80 then raise exception 'MANUAL_ENDORSEMENT_INVALID'; end if;
+ if length(n) not between 1 and 100 or length(coalesce(p_number,''))>100 or length(coalesce(p_registration,''))>30 or length(coalesce(p_chassis,''))>80 or length(r)>30 or length(c)>80 then raise exception 'MANUAL_ENDORSEMENT_INVALID'; end if;
  select * into p from public.policies where id=p_policy_id for update;
  if not found or p.business_line not in ('Motor','Non Motor','Life','Health') or nullif(p.policy_no_normalized,'') is null then raise exception 'MANUAL_ENDORSEMENT_INVALID'; end if;
  select * into i from public.policy_intake_requests where id=p_intake_id for update;
@@ -79,8 +81,8 @@ begin
  or exists(select 1 from public.policy_endorsement_numbers a where a.policy_id<>p.id and a.normalized_number=n) then raise exception 'MANUAL_ENDORSEMENT_NUMBER_USED'; end if;
  select * into o from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
  if not found or o.updated_at is null then raise exception 'MANUAL_ENDORSEMENT_DOCUMENT_CHANGED'; end if;
- insert into public.policy_endorsement_manual_verifications(policy_id,intake_id,document_id,verified_by,policy_revision,vehicle_revision,storage_object_id,storage_object_updated_at,policy_number,registration,chassis)
- values(p.id,i.id,d.id,p_actor,p.updated_at,v.updated_at,o.id,o.updated_at,n,r,c) returning id into evidence_id;
+ insert into public.policy_endorsement_manual_verifications(policy_id,intake_id,document_id,verified_by,policy_revision,vehicle_revision,storage_object_id,storage_object_updated_at,policy_number,printed_policy_number,registration,chassis)
+ values(p.id,i.id,d.id,p_actor,p.updated_at,v.updated_at,o.id,o.updated_at,n,btrim(p_number),r,c) returning id into evidence_id;
  return evidence_id;
 end;
 $$;
@@ -101,7 +103,7 @@ declare
    -- Lock the verified source object before consulting its version-bound evidence.
    perform 1 from storage.objects where bucket_id=d.storage_bucket and name=d.storage_path for update;
    if not found then raise exception 'ENDORSEMENT_DOCUMENT_CHANGED'; end if;
-   select e.policy_number,e.registration,e.chassis into v_input_number,v_registration,v_chassis
+   select e.id,e.policy_number,e.registration,e.chassis into v_manual_verification_id,v_input_number,v_registration,v_chassis
    from public.get_manual_endorsement_verification_v1(p.id,i.id,d.id,p_requester) e;
    if not found or v_number is distinct from v_input_number or jsonb_typeof(p_payload #> '{endorsement,uploadedCopy}')='object'
    or jsonb_typeof(v_conversion)='object' then raise exception 'ENDORSEMENT_RELATIONSHIP_UNVERIFIED'; end if;
@@ -109,6 +111,15 @@ declare
  if coalesce(v_input_number,'')='' or nullif(v_number,'') is null$replacement$;
 begin
  if (length(source)-length(replace(source,anchor,'')))/length(anchor)<>1 then raise exception 'MANUAL_ENDORSEMENT_CANONICAL_SOURCE_DRIFT'; end if;
+ source:=replace(source,anchor,replacement);
+ anchor:=' v_number text; v_input_number text; v_registration text; v_chassis text;';
+ if (length(source)-length(replace(source,anchor,'')))/length(anchor)<>1 then raise exception 'MANUAL_ENDORSEMENT_CANONICAL_DECLARATION_DRIFT'; end if;
+ source:=replace(source,anchor,anchor||' v_manual_verification_id uuid;');
+ anchor:=$history$ insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by)
+ values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester) returning id into v_endorsement_id;$history$;
+ replacement:=$history$ insert into public.policy_endorsements(policy_id,intake_id,source_document_id,document_id,original_document_id,original_file_name,file_name,before_details,after_details,processed_by,manual_verification_id)
+ values(p.id,i.id,d.id,v_copy,original.id,original.file_name,d.file_name,v_before,v_after,p_requester,v_manual_verification_id) returning id into v_endorsement_id;$history$;
+ if (length(source)-length(replace(source,anchor,'')))/length(anchor)<>1 then raise exception 'MANUAL_ENDORSEMENT_CANONICAL_HISTORY_DRIFT'; end if;
  execute replace(source,anchor,replacement);
 end;
 $patch$;
