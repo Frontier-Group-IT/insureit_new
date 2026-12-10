@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, LoaderCircle, CarFront } from "lucide-react";
 
 type Details = {
@@ -13,7 +13,7 @@ type Details = {
   nationalPermitExpiryDate?:string|null; localPermitExpiryDate?:string|null;
 };
 
-export function CustomerRcLookup({ account, backHref }: { account?: string; backHref?: string } = {}) {
+export function CustomerRcLookup({ account, backHref, children }: { account?: string; backHref?: string; children?: ReactNode } = {}) {
   const [reg,setReg]=useState("");
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -86,13 +86,16 @@ export function CustomerRcLookup({ account, backHref }: { account?: string; back
         {backHref&&<Link href={backHref} className="vehicle-onboarding-back">Back</Link>}
       </div>
     </div>
-    <div className="vehicle-onboarding-intro">
-      <div className="vehicle-onboarding-search">{search}</div>
-    </div>
+    <div className="vehicle-onboarding-body">
     <div className="vehicle-onboarding-art">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img data-default-artwork={!artwork||imageFailed} key={artwork?.url??"default"} src={artwork&&!imageFailed?artwork.url:"/assets/exchange-vehicles/pcp-car.webp"} alt={artwork&&!imageFailed?artwork.name:"Illustrative vehicle artwork"} onError={()=>setImageFailed(true)}/>
       {fetched&&artwork&&imageFailed&&<small>Model artwork unavailable · illustrative image</small>}
+    </div>
+    <div className="vehicle-onboarding-right">
+      <div className="vehicle-onboarding-intro"><div className="vehicle-onboarding-search">{search}</div></div>
+      {children}
+    </div>
     </div>
   </section>;
 }
