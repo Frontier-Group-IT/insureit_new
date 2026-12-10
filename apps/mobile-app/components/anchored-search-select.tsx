@@ -67,6 +67,10 @@ export function AnchoredSearchSelect({
   selectedLogo?: ImageSourcePropType | null;
 }) {
   const inline = inlineInput;
+  // Add Vehicle keeps the search and results in normal form flow. Unlike an
+  // absolute-positioned modal, this panel cannot detach from its field when
+  // iOS/Android changes the viewport for the keyboard.
+  const scrollAnchored = keyboardAwareOverlay && !inline;
   const scrollOffset = useContext(InlineSelectorScrollContext);
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
@@ -87,18 +91,18 @@ export function AnchoredSearchSelect({
   }, []);
 
   useEffect(() => {
-    if (!open || (fixedInput && !keyboardAwareOverlay) || inline) return;
+    if (!open || fixedInput || inline || scrollAnchored) return;
     const frame = measureAnchor();
     return () => cancelAnimationFrame(frame);
-  }, [open, fixedInput, inline, keyboardAwareOverlay, measureAnchor]);
+  }, [open, fixedInput, inline, scrollAnchored, measureAnchor]);
 
   // The keyboard and scroll-aware Customer Add Vehicle picker must remeasure its
   // actual field after keyboard-induced resizing, not reuse pre-keyboard coordinates.
   useEffect(() => {
-    if (!open || !keyboardAwareOverlay || inline) return;
+    if (!open || !keyboardAwareOverlay || inline || scrollAnchored) return;
     const frame = measureAnchor();
     return () => cancelAnimationFrame(frame);
-  }, [open, keyboardAwareOverlay, inline, keyboardTop, viewport.height, viewport.width, scrollOffset, measureAnchor]);
+  }, [open, keyboardAwareOverlay, inline, scrollAnchored, keyboardTop, viewport.height, viewport.width, scrollOffset, measureAnchor]);
 
   useEffect(() => {
     if (!inline || !open) return;
@@ -107,10 +111,10 @@ export function AnchoredSearchSelect({
   }, [inline, open, keyboardTop, keyboardHeight, scrollOffset, viewport.height, viewport.width, measureAnchor]);
 
   useEffect(() => {
-    if (!inline || !open) return;
+    if ((!inline && !scrollAnchored) || !open) return;
     const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [inline, open]);
+  }, [inline, scrollAnchored, open]);
 
   useEffect(() => {
     const update = (event: import('react-native').KeyboardEvent) => { setKeyboardHeight(event.endCoordinates.height); setKeyboardTop(event.endCoordinates.screenY); };
@@ -140,6 +144,7 @@ export function AnchoredSearchSelect({
       closeSelector();
       return;
     }
+    if (scrollAnchored) { onToggle(); return; }
     if (inline) { measureAnchor(); onToggle(); return; }
     anchorRef.current?.measureInWindow((x, y, width, height) => {
       if (width > 0 && height > 0) setAnchor({ x, y, width, height });
@@ -210,7 +215,7 @@ export function AnchoredSearchSelect({
             </View>
   );
   const optionList = (
-    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline} nestedScrollEnabled={inline} style={[styles.options, inline && { maxHeight: inlineResultsHeight }]}>
+    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline || scrollAnchored} nestedScrollEnabled={inline || scrollAnchored} style={[styles.options, inline && { maxHeight: inlineResultsHeight }, scrollAnchored && { maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28)) }]}>
               {allowCustomValue && customValue && !hasExactOption && onCustomValue ? (
                 <Pressable
                   accessibilityRole="button"
@@ -285,10 +290,16 @@ export function AnchoredSearchSelect({
           <MaterialCommunityIcons name={inline && open ? 'close' : 'format-list-bulleted'} size={20} color={palette.navy} />
         </Pressable>
       </View>
+      {scrollAnchored && open ? (
+        <View style={styles.belowFieldResults}>
+          {searchField}
+          {optionList}
+        </View>
+      ) : null}
       {inline && open && inlineResultsHeight >= 24 ? <View style={styles.inlineResults}>{optionList}</View> : null}
       {inline && open && inlineResultsHeight < 24 ? <Text style={styles.inlineHint}>Scroll the form or hide the keyboard to see results.</Text> : null}
 
-      {!inline && (!fixedInput || open) ? <Modal
+      {!inline && !scrollAnchored && (!fixedInput || open) ? <Modal
         visible={open}
         transparent
         animationType="none"
@@ -341,6 +352,7 @@ const styles = StyleSheet.create({
   stableInputShell: { height: 48, minHeight: 48, flexShrink: 0 },
   stableSearchText: { flex: 1, minWidth: 0, height: 44, paddingVertical: 0, paddingHorizontal: 0, color: palette.navy, fontSize: 12.1, fontWeight: '700' },
   inlineResults: { borderRadius: 12, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  belowFieldResults: { borderRadius: 12, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.09, shadowRadius: 8, elevation: 3 },
   inlineHint: { color: '#607089', fontSize: 11, paddingHorizontal: 4 },
   fixedMenu: { borderWidth: 0, borderRadius: 11 },
   anchorAtFieldMenu: { borderWidth: 1, borderColor: '#C8D9EF', borderRadius: 12, backgroundColor: '#FFFFFF' },
