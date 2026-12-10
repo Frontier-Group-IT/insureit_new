@@ -7,13 +7,13 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, CarFront, ChevronDown, Clock3, FileText, Plus, RotateCcw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  RegisterEmpty,
   RegisterPagination,
   RegisterSelect,
   RegisterStatusPill,
   RegisterViewTabs,
 } from "@/components/broker-register";
 import { PolicyIntakeOcrRetryButton } from "@/components/policy-intake-ocr-retry-button";
+import { PolicyIntakeEmptyState } from "@/components/policy-intake-empty-state";
 import type { PolicyIntakeOcrField } from "@/app/policy-intakes/ocr-actions";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { policyIntakeBucket, type IntakeStatusBucket } from "@/lib/policy-intake-status-buckets";
@@ -313,7 +313,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
       </div>
     </div>
 
-    <div className={`flex-1 p-3 md:hidden ${!pageRows.length ? "flex flex-col justify-center" : ""}`}>{pageRows.map((row) => <div key={row.id} className={`mb-2 rounded-xl border border-[#E2E8F0] p-3 ${rowTones[row.status] ?? "bg-white"}`}><Link href={`/policy-intakes/${row.id}`} className="block"><div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-1.5">{getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> : null}<p className="text-[10px] font-bold text-[#17365D]">{row.intake_number}</p></div><p className="mt-1 text-[9px] text-[#475569]">{field(row, "vehicle_registration_number") || row.customer_mobile}</p></div><IntakeStatusBadge row={row} /></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[8.5px] text-[#64748B]"><p><span className="font-semibold text-[#334155]">Source:</span> {row.lead_source_name}</p><p><span className="font-semibold text-[#334155]">Policy type:</span> {policyTypeLabel(resolvedPolicyType(row))}</p><p><span className="font-semibold text-[#334155]">Intake type:</span> {intakeTypeLabel(row)}</p><p><span className="font-semibold text-[#334155]">Details:</span> {detailLabel(row)}</p><p><span className="font-semibold text-[#334155]">Document:</span> {isProposal(row)?"Proposal form":"Policy copy"}</p><p className="col-span-2"><span className="font-semibold text-[#334155]">Submitted by:</span> <span className="font-semibold text-[#334155]">{row.submitted_by_name}</span> · {formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></div></Link>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="mt-2" /> : null}</div>)}{!pageRows.length ? <RegisterEmpty title="No matching policy intakes" description="Adjust the filters or status view." /> : null}</div>
+    <div className={`flex-1 p-3 md:hidden ${!pageRows.length ? "flex flex-col justify-center" : ""}`}>{pageRows.map((row) => <div key={row.id} className={`mb-2 rounded-xl border border-[#E2E8F0] p-3 ${rowTones[row.status] ?? "bg-white"}`}><Link href={`/policy-intakes/${row.id}`} className="block"><div className="flex items-start justify-between gap-2"><div><div className="flex items-center gap-1.5">{getInsurerLogo(field(row, "insurer_name")) ? <img src={getInsurerLogo(field(row, "insurer_name"))!} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> : null}<p className="text-[10px] font-bold text-[#17365D]">{row.intake_number}</p></div><p className="mt-1 text-[9px] text-[#475569]">{field(row, "vehicle_registration_number") || row.customer_mobile}</p></div><IntakeStatusBadge row={row} /></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[8.5px] text-[#64748B]"><p><span className="font-semibold text-[#334155]">Source:</span> {row.lead_source_name}</p><p><span className="font-semibold text-[#334155]">Policy type:</span> {policyTypeLabel(resolvedPolicyType(row))}</p><p><span className="font-semibold text-[#334155]">Intake type:</span> {intakeTypeLabel(row)}</p><p><span className="font-semibold text-[#334155]">Details:</span> {detailLabel(row)}</p><p><span className="font-semibold text-[#334155]">Document:</span> {isProposal(row)?"Proposal form":"Policy copy"}</p><p className="col-span-2"><span className="font-semibold text-[#334155]">Submitted by:</span> <span className="font-semibold text-[#334155]">{row.submitted_by_name}</span> · {formatDateTime(view === "completed" && row.finalized_at ? row.finalized_at : row.created_at)}</p></div></Link>{reviewer && canRetryOcr(row) ? <PolicyIntakeOcrRetryButton id={row.id} compact className="mt-2" /> : null}</div>)}{!pageRows.length ? <PolicyIntakeEmptyState /> : null}</div>
 
     <div className="hidden min-w-0 flex-1 flex-col overflow-x-auto md:flex">
       <table className="w-full min-w-[1500px] table-fixed text-left text-[10px] text-[#334155]">
@@ -335,7 +335,7 @@ export function PolicyIntakeWorkspace({ rows, reviewer, creator, currentProfileI
           <td className="px-2.5 py-1.5"><Link href={`/policy-intakes/${row.id}`} onClick={event=>event.stopPropagation()} aria-label={`View policy intake ${row.intake_number}`} className="inline-flex min-h-8 items-center rounded-lg px-1.5 font-semibold text-[#1554A3] underline-offset-2 motion-safe:transition-[background-color,color,transform] motion-safe:duration-200 hover:bg-[#EDF4FF] hover:underline motion-safe:hover:translate-x-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1554A3]">View</Link></td>
         </tr>)}</tbody>
       </table>
-      {!pageRows.length ? <div className="flex flex-1 flex-col justify-center"><RegisterEmpty title="No matching policy intakes" description="Adjust the search, lead source, detail state, date range or status view." /></div> : null}
+      {!pageRows.length ? <div className="flex flex-1 flex-col justify-center"><PolicyIntakeEmptyState /></div> : null}
     </div>
     <RegisterPagination pageRows={pageRows.length} filteredRows={filtered.length} safePage={safePage} totalPages={totalPages} pageSize={pageSize} onPrevious={() => setPage(Math.max(1, safePage - 1))} onNext={() => setPage(Math.min(totalPages, safePage + 1))} />
   </section>;
