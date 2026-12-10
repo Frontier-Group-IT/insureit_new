@@ -16,11 +16,11 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  animation: intakeDotBreathing 4.2s ease-in-out infinite;
+  animation: intakeDotBreathing 3.2s ease-in-out infinite;
 }
 .fetchedDot::after { content: none; }
 .reviewDot { background: currentColor; opacity: .7; }
-.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 5.2s ease-in-out infinite; }
+.sectionIcon { display: inline-flex; animation: intakeDetailIconFloat 3.8s ease-in-out infinite; }
 .sectionNumber { }
 .submitterDot {
   display: inline-block;
@@ -29,7 +29,7 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: #2c7ac9;
-  animation: intakeDotBreathing 4.2s ease-in-out infinite;
+  animation: intakeDotBreathing 3.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .fetchedBadge, .fetchedDot, .fetchedDot::after, .reviewDot, .sectionIcon,
