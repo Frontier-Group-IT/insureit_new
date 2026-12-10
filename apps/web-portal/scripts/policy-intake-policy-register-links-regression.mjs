@@ -70,6 +70,14 @@ assert(!quickLinks.includes("Clock3"), "In Review must not render a separate sta
 assert(!quickLinks.includes("ChevronRight"), "Policy Intake status links must not add chevrons that waste header space");
 
 const queue = read("components/policy-intake-workspace.tsx");
+assert(queue.includes("function resolvedPolicyType("), "Queue must resolve legacy intake type from explicit OCR policy evidence");
+assert(queue.includes('if (row.ocr_status !== "completed") return null'), "Do not infer policy category from pending OCR");
+assert(queue.includes('field(row, "policy_product")'), "Use OCR policy product evidence for historical records");
+assert(queue.includes('candidates.length === 1'), "Ambiguous categories must remain unclassified");
+assert(queue.includes("policyTypeLabel(resolvedPolicyType(row))"), "Desktop and mobile must show the resolved policy category");
+assert(queue.includes(">Type unavailable</p>"), "Unclassified legacy records must not be mislabeled Historical");
+assert(!queue.includes('>Historical</p>'), "Remove misleading Historical policy type subtitle");
+
 assert(queue.includes('aria-label="Policy intake status filters"'), "Queue status filters retain accessible group label");
 for (const style of ["[&>div]:!border-0", "[&>div]:!bg-transparent", "[&>div]:!rounded-none", "[&>div]:!p-0", "[&>div]:!flex-wrap", "[&>div]:!overflow-visible"]) {
   assert(queue.includes(style), "Status filter group must have no outer border and remain visible: "+style);
