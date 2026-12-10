@@ -5,7 +5,7 @@ export function PolicyIntakeEmptyState() {
   return (
     <div role="status" className="flex w-full min-w-0 flex-col items-center justify-center px-5 py-10 text-center sm:px-8 sm:py-12">
       <img
-        src="/images/policy-intake-empty-3d.webp"
+        src="/assets/3D%20Blue%20Clipboard%20Inspection%20Icon.png"
         alt=""
         aria-hidden="true"
         width={237}
