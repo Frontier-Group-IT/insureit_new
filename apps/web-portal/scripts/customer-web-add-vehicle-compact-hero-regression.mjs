@@ -93,3 +93,17 @@ assert.ok(!css.includes('a:not(:last-child):after'), "The last step must retain 
 assert.ok(css.includes('.vehicle-onboarding-unified-card .vehicle-onboarding-steps{padding:8px 6px 10px;border:0;background:transparent'), "Timeline has no background card or border");
 assert.ok(component.includes('className="vehicle-onboarding-header-right"'), "Model and Back share the heading row");
 console.log("Customer web Add Vehicle RC/button/timeline/header regression passed");
+
+ 
+// Balanced layout: full-height vehicle image left, same-width RC search above Vehicle Ownership right.
+assert.ok(component.includes('className="vehicle-onboarding-body"'), "Vehicle preview and right column share one grid");
+assert.ok(component.includes('className="vehicle-onboarding-right"'), "RC Fetch and ownership have a common right column");
+assert.ok(component.indexOf('className="vehicle-onboarding-art"') < component.indexOf('className="vehicle-onboarding-right"'), "Vehicle artwork precedes the right-side search and details");
+assert.ok(component.includes('{children}'), "The lookup wrapper must render Vehicle Ownership below search");
+assert.ok(page.includes('</CustomerRcLookup>'), "Vehicle Ownership is nested under the same RC lookup column");
+assert.ok(page.indexOf('id="vehicle-onboarding-section-0"') < page.indexOf('</CustomerRcLookup>'), "Vehicle Ownership remains within the right column");
+assert.ok(css.includes('grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch'), "Desktop left and right columns are exactly 50/50 and equal height");
+assert.ok(css.includes('.vehicle-onboarding-body .vehicle-onboarding-search{max-width:none;width:100%'), "Fetch card matches Vehicle Details width");
+assert.ok(css.includes('.vehicle-onboarding-cards .vehicle-onboarding-fields{grid-template-columns:repeat(3,minmax(0,1fr))}'), "Specification and compliance fields use three desktop columns");
+assert.ok(css.includes('@container customer-workspace (max-width:760px)'), "Layout stacks on smaller screens");
+console.log("Customer Add Vehicle balanced preview layout regression passed");

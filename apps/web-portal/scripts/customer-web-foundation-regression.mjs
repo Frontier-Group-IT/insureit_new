@@ -373,7 +373,9 @@ assert(addVehicleForm.includes("return { ...await action(previous, data) }"), "I
 const vehicleOnboardingCss = read("app/customer/(protected)/add-vehicle/vehicle-onboarding.css");
 const vehicleRc = read("components/customer-portal/customer-rc-lookup.tsx");
 const vehiclePreview = read("app/api/customer/vehicle-image-preview/route.ts");
-assert(addVehiclePage.includes("vehicle-onboarding-cards") && vehicleOnboardingCss.includes("repeat(3,minmax(0,1fr))"), "Add Vehicle desktop uses three equal cards");
+assert(addVehiclePage.includes("vehicle-onboarding-cards") && vehicleOnboardingCss.includes(".vehicle-onboarding-cards .vehicle-onboarding-fields{grid-template-columns:repeat(3,minmax(0,1fr))}"), "Add Vehicle specification and compliance fields use three equal columns");
+assert(addVehiclePage.includes("</CustomerRcLookup>") && addVehiclePage.indexOf('id="vehicle-onboarding-section-0"') < addVehiclePage.indexOf("</CustomerRcLookup>"), "Vehicle Ownership stays under the right-side RC Fetch");
+assert(vehicleOnboardingCss.includes(".vehicle-onboarding-body .vehicle-onboarding-search{max-width:none;width:100%"), "RC Fetch width matches Vehicle Ownership");
 for (const field of ["make","model","year","registrationDate","class","chassis","engine","fuel","capacityGvw","capacityEngine","capacitySeating","fitnessDate","pucDate","roadTaxDate","nationalPermitDate","localPermitDate"]) assert(addVehiclePage.includes('"'+field+'"'), "Existing vehicle field retained: "+field);
 assert(addVehiclePage.includes("create_customer_vehicle_v2"), "Preserve canonical vehicle save RPC");
 assert(vehicleRc.includes('name="registration"') && !addVehiclePage.includes("vehicle-onboarding-registration-display") && !vehicleRc.includes("vehicle-onboarding-registration-display"), "Single submitted RC registration field without duplicated ownership display");

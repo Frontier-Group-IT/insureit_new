@@ -77,12 +77,8 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
     <CustomerAccountTabs accounts={accounts} selectedId={account.id} pathname="/customer/add-vehicle"/>
     <CustomerVehicleForm action={save}>
       <div className="vehicle-onboarding-unified-card">
-      <CustomerRcLookup account={account.id} backHref={"/customer/vehicles?account="+encodeURIComponent(account.id)}/>
-      <div className="vehicle-onboarding-steps" aria-label="Vehicle onboarding sections">
-        {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+i} key={name}><span>{i+1}</span>{name}</a>)}
-      </div>
+      <CustomerRcLookup account={account.id} backHref={"/customer/vehicles?account="+encodeURIComponent(account.id)}>
       <input type="hidden" name="account" value={account.id}/>
-      <div className="vehicle-onboarding-cards">
       <section id="vehicle-onboarding-section-0" className="vehicle-onboarding-card vehicle-onboarding-ownership">
         <div className="vehicle-onboarding-card-header"><span><UserRound aria-hidden="true"/></span><div><h2>Vehicle Ownership</h2><p>Owner and registration details</p></div></div>
         <div className="vehicle-onboarding-fields">
@@ -93,6 +89,11 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
           <label className={label}>Class *<select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
         </div>
       </section>
+      </CustomerRcLookup>
+      <div className="vehicle-onboarding-steps" aria-label="Vehicle onboarding sections">
+        {sections.map((name,i)=><a href={"#vehicle-onboarding-section-"+i} key={name}><span>{i+1}</span>{name}</a>)}
+      </div>
+      <div className="vehicle-onboarding-cards">
       <section id="vehicle-onboarding-section-1" className="vehicle-onboarding-card vehicle-onboarding-specification">
         <div className="vehicle-onboarding-card-header"><span><CarFront aria-hidden="true"/></span><div><h2>Vehicle Specification</h2><p>Chassis, engine and capacity details</p></div></div>
         <div className="vehicle-onboarding-fields">
