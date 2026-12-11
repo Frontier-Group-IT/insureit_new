@@ -29,9 +29,9 @@ assert.doesNotMatch(voice,/<Play className=/, "Remove redundant blue play icon f
 assert.match(spot, /<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\}/);
 assert.match(spot, /voiceNote=\{<CustomerClaimVoiceRecorder claimId=\{claim.id\}/, "Customer spot page injects voice recorder into Claim Documents without creating a second card.");
 assert.match(evidence, /voiceNote\?:ReactNode/, "The optional voice-note slot preserves all other claim-evidence views.");
-assert.match(evidence, /voiceNote \? "grid gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch"/, "Customer multi upload and voice note share one row on desktop and stack on mobile.");
-assert.match(evidence, /\{voiceNote \? <div className="min-w-0">\{voiceNote\}<\/div>/, "Voice recorder remains an independent control.");
-assert.match(stage, /<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\}/);
+assert.match(evidence, /voiceNote \? "grid min-w-0 gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch"/, "Customer multi upload and voice note share one row on desktop and stack on mobile.");
+assert.match(evidence, /\{voiceNote \? <div className="min-w-0 h-full">\{voiceNote\}<\/div>/, "Voice recorder remains an independent control.");
+assert.match(stage, /voiceNote=\{<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\} pairedLayout/, "Existing customer claim stage uses paired layout.");
 assert.match(completed, /<CustomerClaimVoiceRecorder documents=\{spotDocuments\} claimId=\{claimId\} accountId=\{accountId\} allowUpload=\{false\}/, "Completed stages show voice notes without editing.");
 assert.match(header, /rounded-lg bg-white text-\[#17365D\] shadow-/, "All six Claim Journey summary tiles use opaque white.");
 
