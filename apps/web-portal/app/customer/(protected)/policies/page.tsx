@@ -6,8 +6,7 @@ import { CustomerPolicyAnimatedSearch } from "./customer-policy-animated-search"
 import { PolicyStatusDropdown } from "./policy-status-sliding-filter";
 import Link from "next/link";
 import { CustomerPolicyClickableRow } from "./customer-policy-clickable-row";
-import { CalendarDays, CarFront, FileText, Clock3, Plus } from "lucide-react";
-import { CustomerVehicleArtwork } from "@/components/customer-portal/customer-vehicle-artwork";
+import { FileText, Clock3, Plus } from "lucide-react";
 import { getStaticInsurerLogo } from "@/lib/insurer-logo";
 import {
   CustomerAccountTabs,
@@ -122,65 +121,53 @@ export default async function CustomerPoliciesPage({
         </div>
       ) : (
         <>
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[1050px] table-fixed border-collapse text-left text-[11px] text-[#233654]">
+          <div className="mx-3 mt-3 hidden overflow-x-auto rounded-xl border border-[#E2EAF5] lg:block sm:mx-4">
+            <table className="w-full min-w-[1010px] table-fixed border-collapse text-center text-[11px] text-[#233654]">
               <colgroup>
-                <col className="w-[42px]"/>
-                <col className="w-[190px]"/>
-                <col className="w-[225px]"/>
-                <col className="w-[95px]"/>
-                <col className="w-[185px]"/>
-                <col className="w-[105px]"/>
-                <col className="w-[105px]"/>
-                <col className="w-[103px]"/>
+                <col className="w-[23%]"/>
+                <col className="w-[21%]"/>
+                <col className="w-[11%]"/>
+                <col className="w-[24%]"/>
+                <col className="w-[11%]"/>
+                <col className="w-[10%]"/>
               </colgroup>
-              <thead className="bg-white text-[10px] font-bold text-[#14213E]">
+              <thead className="bg-[#F4F7FB] text-[11px] font-semibold uppercase tracking-wide text-[#7188A8]">
                 <tr>
-                  {["#", "Policy / Product", "Vehicle / Asset", "Insurer", "Validity", "Status", "Net Premium", "Source"].map((heading) => <th key={heading} scope="col" className={`whitespace-nowrap border-b border-[#E2E8F0] px-2.5 py-2.5 ${["#", "Insurer", "Net Premium", "Source"].includes(heading) ? "text-center" : ""}`}>{heading}</th>)}
+                  {["Policy / Product", "Vehicle / Asset", "Insurer", "Validity", "Status", "Source"].map((heading) => <th key={heading} scope="col" className="whitespace-nowrap border-b border-[#E2EAF5] px-3 py-3">{heading}</th>)}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8EDF4]">
-                {sourceFilteredRows.map((policy, index) => {
+              <tbody className="divide-y divide-[#E2EAF5]">
+                {sourceFilteredRows.map((policy) => {
                   const status = customerPolicyTone(policy.end_date);
                   const logo = getStaticInsurerLogo(policy.insurer_name);
                   const href = `/customer/policies/${policy.id}?${new URLSearchParams({ account: account.id, source: policy.source })}`;
                   return (
                     <CustomerPolicyClickableRow key={`${policy.source}:${policy.id}`} href={href}>
-                      <td className="px-2 py-2 text-center">
-                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#F1F4F8] px-1 text-[10px] font-bold text-[#1B3150]">{index + 1}</span>
-                      </td>
-                      <td className="min-w-0 px-2.5 py-2">
+                      <td className="min-w-0 px-3 py-2.5 text-left">
                         <Link href={href} className="block min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#267AFF] focus-visible:outline-offset-2" aria-label={`View policy ${policy.policy_no}`}>
                           <p className="truncate text-[11px] font-bold leading-4 text-[#14284A]">{policy.business_line || "Motor"} <span className="font-medium">· {policy.policy_product || policy.policy_type || "Policy"}</span></p>
                           <p className="mt-0.5 truncate text-[10px] leading-4 text-[#65758D]" title={policy.policy_no}>{policy.policy_no}</p>
                         </Link>
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="px-3 py-2.5 text-left">
                         <div className="flex min-w-0 items-center gap-2">
-                          <div className="flex h-10 w-[65px] shrink-0 items-center justify-center">
-                            {policy.vehicle_id
-                              ? <CustomerVehicleArtwork accountId={account.id} vehicleId={policy.vehicle_id} model={policy.vehicle_model || policy.vehicle_no || "Vehicle"} className="h-10 w-[65px] object-contain" fallback={<CarFront className="h-7 w-9 text-[#96A9C1]" aria-label="Vehicle image unavailable"/>}/>
-                              : <CarFront className="h-7 w-9 text-[#96A9C1]" aria-label="Vehicle image unavailable"/>}
-                          </div>
                           <ManufacturerMark make={policy.vehicle_make || ""}/>
-                          <span className="min-w-0 truncate text-[10px] font-bold text-[#14284A]" title={policy.vehicle_no || "No vehicle linked"}>{policy.vehicle_no || "—"}</span>
+                          <span className="min-w-0 truncate text-[12px] font-bold text-[#14284A]" title={policy.vehicle_no || "No vehicle linked"}>{policy.vehicle_no || "—"}</span>
                         </div>
                       </td>
-                      <td className="px-2 py-2 text-center" title={policy.insurer_name || "Insurer unavailable"}>
+                      <td className="px-3 py-2.5 text-center" title={policy.insurer_name || "Insurer unavailable"}>
                         {logo ? <img src={logo} alt={policy.insurer_name || "Insurer"} className="customer-register-logo mx-auto h-7 w-7 object-contain" /> : <span role="img" aria-label={policy.insurer_name || "Insurer unavailable"} className="mx-auto flex h-7 w-7 items-center justify-center rounded-lg bg-[#EDF2F8] text-[#506786]"><FileText className="h-4 w-4" /></span>}
                       </td>
-                      <td className="px-2 py-2">
+                      <td className="px-3 py-2.5 text-left">
                         <div className="flex items-center gap-2">
-                          <CalendarDays className="h-4 w-4 shrink-0 text-[#6B809F]" aria-hidden="true"/>
                           <div className="min-w-0">
                             <p className="whitespace-nowrap text-[10px] font-medium leading-4 text-[#263B59]">{formatCustomerDate(policy.start_date)} – {formatCustomerDate(policy.end_date)}</p>
                             <p className="text-[9px] leading-4 text-[#7A8CA4]">{status.days < 0 ? `${Math.abs(status.days)} days expired` : `${status.days} days left`}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-2 py-2"><StatusPill tone={status.tone}>{status.tone === "due" ? "Due" : status.tone}</StatusPill></td>
-                      <td className="whitespace-nowrap px-2 py-2 text-center text-[11px] font-semibold text-[#263B59]" title="Verified net premium is not provided by the customer policy API">—</td>
-                      <td className="px-2 py-2 text-center">
+                      <td className="px-3 py-2.5"><StatusPill tone={status.tone}>{status.tone === "due" ? "Due" : status.tone}</StatusPill></td>
+                      <td className="px-3 py-2.5 text-center">
                         <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#EAF3FF] px-2.5 py-1 text-[9px] font-bold uppercase text-[#23558D]">{policy.source === "external" ? "External" : "Internal"}</span>
                       </td>
                     </CustomerPolicyClickableRow>
@@ -205,7 +192,6 @@ export default async function CustomerPoliciesPage({
                   <div className="mt-2 flex items-center gap-2 text-[12px] text-[#526682]">
                     {logo ? <img src={logo} alt="" className="h-6 w-6 object-contain" /> : null}
                     <span className="min-w-0 flex-1" aria-label={policy.insurer_name || "Insurer unavailable"} />
-                    <span className="font-semibold" title="Verified net premium is not provided by the customer policy API">—</span>
                   </div>
                   <p className="mt-1 text-[11px] text-[#8A9AB0]">{formatCustomerDate(policy.start_date)} – {formatCustomerDate(policy.end_date)} · {policy.source === "external" ? "External" : "Internal"}</p>
                 </Link>
