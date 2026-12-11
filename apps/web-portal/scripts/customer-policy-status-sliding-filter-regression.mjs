@@ -43,7 +43,7 @@ assert.doesNotMatch(page, /<CustomerVehicleArtwork|<CarFront/);
 assert.doesNotMatch(page, /\{index \+ 1\}/);
 assert.doesNotMatch(page, /Verified net premium is not provided by the customer policy API/);
 assert.match(page, /<ManufacturerMark make=\{policy\.vehicle_make \|\| ""\}/);
-assert.match(page, /<CalendarDays className=/);
+assert.doesNotMatch(page, /CalendarDays|<CalendarDays/, "Validity dates must display without a calendar icon.");
 assert.match(page, /<StatusPill tone=\{status\.tone\}>/);
 assert.match(page, /policy\.source === "external" \? "External" : "Internal"/);
 assert.match(page, /<CustomerPolicyClickableRow key=/);
