@@ -162,6 +162,7 @@ function parseMagmaPrivateCar(t){
    extraction_method:'native_pdf_text',review_required:true,auto_finalize_allowed:false,
    checks,warnings:missing.map(k=>'Review required: '+k),fields,
    premium_components:{od,tp,net,gst,gross,cpa,basicOd,odAddons:addons,ncb,basicTp,paidDriver,
+     ...(tuvT8Diesel?{unnamedPa:tuvUnnamedPa}:{}),
      taxRegime:taxSplit?'CGST_SGST':taxIntegrated?'IGST':'unverified',cgst,sgst,igst},
    error_code:missing.length?'needs_review_or_unsupported':undefined};
 }
