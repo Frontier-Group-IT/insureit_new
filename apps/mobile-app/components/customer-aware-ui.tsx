@@ -4,8 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import {
   Children,
   isValidElement,
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -23,7 +25,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InlineSelectorScrollContext } from '@/components/anchored-search-select';
+import { InlineSelectorScrollContext, VehicleSelectorOverlayContext, type VehicleOverlayBounds, type VehicleOverlayEntry } from '@/components/anchored-search-select';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
 import { BrandLogo } from '@/components/first-look';
 import { CustomerPageSkeleton } from '@/components/customer-page-skeleton';
@@ -113,7 +115,9 @@ function CustomerFixedScreen({
   const [selectorScrollOffset, setSelectorScrollOffset] = useState(0);
   const addPolicyPage = pathname === '/customer/add-policy';
   const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable';
+  const addVehiclePage = pathname === '/customer/add-vehicle';
   const stableVehicleSelector = pathname === '/customer/add-vehicle' && keyboardLayout === 'stable';
+  const trackSelectorScroll = addPolicyPage || addVehiclePage;
   const stableSelector = stablePolicySelector || stableVehicleSelector;
   const showBackButton = showBackNavigation && pathname !== '/customer/home';
   const loadingOnly = isValidElement(children) && children.type === CustomerPageSkeleton;
@@ -275,6 +279,7 @@ function CustomerFixedScreen({
 
           {split.floating}
 
+          <VehicleScrollOverlayHost enabled={addVehiclePage} scrollOffset={selectorScrollOffset}>
           <ScrollView
             onTouchStart={(event) => traceStartClaimTouch('scroll-body', event)}
             style={[baseStyles.screen, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface]}
@@ -285,23 +290,27 @@ function CustomerFixedScreen({
               profilePage && localStyles.profileScrollBody,
               legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
+              addVehiclePage && !keyboardVisible && { paddingBottom: 24 },
               stablePolicySelector && Platform.OS === 'android' && keyboardVisible && { paddingBottom: Math.max(156, keyboardHeight + 24) },
             ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={showVerticalScrollIndicator}
             stickyHeaderIndices={legalDocumentPage ? [0] : undefined}
             automaticallyAdjustKeyboardInsets={!stableSelector}
-            onScroll={addPolicyPage ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : undefined}
-            scrollEventThrottle={addPolicyPage ? 16 : undefined}
+            onScroll={trackSelectorScroll ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : undefined}
+            scrollEventThrottle={trackSelectorScroll ? 16 : undefined}
+            removeClippedSubviews={addVehiclePage ? false : undefined}
           >
-            {addPolicyPage ? <InlineSelectorScrollContext.Provider value={selectorScrollOffset}>{split.body}</InlineSelectorScrollContext.Provider> : split.body}
+            {trackSelectorScroll ? <InlineSelectorScrollContext.Provider value={selectorScrollOffset}>{split.body}</InlineSelectorScrollContext.Provider> : split.body}
           </ScrollView>
+          </VehicleScrollOverlayHost>
 
           {!keyboardVisible && customerContext !== undefined ? (
             <BaseUniversalBottomTabs
               role="customer"
               pathname={pathname}
               bottomInset={insets.bottom}
+              inFlow={addVehiclePage}
               customerContext={customerContext}
             />
           ) : null}
@@ -309,6 +318,68 @@ function CustomerFixedScreen({
       </SafeAreaView>
     </>
   );
+}
+
+// The Add Vehicle scroll body occupies only the space above the real in-flow
+// bottom tabs. A separate clipped overlay sibling lets the native ScrollView
+// receive gestures everywhere except the menu itself.
+function VehicleScrollOverlayHost({ enabled, scrollOffset, children }: { enabled: boolean; scrollOffset: number; children: ReactNode }) {
+  if (!enabled) return <>{children}</>;
+  return <VehicleScrollOverlayBody scrollOffset={scrollOffset}>{children}</VehicleScrollOverlayBody>;
+}
+
+function VehicleScrollOverlayBody({ scrollOffset, children }: { scrollOffset: number; children: ReactNode }) {
+  const hostRef = useRef<View>(null);
+  const [bounds, setBounds] = useState<VehicleOverlayBounds | null>(null);
+  const [entry, setEntry] = useState<VehicleOverlayEntry | null>(null);
+  const gesture = useRef<{ x: number; y: number; offset: number; entry: VehicleOverlayEntry | null; moved: boolean } | null>(null);
+  const publish = useCallback((next: VehicleOverlayEntry) => setEntry(next), []);
+  const clear = useCallback((owner: object) => setEntry(current => current?.owner === owner ? null : current), []);
+  const context = useMemo(() => ({ bounds, publish, clear }), [bounds, publish, clear]);
+  const measureHost = useCallback(() => {
+    hostRef.current?.measureInWindow((x, y, width, height) => {
+      if (width <= 0 || height <= 0) return;
+      setBounds(previous => previous && previous.x === x && previous.y === y && previous.width === width && previous.height === height ? previous : { x, y, width, height });
+    });
+  }, []);
+  useEffect(() => {
+    const frame = requestAnimationFrame(measureHost);
+    return () => cancelAnimationFrame(frame);
+  }, [measureHost]);
+
+  // Only a stationary touch outside the anchor dismisses the menu. Dragging
+  // the page never dismisses it; touches within the menu are on its sibling.
+  function beginTouch(event: GestureResponderEvent) {
+    const { pageX, pageY } = event.nativeEvent;
+    gesture.current = { x: pageX, y: pageY, offset: scrollOffset, entry, moved: false };
+  }
+  function moveTouch(event: GestureResponderEvent) {
+    const start = gesture.current;
+    if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) start.moved = true;
+  }
+  function endTouch(event: GestureResponderEvent) {
+    const start = gesture.current;
+    gesture.current = null;
+    if (!start?.entry || start.moved || Math.abs(scrollOffset - start.offset) > 2 || entry?.owner !== start.entry.owner) return;
+    const { pageX, pageY } = event.nativeEvent;
+    if (Math.hypot(pageX - start.x, pageY - start.y) > 8) return;
+    const a = start.entry.anchor;
+    // Leave the anchor to its own toggle control. Allow for small differences
+    // between Android window and touch coordinates at the status bar.
+    if (pageX >= a.x - 8 && pageX <= a.x + a.width + 8 && pageY >= a.y - 48 && pageY <= a.y + a.height + 48) return;
+    start.entry.dismiss();
+  }
+
+  return <View style={localStyles.vehicleOverlayBody}>
+    <VehicleSelectorOverlayContext.Provider value={context}>
+      <View style={localStyles.vehicleScrollTouchArea} onTouchStart={beginTouch} onTouchMove={moveTouch} onTouchEnd={endTouch} onTouchCancel={() => { gesture.current = null; }}>
+        {children}
+      </View>
+    </VehicleSelectorOverlayContext.Provider>
+    <View ref={hostRef} collapsable={false} pointerEvents="box-none" onLayout={() => { measureHost(); }} style={localStyles.vehicleOverlayLayer}>
+      {entry?.content}
+    </View>
+  </View>;
 }
 
 function splitCustomerChildren(
@@ -434,6 +505,9 @@ const localStyles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 156,
   },
+  vehicleOverlayBody: { flex: 1, position: 'relative', overflow: 'hidden' },
+  vehicleScrollTouchArea: { flex: 1 },
+  vehicleOverlayLayer: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', zIndex: 10 },
   addPolicyPinnedHeading: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: '#E6ECF3', backgroundColor: '#FFFFFF' },
   addPolicyPinnedHeadingText: { color: palette.navy, fontSize: 16, lineHeight: 23, fontWeight: Platform.OS === 'ios' ? '600' : '800' },
   addPolicyScrollBody: { paddingTop: 0 },
