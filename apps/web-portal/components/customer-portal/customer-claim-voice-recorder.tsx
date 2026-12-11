@@ -88,9 +88,10 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     fileRef.current.files = transfer.files;
     formRef.current.requestSubmit();
   }
-  return <section className={`rounded-2xl border border-[#DBE4F0] bg-white shadow-sm ${pairedLayout ? "h-full min-h-[140px] p-3 flex flex-col justify-center" : "p-4 sm:p-5"}`}>
+  return <section className={`rounded-2xl border border-[#DBE4F0] bg-white shadow-sm ${pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-4 sm:p-5"}`}>
     <CustomerErrorDialog compact title="Voice note unavailable" message={error || uploadErrorNotice} onClose={() => {setError("");setUploadErrorNotice(null);}}/>
-    <div className="mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3">
+    <div className={pairedLayout ? "flex min-w-0 flex-wrap items-center justify-between gap-3" : ""}>
+    <div className={pairedLayout ? "flex min-w-0 items-center gap-2" : "mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3"}>
       <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EDF4FF] text-[#2860AD]"><Mic className="h-5 w-5" /></span>
       <h2 className="text-[17px] font-bold text-[#112B51]">Incident Voice Note</h2>
     </div>
@@ -100,6 +101,7 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
         : <button type="button" onClick={start} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white"><Mic className="h-4 w-4" /> Record Voice</button>}
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"><Upload className="h-4 w-4" /> Choose audio <input type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg" className="sr-only" onChange={event => { const file=event.target.files?.[0]; if (file) setAudioFile(file); }} /></label>
     </div> : null}
+    </div>
     {allowUpload && audioUrl && <div className="mt-3 flex flex-wrap items-center gap-2">
       <audio controls src={audioUrl} className="h-9 max-w-full" />
       <button type="button" onClick={() => setAudioFile(null)} aria-label="Delete recorded audio" className="rounded-md p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
