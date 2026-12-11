@@ -62,7 +62,7 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
             throw error;
           }
         }
-        setMessage("Final workshop bill uploaded successfully.");
+        setMessage("");
         router.refresh();
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Unable to upload workshop bill.");
@@ -75,7 +75,8 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
   const compactBilling = compact;
   return <div id={reuploadRequestId ? "claim-reupload-target" : undefined} tabIndex={reuploadRequestId ? -1 : undefined} className={`min-w-0 text-left ${reuploadRequestId ? "rounded-lg ring-2 ring-[#E2A64C] bg-[#FFF9EF]" : ""}`}>
     <p className={compactBilling ? "mb-1 text-[9px] font-semibold uppercase leading-4 tracking-[0.01em] text-[#174EA6]" : "mb-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#5673B0]"}>Bill Upload</p>
-    <div className={compactBilling ? "flex h-[34px] min-w-0 items-center gap-1.5 rounded-md border border-[#D9E3F0] bg-white px-1.5" : "flex min-h-[76px] items-center gap-2 rounded-2xl border-2 border-[#DFE5ED] bg-[#F8FAFD] px-3 py-2"}>
+    <div className={compactBilling ? "min-w-0 overflow-hidden rounded-md border border-[#D9E3F0] bg-white" : "min-w-0 overflow-hidden rounded-2xl border-2 border-[#DFE5ED] bg-[#F8FAFD]"}>
+      <div className={compactBilling ? "flex h-[34px] min-w-0 items-center gap-1.5 px-1.5" : "flex min-h-[76px] items-center gap-2 px-3 py-2"}>
       <img src="/assets/customer-claim/stages/billing.png" alt="" className={compactBilling ? "hidden h-7 w-7 shrink-0 object-contain sm:block" : "h-12 w-12 shrink-0 object-contain"} />
       <div className="min-w-0 flex-1">
         <p className={compactBilling ? "truncate whitespace-nowrap text-[10px] font-semibold text-[#102B54]" : "text-[12px] font-semibold text-[#102B54]"}>Upload final workshop bill</p>
@@ -85,8 +86,9 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
         <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="Choose final workshop bill" className="sr-only" onChange={event => selectFile(event.target.files?.[0])} />
         <button type="button" disabled={pending} onClick={() => input.current?.click()} className={compactBilling ? "flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded bg-[#164A9F] px-2 text-[10px] font-semibold text-white disabled:opacity-50" : "flex shrink-0 items-center gap-1 rounded-xl bg-[#164A9F] px-4 py-3 text-[12px] font-semibold text-white disabled:opacity-50"}><UploadCloud className="h-3.5 w-3.5"/>{pending ? "Uploading…" : "Choose File"}</button>
       </> : null}
+      </div>
+      {files.length ? <div className="space-y-1 border-t border-[#E2EAF4] px-2 py-1.5">{files.map(file=><div key={file.id} className="flex min-w-0 items-center justify-between gap-2"><a href={openFile(file.id)} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-1 text-[11px] text-[#155EEF] underline"><FileText className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{file.file_name || "Final workshop bill"}</span></a>{mode === "customer" && !readonly && accountId && file.verification_status === "pending" ? <CustomerSpotAttachmentDelete accountId={accountId} claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} stage="billing" onDeleted={id=>setDeletedIds(previous=>[...previous,id])} /> : null}{mode === "operations" && !readonly ? <RequestCustomerDocumentReuploadButton claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} /> : null}{mode === "operations" && file.verification_status !== "verified" ? <div className="w-16 shrink-0"><VerifyDocumentButton claimId={claimId} documentId={file.id} /></div> : null}{file.verification_status === "verified" ? <span className="text-[10px] font-semibold text-emerald-700">Verified</span> : null}</div>)}</div> : null}
     </div>
-    {message ? <p role="status" className="mt-1 text-[11px] text-[#315B9A]">{message}</p> : null}
-    {files.length ? <div className="mt-1 space-y-1">{files.map(file=><div key={file.id} className="flex min-w-0 items-center justify-between gap-2"><a href={openFile(file.id)} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-1 text-[11px] text-[#155EEF] underline"><FileText className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{file.file_name || "Final workshop bill"}</span></a>{mode === "customer" && !readonly && accountId && file.verification_status === "pending" ? <CustomerSpotAttachmentDelete accountId={accountId} claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} stage="billing" onDeleted={id=>setDeletedIds(previous=>[...previous,id])} /> : null}{mode === "operations" && !readonly ? <RequestCustomerDocumentReuploadButton claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} /> : null}{mode === "operations" && file.verification_status !== "verified" ? <div className="w-16 shrink-0"><VerifyDocumentButton claimId={claimId} documentId={file.id} /></div> : null}{file.verification_status === "verified" ? <span className="text-[10px] font-semibold text-emerald-700">Verified</span> : null}</div>)}</div> : null}
+    {message ? <p role="alert" className="mt-1 text-[11px] text-[#B42318]">{message}</p> : null}
   </div>;
 }
