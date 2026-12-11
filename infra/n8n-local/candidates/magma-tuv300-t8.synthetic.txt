@@ -1,0 +1,37 @@
+Magma General Insurance Limited
+PRIVATE CAR PACKAGE POLICY
+Name of Insured TEST POLICYHOLDER
+Period of Insurance 16/12/2026 TO 15/12/2027
+Vehicle Make/Model MAHINDRA & MAHINDRA / TUV300 T8
+RTO PALWAL
+Vehicle Registration No. HR 30 R 6830
+Engine No. TESTENG12345
+Chassis No. TESTCHASSIS1234567
+Date of Issue : 09/12/2026
+Policy No P0000000000/0000/000001
+INSURED MOTOR VEHICLE DETAILS AND PREMIUM COMPUTATION
+Registration No. Year of Manufacture Engine No.
+2016 TESTENG12345
+1493 7 0
+MAHINDRA & MAHINDRA TUV300 T8
+IDV (INSURED'S DECLARED VALUE)
+288017 0 0 0/0 0 288017
+OWN DAMAGE(A)
+Basic - OD 2,895.43
+Sub Total 2,895.43
+Less:
+No claim bonus 35% 1,013.40
+Sub-Total Deductions 1,013.40
+Total Own Damage Premium(A) 1,882.00
+LIABILITY(B)
+Basic - TP 3,416.00
+PA Owner Driver -SI Rs.1500000 450.00
+Personal Accident Cover-Unnamed (SI 100000 Per Persons) 350.00
+LL to Paid Driver IMT 28 50.00
+Sub Total 4,266.00
+Total Liability Premium(B) 4,266.00
+Premium Computation
+Total Package Premium(A+B) 6,148.00
+CGST @ 9% 553.32
+SGST @ 9% 553.32
+TOTAL 7,255.00
