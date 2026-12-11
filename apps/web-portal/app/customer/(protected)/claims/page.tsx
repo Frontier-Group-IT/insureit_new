@@ -1,3 +1,4 @@
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import "./customer-claims-motion.css";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, CarFront, Truck, Bike, ClipboardList, Plus, Shield, CheckCircle2, Clock3, XCircle, AlertCircle } from "lucide-react";
@@ -153,18 +154,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
           </div>
         ) : (
           <div className="claims-motion-empty flex min-h-[310px] flex-col items-center justify-center px-4 py-8 text-center" role="status">
-            <img
-              src="/assets/customer-claims/empty-state.svg"
-              alt=""
-              aria-hidden="true"
-              width={560}
-              height={290}
-              className="h-auto w-[190px] max-w-full object-contain sm:w-[245px]"
-            />
-            <h3 className="mt-1 text-[15px] font-bold text-[#15315B]">{claims.length === 0 ? "No claims yet" : "No matching claims"}</h3>
-            <p className="mt-1 max-w-sm text-[12px] leading-5 text-[#71839E]">
-              {claims.length === 0 ? "Your claims will appear here once you start one." : "Try another search."}
-            </p>
+            <RegisterEmptyState compact title={claims.length === 0 ? "No claims yet" : "No matching claims"} description={claims.length === 0 ? "Your claims will appear here once you start one." : "Try another search."} />
           </div>
         )}
 

@@ -1,3 +1,4 @@
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import "../customer-register-motion.css";
 import { PolicySourceFilter } from "./policy-source-filter";
 import { ManufacturerMark } from "../vehicles/customer-vehicles-register";
@@ -113,9 +114,7 @@ export default async function CustomerPoliciesPage({
         </div>
       {sourceFilteredRows.length === 0 ? (
         <div className="customer-policy-empty flex min-h-[280px] flex-1 flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-          <img src="/assets/customer-policies/empty-state.webp" alt="" aria-hidden="true" width={240} height={192} className="customer-policy-empty-art h-auto w-[200px] max-w-full object-contain sm:w-[240px]" />
-          <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{emptyState.title}</h3>
-          <p className="max-w-sm text-sm text-slate-500 dark:text-slate-300">{emptyState.body}</p>
+          <RegisterEmptyState compact title={emptyState.title} description={emptyState.body} />
           <Link href={{ pathname: canAddFirstPolicy ? "/customer/add-policy" : "/customer/policies", query: { account: account.id } }} className="customer-register-action inline-flex w-fit items-center justify-center rounded-xl border border-[#1253A7] px-4 py-2.5 text-sm font-semibold text-[#1253A7] dark:border-blue-400 dark:text-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
             {canAddFirstPolicy ? "Add Policy" : query || sourceFilter !== "all" ? "Clear Filters" : "View All Policies"}
           </Link>

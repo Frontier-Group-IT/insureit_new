@@ -39,7 +39,8 @@ assert.match(wrapper, /styles?=\{localStyles\.addPolicyPinnedHeading\}/);
 assert.match(wrapper, /normalizedPath === '\/customer\/add-policy' \|\| normalizedPath === '\/customer\/fraud-protection'\) stickyCount = 0/);
 assert.match(wrapper, /addPolicyPage && localStyles\.addPolicyScrollBody/);
 assert.match(s, /policyHero: \{[^\n]*backgroundColor: '#FFFFFF'/);
-assert.match(s, /heroArtworkWrap: \{[^\n]*width: '100%', height: 248/);
+assert.match(s, /heroArtworkWrap: \{ width: '100%', alignItems: 'center'/);
+assert.match(s, /policyHero: \{[^\n]*paddingVertical: 0, marginBottom: 0/);
 assert.doesNotMatch(s, /heroSubtitle|heroGlow|heroWave|heroShield/);
 assert.match(s, /selectedVehicle \? <CustomerVehicleArtwork vehicle=\{selectedVehicle\} fitHero/);
 assert.match(s, /<View style=\{styles\.policyHero\}>[\s\S]*?<View style=\{styles\.formCard\}>/);
@@ -77,7 +78,8 @@ assert.equal((s.match(/\n\s+anchorSearchAtField\n/g) || []).length, 3);
 assert.match(selector, /presentationStyle=\{anchorSearchAtField \? 'overFullScreen' : undefined\}/);
 assert.match(selector, /anchorAtFieldMenu: \{ borderWidth: 1/);
 assert.match(selector, /const fixedTop = Math.max\(0, anchor.y\)/);
-assert.match(s, /heroArtwork: \{[^\n]*scale: 1.18/);
+assert.match(s, /heroArtwork: \{ width: '100%', height: '100%' \}/);
+assert.doesNotMatch(s, /heroArtwork: \{[^\n]*transform/);
 // Both date fields share the same centered, transparent calendar instead of a full screen.
 assert.match(s, /<PremiumDateField label="Start date \*"/);
 assert.match(s, /<PremiumDateField label="End date \*"/);
@@ -87,3 +89,21 @@ assert.match(s, /onSelect\(formatIsoDate\(day.date\)\)/);
 assert.match(s, /setEndDate\(defaultPolicyEndDate\(value\)\)/);
 assert.doesNotMatch(s, /presentationStyle="fullScreen"|calendarScreen: /);
 console.log('Add Policy fixed-position dropdown, compact date modal and enlarged artwork contracts passed.');
+
+const artwork = readFileSync(new URL('../components/customer-vehicle-artwork.tsx', import.meta.url), 'utf8');
+assert.match(s, /compactHeroHeight = Math\.min\(130, Math\.max\(100, Math\.round\(\(windowWidth - 28\) \* 0\.32\)\)\)/);
+assert.match(s, /modelHeroHeight = Math\.min\(220, Math\.max\(180, Math\.round\(\(windowWidth - 28\) \* 0\.54\)\)\)/);
+assert.match(s, /frameHeights=\{\{ compact: compactHeroHeight, model: modelHeroHeight \}\}/);
+assert.match(s, /source=\{defaultPolicyVehicle\} style=\{\[styles.heroArtwork, \{ height: compactHeroHeight \}\]\}/);
+assert.match(artwork, /if \(!frameHeights\) return artwork/);
+assert.match(artwork, /key=\{key\}/);
+assert.match(artwork, /setLoaded\(false\)/);
+assert.match(artwork, /onLoad=\{\(\) => \{ if \(useRemote && latestToken.current === token\) setLoaded\(true\)/);
+assert.match(artwork, /height: frameHeight/);
+const expression = artwork.match(/const frameHeight = ([^;]+);/);
+assert.ok(expression);
+const resolveFrame = new Function('loaded', 'useRemote', 'frameHeights', 'return ' + expression[1]);
+for (const [loaded, remote, expected] of [[false,false,120],[false,true,120],[true,false,120],[true,true,200]]) {
+  assert.equal(resolveFrame(loaded, remote, {compact:120,model:200}), expected);
+}
+console.log('Add Policy compact default, loading, failure and loaded-model frame states passed.');

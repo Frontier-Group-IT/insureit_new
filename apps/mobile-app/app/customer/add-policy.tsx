@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { AnchoredSearchSelect } from '@/components/anchored-search-select';
 import { Message, Screen } from '@/components/ui';
@@ -22,6 +22,9 @@ type PolicyDateRow = { vehicle_id: string; start_date: string; end_date: string 
 type ProtectionState = { label: string; tone: 'red' | 'orange' | 'green'; blocking: boolean };
 
 export default function AddPolicyScreen() {
+  const { width: windowWidth } = useWindowDimensions();
+  const compactHeroHeight = Math.min(130, Math.max(100, Math.round((windowWidth - 28) * 0.32)));
+  const modelHeroHeight = Math.min(220, Math.max(180, Math.round((windowWidth - 28) * 0.54)));
   const router = useRouter();
   const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
   const [contexts, setContexts] = useState<CustomerAccountContext[]>([]);
@@ -199,7 +202,7 @@ export default function AddPolicyScreen() {
     <Screen title="Add Policy" showLogout showTitleHeader={false} pinnedCustomerTitle="Add Policy" topSpacing="customer-register" keyboardLayout={vehicleOpen || insurerOpen || policyTypeOpen ? "stable" : "aware"}>
       <View style={styles.policyHero}>
         <View pointerEvents="none" style={styles.heroArtworkWrap}>
-          {selectedVehicle ? <CustomerVehicleArtwork vehicle={selectedVehicle} fitHero style={styles.heroArtwork} /> : <Image source={defaultPolicyVehicle} style={styles.heroArtwork} resizeMode="contain" accessibilityLabel="Default vehicle illustration" />}
+          {selectedVehicle ? <CustomerVehicleArtwork vehicle={selectedVehicle} fitHero style={styles.heroArtwork} frameHeights={{ compact: compactHeroHeight, model: modelHeroHeight }} /> : <Image source={defaultPolicyVehicle} style={[styles.heroArtwork, { height: compactHeroHeight }]} resizeMode="contain" accessibilityLabel="Default vehicle illustration" />}
         </View>
       </View>
       <View style={styles.formCard}>
@@ -480,9 +483,9 @@ async function uploadPolicyCopy(customerId: string, externalPolicyId: string, fi
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  policyHero: { backgroundColor: '#FFFFFF', width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, marginBottom: 8 },
-  heroArtworkWrap: { width: '100%', height: 248, alignItems: 'center', justifyContent: 'center' },
-  heroArtwork: { width: '100%', height: '100%', transform: [{ scale: 1.18 }] },
+  policyHero: { backgroundColor: '#FFFFFF', width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 0, marginBottom: 0 },
+  heroArtworkWrap: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  heroArtwork: { width: '100%', height: '100%' },
   formCard: { gap: 8 },
   referenceCard: { padding: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E0EAF4', backgroundColor: '#F9FCFF' },
   referenceFieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },

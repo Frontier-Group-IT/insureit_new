@@ -1,3 +1,4 @@
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import { Search } from "lucide-react";
 import { compactDarkActionClassName, compactPrimaryActionClassName, compactSecondaryActionClassName } from "@/components/action-styles";
 import { AppShell } from "@/components/shell";
@@ -270,7 +271,7 @@ export async function OverviewIntermediaryRegister({ search = "", success, error
               </table>
             </div>
           ) : (
-            <div className="px-5 py-16 text-center"><p className="text-[12px] font-semibold">No Partners found</p></div>
+            <RegisterEmptyState title="No Partners found" description="Try adjusting the search or selected filters." />
           )}
         </section>
       </div>
