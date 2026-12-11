@@ -9,7 +9,7 @@ assert.match(page,/selected\.key==="vehicle_delivery"\?"grid-cols-1 sm:grid-cols
 assert.match(page,/selected\.key==="work_approval"\|\|selected\.key==="vehicle_delivery"\?"":field\.type/,"Vehicle Delivery inputs must use entire grid cell width");
 assert.match(page,/placeholder=\{selected\.key==="vehicle_delivery"\?"Select date":undefined\}/,"Reference date placeholder is scoped to Vehicle Delivery");
 assert.match(page,/label="Save Changes"/,"Every Customer claim stage uses a consistent Save Changes label.");
-assert.match(page,/referenceGradient=\{selected\.key==="vehicle_delivery"\}/,"Gradient is scoped to Vehicle Delivery");
+assert.doesNotMatch(page,/referenceGradient=\{selected\.key==="vehicle_delivery"\}/,"All Customer stage actions now use a consistent Save Changes style.");
 assert.match(choice,/grid w-full grid-cols-2/,"Yes and Not Yet fill the width of the left column equally");
 assert.match(choice,/h-\[34px\]/,"Choice controls keep their original 34px height");
 assert.match(date,/h-\[34px\] min-h-\[34px\] w-full/,"Date control keeps original 34px height and fills right column");
