@@ -32,3 +32,22 @@ assert.match(shared, /3D%20Blue%20Clipboard%20Inspection%20Icon\.png/);
 const art = readFileSync(resolve(root, "public/assets/3D Blue Clipboard Inspection Icon.png"));
 assert.equal(art.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
 assert.ok(art.length > 2500);
+
+// Reference-style desktop register with a white (never navy) column header.
+// Search/filters and the scoped policy details link must remain intact.
+assert.match(page, /<thead className="bg-white text-\[10px\] font-bold text-\[#14213E\]">/);
+assert.doesNotMatch(page, /<thead className="bg-\[#0A3565\]/);
+assert.match(page, /\["#", "Policy \/ Product", "Vehicle \/ Asset", "Insurer", "Validity", "Status", "Net Premium", "Source"\]/);
+assert.match(page, /sourceFilteredRows\.map\(\(policy, index\) =>/);
+assert.match(page, /\{index \+ 1\}/);
+assert.match(page, /<CustomerVehicleArtwork accountId=\{account\.id\} vehicleId=\{policy\.vehicle_id\}/);
+assert.match(page, /<ManufacturerMark make=\{policy\.vehicle_make \|\| ""\}/);
+assert.match(page, /<CalendarDays className=/);
+assert.match(page, /<StatusPill tone=\{status\.tone\}>/);
+assert.match(page, /policy\.source === "external" \? "External" : "Internal"/);
+assert.match(page, /Verified net premium is not provided by the customer policy API/);
+assert.match(page, /<CustomerPolicyClickableRow key=/);
+assert.match(page, /new URLSearchParams\(\{ account: account\.id, source: policy\.source \}\)/);
+assert.match(page, /<CustomerPolicyAnimatedSearch accountId=\{account\.id\}/);
+assert.match(page, /<PolicySourceFilter accountId=\{account\.id\}/);
+assert.match(page, /<div className="divide-y divide-\[#E7EDF5\] lg:hidden">/);
