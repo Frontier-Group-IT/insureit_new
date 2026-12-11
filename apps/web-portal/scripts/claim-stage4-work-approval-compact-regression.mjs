@@ -40,7 +40,7 @@ assert.ok(operations.includes('onClick={(event) => event.currentTarget.showPicke
 assert.ok(customer.includes('required={!field.optional}'));
 
 // Actions keep Cancel and Save alongside each other and reserve Save width while pending.
-assert.ok(customer.includes('mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t'), "Actions retain dedicated wrapping footer space.");
+assert.ok(customer.includes('mt-3 flex flex-wrap items-center justify-end gap-2'), "Actions appear immediately beneath fields, without the old bottom-pinned footer.");
 assert.ok(submit.includes('variant === "continue" ? "min-w-[148px]"'));
 assert.ok(operations.includes('selected.key === "work_approval" ? "Save & Continue"'));
 assert.ok(operations.includes('nextStageKey: nextStageKeyFor(milestoneKey)'));
