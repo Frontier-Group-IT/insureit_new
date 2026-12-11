@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 
 const workspace = await readFile(new URL("../components/spot-survey/spot-survey-workspace-v2.tsx", import.meta.url), "utf8");
 const unclassifiedDeleteButton = await readFile(new URL("../components/spot-survey/delete-unclassified-document-button.tsx", import.meta.url), "utf8");
+const unclassifiedDialog = await readFile(new URL("../components/spot-survey/unclassified-documents-dialog.tsx", import.meta.url), "utf8");
 const sharedDeleteConfirmation = await readFile(new URL("../components/claim-manager/claim-document-delete-confirmation.tsx", import.meta.url), "utf8");
 const bulkVerificationGroup = await readFile(new URL("../components/spot-survey/bulk-document-verification-group.tsx", import.meta.url), "utf8");
 const uploader = await readFile(new URL("../components/spot-survey/spot-media-upload-button.tsx", import.meta.url), "utf8");
@@ -38,12 +39,15 @@ assert.match(workspace, /<Image src=\{claimHeaderIcons\.claim\} alt="" width=\{3
 assert.match(workspace, /rounded-xl border border-white bg-white/, "The Claim Journey heading icon must have an opaque white background.");
 assert.match(workspace, /rounded-lg bg-white shadow-\[0_2px_6px_rgba\(0,12,42,\.14\)\]/, "Claim summary icon tiles must be white.");
 assert.doesNotMatch(workspace, /documents\.length\} uploaded file/, "Remove redundant uploaded-file total from the Document Verification header.");
-assert.match(workspace, />Unclassified Documents<\/h2>/, "Customer and Operations bulk uploads share one visible classification section.");
+assert.match(unclassifiedDialog, />Unclassified Documents<\/h2>/, "Customer and Operations bulk uploads share one popup classification section.");
 assert.match(workspace, /<UnclassifiedAttachments claimId=\{claim\.id\} documents=\{unclassifiedAttachments\}/, "Combined classification must include every unclassified upload.");
+assert.match(workspace, /<UnclassifiedDocumentsDialog count=\{unclassifiedAttachments\.length\}/, "Unclassified classification opens beside Documents Verified.");
 
-assert.match(workspace, /<details data-operations-multiple-documents="true" className="group/, "Operations bulk unclassified files must be collapsed by default.");
-assert.match(workspace, /<summary className="flex cursor-pointer/, "Operations users must be able to expand the bulk classification list.");
-assert.match(workspace, /\{documents\.length\} file/, "File count must remain visible in the collapsed Operations header.");
+assert.match(unclassifiedDialog, /data-operations-multiple-documents="true"/, "Operations bulk unclassified documents must have a clickable popup trigger.");
+assert.match(unclassifiedDialog, /role="dialog" aria-modal="true"/, "Operations users must classify documents inside a modal dialog.");
+assert.match(unclassifiedDialog, /motion-safe:animate-pulse/, "Unclassified Documents matches the Verify attention pulse and respects reduced-motion preferences.");
+assert.match(unclassifiedDialog, /ring-1 ring-red-300 shadow-\[0_0_12px_rgba\(239,68,68,0\.28\)\]/, "Unclassified Documents uses the same red attention ring and glow as Verify.");
+assert.match(unclassifiedDialog, /\{count\} file/, "File count must remain visible in the classification popup.");
 assert.match(workspace, /<form key=\{document\.id\} action=\{classifySpotSurveyAttachmentForm\}/, "Expanding must preserve exact-file classification.");
 assert.match(workspace, /<DeleteUnclassifiedDocumentButton claimId=\{claimId\} documentId=\{document\.id\}/, "Expanding must preserve document delete actions.");
 assert.match(workspace, /<section data-claim-document-verification="true"/, "Main Operations Document Verification must remain permanently expanded.");

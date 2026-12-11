@@ -11,6 +11,7 @@ import { FinalizeInitialDocumentVerificationButton } from "./finalize-initial-do
 import { classifySpotSurveyAttachmentForm } from "@/app/claims/[id]/spot-survey-actions";
 import { ClassifySubmitButton } from "./classify-submit-button";
 import { DeleteUnclassifiedDocumentButton } from "./delete-unclassified-document-button";
+import { UnclassifiedDocumentsDialog } from "./unclassified-documents-dialog";
 import type { InternalSpotIntimationDetails } from "@/lib/internal-spot-intimation";
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
 import { getInsurerLogo } from "@/lib/insurer-logo";
@@ -106,11 +107,11 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
     <div className="mx-auto max-w-[1440px] space-y-2 pb-4">
       {showContext ? <SpotClaimHeader claim={claim} /> : null}
       {showSpotDetails ? <SpotSurveyDetailsPanel driverName={driverName} driverMobile={driverMobile} lossLocation={lossLocation} /> : null}
-      {unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} /> : null}
       <section data-claim-document-verification="true" className="rounded-2xl border border-[#DFE8F4] bg-white px-4 py-3 shadow-[0_10px_24px_rgba(7,29,73,0.04)]">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#071D49]">Document Verification</h2>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {unclassifiedAttachments.length ? <UnclassifiedDocumentsDialog count={unclassifiedAttachments.length}><UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} /></UnclassifiedDocumentsDialog> : null}
             <div className="flex items-center gap-1.5 rounded-lg bg-[#F4F7FC] px-2.5 py-1.5">
               <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#68758A]">Documents Verified</span>
               <span className="text-[12px] font-semibold text-[#071D49]">{verifiedCount} / {items.length}</span>
@@ -237,18 +238,7 @@ function StripDetail({ icon, label, value, href, isLocation = false }: { icon: s
 function UnclassifiedAttachments({ claimId, documents }: { claimId: string; documents: SpotSurveyDocument[] }) {
   const categories = ["Accident Photo", "Accident Video", "RC Copy", "Insurance Copy", "Driver Licence", "GR / Load Bill"];
   return (
-    <details data-operations-multiple-documents="true" className="group rounded-2xl border border-amber-200 bg-white px-4 py-3">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 marker:hidden [&::-webkit-details-marker]:hidden">
-        <div>
-          <h2 className="text-[16px] font-semibold text-[#071D49]">Unclassified Documents</h2>
-          <p className="text-[12px] text-[#6E5A2B]">Assign each uploaded file to its verification category before verifying it.</p>
-        </div>
-        <span className="flex items-center gap-2">
-          <span className="rounded-full border border-amber-200 bg-white px-2 py-1 text-[11px] font-semibold text-amber-800">{documents.length} file{documents.length === 1 ? "" : "s"} to classify</span>
-          <span aria-hidden="true" className="text-[16px] text-[#456287] transition-transform group-open:rotate-180">⌄</span>
-        </span>
-      </summary>
-      <div className="mt-3 space-y-2 border-t border-amber-100 pt-3">
+    <div className="space-y-2">
         {documents.map((document) => (
           <form key={document.id} action={classifySpotSurveyAttachmentForm} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-100 bg-white px-3 py-2">
             {document.signedUrl ? <Link href={document.signedUrl} target="_blank" rel="noopener noreferrer" title={document.file_name} className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#174EA6] underline-offset-2 hover:underline focus-visible:underline">{document.file_name}</Link> : <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#071D49]">{document.file_name}</span>}
@@ -262,8 +252,7 @@ function UnclassifiedAttachments({ claimId, documents }: { claimId: string; docu
             <DeleteUnclassifiedDocumentButton claimId={claimId} documentId={document.id} fileName={document.file_name} />
           </form>
         ))}
-      </div>
-    </details>
+    </div>
   );
 }
 
