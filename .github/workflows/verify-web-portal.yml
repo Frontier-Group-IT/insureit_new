@@ -398,6 +398,8 @@ jobs:
         run: node --experimental-strip-types scripts/policy-intake-semi-auto-regression.mjs
       - name: Partner Intake full counts and scoped OCR search regression
         run: node scripts/partner-intake-global-filter-count-regression.mjs
+      - name: Life Health full-height case register subtle zoom regression
+        run: node scripts/life-health-case-full-height-subtle-zoom-regression.mjs
       - name: Life Health unified case register toolbar regression
         run: node scripts/life-health-unified-case-toolbar-regression.mjs
       - name: Life Health case global status search regression
