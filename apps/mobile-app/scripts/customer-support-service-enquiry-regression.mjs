@@ -35,3 +35,18 @@ const referenceChecks = [
 const referenceFailed = referenceChecks.filter(([ok]) => !ok).map(([, message]) => message);
 if (referenceFailed.length) throw new Error(referenceFailed.join('\n'));
 console.log('Customer Report a Problem reference layout and unchanged handler contracts passed.');
+
+const attachmentChecks = [
+  [appReport.includes('Tap to replace file') && appReport.includes('Tap to upload a file'), 'Upload remains a distinct select/replace control'],
+  [appReport.includes("accessibilityLabel={'Open ' + file.name}") && appReport.includes('void openSelectedAttachment()') && appReport.includes('{file.name}'), 'Filename opens the selected local attachment'],
+  [appReport.includes('Remove selected attachment') && appReport.includes('setAttachmentPreview(null); setFile(null);') && appReport.includes('trash-can-outline'), 'Remove clears pending attachment and preview'],
+  [appReport.includes('disabled={submitting}') && raise.includes('if (!file || submitting) return;'), 'No attachment mutations/opening during submission'],
+  [appReport.includes('source={{ uri: attachmentPreview.uri }}') && appReport.includes('Close document preview'), 'Local image modal uses selected URI and supports dismissal'],
+  [raise.includes('FileSystem.getContentUriAsync(file.uri)') && raise.includes('Linking.openURL(uri)') && raise.includes('Share.share({ url: file.uri, title: file.name })'), 'PDF opening attempts use existing platform capabilities'],
+  [raise.includes('The attachment is still selected.') && raise.includes('The attachment remains selected.'), 'Preview errors preserve attachment'],
+  [raise.includes('if (file) {') && raise.includes('fetch(file.uri)') && raise.includes(".from('support-ticket-files').upload"), 'Only selected attachment is uploaded on submit'],
+  [!raise.includes(".from('support-ticket-files').remove"), 'Draft removal does not delete cloud files'],
+];
+const attachmentFailed = attachmentChecks.filter(([ok]) => !ok).map(([, message]) => message);
+if (attachmentFailed.length) throw new Error(attachmentFailed.join('\n'));
+console.log('Customer app report local attachment controls regression passed.');
