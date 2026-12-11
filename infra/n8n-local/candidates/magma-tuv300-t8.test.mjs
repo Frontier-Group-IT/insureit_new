@@ -12,6 +12,18 @@ function parse(text) {
 }
 const fixture = readFileSync(new URL("./magma-tuv300-t8.synthetic.txt", import.meta.url), "utf8");
 
+test("all existing Magma Renault/Kia fixtures and negative checks stay unchanged", () => {
+  // Execute the *same fixture assertions* already maintained by the working
+  // Magma regression suite, but against this candidate. Do not modify that suite.
+  const suite = readFileSync(new URL("../tests/magma-private-car-source-regression.mjs", import.meta.url), "utf8");
+  const begin = suite.indexOf("function mock(");
+  const end = suite.lastIndexOf("console.log(");
+  assert.ok(begin >= 0 && end > begin, "Existing regression fixture must be readable");
+  const evaluate = new Function("parse", "assert", suite.slice(begin, end));
+  evaluate(parse, assert);
+});
+
+
 test("TUV300 T8 exact source passes 18 checks and reconciles PA", () => {
   const parsed = parse(fixture);
   assert.equal(parsed.ok, true);
