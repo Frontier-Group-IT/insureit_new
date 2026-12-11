@@ -113,6 +113,8 @@ function CustomerFixedScreen({
   const [selectorScrollOffset, setSelectorScrollOffset] = useState(0);
   const addPolicyPage = pathname === '/customer/add-policy';
   const stablePolicySelector = addPolicyPage && keyboardLayout === 'stable';
+  const stableVehicleSelector = pathname === '/customer/add-vehicle' && keyboardLayout === 'stable';
+  const stableSelector = stablePolicySelector || stableVehicleSelector;
   const showBackButton = showBackNavigation && pathname !== '/customer/home';
   const loadingOnly = isValidElement(children) && children.type === CustomerPageSkeleton;
   const split = useMemo(
@@ -248,7 +250,7 @@ function CustomerFixedScreen({
           <CustomerAccountSwitcherButton initial={profileInitial} />
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stablePolicySelector ? 'padding' : undefined} style={baseStyles.keyboard}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableSelector ? 'padding' : undefined} style={baseStyles.keyboard}>
           <View
             style={[localStyles.fixedPageArea, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }, addPolicyPage && { paddingTop: insets.top + 58 }]}
             onTouchStart={(event) => traceStartClaimTouch('fixed-page-content', event)}
@@ -288,7 +290,7 @@ function CustomerFixedScreen({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={showVerticalScrollIndicator}
             stickyHeaderIndices={legalDocumentPage ? [0] : undefined}
-            automaticallyAdjustKeyboardInsets={!stablePolicySelector}
+            automaticallyAdjustKeyboardInsets={!stableSelector}
             onScroll={addPolicyPage ? (event) => setSelectorScrollOffset(event.nativeEvent.contentOffset.y) : undefined}
             scrollEventThrottle={addPolicyPage ? 16 : undefined}
           >
