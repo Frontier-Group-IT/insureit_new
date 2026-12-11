@@ -34,8 +34,6 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   const selected=INTERNAL_JOURNEY_STAGES.find(s=>s.key===p.stage);
   if(!selected) notFound();
   const selectedRequest = reuploadRequests.find(request => request.id === q.request && request.stage === selected.key && request.status === "action_required");
-  // Stages 1 (Spot Intimation) and 3 (Claim Intimation) remain naturally compact.
-  const fullHeightStage = !["spot_intimation", "spot_status", "claim_intimation"].includes(selected.key);
   const external=isExternalCustomerClaim(claim);
   const projection=external?buildExternalClaimProjection(milestones):null;
   const currentIndex=external ? INTERNAL_JOURNEY_STAGES.findIndex(s=>s.key===projection?.current_stage.key) : internal_projection?.stageIndex ?? 0;
@@ -126,7 +124,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         />
       : null}
     <CustomerClaimStageStrip claimId={claim.id} accountId={account.id} selectedKey={selected.key} currentKey={INTERNAL_JOURNEY_STAGES[currentIndex]?.key || "spot_intimation"} editMode claimSummary={{controlNo:claim.claim_no,policyNo:claim.policy_no,makeModel:[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" - ")||null,vehicleNo:claim.vehicle_no,status:claim.current_status,manufacturer:claim.vehicle_make,insurer:claim.insurer_name,policySource}} completedKeys={INTERNAL_JOURNEY_STAGES.filter((stage,i)=>external?projection?.stages.some(x=>x.key===stage.key&&x.completed):i<(internal_projection?.completedStageCount??0)).map(stage=>stage.key)} />
-    {!(editMode && canEditStage) ? <section className={`overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white ${fullHeightStage ? "customer-claim-stage-viewport" : ""}`}>
+    {!(editMode && canEditStage) ? <section className="overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white">
       <h2 className="border-b border-[#D9E3F0] px-4 py-2 text-[14px] font-semibold text-[#071D49]">{selected.key==="spot_intimation"?"Accident & Spot Intimation Details":selected.label+" Details"}</h2>
       {selected.key==="spot_intimation" ? (
         <div className="grid gap-2 p-3 md:grid-cols-2 min-[1440px]:grid-cols-5">
@@ -183,7 +181,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
       )}
     </section> : null}
     {editMode && canEditStage ? (
-      <CustomerClaimStageDraftForm id="customer-claim-stage-details-form" accountId={account.id} claimId={claim.id} stage={selected.key} className={`customer-claim-ref-details mt-2 rounded-2xl border border-[#DCE3EC] bg-white p-4 ${fullHeightStage ? "customer-claim-stage-viewport-form" : ""}`}>
+      <CustomerClaimStageDraftForm id="customer-claim-stage-details-form" accountId={account.id} claimId={claim.id} stage={selected.key} className="customer-claim-ref-details mt-2 rounded-2xl border border-[#DCE3EC] bg-white p-4">
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#D9E3F0] pb-3"><div className="flex items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#6F5AF1] to-[#3697D5] text-white"><ClipboardList className="h-4 w-4"/></span><div><h2 className="text-[14px] font-bold text-[#071D49]">{selected.key==="work_approval"?"Stage 4 — Work Approval":"Stage Details"}</h2>{selected.key==="work_approval"?<p className="text-[11px] text-[#64748B]">Record insurance approval and surveyor details</p>:null}</div></div>{selected.key==="work_approval"?<span className="shrink-0 rounded-md bg-[#EAF2FF] px-2 py-1 text-[10px] font-semibold text-[#174EA6]">4 of 9</span>:null}</div><div className={selected.key==="payment_encashment"||selected.key==="delivery_order"||selected.key==="work_approval"?"w-full overflow-x-auto pb-1":""}><div className={`grid items-start gap-2 ${selected.key==="payment_encashment"||selected.key==="billing"||selected.key==="delivery_order"?"":"sm:grid-cols-2"} ${selected.key==="spot_status"?"gap-2 lg:grid-cols-4 lg:items-start":selected.key==="payment_encashment"?"min-w-[1120px] grid-cols-[minmax(235px,1.1fr)_minmax(255px,1.2fr)_minmax(190px,1fr)_minmax(190px,1fr)_minmax(185px,0.9fr)] items-start gap-2":selected.key==="work_approval"?"min-w-[900px] !grid-cols-5 items-start":selected.key==="claim_intimation"?"lg:grid-cols-3 xl:grid-cols-5 lg:items-start":selected.key==="delivery_order"?"min-w-[720px] grid-cols-[repeat(3,minmax(0,1fr))] items-start gap-2":selected.key==="repair_ri"?"lg:grid-cols-3":selected.key==="billing"?"grid-cols-3":selected.key==="vehicle_delivery"?"grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-3":"lg:grid-cols-3 2xl:grid-cols-4"}`}>
         <input type="hidden" name="account" value={account.id}/>
         <input type="hidden" name="claim" value={claim.id}/>
@@ -203,10 +201,10 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         ))}
         {selected.key==="billing" ? <ExternalClaimBillUpload mode="customer" claimId={claim.id} accountId={account.id} documents={documents.filter(doc=>doc.document_type==="Final Workshop Bill")} reuploadRequestId={selectedRequest?.stage==="billing" ? selectedRequest.id : undefined} compact /> : null}
         </div></div>
-        {selected.key!=="claim_intimation"?<div className={selected.key==="spot_status"||selected.key==="payment_encashment"?"mt-3 flex items-center justify-end gap-2":"mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
           <Link href={{pathname:"/customer/claims",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] px-5 text-[12px] font-semibold text-[#174A87]">Cancel</Link>
-          <CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label={selected.key==="spot_status"?"Save Changes":selected.key==="vehicle_delivery"?"Save & move to Payment Encashment":undefined} referenceGradient={selected.key==="vehicle_delivery"} />
-        </div>:null}
+          <CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label="Save Changes" />
+        </div>
       </CustomerClaimStageDraftForm>
     ):null}
     {selected.key==="billing" && external && !canEditStage && documents.some(doc=>doc.document_type==="Final Workshop Bill") ? <section className="rounded-xl border border-[#DCE3EC] bg-white p-4"><ExternalClaimBillUpload mode="customer" claimId={claim.id} accountId={account.id} readonly={!Boolean(selectedRequest?.stage==="billing")} reuploadRequestId={selectedRequest?.stage==="billing" ? selectedRequest.id : undefined} documents={documents.filter(doc=>doc.document_type==="Final Workshop Bill")} /></section> : null}
@@ -218,11 +216,5 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
       </div>
     ) : null}
     {selected.key==="claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claim.id} accountId={account.id} stage={selected.key} showSaveDetails={false} allowUpload={editMode && external && canEditStage} reuploadDocumentType={selectedRequest?.documentType} reuploadRequestId={selectedRequest?.id} canReusePolicyCopy={canReusePolicyCopy} /> : null}
-    {selected.key==="claim_intimation" && editMode && canEditStage ? (
-      <div className="flex flex-wrap items-center justify-end gap-3 rounded-xl border border-[#D9E6F7] bg-white px-5 py-4">
-        <Link href={{pathname:"/customer/claims",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] px-5 text-[12px] font-semibold text-[#174A87]">Cancel</Link>
-        <CustomerClaimStageSubmit formId="customer-claim-stage-details-form" />
-      </div>
-    ) : null}
   </div>;
 }

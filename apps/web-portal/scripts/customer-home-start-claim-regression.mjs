@@ -61,7 +61,7 @@ assert.match(stagePage,/selected\.key==="spot_intimation" && claim\.current_stat
 assert.match(stagePage,/redirect\("\/customer\/spot-intimation\?account="/,"Draft Stage 1 must route to editable form");
 assert.match(stagePage,/const canEditStage = external && Boolean\(CUSTOMER_EXTERNAL_STAGE_FIELDS\[selected\.key\]\)/,"Stage editing must stay gated to external claims with configured fields");
 assert.match(stagePage,/completed \|\| activeIndex===currentIndex/,"Completed external claim stages must remain editable while upcoming stages stay gated");
-assert.match(stagePage,/<CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label=\{selected\.key==="spot_status"\?"Save Changes":selected\.key==="vehicle_delivery"\?"Save & move to Payment Encashment":undefined\} referenceGradient=\{selected\.key==="vehicle_delivery"\} \/>/,"Eligible stages must retain shared Save & Continue action with Stage 2 and Stage 8 custom wording");
+assert.match(stagePage, /<CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label="Save Changes" \/>/, "Eligible stages share the compact Save Changes action.");
 const stageSubmit=fs.readFileSync("components/customer-portal/customer-claim-stage-submit.tsx","utf8");
 assert.match(stageSubmit,/variant === "continue" \? "Save & Continue"/,"Shared action must display Save & Continue for eligible stages");
 assert.match(stageSubmit,/saveCustomerClaimStageWithFeedback/,"Shared action must preserve the authenticated stage save path");
