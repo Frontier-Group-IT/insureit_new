@@ -50,10 +50,10 @@ export function UnclassifiedDocumentsDialog({ count, children }: { count: number
       data-operations-multiple-documents="true"
       onClick={() => setOpen(true)}
       aria-haspopup="dialog"
-      className="inline-flex min-h-8 items-center gap-2 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#8A5A14] transition hover:bg-amber-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+      className="motion-safe:animate-pulse inline-flex min-h-8 items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-600 ring-1 ring-red-300 shadow-[0_0_12px_rgba(239,68,68,0.28)] transition hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
     >
       <span>Unclassified Documents</span>
-      <span className="rounded-full bg-amber-100 px-2 py-0.5 tabular-nums">{count}</span>
+      <span className="rounded-full bg-red-100 px-2 py-0.5 tabular-nums">{count}</span>
     </button>
     {open ? <div
       className="fixed inset-0 z-[150] flex items-center justify-center bg-[#071D49]/60 p-3 sm:p-6"
