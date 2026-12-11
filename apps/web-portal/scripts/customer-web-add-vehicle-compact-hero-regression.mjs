@@ -118,10 +118,20 @@ assert.equal((page.match(/required/g)||[]).length >= 4, true, "Mandatory form va
 console.log("Customer Add Vehicle red mandatory stars regression passed");
 
 // Vehicle Ownership: 2 + 3 fields, in visual and keyboard order.
-const ownership = page.slice(page.indexOf('id="vehicle-onboarding-section-0"'), page.indexOf('</CustomerRcLookup>'));
-assert.deepEqual([...ownership.matchAll(/name="([^"]+)"/g)].map(match => match[1]), ["registrationDate","class","make","year","model"]);
+const ownershipRows = page.slice(page.indexOf('id="vehicle-onboarding-section-0"'), page.indexOf('</CustomerRcLookup>'));
+assert.deepEqual([...ownershipRows.matchAll(/name="([^"]+)"/g)].map(match => match[1]), ["registrationDate","class","make","year","model"]);
 assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields{grid-template-columns:repeat(6,minmax(0,1fr))}'));
 assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields>label{grid-column:span 2}'));
 assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields>label:nth-child(-n+2){grid-column:span 3}'));
 assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields>label:nth-child(-n+2){grid-column:auto}'));
 console.log("Customer Vehicle Ownership two-row layout regression passed");
+
+const dropdown=readFileSync(new URL("../app/customer/(protected)/add-vehicle/vehicle-search-select.tsx",import.meta.url),"utf8");
+for(const name of ["class","make","year","fuel"])assert.ok(page.includes('<VehicleSearchSelect name="'+name+'"'));
+assert.ok(dropdown.includes("createPortal(")&&dropdown.includes("document.body"));
+assert.ok(dropdown.includes('position:"fixed"')&&dropdown.includes("top:r.bottom+4"));
+assert.ok(dropdown.includes('el.addEventListener("change",sync)')&&dropdown.includes('el.dispatchEvent(new Event("change",{bubbles:true}))'));
+assert.ok(dropdown.includes("preventScroll:true")&&!dropdown.includes("scrollIntoView"));
+assert.ok(page.includes("listCustomerVehicleBrands()")&&dropdown.includes("getVehicleBrandLogo"));
+assert.ok(css.includes("overscroll-behavior:contain"));
+console.log("Customer Add Vehicle searchable floating fields source regression passed");
