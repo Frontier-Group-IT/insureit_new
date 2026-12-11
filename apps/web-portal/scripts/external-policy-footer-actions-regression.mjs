@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const form = readFileSync(new URL("../app/policies/external/external-policy-form.tsx", import.meta.url), "utf8");
+const header = form.indexOf('<Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>');
+const policyCard = form.indexOf('<Paper variant="outlined"');
+const coverage = form.indexOf('<CompactSection title="Coverage">');
+const footer = form.indexOf('aria-label="External policy form actions"');
+const modal = form.indexOf('<Dialog open={leaveOpen}');
+assert.ok(header >= 0 && header < policyCard && policyCard < coverage && coverage < footer && footer < modal, "Form buttons must sit in the footer below Coverage, not the top header");
+assert.equal((form.match(/onClick=\{requestExit\} variant="outlined" color="inherit" disabled=\{isPending\}/g) || []).length, 1, "Only one footer Cancel action should be present");
+assert.equal((form.match(/onClick=\{submit\}/g) || []).length, 1, "Only one Save action should be present");
+assert.match(form, /mode === "edit" \? "Save Changes" : "Save Policy"/, "Save button retains create/edit labels");
+assert.match(form, /disabled=\{isPending\}/, "Prevent duplicate submissions during save");
+assert.match(form, /function requestExit\(\)/, "Preserve unsaved-change exit confirmation");
+assert.match(form, /const clientError = validateClient\(\)/, "Preserve validation before save");
+assert.match(form, /createExternalPolicy\(payload\)/, "Preserve create action");
+assert.match(form, /updateExternalPolicy\(values\.policyId, payload\)/, "Preserve edit action");
+assert.match(form, /<Dialog open=\{leaveOpen\}/, "Preserve unsaved-changes dialog");
+console.log("External Policy footer action placement and validation/navigation invariants verified.");
