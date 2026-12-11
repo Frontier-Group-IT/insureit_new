@@ -18,6 +18,8 @@ assert.match(submit, /saveCustomerClaimStageWithFeedback\(mode, data\)/, "Stage 
 
 assert.match(popup, /Add insurer claim number\?/, "Match reference heading.");
 assert.match(popup, /placeholder="Enter claim number"/);
+assert.doesNotMatch(popup, /focus-within:ring-2/, "Insurer claim number input must not show a double outer focus ring.");
+assert.match(popup, /focus:!ring-0 focus-visible:!outline-none/, "Nested input must not add its own border or focus outline.");
 assert.match(popup, />\s*Not now\s*<\/button>/, "Optional skip is required.");
 assert.match(popup, /Saving\.\.\." : "Continue"/, "Continue action must show save state.");
 assert.match(popup, /role="dialog" aria-modal="true"/);
