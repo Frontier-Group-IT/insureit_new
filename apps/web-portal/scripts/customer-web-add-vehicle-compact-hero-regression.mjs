@@ -129,9 +129,22 @@ console.log("Customer Vehicle Ownership two-row layout regression passed");
 const dropdown=readFileSync(new URL("../app/customer/(protected)/add-vehicle/vehicle-search-select.tsx",import.meta.url),"utf8");
 for(const name of ["class","make","year","fuel"])assert.ok(page.includes('<VehicleSearchSelect name="'+name+'"'));
 assert.ok(dropdown.includes("createPortal(")&&dropdown.includes("document.body"));
-assert.ok(dropdown.includes('position:"fixed"')&&dropdown.includes("top:r.bottom+4"));
+assert.ok(dropdown.includes('position:"fixed"')&&dropdown.includes("top:r.bottom+4")&&dropdown.includes("bottom:window.innerHeight-r.top+4"));
 assert.ok(dropdown.includes('el.addEventListener("change",sync)')&&dropdown.includes('el.dispatchEvent(new Event("change",{bubbles:true}))'));
 assert.ok(dropdown.includes("preventScroll:true")&&!dropdown.includes("scrollIntoView"));
 assert.ok(page.includes("listCustomerVehicleBrands()")&&dropdown.includes("getVehicleBrandLogo"));
 assert.ok(css.includes("overscroll-behavior:contain"));
 console.log("Customer Add Vehicle searchable floating fields source regression passed");
+
+// Exercise actual placement function, without a browser or hard-coded duplicate implementation.
+const placementSource=dropdown.match(/function vehicleDropdownPlacement\([^]*?\n\}/)?.[0];
+assert.ok(placementSource,"Placement helper must exist");
+const placement=new Function(placementSource.replace(/: number/g,"")+"\nreturn vehicleDropdownPlacement;")();
+assert.deepEqual(placement(100,140,0,800),{upward:false,maxHeight:300});
+assert.deepEqual(placement(700,740,0,800),{upward:true,maxHeight:300});
+assert.deepEqual(placement(180,220,0,400),{upward:false,maxHeight:170});
+assert.deepEqual(placement(230,270,0,400),{upward:true,maxHeight:220});
+assert.deepEqual(placement(300,340,200,500),{upward:false,maxHeight:150});
+assert.deepEqual(placement(100,140,100,140),{upward:false,maxHeight:0});
+assert.ok(dropdown.includes('data-placement={position.upward?"above":"below"}'));
+console.log("Customer Add Vehicle automatic dropdown placement regression passed");
