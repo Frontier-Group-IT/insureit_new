@@ -32,7 +32,8 @@ type ErrorPopupState = { title: string; message: string; actionLabel?: string; o
 
 export default function AddVehicleScreen() {
   const { width: windowWidth } = useWindowDimensions();
-  const heroHeight = Math.min(260, Math.max(190, Math.round((windowWidth - 28) * 0.56)));
+  const compactHeroHeight = Math.min(130, Math.max(100, Math.round((windowWidth - 28) * 0.32)));
+  const modelHeroHeight = Math.min(220, Math.max(180, Math.round((windowWidth - 28) * 0.54)));
   const router = useRouter();
   const params = useLocalSearchParams<{ fromExchange?: string | string[] }>();
   const fromExchangeParam = Array.isArray(params.fromExchange) ? params.fromExchange[0] : params.fromExchange;
@@ -474,8 +475,8 @@ export default function AddVehicleScreen() {
         <Text accessibilityRole="header" style={styles.compactTitle}>Add Vehicle</Text>
       </View>
       <View style={styles.vehicleHero}>
-        <View pointerEvents="none" style={[styles.heroArtwork, { height: heroHeight }]}>
-          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} />
+        <View pointerEvents="none" style={styles.heroArtwork}>
+          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} frameHeights={{ compact: compactHeroHeight, model: modelHeroHeight }} />
         </View>
       </View>
       <View style={styles.formCard}>
@@ -884,7 +885,7 @@ function formatDisplayDate(value: string) { const parsed = parseDate(value); ret
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  vehicleHero: { alignItems: 'center', width: '100%', paddingTop: 8, paddingBottom: 8, marginBottom: 4, backgroundColor: 'transparent' },
+  vehicleHero: { alignItems: 'center', width: '100%', paddingTop: 0, paddingBottom: 0, marginBottom: 0, backgroundColor: 'transparent' },
   stickyPageHeading: { width: '100%', minWidth: 0, backgroundColor: 'transparent', paddingVertical: 5 },
   heroArtwork: { width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
   heroImage: { width: '100%', height: '100%' },
