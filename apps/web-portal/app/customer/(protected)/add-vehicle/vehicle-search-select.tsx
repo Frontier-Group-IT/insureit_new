@@ -27,7 +27,7 @@ export function VehicleSearchSelect({name,className,options,placeholder,required
     const right=(viewport?.offsetLeft??0)+(viewport?.width??window.innerWidth);
     const leftEdge=viewport?.offsetLeft??0;
     const width=Math.min(Math.max(r.width,200),Math.max(0,right-leftEdge-12));
-    setPosition({top:r.bottom+4,left:Math.max(leftEdge+6,Math.min(r.left,right-width-6)),width,maxHeight:Math.max(0,bottom-r.bottom-10)});
+    setPosition({top:r.bottom+4,left:Math.max(leftEdge+6,Math.min(r.left,right-width-6)),width,maxHeight:Math.min(300,Math.max(0,bottom-r.bottom-10))});
     setDark(el.closest('[data-customer-theme="dark"]')!==null);
   }
   function show() {if(open){close();return;}setSelected(anchor.current?.value??"");setQuery("");setActive(0);measure();setOpen(true);}
