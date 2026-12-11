@@ -4,6 +4,15 @@ import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
 
+// Prefer below when the full compact panel fits; otherwise use the roomier side.
+// CSS bottom anchoring keeps a short/filtered upward list against the input.
+function vehicleDropdownPlacement(anchorTop: number, anchorBottom: number, viewportTop: number, viewportBottom: number) {
+  const below=Math.max(0,viewportBottom-anchorBottom-10);
+  const above=Math.max(0,anchorTop-viewportTop-10);
+  const upward=below<300&&above>below;
+  return {upward,maxHeight:Math.min(300,upward?above:below)};
+}
+
 type Option = { value:string; label:string };
 type Props = { name:string; className:string; options:Option[]; placeholder:string; required?:boolean; custom?:boolean; searchPlaceholder:string };
 export function VehicleSearchSelect({name,className,options,placeholder,required,custom=false,searchPlaceholder}:Props) {
@@ -15,7 +24,7 @@ export function VehicleSearchSelect({name,className,options,placeholder,required
   const [query,setQuery]=useState("");
   const [selected,setSelected]=useState("");
   const [active,setActive]=useState(0);
-  const [position,setPosition]=useState<{top:number;left:number;width:number;maxHeight:number}|null>(null);
+  const [position,setPosition]=useState<{top?:number;bottom?:number;left:number;width:number;maxHeight:number;upward:boolean}|null>(null);
   const [dark,setDark]=useState(false);
   const filtered=options.filter(o=> (o.label+" "+o.value).toLowerCase().includes(query.trim().toLowerCase())).slice(0,custom?30:100);
   const choices=[...(!required&&!query?[{value:"",label:placeholder}]:[]),...filtered,...(custom&&query.trim()&&!options.some(o=>o.value.toLowerCase()===query.trim().toLowerCase())?[{value:query.trim().slice(0,100),label:"Use "+query.trim().slice(0,100)}]:[])];
@@ -27,7 +36,8 @@ export function VehicleSearchSelect({name,className,options,placeholder,required
     const right=(viewport?.offsetLeft??0)+(viewport?.width??window.innerWidth);
     const leftEdge=viewport?.offsetLeft??0;
     const width=Math.min(Math.max(r.width,200),Math.max(0,right-leftEdge-12));
-    setPosition({top:r.bottom+4,left:Math.max(leftEdge+6,Math.min(r.left,right-width-6)),width,maxHeight:Math.min(300,Math.max(0,bottom-r.bottom-10))});
+    const {upward,maxHeight}=vehicleDropdownPlacement(r.top,r.bottom,viewport?.offsetTop??0,bottom);
+    setPosition({...(upward?{bottom:window.innerHeight-r.top+4}:{top:r.bottom+4}),left:Math.max(leftEdge+6,Math.min(r.left,right-width-6)),width,maxHeight,upward});
     setDark(el.closest('[data-customer-theme="dark"]')!==null);
   }
   function show() {if(open){close();return;}setSelected(anchor.current?.value??"");setQuery("");setActive(0);measure();setOpen(true);}
@@ -65,7 +75,7 @@ export function VehicleSearchSelect({name,className,options,placeholder,required
   const shared={name,required,className:className+" vehicle-search-anchor", "aria-expanded":open,"aria-controls":open?id:undefined,"aria-haspopup":"listbox" as const,onKeyDown:keys,onPointerDown:(e:React.PointerEvent)=>{if(e.button===0){e.preventDefault();show();}},onClick:(e:React.MouseEvent)=>e.preventDefault()};
   return <>
     {custom?<input {...shared} ref={el=>{anchor.current=el;}} defaultValue="" placeholder={placeholder} maxLength={100} onChange={e=>setSelected(e.target.value)} onBeforeInput={e=>e.preventDefault()} onPaste={e=>e.preventDefault()} onDrop={e=>e.preventDefault()}/>:<select {...shared} ref={el=>{anchor.current=el;}} defaultValue=""><option value="">{placeholder}</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>}
-    {open&&position&&createPortal(<div ref={panel} className="vehicle-search-overlay" data-dark={dark} style={{position:"fixed",...position}} onClick={e=>e.stopPropagation()}>
+    {open&&position&&createPortal(<div ref={panel} className="vehicle-search-overlay" data-dark={dark} data-placement={position.upward?"above":"below"} style={{position:"fixed",top:position.top,bottom:position.bottom,left:position.left,width:position.width,maxHeight:position.maxHeight}} onClick={e=>e.stopPropagation()}>
       <input ref={search} role="combobox" aria-label={searchPlaceholder} aria-expanded={true} aria-controls={id} aria-activedescendant={choices[active]?id+"-"+active:undefined} placeholder={searchPlaceholder} value={query} onChange={e=>{setQuery(e.target.value);setActive(0);}} onKeyDown={searchKeys}/>
       <div id={id} role="listbox" aria-label={placeholder} className="vehicle-search-results">
         {choices.map((o,i)=><button key={o.value} id={id+"-"+i} data-option-index={i} type="button" role="option" aria-selected={selected===o.value} tabIndex={-1} data-active={i===active} onPointerMove={()=>setActive(i)} onClick={()=>choose(o.value)}>{custom&&<BrandLogo name={o.value}/>}<span>{o.label}</span>{selected===o.value&&<span aria-hidden="true">✓</span>}</button>)}
