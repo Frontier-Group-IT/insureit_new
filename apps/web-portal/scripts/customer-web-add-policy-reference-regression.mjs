@@ -21,7 +21,7 @@ assert.ok(page.includes('await db.storage.from("customer-documents").remove([sto
 assert.ok(page.includes('upload.size > 5 * 1024 * 1024'));
 assert.ok(fields.includes('input.current.files=transfer.files'));
 assert.ok(fields.includes('disabled={!enabled}'));
-assert.equal((page.match(/<CustomerPolicyProductField referenceStyle\/>/g)||[]).length,1);
+assert.equal((page.match(/<PolicyProductSearchField\/>/g)||[]).length,1);
 for(const value of ["Package","Third Party","SAOD","Bundled","Long Term Package","Long Term Third Party"]) assert.ok(selection.includes(value),value);
 
 // Reference layout: no hero banner, one full-width Select Vehicle above the 2x2 vehicle details,
@@ -56,7 +56,7 @@ assert.ok(hero.includes('import { createPortal } from "react-dom"'));
 assert.match(hero, /createPortal\(<div ref=\{optionsRef\} id=\{listId\} role="listbox"/);
 assert.ok(hero.includes('document.body'));
 assert.ok(hero.includes('getBoundingClientRect()'));
-assert.ok(hero.includes('name="insurer" required value={insurer}'));
+assert.ok(hero.includes('name="insurer" value={insurer} onChange={setInsurer}'));
 assert.equal((hero.match(/\{field\("(?:Registration date|Manufacturer|MFG Year|Model)"/g)||[]).length,4);
 assert.ok(hero.includes('readOnly value='));
 assert.ok(!hero.includes('field("Customer"'));
@@ -67,7 +67,7 @@ assert.ok(css.includes('.insuranceGrid{display:grid;grid-template-columns:minmax
 assert.ok(css.includes('.insuranceRows{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,max-content)'));
 assert.ok(css.includes('.insuranceRows .two{display:contents}'));
 assert.match(page, /<div className=\{styles.insuranceAside\}>\s*<section id="policy-step-save"/);
-assert.match(page, /<div id="policy-step-coverage" className=\{styles.productField\}><CustomerPolicyProductField referenceStyle\/><\/div>/);
+assert.match(page, /<div id="policy-step-coverage" className=\{styles.productField\}><PolicyProductSearchField\/><\/div>/);
 // Keep insurance rows content-sized instead of stretching fields to the upload panel.
 assert.ok(css.includes('grid-template-rows:repeat(2,max-content);align-content:start;align-items:start;gap:10px 9px'));
 assert.ok(css.includes('gap:10px;align-items:start;padding:5px'));
@@ -77,4 +77,27 @@ assert.ok(css.includes('.topLayout{height:350px;grid-template-columns:minmax(0,3
 assert.ok(css.includes('background:#f5f9ff;padding:6px'));
 assert.ok(css.includes('.dropzone{min-height:140px;flex:1;'));
 assert.ok(fields.includes('name="copy"'));
+// Searchable Insurer and Policy Type overlays use the same existing provider + submitted select names.
+const floating=read("../app/customer/(protected)/add-policy/policy-floating-select.tsx");
+assert.ok(page.includes('import { PolicyProductSearchField } from "./policy-floating-select"'));
+assert.ok(hero.includes('import { FloatingPolicySelect } from "./policy-floating-select"'));
+assert.ok(floating.includes('name: "insurer" | "type"'));
+assert.ok(floating.includes('name={name}') && floating.includes('required') && floating.includes('value={value}'));
+assert.ok(floating.includes('onInvalid={() => { setOpen(true); inputRef.current?.focus(); }}'));
+assert.ok(floating.includes('usePolicySelection()') && floating.includes('options={products.map'));
+assert.ok(floating.includes('onChange={setProduct}'));
+assert.ok(floating.includes('option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())'));
+assert.ok(floating.includes('aria-autocomplete="list"') && floating.includes('role="combobox"'));
+assert.ok(floating.includes('createPortal(') && floating.includes('document.body'));
+assert.ok(floating.includes('top: position.top') && floating.includes('rect.bottom + gap'));
+assert.ok(floating.includes('window.addEventListener("scroll", placeMenu, true)'));
+assert.ok(floating.includes('window.addEventListener("resize", placeMenu)'));
+assert.ok(floating.includes('document.addEventListener("pointerdown", outside)'));
+assert.ok(floating.includes('document.addEventListener("focusin", outside)'));
+assert.ok(floating.includes('event.key === "Escape"') && floating.includes('event.key === "ArrowDown"'));
+assert.ok(css.includes('.floatingOptions{z-index:1200;'));
+assert.ok(css.includes('.fields .floatingNativeSelect{position:absolute;'));
+assert.ok(css.includes('.productSearchInput{box-sizing:border-box;'));
+assert.ok(!floating.includes('setTimeout('));
+
 console.log("Customer Web Add Policy stacked vehicle and right-side upload regression passed");
