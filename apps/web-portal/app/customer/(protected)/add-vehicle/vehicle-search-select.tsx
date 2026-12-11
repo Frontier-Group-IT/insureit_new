@@ -1,17 +1,9 @@
 "use client";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { measureViewportDropdown, observeDropdownViewport, type DropdownPosition } from "@/lib/viewport-dropdown";
 import { ChevronDown } from "lucide-react";
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
-
-// Prefer below when the full compact panel fits; otherwise use the roomier side.
-// CSS bottom anchoring keeps a short/filtered upward list against the input.
-function vehicleDropdownPlacement(anchorTop: number, anchorBottom: number, viewportTop: number, viewportBottom: number) {
-  const below=Math.max(0,viewportBottom-anchorBottom-10);
-  const above=Math.max(0,anchorTop-viewportTop-10);
-  const upward=below<300&&above>below;
-  return {upward,maxHeight:Math.min(300,upward?above:below)};
-}
 
 type Option = { value:string; label:string };
 type Props = { name:string; className:string; options:Option[]; placeholder:string; required?:boolean; custom?:boolean; searchPlaceholder:string };
@@ -24,20 +16,14 @@ export function VehicleSearchSelect({name,className,options,placeholder,required
   const [query,setQuery]=useState("");
   const [selected,setSelected]=useState("");
   const [active,setActive]=useState(0);
-  const [position,setPosition]=useState<{top?:number;bottom?:number;left:number;width:number;maxHeight:number;upward:boolean}|null>(null);
+  const [position,setPosition]=useState<DropdownPosition|null>(null);
   const [dark,setDark]=useState(false);
   const filtered=options.filter(o=> (o.label+" "+o.value).toLowerCase().includes(query.trim().toLowerCase())).slice(0,custom?30:100);
   const choices=[...(!required&&!query?[{value:"",label:placeholder}]:[]),...filtered,...(custom&&query.trim()&&!options.some(o=>o.value.toLowerCase()===query.trim().toLowerCase())?[{value:query.trim().slice(0,100),label:"Use "+query.trim().slice(0,100)}]:[])];
   function close(restore=false) {setOpen(false);setQuery("");setActive(0);if(restore)anchor.current?.focus({preventScroll:true});}
   function measure() {
     const el=anchor.current;if(!el)return;
-    const r=el.getBoundingClientRect(), viewport=window.visualViewport;
-    const bottom=(viewport?.offsetTop??0)+(viewport?.height??window.innerHeight);
-    const right=(viewport?.offsetLeft??0)+(viewport?.width??window.innerWidth);
-    const leftEdge=viewport?.offsetLeft??0;
-    const width=Math.min(Math.max(r.width,200),Math.max(0,right-leftEdge-12));
-    const {upward,maxHeight}=vehicleDropdownPlacement(r.top,r.bottom,viewport?.offsetTop??0,bottom);
-    setPosition({...(upward?{bottom:window.innerHeight-r.top+4}:{top:r.bottom+4}),left:Math.max(leftEdge+6,Math.min(r.left,right-width-6)),width,maxHeight,upward});
+    setPosition(measureViewportDropdown(el,300,200));
     setDark(el.closest('[data-customer-theme="dark"]')!==null);
   }
   function show() {if(open){close();return;}setSelected(anchor.current?.value??"");setQuery("");setActive(0);measure();setOpen(true);}
@@ -53,9 +39,9 @@ export function VehicleSearchSelect({name,className,options,placeholder,required
     search.current?.focus({preventScroll:true});
     const outside=(e:PointerEvent)=>{const target=e.target as Node;if(!anchor.current?.contains(target)&&!panel.current?.contains(target))close();};
     const reposition=()=>measure();
-    document.addEventListener("pointerdown",outside);window.addEventListener("resize",reposition);window.addEventListener("scroll",reposition,true);
-    window.visualViewport?.addEventListener("resize",reposition);window.visualViewport?.addEventListener("scroll",reposition);
-    return()=>{document.removeEventListener("pointerdown",outside);window.removeEventListener("resize",reposition);window.removeEventListener("scroll",reposition,true);window.visualViewport?.removeEventListener("resize",reposition);window.visualViewport?.removeEventListener("scroll",reposition);};
+    document.addEventListener("pointerdown",outside);
+    const stop=observeDropdownViewport(reposition);
+    return()=>{document.removeEventListener("pointerdown",outside);stop();};
   },[open]);
   function choose(value:string) {
     const el=anchor.current;if(!el)return;
