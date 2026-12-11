@@ -8,7 +8,7 @@ const submit=read("components/customer-portal/customer-claim-stage-submit.tsx");
 assert.match(page,/selected\.key==="vehicle_delivery"\?"grid-cols-1 sm:grid-cols-2 gap-x-2\.5 gap-y-3"/,"Vehicle Delivery must have two equal-width responsive columns");
 assert.match(page,/selected\.key==="work_approval"\|\|selected\.key==="vehicle_delivery"\?"":field\.type/,"Vehicle Delivery inputs must use entire grid cell width");
 assert.match(page,/placeholder=\{selected\.key==="vehicle_delivery"\?"Select date":undefined\}/,"Reference date placeholder is scoped to Vehicle Delivery");
-assert.match(page,/label=\{selected\.key==="spot_status"\?"Save Changes":selected\.key==="vehicle_delivery"\?"Save & move to Payment Encashment":undefined\}/,"Stage 2 uses Save Changes while Stage 8 retains its exact save action label");
+assert.match(page,/label="Save Changes"/,"Every Customer claim stage uses a consistent Save Changes label.");
 assert.match(page,/referenceGradient=\{selected\.key==="vehicle_delivery"\}/,"Gradient is scoped to Vehicle Delivery");
 assert.match(choice,/grid w-full grid-cols-2/,"Yes and Not Yet fill the width of the left column equally");
 assert.match(choice,/h-\[34px\]/,"Choice controls keep their original 34px height");
