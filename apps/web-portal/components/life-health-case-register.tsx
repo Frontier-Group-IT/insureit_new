@@ -1,5 +1,5 @@
-import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 "use client";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
