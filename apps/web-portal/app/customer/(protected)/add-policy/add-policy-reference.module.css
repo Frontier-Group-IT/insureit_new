@@ -51,3 +51,19 @@
 @media(max-width:420px){.vehicleRows{grid-template-columns:minmax(0,1fr)}.insuranceRows{grid-template-columns:minmax(0,1fr)}.back{font-size:10px;padding:3px 8px}.two{grid-template-columns:minmax(0,1fr)}}
 
 .page :global(.customer-workflow)>:not([hidden])~:not([hidden]){margin-top:8px}
+
+/* Insurer and product selectors retain their original input footprints; only options float. */
+.floatingField{position:relative;min-width:0}
+.floatingLabel{display:block;font-size:12px;font-weight:600;color:#14213e}
+.floatingInputAnchor{position:relative;min-width:0}
+.floatingInputAnchor .input{padding-right:30px}
+.floatingToggle{position:absolute;top:4px;right:2px;height:34px;width:28px;display:grid;place-items:center;color:#475569;border-radius:6px}
+.floatingToggle:hover{background:#f1f5f9}
+.floatingToggle:focus-visible{outline:2px solid #8b5bd8;outline-offset:-2px}
+.productSearchInput{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:40px;margin-top:6px;padding:8px 32px 8px 12px;border:1px solid #D6E0EF;border-radius:12px;background:#FBFDFF;color:#1B3150;font-size:12px;outline:none}
+.productSearchInput:focus{border-color:#2C70C5;box-shadow:0 0 0 2px #DDEBFC}
+.floatingNativeSelect,.fields .floatingNativeSelect{position:absolute;bottom:0;left:0;display:block;width:1px;height:1px;min-width:0;min-height:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
+.floatingOptions{z-index:1200;overflow-y:auto;overscroll-behavior:contain;border:1px solid #CBD6E6;border-radius:9px;background:#fff;box-shadow:0 10px 26px #14213e25}
+.floatingOptions button{width:100%;min-height:37px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #edf1f8;color:#14213e;text-align:left;font-size:12px}
+.floatingOptions button:hover,.floatingOptions button:focus-visible{background:#eaf3ff;outline:2px solid #86b8fa;outline-offset:-2px}
+.floatingOptions p{padding:10px;color:#64748b;font-size:12px}
