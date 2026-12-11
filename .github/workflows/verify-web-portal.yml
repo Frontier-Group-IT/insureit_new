@@ -45,6 +45,8 @@ jobs:
         run: node scripts/life-health-case-pagination-regression.mjs
       - name: Group Register owner, users and financial totals regression
         run: node scripts/intermediary-group-register-business-metrics-regression.mjs
+      - name: Compact customer voice-note warning dialog regression
+        run: node scripts/customer-voice-note-compact-error-regression.mjs
       - name: Operations dark theme compiled CSS regression
         run: node scripts/operations-dark-theme-regression.mjs
 

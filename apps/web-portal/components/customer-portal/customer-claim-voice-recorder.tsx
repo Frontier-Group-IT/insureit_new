@@ -70,7 +70,7 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     } catch (cause) {
       const name = cause instanceof DOMException ? cause.name : "";
       if (name === "NotAllowedError" || name === "SecurityError") {
-        setError("Microphone permission is blocked for this site. Allow microphone access in your browser site settings; if already enabled, check Windows microphone privacy settings, the browser-selected input device, and any organization restrictions, then tap Record Voice again.");
+        setError("Microphone access is blocked. Allow it in your browser site settings and try again. If needed, check your device microphone permissions.");
       } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
         setError("No microphone was detected on this device.");
       } else {
@@ -89,7 +89,7 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     formRef.current.requestSubmit();
   }
   return <section className="rounded-2xl border border-[#DBE4F0] bg-white p-4 shadow-sm sm:p-5">
-    <CustomerErrorDialog title="Voice note unavailable" message={error || uploadErrorNotice} onClose={() => {setError("");setUploadErrorNotice(null);}}/>
+    <CustomerErrorDialog compact title="Voice note unavailable" message={error || uploadErrorNotice} onClose={() => {setError("");setUploadErrorNotice(null);}}/>
     <div className="mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3">
       <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EDF4FF] text-[#2860AD]"><Mic className="h-5 w-5" /></span>
       <h2 className="text-[17px] font-bold text-[#112B51]">Incident Voice Note</h2>

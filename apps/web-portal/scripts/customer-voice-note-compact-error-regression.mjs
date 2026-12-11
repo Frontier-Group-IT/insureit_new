@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const dialog=readFileSync(new URL("../components/customer-portal/customer-error-dialog.tsx",import.meta.url),"utf8");
+const recorder=readFileSync(new URL("../components/customer-portal/customer-claim-voice-recorder.tsx",import.meta.url),"utf8");
+assert.match(dialog,/compact = false/,"Other customer errors retain existing full-size modal");
+assert.match(dialog,/max-w-\[340px\]/,"Voice error modal uses narrow layout");
+assert.match(dialog,/min-h-9 rounded-lg text-xs/,"Compact OK button has smaller height");
+assert.match(recorder,/<CustomerErrorDialog compact title="Voice note unavailable"/,"Compact modal applied only to voice note");
+assert.match(recorder,/Microphone access is blocked/,"Microphone permission guidance is concise");
+assert.match(recorder,/getUserMedia\(\{ audio: true \}\)/,"Microphone access flow unchanged");
+assert.match(dialog,/aria-modal="true"/,"Modal semantics retained");
+assert.match(dialog,/okRef\.current\?\.focus\(\)/,"Focus behavior retained");
+console.log("Compact voice note warning modal regression passed.");
