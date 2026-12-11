@@ -36,7 +36,7 @@ assert.doesNotMatch(artwork, /registrationNumber|vehicleNo/);
 console.log('Customer Add Vehicle preview and UI contracts passed.');
 
 const selector = read('../components/anchored-search-select.tsx');
-assert.match(page, /keyboardLayout="aware" keyboardSelectorSpace topSpacing="customer-register"/, "Add Vehicle reserves keyboard room for below-field dropdown results");
+assert.match(page, /keyboardLayout=\{activeSelector \? 'stable' : 'aware'\} topSpacing="customer-register"/, "Add Vehicle keeps layout stable while a dropdown is open");
 assert.doesNotMatch(page, />MY VEHICLES<\/Text>/);
 assert.match(page, /heroArtwork: \{ width: '100%', alignItems: 'center'/);
 assert.match(page, /Math\.min\(260, Math\.max\(190, Math\.round\(\(windowWidth - 28\) \* 0\.56\)\)\)/);

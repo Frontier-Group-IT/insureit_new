@@ -38,6 +38,7 @@ export function AnchoredSearchSelect({
   fixedInput = false,
   anchorSearchAtField = false,
   keyboardAwareOverlay = false,
+  floatingBelowField = false,
   inlineInput = false,
   selectedMeta,
   selectedLogo,
@@ -62,6 +63,7 @@ export function AnchoredSearchSelect({
   fixedInput?: boolean;
   anchorSearchAtField?: boolean;
   keyboardAwareOverlay?: boolean;
+  floatingBelowField?: boolean;
   inlineInput?: boolean;
   selectedMeta?: string | null;
   selectedLogo?: ImageSourcePropType | null;
@@ -70,7 +72,7 @@ export function AnchoredSearchSelect({
   // Add Vehicle keeps the search and results in normal form flow. Unlike an
   // absolute-positioned modal, this panel cannot detach from its field when
   // iOS/Android changes the viewport for the keyboard.
-  const scrollAnchored = keyboardAwareOverlay && !inline;
+  const scrollAnchored = keyboardAwareOverlay && !inline && !floatingBelowField;
   const scrollOffset = useContext(InlineSelectorScrollContext);
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
@@ -91,10 +93,10 @@ export function AnchoredSearchSelect({
   }, []);
 
   useEffect(() => {
-    if (!open || fixedInput || inline || scrollAnchored) return;
+    if (!open || (fixedInput && !floatingBelowField) || inline || scrollAnchored) return;
     const frame = measureAnchor();
     return () => cancelAnimationFrame(frame);
-  }, [open, fixedInput, inline, scrollAnchored, measureAnchor]);
+  }, [open, fixedInput, inline, scrollAnchored, floatingBelowField, measureAnchor]);
 
   // The keyboard and scroll-aware Customer Add Vehicle picker must remeasure its
   // actual field after keyboard-induced resizing, not reuse pre-keyboard coordinates.
@@ -194,8 +196,8 @@ export function AnchoredSearchSelect({
   const anchoredPopupTop = placeBelow
     ? popupBottomStart
     : Math.max(overlayTop, anchor.y - popupGap - anchoredPopupHeight);
-  const adjustedMenuTop = keyboardAwareOverlay ? anchoredPopupTop : menuTop;
-  const adjustedMenuMaxHeight = keyboardAwareOverlay ? anchoredPopupHeight : menuMaxHeight;
+  const adjustedMenuTop = floatingBelowField ? popupBottomStart : keyboardAwareOverlay ? anchoredPopupTop : menuTop;
+  const adjustedMenuMaxHeight = floatingBelowField ? Math.min(330, availableBelow) : keyboardAwareOverlay ? anchoredPopupHeight : menuMaxHeight;
   const customValue = query.trim();
   const hasExactOption = options.some((option) => option.label.trim().toLowerCase() === customValue.toLowerCase());
 
@@ -215,7 +217,7 @@ export function AnchoredSearchSelect({
             </View>
   );
   const optionList = (
-    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline || scrollAnchored} nestedScrollEnabled={inline || scrollAnchored} style={[styles.options, inline && { maxHeight: inlineResultsHeight }, scrollAnchored && { maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28)) }]}>
+    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline || scrollAnchored} nestedScrollEnabled={inline || scrollAnchored || floatingBelowField} style={[styles.options, inline && { maxHeight: inlineResultsHeight }, scrollAnchored && { maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28)) }]}>
               {allowCustomValue && customValue && !hasExactOption && onCustomValue ? (
                 <Pressable
                   accessibilityRole="button"
@@ -261,7 +263,7 @@ export function AnchoredSearchSelect({
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <View ref={anchorRef} collapsable={false} onLayout={inline && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && styles.selectButtonHidden]}>
+      <View ref={anchorRef} collapsable={false} onLayout={inline && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && !floatingBelowField && styles.selectButtonHidden]}>
         {!hideLeadingIcon ? <View style={styles.selectIcon}>
           {selectedLogo ? <Image source={selectedLogo} resizeMode="contain" style={styles.selectedLogo} accessible={false} /> : <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />}
         </View> : null}
@@ -300,15 +302,16 @@ export function AnchoredSearchSelect({
       {inline && open && inlineResultsHeight < 24 ? <Text style={styles.inlineHint}>Scroll the form or hide the keyboard to see results.</Text> : null}
 
       {!inline && !scrollAnchored && (!fixedInput || open) ? <Modal
-        visible={open}
+        visible={open && (!floatingBelowField || anchor.width > 0)}
         transparent
         animationType="none"
         statusBarTranslucent
         presentationStyle={anchorSearchAtField ? 'overFullScreen' : undefined}
         onRequestClose={closeSelector}
-        onShow={() => { if (keyboardAwareOverlay) measureAnchor(); focusSearchInput(); }}
+        onShow={() => { if (keyboardAwareOverlay) measureAnchor(); if (!floatingBelowField) focusSearchInput(); }}
       >
         <Pressable accessibilityRole="button" accessibilityLabel={`Close ${label.replace(/\s*\*$/, '').toLowerCase()} selector`} onPress={closeSelector} style={styles.overlay}>
+          {floatingBelowField && adjustedMenuMaxHeight < 72 ? <View pointerEvents="none" style={[styles.noRoomHint, { top: Math.max(overlayTop, anchor.y - 44), left: menuLeft, width: menuWidth }]}><Text style={styles.emptyText}>Close and scroll up to make room for options.</Text></View> : null}
           <Pressable
             onPress={(event) => event.stopPropagation()}
             style={[
@@ -323,8 +326,7 @@ export function AnchoredSearchSelect({
               },
             ]}
           >
-            {searchField}
-            {optionList}
+            {floatingBelowField && adjustedMenuMaxHeight < 72 ? null : <>{searchField}{optionList}</>}
           </Pressable>
         </Pressable>
       </Modal> : null}
@@ -346,6 +348,7 @@ const styles = StyleSheet.create({
   selectorTrigger: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   selectorTriggerPressed: { backgroundColor: '#EEF5FF', transform: [{ scale: 0.96 }] },
   overlay: { flex: 1, backgroundColor: 'transparent' },
+  noRoomHint: { position: 'absolute', backgroundColor: '#FFFFFF', borderRadius: 8, borderWidth: 1, borderColor: '#C8D9EF' },
   menu: { position: 'absolute', maxHeight: 330, borderRadius: 15, borderWidth: 1, borderColor: '#C8D9EF', backgroundColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#071D49', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
   search: { minHeight: 50, margin: 7, borderRadius: 12, borderWidth: 2, borderColor: '#6FA1EA', backgroundColor: '#F0F6FF', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minHeight: 46, color: palette.navy, fontSize: 13, fontWeight: '700' },

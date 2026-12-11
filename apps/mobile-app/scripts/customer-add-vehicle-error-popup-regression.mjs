@@ -29,7 +29,7 @@ expectNotIncludes("setMessage('Search and select the insurer to save policy deta
 
 // Add Vehicle must not apply two simultaneous automatic keyboard adjustments on iOS.
 const screenSource = fs.readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8');
-expectIncludes('keyboardLayout="aware" keyboardSelectorSpace topSpacing="customer-register"', 'Add Vehicle uses keyboard-aware scrolling with room for below-field selector results and pinned heading');
+expectIncludes("keyboardLayout={activeSelector ? 'stable' : 'aware'} topSpacing=\"customer-register\"", 'Add Vehicle uses stable layout for floating selectors and aware layout for ordinary inputs');
 if (!screenSource.includes("keyboardLayout = 'automatic'") ||
     !screenSource.includes("const awareKeyboardLayout = keyboardLayout === 'aware'") ||
     !screenSource.includes("!stableKeyboardLayout && !awareKeyboardLayout ? 'padding' : undefined") ||

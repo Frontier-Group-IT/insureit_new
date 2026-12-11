@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs';
 const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
 const screen=read('../components/ui.tsx');
 const form=read('../app/customer/add-vehicle.tsx');
-assert.match(form, /keyboardLayout="aware"/, 'Add Vehicle explicitly opts into keyboard-aware scrolling');
-assert.doesNotMatch(form, /keyboardLayout="stable"/, 'Add Vehicle no longer uses stable layout that lacks input visibility scrolling');
+assert.ok(form.includes("keyboardLayout={activeSelector ? 'stable' : 'aware'}"));
 assert.match(screen, /type ScreenKeyboardLayout = 'automatic' \| 'stable' \| 'aware'/, 'Other screens preserve existing keyboard modes');
 assert.ok(screen.includes("TextInput.State.currentlyFocusedInput()"), 'Locate currently focused native input');
 assert.ok(screen.includes("findNodeHandle(input as unknown as Parameters<typeof findNodeHandle>[0])"), 'Resolve native input handle');
@@ -18,18 +17,21 @@ assert.ok(screen.includes('keyboardDismissMode={awareKeyboardLayout ? "on-drag" 
 assert.ok(form.includes('Vehicle ownership')&&form.includes('Vehicle specification')&&form.includes('Policy details · Optional'), 'Existing form sections remain intact');
 assert.ok(form.includes('onPress={save}')&&form.includes('onFetch={() => void fetchRcDetails()}'), 'Save and RC lookup unchanged');
 const selector=read('../components/anchored-search-select.tsx');
-assert.ok(selector.includes('const scrollAnchored = keyboardAwareOverlay && !inline'), 'All Add Vehicle selectors use below-field flow positioning');
-assert.ok(selector.includes('scrollAnchored && open ? ('), 'Open results must render directly beneath their original input');
-assert.ok(selector.includes('<View style={styles.belowFieldResults}>'), 'Search and options stay in one panel');
-assert.ok(selector.includes('{searchField}') && selector.includes('{optionList}'), 'Preserve search input and scrollable options');
-assert.ok(selector.includes('nestedScrollEnabled={inline || scrollAnchored}'), 'Results scroll independently on small Android and iOS screens');
-assert.ok(selector.includes('maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28))'), 'Results use responsive height, not hard-coded top offsets');
-assert.ok(selector.includes('!inline && !scrollAnchored && (!fixedInput || open)'), 'Add Vehicle dropdowns must never use absolute-positioned modal');
-assert.ok(selector.includes('if (scrollAnchored) { onToggle(); return; }'), 'All selectors open without measuring modal coordinates');
-assert.ok(screen.includes('keyboardVisible && keyboardSelectorSpace && { paddingBottom: 290 }'), 'Increase scrollable room only for Add Vehicle selectors');
-assert.ok(screen.includes('scrollResponderScrollNativeHandleToKeyboard(handle, 170, true)'), 'Scroll search field upward to reserve results room');
-assert.ok(form.includes('keyboardLayout="aware" keyboardSelectorSpace'), 'Add Vehicle alone opts into the enhanced keyboard scroll');
-assert.ok(selector.includes('maxHeight: adjustedMenuMaxHeight'), 'Keep legacy modal positioning for other screens');
+const wrapper=read('../components/customer-aware-ui.tsx');
+assert.ok(selector.includes('const scrollAnchored = keyboardAwareOverlay && !inline && !floatingBelowField'));
+assert.ok(selector.includes('!inline && open && !floatingBelowField && styles.selectButtonHidden'));
+assert.ok(selector.includes('floatingBelowField ? popupBottomStart'));
+assert.ok(selector.includes('const popupBottomStart = anchor.y + anchor.height + popupGap'));
+assert.ok(selector.includes('floatingBelowField ? Math.min(330, availableBelow)'));
+assert.ok(selector.includes('!inline && !scrollAnchored && (!fixedInput || open) ? <Modal'));
+assert.ok(selector.includes('nestedScrollEnabled={inline || scrollAnchored || floatingBelowField}'));
+assert.ok(selector.includes('if (!floatingBelowField) focusSearchInput()'));
+assert.ok(selector.includes('onPress={closeSelector}'));
+assert.ok(wrapper.includes("const stableVehicleSelector = pathname === '/customer/add-vehicle' && keyboardLayout === 'stable'"));
+assert.ok(wrapper.includes('automaticallyAdjustKeyboardInsets={!stableSelector}'));
+assert.ok(form.includes("const makeOpen = activeSelector === 'make'"));
+assert.ok(form.includes("const insurerOpen = activeSelector === 'insurer'"));
+for (const key of ['year', 'class', 'fuel']) assert.ok(form.includes("open={activeSelector === '" + key + "'}"));
 assert.match(form,/function MakeDropdown[\s\S]*?fixedInput[\s\S]*?anchorSearchAtField[\s\S]*?keyboardAwareOverlay/);
 assert.match(form,/function SearchInsurer[\s\S]*?fixedInput[\s\S]*?anchorSearchAtField[\s\S]*?keyboardAwareOverlay/);
 assert.ok(form.includes('transparent animationType="fade" presentationStyle="overFullScreen"'));
@@ -54,7 +56,7 @@ for (const name of ['MakeDropdown', 'SearchInsurer', 'VehicleTypeDropdown', 'Yea
   assert.ok(start >= 0, name + ' must exist');
   const end = form.indexOf('\nfunction ', start + 9);
   const body = form.slice(start, end < 0 ? undefined : end);
-  for (const prop of ['fixedInput', 'anchorSearchAtField', 'keyboardAwareOverlay']) {
+  for (const prop of ['fixedInput', 'anchorSearchAtField', 'keyboardAwareOverlay', 'floatingBelowField']) {
     assert.ok(body.includes(prop), name + ' must opt into shared keyboard-aware anchored popup: ' + prop);
   }
 }
