@@ -8,6 +8,7 @@ import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicl
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import styles from "./add-policy-reference.module.css";
+import { FloatingPolicySelect } from "./policy-floating-select";
 
 type Company = { id: string; name: string };
 const defaultArtwork = "/assets/exchange-vehicles/pcp-car.webp";
@@ -54,7 +55,7 @@ export function PolicyInsurerIcon({companies}: {companies:Company[]}) {
 
 export function PolicyInsurerField({companies}: {companies:Company[]}) {
   const {insurer,setInsurer}=usePolicySelection();
-  return <label>Insurer *<select name="insurer" required value={insurer} onChange={e=>setInsurer(e.target.value)} className={styles.input}><option value="">Select insurer</option>{companies.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>;
+  return <FloatingPolicySelect label="Insurer *" name="insurer" value={insurer} onChange={setInsurer} options={companies.map(i=>({value:i.id,label:i.name}))} placeholder="Select insurer" className={styles.input}/>;
 }
 
 /** Account-scoped searchable selector; the original required select remains the submitted field. */
