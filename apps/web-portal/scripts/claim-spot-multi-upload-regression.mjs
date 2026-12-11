@@ -45,6 +45,8 @@ assert.match(workspace, /<UnclassifiedDocumentsDialog count=\{unclassifiedAttach
 
 assert.match(unclassifiedDialog, /data-operations-multiple-documents="true"/, "Operations bulk unclassified documents must have a clickable popup trigger.");
 assert.match(unclassifiedDialog, /role="dialog" aria-modal="true"/, "Operations users must classify documents inside a modal dialog.");
+assert.match(unclassifiedDialog, /motion-safe:animate-pulse/, "Unclassified Documents matches the Verify attention pulse and respects reduced-motion preferences.");
+assert.match(unclassifiedDialog, /ring-1 ring-red-300 shadow-\[0_0_12px_rgba\(239,68,68,0\.28\)\]/, "Unclassified Documents uses the same red attention ring and glow as Verify.");
 assert.match(unclassifiedDialog, /\{count\} file/, "File count must remain visible in the classification popup.");
 assert.match(workspace, /<form key=\{document\.id\} action=\{classifySpotSurveyAttachmentForm\}/, "Expanding must preserve exact-file classification.");
 assert.match(workspace, /<DeleteUnclassifiedDocumentButton claimId=\{claimId\} documentId=\{document\.id\}/, "Expanding must preserve document delete actions.");
