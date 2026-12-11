@@ -290,6 +290,7 @@ function CustomerFixedScreen({
               profilePage && localStyles.profileScrollBody,
               legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
+              addVehiclePage && !keyboardVisible && { paddingBottom: 24 },
               stablePolicySelector && Platform.OS === 'android' && keyboardVisible && { paddingBottom: Math.max(156, keyboardHeight + 24) },
             ]}
             keyboardShouldPersistTaps="handled"
