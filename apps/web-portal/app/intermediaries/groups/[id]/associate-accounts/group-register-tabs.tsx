@@ -9,7 +9,7 @@ export function GroupRegisterTabs({associates,partners,addPartner,groupId,allowR
  const [tab,setTab]=useState<"associate"|"partner">("associate");
  const [removeCandidate,setRemoveCandidate]=useState<GroupPartnerRow|null>(null);
  const money=(v:number|null)=>v===null?"—":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(v);
- return <section className="overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white">
+ return <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white">
   <nav aria-label="Group register category" role="tablist" className="flex gap-1 border-b border-[#E7ECF3] bg-[#FAFBFD] p-2">
    <button type="button" role="tab" aria-selected={tab==="associate"} onClick={()=>setTab("associate")} className={`rounded-lg px-3 py-2 text-[11px] font-semibold ${tab==="associate"?"bg-[#17365D] text-white":"text-[#526178]"}`}>Associate Accounts</button>
    <button type="button" role="tab" aria-selected={tab==="partner"} onClick={()=>setTab("partner")} className={`rounded-lg px-3 py-2 text-[11px] font-semibold ${tab==="partner"?"bg-[#17365D] text-white":"text-[#526178]"}`}>Partner</button>
