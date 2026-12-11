@@ -30,7 +30,7 @@ export default async function GroupDetailsPage({params,searchParams}:{params:Pro
  const q=await searchParams;
 
  return <AppShell title="Group Details" backHref="/intermediaries/groups">
-  <main className="mx-auto max-w-[1550px] space-y-4 pb-16">
+  <main className="w-full min-w-0 space-y-4 pb-16">
    <header className="overflow-hidden rounded-[20px] border border-[#183E76] bg-[linear-gradient(105deg,#0C2655,#154885)] text-white shadow-[0_12px_30px_rgba(17,44,86,.14)]">
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
      <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-white text-blue-700"><Building2 className="h-5 w-5"/></span>
