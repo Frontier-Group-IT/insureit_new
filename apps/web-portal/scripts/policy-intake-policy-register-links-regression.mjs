@@ -94,9 +94,9 @@ assert.equal((headingMarkup.match(/<th /g) ?? []).length, 10, "Policy Intake que
 const tableRowMarkup = tableMarkup.slice(tableMarkup.indexOf('<tbody'), tableMarkup.indexOf('</tbody>'));
 assert.equal((tableRowMarkup.match(/<td /g) ?? []).length, 10, "Policy Intake queue must have ten data cells aligned with headers");
 assert(tableMarkup.includes('min-w-[1190px]'), "Compact queue keeps enough width and scrolling for queued status and Retry Fetch");
-assert(headingMarkup.includes('w-[185px] px-2.5 py-2">Detail Status') && headingMarkup.includes('w-[120px] pl-0 pr-2 py-2">Status'), "Status columns retain approved widths with the Status heading left-aligned");
+assert(headingMarkup.includes('w-[135px] px-2.5 py-2">Detail Status') && headingMarkup.includes('w-[150px] pl-0 pr-2 py-2">Status'), "Status columns use approved 135px Detail Status and 150px single-line Status widths");
 assert(headingMarkup.indexOf('>Detail Status</th>') < headingMarkup.indexOf('>Status</th>') && headingMarkup.indexOf('>Status</th>') < headingMarkup.indexOf('>Action</th>'), "Keep Detail Status, Status and Action columns in their original order");
-assert(tableRowMarkup.includes('<td className="pl-0 pr-2 py-1.5"><span className="inline-flex motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5"><IntakeStatusBadge row={row} /></span></td>'), "Status badge stays in its original cell with reduced left padding");
+assert(tableRowMarkup.includes('<td className="pl-0 pr-2 py-1.5"><span className="inline-flex shrink-0 whitespace-nowrap motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5"><IntakeStatusBadge row={row} /></span></td>'), "Status badge stays in its original cell with reduced left padding");
 assert(tableMarkup.includes('flex-nowrap items-center gap-2 whitespace-nowrap'), "Queued status and Retry Fetch must remain side by side");
 assert(tableMarkup.includes('>Queued</span>') && tableMarkup.includes('Clock3'), "Queued status retains blue clock icon styling");
 assert(tableMarkup.includes('PolicyIntakeOcrRetryButton'), "Authorized Retry Fetch action must remain available");
