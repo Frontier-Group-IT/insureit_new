@@ -46,7 +46,8 @@ assert.match(spotActions, /"Verification Pending — " \+ count \+ " documents r
 assert.match(spotActions, /"Verification Pending — Verify the " \+ names/, "Return the exact single pending document name.");
 assert.match(stages, /const advanced = await advanceInternalSpotIntimationWithFeedback\(claimId, formData\)/);
 assert.match(stages, /if \(!advanced\.ok\) return \{ ok: false, message: advanced\.message/, "Expected failures must reach the existing popup.");
-assert.match(stages, /<ClaimStageErrorDialog message=\{errorNotice \? summarizeClaimActionError\(errorNotice\)/, "Retain the accessible popup.");
+assert.match(stages, /<ClaimStageErrorDialog/, "Retain the accessible popup.");
+assert.match(stages, /errorNotice \? summarizeClaimActionError\(errorNotice\) : null/, "Other Operations errors must retain safe error summarization.");
 assert.match(guard, /requireVerifiedClaimDocuments/, "Preserve verification gate.");
 assert.match(guard, /doc\.verification_status !== "verified" && doc\.verification_status !== "rejected"/, "Keep existing pending count logic.");
 

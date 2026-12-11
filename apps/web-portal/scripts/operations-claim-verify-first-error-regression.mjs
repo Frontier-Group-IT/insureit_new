@@ -39,6 +39,11 @@ assert.equal(pendingMatcher.exec("Complete all mandatory stage fields before sav
 assert.ok(actions.includes("Verify these documents before saving:"), "Display actionable pending document names in feedback.");
 assert.ok(actions.includes('before saving this stage.'), "Feedback should tell Operations what to do before saving.");
 assert.match(operations, /completeClaimJourneyStageWithFeedback\(claimId, formData\)/, "Stages 2 and 4–9 must use safe feedback rather than direct throwing action.");
+assert.match(operations, /Please verify all pending Stage 1 documents\\nbefore continuing to Spot Status\./, "Stage 2 pending verification popup must have the compact two-line instruction.");
+assert.match(operations, /compact=\{selected\.key === "spot_status"/, "Compact dialog applies only to Stage 2 verification errors.");
+assert.match(operations, /"Verification Pending" : undefined/, "Specific Stage 2 error title must be preserved.");
+const popup = read("../components/claim-manager/claim-stage-error-dialog.tsx");
+assert.match(popup, /max-w-\[420px\]/, "Verification popup uses compact width.");
 assert.match(operations, /if \(!result\.ok\) return \{ ok: false, message: result\.message/, "Known server validation must be displayed in the existing popup.");
 assert.match(operations, /const pending = \//, "Client fallback should also recognize pending verification.");
 assert.match(stage3, /completeClaimJourneyStageWithFeedback\(claimId, formData\)/, "Stage 3 must use the same safe feedback path.");
