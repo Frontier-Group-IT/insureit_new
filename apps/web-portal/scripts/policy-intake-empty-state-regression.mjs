@@ -11,7 +11,11 @@ assert.ok(page.includes('flex w-full min-w-0 min-h-[calc(100dvh-140px)]'), "Queu
 assert.ok(page.includes('lg:min-h-[calc(100dvh-64px)]'), "Desktop queue section must extend to available page bottom");
 assert.ok(!page.includes('max-w-[1480px] flex-col overflow-hidden'), "Do not constrain main queue panel width");
 assert.ok(empty.includes('role="status"'),"Screen readers should receive empty state");
-assert.ok(empty.includes('<svg aria-hidden="true"'),"Illustration must be decorative");
+assert.ok(empty.includes('src="/assets/3D%20Blue%20Clipboard%20Inspection%20Icon.png"'),"Use the new 3D clipboard illustration");
+assert.ok(empty.includes('alt=""') && empty.includes('aria-hidden="true"'),"Illustration must remain decorative");
+const illustration = readFileSync(new URL("../public/assets/3D Blue Clipboard Inspection Icon.png", import.meta.url));
+assert.equal(illustration.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Illustration file must be a valid PNG asset");
+assert.ok(illustration.length>2500,"3D illustration asset should not be empty");
 assert.ok(empty.includes('No policy intakes found'));
 for(const token of ['search','lead source','detail status','date range','status view']) assert.ok(empty.includes(token),"Missing filter guidance: "+token);
 assert.doesNotMatch(empty,/Clear filters|Reset filters|<button|onClick|setQuery|setView|Linking/,"Empty state must not offer a reset button");
