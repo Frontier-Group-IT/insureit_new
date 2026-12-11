@@ -17,7 +17,7 @@ const compact=read("../components/customer-portal/customer-claim-compact-documen
 const groups=read("../components/customer-portal/customer-claim-document-groups.tsx");
 const billingUpload=read("../components/claims/external-claim-bill-upload.tsx");
 
-assert.doesNotMatch(evidence,/label:"Incident Voice Note",type:"Incident Voice Note"/, "Voice note must not appear in Claim Documents.");
+assert.doesNotMatch(evidence,/label:"Incident Voice Note",type:"Incident Voice Note"/, "Voice note must not be duplicated among the six category document cards.");
 assert.match(evidence,/<CustomerClaimMultipleUpload documents=\{multipleDocuments\}/, "Only bulk-uploaded Other Documents appear in the dashed upload area.");
 assert.match(evidence,/normalize\(doc\.document_type\) === "otherdocument"/, "Categorized attachments stay out of bulk file list.");
 assert.match(bulk,/<CustomerSpotAttachmentDelete accountId=\{accountId\}/, "Bulk rows retain guarded deletion controls.");
@@ -27,6 +27,10 @@ assert.match(saved, /<audio controls preload="none"/, "Saved voice recordings re
 assert.match(saved, /<CustomerSpotAttachmentDelete accountId=\{accountId\}/, "Saved voice notes have a conditional delete control.");
 assert.doesNotMatch(voice,/<Play className=/, "Remove redundant blue play icon from recording preview.");
 assert.match(spot, /<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\}/);
+assert.match(spot, /voiceNote=\{<CustomerClaimVoiceRecorder claimId=\{claim.id\}/, "Customer spot page injects voice recorder into Claim Documents without creating a second card.");
+assert.match(evidence, /voiceNote\?:ReactNode/, "The optional voice-note slot preserves all other claim-evidence views.");
+assert.match(evidence, /voiceNote \? "grid gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch"/, "Customer multi upload and voice note share one row on desktop and stack on mobile.");
+assert.match(evidence, /\{voiceNote \? <div className="min-w-0">\{voiceNote\}<\/div>/, "Voice recorder remains an independent control.");
 assert.match(stage, /<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\}/);
 assert.match(completed, /<CustomerClaimVoiceRecorder documents=\{spotDocuments\} claimId=\{claimId\} accountId=\{accountId\} allowUpload=\{false\}/, "Completed stages show voice notes without editing.");
 assert.match(header, /rounded-lg bg-white text-\[#17365D\] shadow-/, "All six Claim Journey summary tiles use opaque white.");
