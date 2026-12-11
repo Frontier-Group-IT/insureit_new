@@ -6,7 +6,7 @@ import { CustomerPolicyAnimatedSearch } from "./customer-policy-animated-search"
 import { PolicyStatusDropdown } from "./policy-status-sliding-filter";
 import Link from "next/link";
 import { CustomerPolicyClickableRow } from "./customer-policy-clickable-row";
-import { CalendarDays, FileText, Clock3, Plus } from "lucide-react";
+import { FileText, Clock3, Plus } from "lucide-react";
 import { getStaticInsurerLogo } from "@/lib/insurer-logo";
 import {
   CustomerAccountTabs,
@@ -160,7 +160,6 @@ export default async function CustomerPoliciesPage({
                       </td>
                       <td className="px-3 py-2.5 text-left">
                         <div className="flex items-center gap-2">
-                          <CalendarDays className="h-4 w-4 shrink-0 text-[#6B809F]" aria-hidden="true"/>
                           <div className="min-w-0">
                             <p className="whitespace-nowrap text-[10px] font-medium leading-4 text-[#263B59]">{formatCustomerDate(policy.start_date)} – {formatCustomerDate(policy.end_date)}</p>
                             <p className="text-[9px] leading-4 text-[#7A8CA4]">{status.days < 0 ? `${Math.abs(status.days)} days expired` : `${status.days} days left`}</p>
