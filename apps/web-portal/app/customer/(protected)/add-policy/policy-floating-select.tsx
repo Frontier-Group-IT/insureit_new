@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import styles from "./add-policy-reference.module.css";
+import { usePolicySelection } from "@/components/customer-portal/customer-policy-selections";
 
 export type FloatingPolicyOption = { value: string; label: string };
 
@@ -147,4 +148,18 @@ export function FloatingPolicySelect({
       document.body
     )}
   </div>;
+}
+
+/** Page-scoped presentation; retains the canonical provider's product type values. */
+export function PolicyProductSearchField() {
+  const { products, product, setProduct } = usePolicySelection();
+  return <FloatingPolicySelect
+    label="Policy Type (Product) *"
+    name="type"
+    value={product}
+    options={products.map(item => ({ value: item, label: item }))}
+    onChange={setProduct}
+    placeholder="Select product"
+    className={styles.productSearchInput}
+  />;
 }
