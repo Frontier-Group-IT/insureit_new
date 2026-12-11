@@ -18,5 +18,5 @@ assert.doesNotMatch(css,/box-shadow|filter:|background:|border:/,"No animated ba
 assert.match(css,/prefers-reduced-motion:\s*reduce/,"Respect reduced-motion preference");
 assert.ok(register.includes("motion.statusPill") && register.includes("motion.insurerLogo"),"Apply zoom only to status badges and insurer logos");
 assert.ok(register.includes("getInsurerLogo(row.insurerName)") && register.includes("row.status === \"rejected\""),"Preserve insurer and status logic");
-assert.ok(register.includes("<table className=") && register.includes("filteredRows.map((row)"),"Preserve case register rows");
+assert.ok(register.includes("<table className=") && /\b(?:filteredRows|paginatedRows)\.map\(\(row\)/.test(register),"Preserve case register rows");
 console.log("Life Health case full-size layout and restrained continuous zoom regression passed");
