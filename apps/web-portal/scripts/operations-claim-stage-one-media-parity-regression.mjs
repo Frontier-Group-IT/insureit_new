@@ -58,8 +58,8 @@ assert.match(controls, /if \(voice\) setAudioFile\(null\)/, "Voice-note behavior
 // Document upload and incident voice recording share one desktop row without merging their actions.
 assert.match(controls, /className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2"/, "Bulk upload and voice note are side by side on desktop, stacked on mobile.");
 assert.match(controls, /<section aria-label="Upload multiple claim documents" className="min-w-0 h-full">/, "Bulk uploader remains an independent responsive section.");
-assert.match(controls, /<section aria-label="Incident voice note" className="min-w-0 min-h-\[140px\] h-full rounded-xl/, "Voice note remains an independent responsive section.");
-assert.match(controls, /className="flex min-h-\[140px\] w-full items-center/, "Document upload has a matching compact height without stretching file progress.");
+assert.match(controls, /<section aria-label="Incident voice note" className="min-w-0 min-h-\[104px\] h-full rounded-xl/, "Voice note remains an independent responsive section.");
+assert.match(controls, /className="flex min-h-\[104px\] w-full items-center/, "Document upload has a matching compact height without stretching file progress.");
 assert.match(controls, /ref=\{bulkPicker\} type="file" multiple/, "Keep direct multi-file selection.");
 assert.match(controls, /ref=\{audioPicker\} type="file"/, "Keep separate audio-file input.");
 
