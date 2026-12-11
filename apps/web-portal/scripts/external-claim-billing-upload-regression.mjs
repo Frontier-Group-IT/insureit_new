@@ -18,6 +18,10 @@ assert.match(operations, /billingCompact=\{selected\.key === "billing"\}/, "Only
 assert.match(operations, /selected\.key === "billing" \? "h-\[34px\] text-\[11px\]"/, "Billing amount uses 34px and 11px typography.");
 assert.match(operations, /documents=\{billDocuments\} compact/, "Operations opts into compact bill upload.");
 assert.match(widget, /const compactBilling = compact;/, "Both portals use the same compact Billing upload presentation when requested.");
+assert.doesNotMatch(widget, /setMessage\("Final workshop bill uploaded successfully\."\)/, "Do not display the upload success message below Billing.");
+assert.match(widget, /space-y-1 border-t border-\[#E2EAF4\] px-2 py-1\.5/, "Uploaded files render inside the Bill Upload bordered field.");
+assert.match(widget, /\{files\.length \? <div[\s\S]*?CustomerSpotAttachmentDelete/, "Filename and customer delete button stay within the same upload column.");
+
 assert.match(widget, /flex h-\[34px\] min-w-0 items-center/, "Operations upload control is 34px high.");
 assert.match(widget, /hidden h-7 w-7 shrink-0 object-contain sm:block/, "The workshop-bill illustration is hidden on narrow screens to prevent overlap.");
 assert.match(widget, /flex h-\[26px\] shrink-0 items-center/, "Choose File remains visible and fits within 34px.");
@@ -37,4 +41,9 @@ assert.match(widget, /type="button" disabled=\{pending\}/, "File chooser must no
 assert.match(widget, /5 \* 1024 \* 1024/, "Maximum document size must remain 5MB");
 assert.match(upload, /type==="Final Workshop Bill" && \(!\["application\/pdf","image\/jpeg","image\/png"\]/, "Customer endpoint must enforce strict workshop bill formats.");
 assert.match(operationsUpload, /persistedDocumentType === "Final Workshop Bill" && \(!\["application\/pdf", "image\/jpeg", "image\/png"\]/, "Operations signed-upload preparation must enforce strict workshop bill formats.");
+assert.match(widget, /aria-label={`Replace \$\{file\.file_name/, "Pending customer bills show an accessible Replace icon.");
+assert.match(widget, /replacementId\.current = file\.id/, "Replace action targets only the chosen bill.");
+assert.match(widget, /if \(replacingDocumentId && result\.uploaded\)/, "Original bill is preserved when the replacement upload fails.");
+assert.match(widget, /deleteCustomerClaimStageDocument\(accountId, claimId, replacingDocumentId, "billing"\)/, "Replacement uses existing authorized customer deletion.");
+assert.match(widget, /<CustomerSpotAttachmentDelete/, "The existing confirmed Delete action remains available.");
 console.log("External Claim Billing workshop bill upload regression passed.");

@@ -2,13 +2,14 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, UploadCloud } from "lucide-react";
+import { FileText, RefreshCw, UploadCloud } from "lucide-react";
 import { uploadCustomerClaimDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/upload-action";
 import { prepareClaimDocumentUpload, finalizeClaimDocumentUpload, cancelClaimDocumentUploads } from "@/app/claims/[id]/claim-document-upload-actions";
 import { createSupabaseBrowserClient } from "@/lib/auth";
 import { VerifyDocumentButton } from "@/components/spot-survey/verify-buttons";
 import { RequestCustomerDocumentReuploadButton } from "@/components/spot-survey/request-customer-document-reupload-button";
 import { CustomerSpotAttachmentDelete } from "@/components/customer-portal/customer-spot-attachment-delete";
+import { deleteCustomerClaimStageDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/delete-document-action";
 
 export type WorkshopBillDocument = { id: string; file_name?: string | null; verification_status?: string | null };
 type Props = { mode: "customer" | "operations"; claimId: string; accountId?: string; documents: WorkshopBillDocument[]; readonly?: boolean; compact?: boolean; reuploadRequestId?: string | null };
@@ -17,6 +18,7 @@ const maxFileSize = 5 * 1024 * 1024;
 
 export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, readonly = false, compact = false, reuploadRequestId }: Props) {
   const input = useRef<HTMLInputElement>(null);
+  const replacementId = useRef<string | null>(null);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
@@ -33,6 +35,8 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
       setMessage("Select a PDF, JPG or PNG workshop bill."); return;
     }
     if (file.size <= 0 || file.size > maxFileSize) { setMessage("The workshop bill must be 5 MB or smaller."); return; }
+    const replacingDocumentId = replacementId.current;
+    replacementId.current = null;
     setMessage("");
     startTransition(async () => {
       try {
@@ -48,6 +52,11 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
           const result = await uploadCustomerClaimDocument({ error: null }, form);
           if (result.error) throw new Error(result.error);
           if (result.uploaded) setRecent(previous => [result.uploaded!, ...previous]);
+          if (replacingDocumentId && result.uploaded) {
+            const removed = await deleteCustomerClaimStageDocument(accountId, claimId, replacingDocumentId, "billing");
+            if (removed.ok) setDeletedIds(previous => [...previous, replacingDocumentId]);
+            else setMessage("New bill uploaded, but the previous bill could not be removed. " + removed.message);
+          }
         } else {
           const prepared = await prepareClaimDocumentUpload(claimId, documentType, { name: file.name, size: file.size, type: file.type });
           const slot = prepared.uploads?.[0];
@@ -62,7 +71,7 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
             throw error;
           }
         }
-        setMessage("Final workshop bill uploaded successfully.");
+        setMessage("");
         router.refresh();
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Unable to upload workshop bill.");
@@ -75,7 +84,8 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
   const compactBilling = compact;
   return <div id={reuploadRequestId ? "claim-reupload-target" : undefined} tabIndex={reuploadRequestId ? -1 : undefined} className={`min-w-0 text-left ${reuploadRequestId ? "rounded-lg ring-2 ring-[#E2A64C] bg-[#FFF9EF]" : ""}`}>
     <p className={compactBilling ? "mb-1 text-[9px] font-semibold uppercase leading-4 tracking-[0.01em] text-[#174EA6]" : "mb-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#5673B0]"}>Bill Upload</p>
-    <div className={compactBilling ? "flex h-[34px] min-w-0 items-center gap-1.5 rounded-md border border-[#D9E3F0] bg-white px-1.5" : "flex min-h-[76px] items-center gap-2 rounded-2xl border-2 border-[#DFE5ED] bg-[#F8FAFD] px-3 py-2"}>
+    <div className={compactBilling ? "min-w-0 overflow-hidden rounded-md border border-[#D9E3F0] bg-white" : "min-w-0 overflow-hidden rounded-2xl border-2 border-[#DFE5ED] bg-[#F8FAFD]"}>
+      <div className={compactBilling ? "flex h-[34px] min-w-0 items-center gap-1.5 px-1.5" : "flex min-h-[76px] items-center gap-2 px-3 py-2"}>
       <img src="/assets/customer-claim/stages/billing.png" alt="" className={compactBilling ? "hidden h-7 w-7 shrink-0 object-contain sm:block" : "h-12 w-12 shrink-0 object-contain"} />
       <div className="min-w-0 flex-1">
         <p className={compactBilling ? "truncate whitespace-nowrap text-[10px] font-semibold text-[#102B54]" : "text-[12px] font-semibold text-[#102B54]"}>Upload final workshop bill</p>
@@ -83,10 +93,11 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
       </div>
       {!readonly ? <>
         <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="Choose final workshop bill" className="sr-only" onChange={event => selectFile(event.target.files?.[0])} />
-        <button type="button" disabled={pending} onClick={() => input.current?.click()} className={compactBilling ? "flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded bg-[#164A9F] px-2 text-[10px] font-semibold text-white disabled:opacity-50" : "flex shrink-0 items-center gap-1 rounded-xl bg-[#164A9F] px-4 py-3 text-[12px] font-semibold text-white disabled:opacity-50"}><UploadCloud className="h-3.5 w-3.5"/>{pending ? "Uploading…" : "Choose File"}</button>
+        <button type="button" disabled={pending} onClick={() => { replacementId.current = null; input.current?.click(); }} className={compactBilling ? "flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded bg-[#164A9F] px-2 text-[10px] font-semibold text-white disabled:opacity-50" : "flex shrink-0 items-center gap-1 rounded-xl bg-[#164A9F] px-4 py-3 text-[12px] font-semibold text-white disabled:opacity-50"}><UploadCloud className="h-3.5 w-3.5"/>{pending ? "Uploading…" : "Choose File"}</button>
       </> : null}
+      </div>
+      {files.length ? <div className="space-y-1 border-t border-[#E2EAF4] px-2 py-1.5">{files.map(file=><div key={file.id} className="flex min-w-0 items-center justify-between gap-2"><a href={openFile(file.id)} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-1 text-[11px] text-[#155EEF] underline"><FileText className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{file.file_name || "Final workshop bill"}</span></a>{mode === "customer" && !readonly && accountId && file.verification_status === "pending" ? <button type="button" disabled={pending} aria-label={`Replace ${file.file_name || "Final workshop bill"}`} title="Replace file" onClick={() => { replacementId.current = file.id; input.current?.click(); }} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#164A9F] hover:bg-[#EEF4FF] focus-visible:outline-2 focus-visible:outline-[#164A9F] disabled:opacity-50"><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /></button> : null}{mode === "customer" && !readonly && accountId && file.verification_status === "pending" ? <CustomerSpotAttachmentDelete accountId={accountId} claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} stage="billing" onDeleted={id=>setDeletedIds(previous=>[...previous,id])} /> : null}{mode === "operations" && !readonly ? <RequestCustomerDocumentReuploadButton claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} /> : null}{mode === "operations" && file.verification_status !== "verified" ? <div className="w-16 shrink-0"><VerifyDocumentButton claimId={claimId} documentId={file.id} /></div> : null}{file.verification_status === "verified" ? <span className="text-[10px] font-semibold text-emerald-700">Verified</span> : null}</div>)}</div> : null}
     </div>
-    {message ? <p role="status" className="mt-1 text-[11px] text-[#315B9A]">{message}</p> : null}
-    {files.length ? <div className="mt-1 space-y-1">{files.map(file=><div key={file.id} className="flex min-w-0 items-center justify-between gap-2"><a href={openFile(file.id)} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-1 text-[11px] text-[#155EEF] underline"><FileText className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{file.file_name || "Final workshop bill"}</span></a>{mode === "customer" && !readonly && accountId && file.verification_status === "pending" ? <CustomerSpotAttachmentDelete accountId={accountId} claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} stage="billing" onDeleted={id=>setDeletedIds(previous=>[...previous,id])} /> : null}{mode === "operations" && !readonly ? <RequestCustomerDocumentReuploadButton claimId={claimId} documentId={file.id} fileName={file.file_name || "Final workshop bill"} /> : null}{mode === "operations" && file.verification_status !== "verified" ? <div className="w-16 shrink-0"><VerifyDocumentButton claimId={claimId} documentId={file.id} /></div> : null}{file.verification_status === "verified" ? <span className="text-[10px] font-semibold text-emerald-700">Verified</span> : null}</div>)}</div> : null}
+    {message ? <p role="alert" className="mt-1 text-[11px] text-[#B42318]">{message}</p> : null}
   </div>;
 }
