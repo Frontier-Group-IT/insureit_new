@@ -140,9 +140,8 @@ export async function deleteCustomerClaimStageDocument(
 
     const { account } = await resolveCustomerWebScope(accountId);
     const { claim, milestones, internal_projection } = await loadCustomerClaimDetail(account.id, claimId);
-    if (["Settled", "Closed", "Claim Complete"].includes(claim.current_status))
-      return { ok: false, message: "Completed claims cannot have documents deleted." };
-
+    // Completion is not document verification. Customer-owned files remain editable
+    // only while Operations has not verified them; see the conditional pending DELETE below.
     const external = isExternalCustomerClaim(claim);
     if (stage === "spot_intimation" && !external &&
       ((internal_projection?.completedStageCount ?? 0) >= 2 ||

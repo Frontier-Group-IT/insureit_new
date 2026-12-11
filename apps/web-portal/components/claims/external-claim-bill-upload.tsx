@@ -48,6 +48,7 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
           form.set("stage", "billing");
           form.set("type", documentType);
           if (reuploadRequestId) form.set("reupload_request", reuploadRequestId);
+          if (replacingDocumentId) form.set("replacement_document_id", replacingDocumentId);
           form.set("file", file);
           const result = await uploadCustomerClaimDocument({ error: null }, form);
           if (result.error) throw new Error(result.error);

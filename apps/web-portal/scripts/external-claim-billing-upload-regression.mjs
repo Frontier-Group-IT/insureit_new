@@ -5,6 +5,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const widget = read("../components/claims/external-claim-bill-upload.tsx");
 const customer = read("../app/customer/(protected)/claims/[id]/stage/[stage]/page.tsx");
 const upload = read("../app/customer/(protected)/claims/[id]/stage/[stage]/upload-action.ts");
+const deleteAction = read("../app/customer/(protected)/claims/[id]/stage/[stage]/delete-document-action.ts");
 const operations = read("../components/claim-manager/operations-claim-stages.tsx");
 const operationsPage = read("../app/claims/[id]/page.tsx");
 const operationsUpload = read("../app/claims/[id]/claim-document-upload-actions.ts");
@@ -46,4 +47,9 @@ assert.match(widget, /replacementId\.current = file\.id/, "Replace action target
 assert.match(widget, /if \(replacingDocumentId && result\.uploaded\)/, "Original bill is preserved when the replacement upload fails.");
 assert.match(widget, /deleteCustomerClaimStageDocument\(accountId, claimId, replacingDocumentId, "billing"\)/, "Replacement uses existing authorized customer deletion.");
 assert.match(widget, /<CustomerSpotAttachmentDelete/, "The existing confirmed Delete action remains available.");
+assert.match(widget, /form\.set\("replacement_document_id", replacingDocumentId\)/, "Replacement sends the exact pending bill id for authorization.");
+assert.match(upload, /if \(!replacementDocumentId\) return \{error:"Completed claims accept only replacement/, "Completed claims cannot upload new arbitrary workshop bills.");
+assert.match(upload, /\.eq\("verification_status", "pending"\)\.maybeSingle\(\)/, "Completed claim replacement requires a still-pending document.");
+assert.match(deleteAction, /\.eq\("document_type", file\.document_type\)\.eq\("verification_status", "pending"\)/, "Customer deletion is conditional on current Operations verification state.");
+assert.doesNotMatch(deleteAction.slice(deleteAction.indexOf("export async function deleteCustomerClaimStageDocument")), /Completed claims cannot have documents deleted/, "Stage document deletion must not be blocked just by claim completion.");
 console.log("External Claim Billing workshop bill upload regression passed.");

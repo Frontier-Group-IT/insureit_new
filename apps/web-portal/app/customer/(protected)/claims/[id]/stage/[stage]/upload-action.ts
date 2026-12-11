@@ -36,6 +36,7 @@ export async function uploadCustomerClaimDocument(_previous:CustomerClaimUploadS
   const {account}=await resolveCustomerWebScope(accountId);
   const {claim,milestones,internal_projection,reuploadRequests}=await loadCustomerClaimDetail(account.id,claimId);
   const requestId = String(form.get("reupload_request") || "");
+  const replacementDocumentId = String(form.get("replacement_document_id") || "");
   // The bypass is claim/account/document/stage scoped, not a general completed-claim unlock.
   const authorizedReplacement = Boolean(requestId && reuploadRequests.some(request =>
     request.id === requestId && request.status === "action_required"
@@ -53,7 +54,16 @@ export async function uploadCustomerClaimDocument(_previous:CustomerClaimUploadS
       return {error:"Billing is not available for this claim yet."};
     }
     if (["Settled","Closed","Claim Complete"].includes(claim.current_status) && !authorizedReplacement) {
-      return {error:"Completed claims cannot accept new workshop bills."};
+      // Completion does not imply Operations verification. On completed claims,
+      // only a pending customer-owned bill explicitly selected for replacement
+      // allows a new upload. Do not open unrestricted uploads on closed claims.
+      if (!replacementDocumentId) return {error:"Completed claims accept only replacement of an unverified workshop bill."};
+      const pendingDocument = await createSupabaseAdminClient().from("claim_documents")
+        .select("id").eq("id", replacementDocumentId).eq("claim_id", claim.id)
+        .eq("customer_id", account.id).eq("document_type", "Final Workshop Bill")
+        .eq("verification_status", "pending").maybeSingle();
+      if (pendingDocument.error || !pendingDocument.data)
+        return {error:"This workshop bill is already verified or no longer available for replacement."};
     }
   }
   // Customers cannot bypass the Stage 2 lock by submitting an old upload form.
