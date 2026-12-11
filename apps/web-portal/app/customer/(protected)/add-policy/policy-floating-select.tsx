@@ -72,7 +72,6 @@ export function FloatingPolicySelect({
     onChange(next);
     setQuery("");
     setOpen(false);
-    inputRef.current?.focus();
   }
 
   return <div ref={rootRef} className={styles.floatingField}>
