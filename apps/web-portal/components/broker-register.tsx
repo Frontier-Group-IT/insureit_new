@@ -1,3 +1,4 @@
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 
@@ -295,10 +296,5 @@ export function RegisterPagination({
 }
 
 export function RegisterEmpty({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="px-4 py-16 text-center">
-      <p className="text-[14px] font-semibold text-[#334155]">{title}</p>
-      <p className="mt-1 text-[11px] text-[#94A3B8]">{description}</p>
-    </div>
-  );
+  return <RegisterEmptyState title={title} description={description} />;
 }

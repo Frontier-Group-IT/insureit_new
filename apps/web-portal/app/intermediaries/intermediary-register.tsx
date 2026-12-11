@@ -1,3 +1,4 @@
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import Link from "next/link";
 import { isActivatedIntermediaryRegistration } from "./legacy-intermediary-activation";
 import { Search } from "lucide-react";
@@ -395,7 +396,7 @@ export async function IntermediaryRegister({
           </div>
           {loadError ? <div className="px-4 py-12 text-center text-[11px] text-red-700">The register could not be loaded.</div> : rows.length ? (
             <DefaultIntermediaryTable rows={rows} applicationMap={applicationMap} selectedType={selectedType} canReview={canReview} searchAction={searchAction} />
-          ) : <div className="px-4 py-16 text-center"><p className="text-[12px] font-semibold">No records found</p></div>}
+          ) : <RegisterEmptyState title="No records found" description="Try adjusting the search or filters." />}
         </section>
       </div>
     </AppShell>

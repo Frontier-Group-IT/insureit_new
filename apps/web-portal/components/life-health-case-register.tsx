@@ -1,4 +1,5 @@
 "use client";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -178,10 +179,7 @@ export function LifeHealthCaseRegister({
       </div>
 
       {!filteredRows.length ? (
-        <div className="px-4 py-16 text-center">
-          <p className="text-[10px] font-semibold text-[#42526B]">{query ? "No matching cases found." : emptyLabel}</p>
-          {query ? <p className="mt-1 text-[9px] text-[#98A2B3]">Try a case number, customer, mobile, insurer, product, proposal, RM, source or status.</p> : null}
-        </div>
+        <RegisterEmptyState title={query ? "No matching cases found" : emptyLabel} description={query ? "Try a case number, customer, mobile, insurer, product, proposal, RM, source or status." : "No cases are available for the selected status."} />
       ) : null}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAF2] bg-[#F8FAFC] px-4 py-3 text-[11px] text-[#718096] sm:px-5">
         <span aria-live="polite" className="tabular-nums">Showing {showingStart}-{showingEnd} of {filteredRows.length}</span>

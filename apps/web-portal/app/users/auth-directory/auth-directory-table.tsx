@@ -1,5 +1,6 @@
 "use client";
 
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import { useMemo, useState } from "react";
 import { AdminPasswordReset } from "../admin-password-reset";
 import { IdentityRemoval } from "./identity-removal";
@@ -48,7 +49,7 @@ export function AuthDirectoryTable({rows,requestedUserId=null}:{rows:DirectoryRo
           <td className="px-3 py-3"><button type="button" onClick={()=>setSelected(r)} className="rounded-lg bg-[#17365D] px-3 py-2 font-semibold text-white">View / Reset</button></td>
         </tr>)}</tbody>
       </table>
-      {!filtered.length&&<div className="p-8 text-center text-sm text-slate-500">No matching users found.</div>}
+      {!filtered.length&&<RegisterEmptyState title="No matching users found" description="Try another search or filter." />}
     </div>
     <div className="text-xs text-slate-500">Showing {filtered.length} of {rows.length} Auth accounts. Customer phone numbers are not displayed.</div>
     {selected&&<div className="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/65 p-3" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>

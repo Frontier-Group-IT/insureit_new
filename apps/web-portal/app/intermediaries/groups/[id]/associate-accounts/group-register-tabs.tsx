@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import { Trash2 } from "lucide-react";
 import { removeBusinessGroupMembers } from "../../business-group-actions";
 import type { GroupPartnerRow } from "./group-partner-data";
@@ -21,7 +21,7 @@ export function GroupRegisterTabs({associates,partners,addPartner,groupId,allowR
     <thead className="border-b bg-[#F8FAFC] text-[8.5px] uppercase text-[#64748B]"><tr>
       <th className="w-[22%] px-4 py-3">Partner Name</th><th className="w-[13%] px-3 py-3">Mobile Number</th><th className="w-[15%] px-3 py-3">Assigned RM</th><th className="w-[12%] px-3 py-3">Status</th><th className="w-[9%] px-3 py-3 text-right">Customers</th><th className="w-[10%] px-3 py-3 text-right">Net Premium</th><th className="w-[10%] px-3 py-3 text-right">Payout</th>{allowRemoval ? <th className="w-[9%] px-3 py-3 text-center">Action</th> : null}
     </tr></thead>
-    <tbody className="divide-y divide-[#E7ECF3]">{!partners.length ? <tr><td colSpan={allowRemoval ? 8 : 7} className="px-4 py-6"><div className="flex w-full flex-col items-center justify-center gap-2 text-center"><Image src="/illustrations/group-associate-no-results.png" alt="No Result Found" width={215} height={197}/><p className="mb-2 text-[11px] text-[#8190A4]">No Partners have been assigned to this Group.</p></div></td></tr> : null}{partners.map(p=><tr key={p.id} className="h-[52px] hover:bg-[#F8FAFF]">
+    <tbody className="divide-y divide-[#E7ECF3]">{!partners.length ? <tr><td colSpan={allowRemoval ? 8 : 7} className="px-4 py-6"><RegisterEmptyState title="No Result Found" description="No Partners have been assigned to this Group." /></td></tr> : null}{partners.map(p=><tr key={p.id} className="h-[52px] hover:bg-[#F8FAFF]">
      <td className="px-4 py-3">{p.detailHref?<Link href={p.detailHref} className="block truncate font-semibold text-[#0F2A55] hover:text-[#315FEA] hover:underline">{p.name}</Link>:<span className="block truncate font-semibold text-[#0F2A55]">{p.name}</span>}<span className="text-[9px] text-[#8190A4]">{p.code}</span></td>
      <td className="px-3 py-3">{p.mobile}</td><td className="truncate px-3 py-3">{p.assignedRm}</td>
      <td className="px-3 py-3"><span className={`inline-flex rounded-md px-2 py-1 text-[9px] font-semibold ${p.status==="POSP Active"?"border border-emerald-200 bg-emerald-50 text-emerald-700":"border border-amber-200 bg-amber-50 text-amber-700"}`}>{p.status}</span></td>

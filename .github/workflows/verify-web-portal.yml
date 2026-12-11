@@ -47,6 +47,8 @@ jobs:
         run: node scripts/intermediary-group-register-business-metrics-regression.mjs
       - name: Compact customer voice-note warning dialog regression
         run: node scripts/customer-voice-note-compact-error-regression.mjs
+      - name: Shared 3D no-results register regression
+        run: node scripts/shared-register-empty-states-regression.mjs
       - name: Operations dark theme compiled CSS regression
         run: node scripts/operations-dark-theme-regression.mjs
 

@@ -1,4 +1,5 @@
 "use client";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -225,7 +226,7 @@ export function BusinessGroupWorkspace({
                 <td className="px-3 py-2.5 text-center"><span className={group.status === "active" ? "rounded-full bg-[#E8F7F0] px-2 py-1 text-[9px] font-semibold text-[#16765D]" : "rounded-full bg-amber-50 px-2 py-1 text-[9px] font-semibold text-amber-700"}>{group.status === "active" ? "Active" : group.status}</span></td>
               </tr>
             );
-          }) : <tr><td colSpan={9} className="px-4 py-10 text-center text-[11px] text-[#7C8A9C]">No Groups match the current search.</td></tr>}
+          }) : <tr><td colSpan={9}><RegisterEmptyState title="No Groups match the current search" description="Try adjusting the search or filters." /></td></tr>}
             </tbody>
           </table>
         </div>
