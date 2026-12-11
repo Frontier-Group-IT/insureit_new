@@ -6,6 +6,8 @@ import { Bike, BusFront, CarFront, ChevronDown, ChevronRight, Construction, File
 import { useMemo, useState } from "react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
+import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicle-artwork";
+import { customerExchangeVehicleArt } from "@/lib/customer-exchange-vehicle-art";
 
 type Customer = {
   id: string;
@@ -58,9 +60,10 @@ type Props = {
   customer: Customer;
   vehicles: Vehicle[];
   policies: Policy[];
+  artworkByVehicle: Record<string, string>;
 };
 
-export function FleetSummaryClient({ customer, vehicles, policies }: Props) {
+export function FleetSummaryClient({ customer, vehicles, policies, artworkByVehicle }: Props) {
   const [expandedVehicleId, setExpandedVehicleId] = useState<string | null>(null);
   const [policyVehicleId, setPolicyVehicleId] = useState<string | null>(null);
 
@@ -127,7 +130,7 @@ export function FleetSummaryClient({ customer, vehicles, policies }: Props) {
             return (
               <article key={vehicle.id} className="overflow-hidden rounded-2xl border border-[#DCE3EE] bg-white shadow-[0_6px_20px_rgba(15,23,42,0.045)]">
                 <button type="button" onClick={() => toggleVehicle(vehicle.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#F8FAFC]" aria-expanded={isExpanded}>
-                  <span className="flex h-9 w-10 shrink-0 items-center justify-center overflow-visible bg-transparent p-0">
+                  {isExpanded ? <span className="flex h-9 w-10 shrink-0 items-center justify-center overflow-visible bg-transparent p-0">
                     {getVehicleBrandLogo(vehicle.make) ? (
                       <Image
                         src={getVehicleBrandLogo(vehicle.make)!}
@@ -141,7 +144,9 @@ export function FleetSummaryClient({ customer, vehicles, policies }: Props) {
                         <VehicleClassIcon vehicle={vehicle} />
                       </span>
                     )}
-                  </span>
+                  </span> : (
+                    <FleetVehicleArtwork vehicle={vehicle} src={artworkByVehicle[vehicle.id]} />
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <p className="text-[12px] font-semibold text-[#173E7B]">{vehicle.vehicle_no || "Unregistered vehicle"}</p>
@@ -172,8 +177,10 @@ export function FleetSummaryClient({ customer, vehicles, policies }: Props) {
 
                 {isExpanded ? (
                   <div className="border-t border-[#E7EBF1] bg-[#FBFCFE] px-4 py-3">
-                    <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-                      <div className="grid flex-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:items-stretch">
+                      <FleetVehicleArtwork vehicle={vehicle} src={artworkByVehicle[vehicle.id]} expanded />
+                      <div className="flex min-w-0 flex-col gap-3">
+                        <div className="grid flex-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
                         <Detail label="Registration No." value={vehicle.vehicle_no} />
                         <Detail label="Vehicle Class" value={vehicle.vehicle_class_description || vehicle.vehicle_category} />
                         <Detail label="Manufacturer" value={vehicle.make} />
@@ -188,11 +195,12 @@ export function FleetSummaryClient({ customer, vehicles, policies }: Props) {
                         <Detail label="Permit Type" value={vehicle.permit_type} />
                         <Detail label="Permit Expiry" value={formatDate(vehicle.national_permit_expiry_date || vehicle.local_permit_expiry_date)} />
                         <Detail label="Financer" value={vehicle.financed ? vehicle.financer_name || "Financed" : "Not financed"} />
-                      </div>
-                      <button type="button" onClick={() => togglePolicies(vehicle.id)} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-[#173E7B] px-3.5 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#113365]" aria-expanded={policiesExpanded}>
+                        </div>
+                        <button type="button" onClick={() => togglePolicies(vehicle.id)} className="ml-auto inline-flex h-9 shrink-0 self-end items-center justify-center gap-2 rounded-md bg-[#173E7B] px-3.5 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#113365]" aria-expanded={policiesExpanded}>
                         <FileText className="h-3.5 w-3.5" />
                         View Policy{vehiclePolicies.length > 1 ? ` (${vehiclePolicies.length})` : ""}
-                      </button>
+                        </button>
+                      </div>
                     </div>
 
                     {policiesExpanded ? (
@@ -257,6 +265,20 @@ export function FleetSummaryClient({ customer, vehicles, policies }: Props) {
         </section>
       )}
     </div>
+  );
+}
+
+function FleetVehicleArtwork({ vehicle, src, expanded = false }: { vehicle: Vehicle; src?: string; expanded?: boolean }) {
+  const categorySrc = /\bTRACTOR\b/i.test([vehicle.vehicle_type, vehicle.vehicle_class_description, vehicle.vehicle_category].filter(Boolean).join(" "))
+    ? "/assets/exchange-vehicles/tractor-placeholder.svg"
+    : customerExchangeVehicleArt(vehicle.vehicle_type, vehicle.vehicle_category);
+  const fallback = (
+    <FittedVehicleArtwork src={categorySrc} alt="Vehicle category illustration — model image unavailable" className="h-full w-full object-contain" fallback={<VehicleClassIcon vehicle={vehicle} />} />
+  );
+  return (
+    <span className={expanded ? "flex h-40 w-full min-w-0 items-center justify-center overflow-hidden p-2 lg:h-full lg:min-h-40 lg:max-h-56" : "flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden"}>
+      {src ? <FittedVehicleArtwork src={src} alt={[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle model"} className="h-full w-full object-contain" fallback={fallback} /> : fallback}
+    </span>
   );
 }
 
