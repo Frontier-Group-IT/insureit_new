@@ -1,7 +1,8 @@
 import { UserRound, CarFront, ShieldCheck } from "lucide-react";
 import "./vehicle-onboarding.css";
 import Link from "next/link";
-import { resolveCustomerVehicleManufacturer } from "@/lib/customer-vehicle-manufacturer-server";
+import { VehicleSearchSelect } from "./vehicle-search-select";
+import { listCustomerVehicleBrands, resolveCustomerVehicleManufacturer } from "@/lib/customer-vehicle-manufacturer-server";
 import { redirect } from "next/navigation";
 import { resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
@@ -15,6 +16,8 @@ const vehicleClasses = [["PCP","Private Car"],["TWP","Two Wheeler"],["GCV","Good
 export default async function AddCustomerVehicle({ searchParams }: { searchParams?: Promise<{ account?: string }> }) {
   const q=searchParams?await searchParams:{};
   const { account,accounts }=await resolveCustomerWebScope(q.account);
+  const brands=await listCustomerVehicleBrands().catch(()=>[] as string[]);
+  const years=Array.from({length:new Date().getFullYear()+1-1949},(_,i)=>String(new Date().getFullYear()+1-i));
   async function save(_state: SaveVehicleState, form: FormData): Promise<SaveVehicleState> {
     "use server";
     const accountId=String(form.get("account")||"");
@@ -83,10 +86,10 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
         <div className="vehicle-onboarding-card-header"><span><UserRound aria-hidden="true"/></span><div><h2>Vehicle Ownership</h2><p>Owner and registration details</p></div></div>
         <div className="vehicle-onboarding-fields">
           <label className={label}>Registration date<input name="registrationDate" type="date" className={field}/></label>
-          <label className={label}>Manufacturer <span aria-hidden="true" className="text-[#DC2626]">*</span><input name="make" required maxLength={100} className={field}/></label>
-          <label className={label}>MFG Year <span aria-hidden="true" className="text-[#DC2626]">*</span><input name="year" type="number" required min="1950" max={new Date().getFullYear()+1} className={field}/></label>
+          <label className={label}>Class <span aria-hidden="true" className="text-[#DC2626]">*</span><VehicleSearchSelect name="class" required className={field} placeholder="Select class" searchPlaceholder="Search vehicle class" options={vehicleClasses.map(([value,name])=>({value,label:value+" · "+name}))}/></label>
+          <label className={label}>Manufacturer <span aria-hidden="true" className="text-[#DC2626]">*</span><VehicleSearchSelect name="make" required custom className={field} placeholder="Select manufacturer" searchPlaceholder="Search manufacturer" options={brands.map(value=>({value,label:value}))}/></label>
+          <label className={label}>MFG Year <span aria-hidden="true" className="text-[#DC2626]">*</span><VehicleSearchSelect name="year" required className={field} placeholder="Select year" searchPlaceholder="Search year" options={years.map(value=>({value,label:value}))}/></label>
           <label className={label}>Model <span aria-hidden="true" className="text-[#DC2626]">*</span><input name="model" required maxLength={100} className={field}/></label>
-          <label className={label}>Class <span aria-hidden="true" className="text-[#DC2626]">*</span><select name="class" required className={field}><option value="">Select class</option>{vehicleClasses.map(([value,name])=><option key={value} value={value}>{value} · {name}</option>)}</select></label>
         </div>
       </section>
       </CustomerRcLookup>
@@ -99,7 +102,7 @@ export default async function AddCustomerVehicle({ searchParams }: { searchParam
         <div className="vehicle-onboarding-fields">
           <label className={label}>Chassis number<input name="chassis" maxLength={50} className={field}/></label>
           <label className={label}>Engine number<input name="engine" maxLength={50} className={field}/></label>
-          <label className={label}>Fuel type<select name="fuel" className={field}><option value="">Select</option>{["Petrol","Diesel","CNG","Electric","Hybrid","Bi-Fuel","Other"].map(v=><option key={v}>{v}</option>)}</select></label>
+          <label className={label}>Fuel type<VehicleSearchSelect name="fuel" className={field} placeholder="Select fuel" searchPlaceholder="Search fuel" options={["Petrol","Diesel","CNG","Electric","Hybrid","Bi-Fuel","Other"].map(value=>({value,label:value}))}/></label>
           <label className={label}>GVW (GCV / CPM)<input name="capacityGvw" type="number" min="1" className={field}/></label>
           <label className={label}>Engine capacity (cc)<input name="capacityEngine" type="number" min="1" className={field}/></label>
           <label className={label}>Seating capacity (PCV)<input name="capacitySeating" type="number" min="1" className={field}/></label>

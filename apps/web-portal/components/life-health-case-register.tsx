@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, ShieldCheck, X } from "lucide-react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { LifeHealthIssuedPolicyButton } from "@/components/life-health-issued-policy-button";
@@ -43,6 +43,8 @@ export function LifeHealthCaseRegister({
   actions?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const normalizedQuery = normalize(query);
 
   const filteredRows = useMemo(() => {
@@ -69,6 +71,17 @@ export function LifeHealthCaseRegister({
       return searchable.includes(normalizedQuery);
     });
   }, [normalizedQuery, rows, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedRows = filteredRows.slice(startIndex, startIndex + pageSize);
+  const showingStart = filteredRows.length ? startIndex + 1 : 0;
+  const showingEnd = Math.min(startIndex + pageSize, filteredRows.length);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, statusFilter, rows]);
 
   return (
     <section className="flex min-h-[calc(100dvh-260px)] flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm sm:min-h-[calc(100dvh-230px)]">
@@ -105,7 +118,7 @@ export function LifeHealthCaseRegister({
         {actions ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
       </div>
 
-      <div className="min-w-0 overflow-x-auto">
+      <div className="min-w-0 flex-1 overflow-x-auto">
         <table className="w-full min-w-[1260px] table-fixed text-center text-[10px]">
           <thead className="border-b bg-[#F8FAFC] text-[8px] uppercase tracking-[.05em] text-[#64748B]">
             <tr>
@@ -121,7 +134,7 @@ export function LifeHealthCaseRegister({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E8EDF3]">
-            {filteredRows.map((row) => (
+            {paginatedRows.map((row) => (
               <tr key={row.id} className="hover:bg-[#FAFCFF]">
                 <td className="px-3 py-3 text-left align-middle">
                   <p className="break-words [overflow-wrap:anywhere] font-bold text-[#17365D]">{row.caseNumber}</p>
@@ -169,6 +182,14 @@ export function LifeHealthCaseRegister({
           {query ? <p className="mt-1 text-[9px] text-[#98A2B3]">Try a case number, customer, mobile, insurer, product, proposal, RM, source or status.</p> : null}
         </div>
       ) : null}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAF2] bg-[#F8FAFC] px-4 py-3 text-[11px] text-[#718096] sm:px-5">
+        <span aria-live="polite" className="tabular-nums">Showing {showingStart}-{showingEnd} of {filteredRows.length}</span>
+        <nav aria-label="Case register pagination" className="flex items-center gap-3">
+          <button type="button" onClick={() => setCurrentPage(page => Math.max(1, page - 1))} disabled={safePage <= 1} className="h-10 rounded-xl border border-[#D9E2F0] bg-white px-4 font-medium text-[#30465F] transition-colors hover:bg-[#EDF3FA] disabled:cursor-not-allowed disabled:text-[#B5BDC9] disabled:hover:bg-white">Previous</button>
+          <span className="min-w-[54px] text-center font-medium tabular-nums text-[#52627A]">{safePage} / {totalPages}</span>
+          <button type="button" onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))} disabled={safePage >= totalPages} className="h-10 rounded-xl border border-[#D9E2F0] bg-white px-4 font-medium text-[#30465F] transition-colors hover:bg-[#EDF3FA] disabled:cursor-not-allowed disabled:text-[#B5BDC9] disabled:hover:bg-white">Next</button>
+        </nav>
+      </div>
     </section>
   );
 }

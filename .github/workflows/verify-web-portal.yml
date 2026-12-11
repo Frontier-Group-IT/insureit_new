@@ -37,6 +37,14 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Claims full-height layout regression
+        run: node scripts/claims-viewport-height-regression.mjs
+      - name: External Policy onboarding footer actions regression
+        run: node scripts/external-policy-footer-actions-regression.mjs
+      - name: Life and Health Case Register footer pagination regression
+        run: node scripts/life-health-case-pagination-regression.mjs
+      - name: Group Register owner, users and financial totals regression
+        run: node scripts/intermediary-group-register-business-metrics-regression.mjs
       - name: Operations dark theme compiled CSS regression
         run: node scripts/operations-dark-theme-regression.mjs
 
@@ -559,6 +567,8 @@ jobs:
         run: node scripts/policy-copy-direct-upload-regression.mjs
       - name: Policy register payload regression
         run: npm run policy-register-payload:regression
+      - name: Policy Register compact desktop columns regression
+        run: node scripts/policy-register-compact-desktop-columns-regression.mjs
       - name: Policy Register Risk Asset business-line regression
         run: node scripts/policy-register-risk-asset-by-line-regression.mjs
       - name: Policy category imagery and external Motor parity regression
