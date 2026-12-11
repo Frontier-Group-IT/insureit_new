@@ -114,7 +114,7 @@ assert.match(customerPolicyDetail, /<Detail label="Intermediary type" value=\{so
 const policyRow = read("../app/customer/(protected)/policies/customer-policy-clickable-row.tsx");
 assert.match(customerPolicies, /<CustomerPolicyClickableRow[^>]*href=\{href\}/);
 assert.match(customerPolicies, /new URLSearchParams\(\{ account: account\.id, source: policy\.source \}\)/);
-assert.match(customerPolicies, /<Link href=\{href\} className="block focus-visible:/);
+assert.match(customerPolicies, /<Link href=\{href\} className="block min-w-0 focus-visible:/);
 assert.doesNotMatch(customerPolicies, /after:absolute after:inset-0/);
 assert.match(policyRow, /<tr onClick=\{open\}/);
 assert.match(policyRow, /cursor-pointer/);
