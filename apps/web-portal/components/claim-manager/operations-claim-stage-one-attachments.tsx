@@ -215,7 +215,7 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
           submitFiles(files, false);
         }} />
         <button type="button" disabled={busy || bulkUploading} onClick={() => bulkPicker.current?.click()}
-          className="flex min-h-[104px] w-full items-center gap-3 rounded-xl border-2 border-dashed border-[#C5D8ED] bg-[#F8FAFE] px-4 py-3 text-left transition hover:border-[#4380CD] disabled:opacity-60">
+          className="flex min-h-[104px] w-full items-center gap-3 rounded-xl border-2 border-dashed border-[#C5D8ED] bg-white px-4 py-3 text-left transition hover:border-[#4380CD] disabled:opacity-60">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#E5F0FF] text-[#1952A1]"><Files className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1"><strong className="block text-[12px] text-[#102A52]">Upload multiple documents</strong>
             <small className="text-[10px] text-[#7787A2]">{bulkUploading ? "Uploading files…" : "Select up to 10 files to upload immediately."}</small></span>
