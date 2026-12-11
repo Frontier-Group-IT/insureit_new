@@ -204,9 +204,9 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
   function stopRecording() { if (recorder.current?.state === "recording") recorder.current.stop(); }
 
   return (
-    <div className="mt-3 grid grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
+    <div className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
       <ClaimStageErrorDialog message={bulkMessage && !bulkMessage.ok ? bulkMessage.text : voiceMessage && !voiceMessage.ok ? voiceMessage.text : null} onClose={() => { if (bulkMessage && !bulkMessage.ok) setBulkMessage(null); else setVoiceMessage(null); }} />
-      <section aria-label="Upload multiple claim documents" className="min-w-0">
+      <section aria-label="Upload multiple claim documents" className="min-w-0 h-full">
         <input ref={bulkPicker} type="file" multiple accept={acceptedDocuments} className="sr-only" aria-label="Select multiple claim documents" onChange={e => {
           const files = Array.from(e.currentTarget.files || []); e.currentTarget.value = "";
           if (!files.length) return;
@@ -215,7 +215,7 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
           submitFiles(files, false);
         }} />
         <button type="button" disabled={busy || bulkUploading} onClick={() => bulkPicker.current?.click()}
-          className="flex min-h-[86px] w-full items-center gap-3 rounded-xl border-2 border-dashed border-[#C5D8ED] bg-[#F8FAFE] px-4 py-3 text-left transition hover:border-[#4380CD] disabled:opacity-60">
+          className="flex min-h-[140px] w-full items-center gap-3 rounded-xl border-2 border-dashed border-[#C5D8ED] bg-[#F8FAFE] px-4 py-3 text-left transition hover:border-[#4380CD] disabled:opacity-60">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#E5F0FF] text-[#1952A1]"><Files className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1"><strong className="block text-[12px] text-[#102A52]">Upload multiple documents</strong>
             <small className="text-[10px] text-[#7787A2]">{bulkUploading ? "Uploading files…" : "Select up to 10 files to upload immediately."}</small></span>
@@ -234,7 +234,7 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
         {bulkMessage?.ok ? <p role="status" className="mt-2 text-xs text-emerald-700">{bulkMessage.text}</p> : null}
       </section>
 
-      <section aria-label="Incident voice note" className="min-w-0 rounded-xl border border-[#DFE8F4] bg-white p-3 shadow-sm">
+      <section aria-label="Incident voice note" className="min-w-0 min-h-[140px] h-full rounded-xl border border-[#DFE8F4] bg-white p-3 shadow-sm">
         <div className="flex items-center gap-2 border-b border-[#E5EBF5] pb-2">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EAF2FF] text-[#1754A2]"><Mic className="h-5 w-5" /></span>
           <h3 className="text-[15px] font-bold text-[#112B51]">Incident Voice Note</h3>
