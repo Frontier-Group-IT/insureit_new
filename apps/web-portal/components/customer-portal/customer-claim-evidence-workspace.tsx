@@ -30,11 +30,11 @@ documents:CustomerClaimFile[];claimId:string;accountId:string;stage:string;retur
         <CustomerClaimCompactDocument label={reuploadDocumentType} type={reuploadDocumentType} documents={documents.filter(doc=>match(doc.document_type,reuploadDocumentType))}
           claimId={claimId} accountId={accountId} stage={stage} reuploadTarget reuploadRequestId={reuploadRequestId} allowUpload/> : null}
     </div>
-    <div className={voiceNote ? "grid gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch" : "px-3 pb-3"}>
-      {(allowUpload || multipleDocuments.length > 0) ? <div id={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? "claim-reupload-target" : undefined} className="min-w-0">
-        <CustomerClaimMultipleUpload documents={multipleDocuments} claimId={claimId} accountId={accountId} stage={stage} allowUpload={allowUpload || Boolean(reuploadRequestId && reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument")} reuploadRequestId={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? reuploadRequestId : null} returnToSpotIntimation={returnToSpotIntimation}/>
+    <div className={voiceNote ? "grid min-w-0 gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch" : "px-3 pb-3"}>
+      {(allowUpload || multipleDocuments.length > 0) ? <div id={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? "claim-reupload-target" : undefined} className="min-w-0 h-full">
+        <CustomerClaimMultipleUpload documents={multipleDocuments} claimId={claimId} accountId={accountId} stage={stage} allowUpload={allowUpload || Boolean(reuploadRequestId && reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument")} reuploadRequestId={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? reuploadRequestId : null} returnToSpotIntimation={returnToSpotIntimation} pairedLayout={Boolean(voiceNote)}/>
       </div> : null}
-      {voiceNote ? <div className="min-w-0">{voiceNote}</div> : null}
+      {voiceNote ? <div className="min-w-0 h-full">{voiceNote}</div> : null}
     </div>
   </section>;
 }
