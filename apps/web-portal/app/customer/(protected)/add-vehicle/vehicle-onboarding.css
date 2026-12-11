@@ -96,3 +96,9 @@
 .vehicle-onboarding-steps a:last-child{color:#3266ab}.vehicle-onboarding-steps a:last-child span{background:#e8f0ff;color:#3266ab;border-color:#a9c5ec}
 @container customer-workspace (max-width:950px){.customer-add-vehicle-page .vehicle-onboarding-unified-card .vehicle-onboarding-cards{grid-template-columns:minmax(0,1fr)}}
 @container customer-workspace (max-width:760px){.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-artwork-frame{min-height:220px}.customer-add-vehicle-page .vehicle-onboarding-header-right{flex:0 0 auto}}
+
+/* Ownership: two equal fields above three equal fields; preserve DOM/tab order. */
+.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-ownership .vehicle-onboarding-fields{grid-template-columns:repeat(6,minmax(0,1fr))}
+.customer-add-vehicle-page .vehicle-onboarding-ownership .vehicle-onboarding-fields>label{grid-column:span 2}
+.customer-add-vehicle-page .vehicle-onboarding-ownership .vehicle-onboarding-fields>label:nth-child(-n+2){grid-column:span 3}
+@container customer-workspace (max-width:450px){.customer-add-vehicle-page .vehicle-onboarding-body .vehicle-onboarding-ownership .vehicle-onboarding-fields{grid-template-columns:minmax(0,1fr)}.customer-add-vehicle-page .vehicle-onboarding-ownership .vehicle-onboarding-fields>label,.customer-add-vehicle-page .vehicle-onboarding-ownership .vehicle-onboarding-fields>label:nth-child(-n+2){grid-column:auto}}
