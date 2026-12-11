@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, ShieldCheck, X } from "lucide-react";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import { LifeHealthIssuedPolicyButton } from "@/components/life-health-issued-policy-button";
+import motion from "./life-health-case-register-motion.module.css";
 
 export type LifeHealthCaseRegisterRow = {
   id: string;
@@ -84,7 +85,7 @@ export function LifeHealthCaseRegister({
   }, [query, statusFilter, rows]);
 
   return (
-    <section className="flex min-h-[calc(100dvh-260px)] flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm sm:min-h-[calc(100dvh-230px)]">
+    <section className="flex w-full min-w-0 min-h-[calc(100dvh-165px)] flex-1 flex-col overflow-hidden rounded-2xl border border-[#D9E2F0] bg-white shadow-sm sm:min-h-[calc(100dvh-205px)]">
       <div className="flex flex-wrap items-center gap-3 border-b border-[#E8EDF3] bg-white px-4 py-3 xl:gap-4">
         {heading}
         <div className="min-w-[220px] flex-[1_1_250px]">
@@ -145,7 +146,7 @@ export function LifeHealthCaseRegister({
                   <p className="mt-0.5 text-[8px] text-[#667085]">{row.customerPhone || "—"}</p>
                 </td>
                 <td className="px-3 py-3">
-                  <div title={row.insurerName} className="flex h-6 items-center justify-center" aria-label={"Insurer: " + row.insurerName}>{getInsurerLogo(row.insurerName) ? <img src={getInsurerLogo(row.insurerName)!} alt={row.insurerName + " logo"} className="max-h-6 max-w-[52px] object-contain" /> : <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[#315B9A]" />}</div>
+                  <div title={row.insurerName} className="flex h-6 items-center justify-center" aria-label={"Insurer: " + row.insurerName}>{getInsurerLogo(row.insurerName) ? <img src={getInsurerLogo(row.insurerName)!} alt={row.insurerName + " logo"} className={`max-h-6 max-w-[52px] object-contain ${motion.insurerLogo}`} /> : <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[#315B9A]" />}</div>
                   <p className="mt-0.5 max-w-[210px] truncate text-[8px] text-[#667085]">{row.productName}</p>
                 </td>
                 <td className="px-3 py-3 font-medium">{row.proposalNumber}</td>
@@ -156,7 +157,7 @@ export function LifeHealthCaseRegister({
                 </td>
                 <td className="px-3 py-3 text-center font-semibold">₹{Number(row.premiumAmount || 0).toLocaleString("en-IN")}</td>
                 <td className="whitespace-nowrap px-3 py-3">
-                  <span data-register-status={row.finalPolicyId ? "green" : row.status === "rejected" ? "red" : "amber"} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : row.status === "rejected" ? "bg-red-50 text-red-700" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
+                  <span data-register-status={row.finalPolicyId ? "green" : row.status === "rejected" ? "red" : "amber"} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${motion.statusPill} ${row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : row.status === "rejected" ? "bg-red-50 text-red-700" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
                     <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse motion-reduce:animate-none" />
                     {row.finalPolicyId ? "Issued" : row.status === "rejected" ? "Rejected" : "Awaiting policy"}
                   </span>

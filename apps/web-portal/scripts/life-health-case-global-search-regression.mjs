@@ -11,7 +11,7 @@ assert.match(register,/across all statuses/,"Search scope should be shown to use
 assert.match(register, /getInsurerLogo\(row\.insurerName\)/, "Case register must reuse master insurer-logo resolution");
 assert.match(register, /alt=\{row\.insurerName \+ " logo"\}/, "Insurer logo must remain accessible by name");
 assert.match(register, /\{row\.productName\}/, "Product name must remain below insurer logo");
-assert.match(register, /className="max-h-6 max-w-\[52px\] object-contain"/, "Case register logos must use compact dimensions matching the insurer reference");
+assert.match(register, /className=\{`max-h-6 max-w-\[52px\] object-contain \$\{motion\.insurerLogo\}`\}/, "Case register logos must use compact dimensions matching the insurer reference");
 assert.match(register, /className="whitespace-nowrap px-3 py-3"/, "Status cell must not wrap");
 assert.match(register, /inline-flex items-center gap-1\.5 whitespace-nowrap rounded-full/, "Status badge must stay on one line with an unobtrusive pulse indicator");
 assert.match(register, /className="whitespace-nowrap px-3 py-3 text-center"/, "Action cell stays single-line and centered with consistent spacing");
@@ -27,7 +27,7 @@ console.log("Life/Health global search independent of status tabs regression pas
 assert.match(register, /<th className="px-3 py-3 text-left">Case<\/th>/, "Case heading is left aligned");
 assert.ok(register.includes('className="px-3 py-3 text-left align-middle"'), "Case cells align left");
 assert.ok(register.includes('break-words [overflow-wrap:anywhere] font-bold'), "Long case numbers wrap within their equal-width column");
-assert.ok(register.includes('min-h-[calc(100dvh-260px)] flex-1'), "Case Register card fills the available viewport height");
+assert.ok(register.includes('min-h-[calc(100dvh-165px)] flex-1'), "Case Register card fills the available viewport height");
 assert.ok(register.includes('motion-safe:animate-pulse motion-reduce:animate-none'), "Status pulse is subtle and honors reduced motion");
 assert.equal((register.match(/<th className=/g) || []).length, 9, "Maintain nine columns in their original order");
 console.log("Life / Health Case Register full-height, alignment and status pulse regression passed.");

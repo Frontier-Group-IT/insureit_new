@@ -1,0 +1,21 @@
+/* Calm, always-on micro zoom for Life & Health Case Register only.
+ * The row and table never transform. No animated shadows, outlines, or backgrounds. */
+@keyframes casePillZoom {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+@keyframes caseLogoZoom {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+.statusPill {
+  transform-origin: center;
+  animation: casePillZoom 3.2s ease-in-out infinite;
+}
+.insurerLogo {
+  transform-origin: center;
+  animation: caseLogoZoom 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .statusPill, .insurerLogo { animation: none !important; }
+}

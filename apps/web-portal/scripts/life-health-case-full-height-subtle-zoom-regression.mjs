@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const page=readFileSync(new URL("../app/policies/life-health-cases/page.tsx",import.meta.url),"utf8");
+const register=readFileSync(new URL("../components/life-health-case-register.tsx",import.meta.url),"utf8");
+const css=readFileSync(new URL("../components/life-health-case-register-motion.module.css",import.meta.url),"utf8");
+
+assert.match(page,/className="flex w-full min-w-0 min-h-\[calc\(100dvh-165px\)\] flex-col/,"Outer Life Health case layout uses full width and extended height");
+assert.doesNotMatch(page,/max-w-\[1480px\]/,"The page must not be restricted to fixed maximum width");
+assert.match(register,/className="flex w-full min-w-0 min-h-\[calc\(100dvh-165px\)\] flex-1/,"Case register content fills available height");
+assert.match(register,/sm:min-h-\[calc\(100dvh-205px\)\]/,"Desktop register extends close to viewport bottom");
+assert.match(css,/@keyframes casePillZoom/,"Status pill should zoom continuously");
+assert.match(css,/@keyframes caseLogoZoom/,"Insurer logo should zoom continuously");
+assert.match(css,/scale\(1\.045\)/,"Status pill zoom must be clearly visible but modest");
+assert.match(css,/scale\(1\.025\)/,"Insurer logo zoom must be subtle");
+assert.match(css,/3\.2s ease-in-out infinite/,"Status zoom cycle should be between two and four seconds");
+assert.match(css,/3\.6s ease-in-out infinite/,"Insurer zoom cycle should be between two and four seconds");
+assert.doesNotMatch(css,/box-shadow|filter:|background:|border:/,"No animated badge halos, background changes or border expansion");
+assert.match(css,/prefers-reduced-motion:\s*reduce/,"Respect reduced-motion preference");
+assert.ok(register.includes("motion.statusPill") && register.includes("motion.insurerLogo"),"Apply zoom only to status badges and insurer logos");
+assert.ok(register.includes("getInsurerLogo(row.insurerName)") && register.includes("row.status === \"rejected\""),"Preserve insurer and status logic");
+assert.ok(register.includes("<table className=") && /\b(?:filteredRows|paginatedRows)\.map\(\(row\)/.test(register),"Preserve case register rows");
+console.log("Life Health case full-size layout and restrained continuous zoom regression passed");
