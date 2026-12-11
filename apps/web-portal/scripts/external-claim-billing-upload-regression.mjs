@@ -41,4 +41,9 @@ assert.match(widget, /type="button" disabled=\{pending\}/, "File chooser must no
 assert.match(widget, /5 \* 1024 \* 1024/, "Maximum document size must remain 5MB");
 assert.match(upload, /type==="Final Workshop Bill" && \(!\["application\/pdf","image\/jpeg","image\/png"\]/, "Customer endpoint must enforce strict workshop bill formats.");
 assert.match(operationsUpload, /persistedDocumentType === "Final Workshop Bill" && \(!\["application\/pdf", "image\/jpeg", "image\/png"\]/, "Operations signed-upload preparation must enforce strict workshop bill formats.");
+assert.match(widget, /aria-label={`Replace \$\{file\.file_name/, "Pending customer bills show an accessible Replace icon.");
+assert.match(widget, /replacementId\.current = file\.id/, "Replace action targets only the chosen bill.");
+assert.match(widget, /if \(replacingDocumentId && result\.uploaded\)/, "Original bill is preserved when the replacement upload fails.");
+assert.match(widget, /deleteCustomerClaimStageDocument\(accountId, claimId, replacingDocumentId, "billing"\)/, "Replacement uses existing authorized customer deletion.");
+assert.match(widget, /<CustomerSpotAttachmentDelete/, "The existing confirmed Delete action remains available.");
 console.log("External Claim Billing workshop bill upload regression passed.");
