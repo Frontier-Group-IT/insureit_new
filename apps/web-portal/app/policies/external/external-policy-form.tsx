@@ -205,28 +205,12 @@ function ExternalPolicyFormContent({
 
   return (
     <Box className="external-policy-mui-form" sx={{ mx: "auto", maxWidth: 1180, pb: 1 }}>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }} justifyContent="space-between" sx={{ mb: 1.25 }}>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Button onClick={requestExit} variant="text" color="inherit" startIcon={<ArrowLeft size={16} />} sx={{ px: .75, minWidth: 0 }}>
-            Back
-          </Button>
-          <Divider orientation="vertical" flexItem sx={{ my: .6 }} />
-          <Typography variant="h5">{mode === "edit" ? "Edit External Policy" : "Add External Policy"}</Typography>
-        </Stack>
-        <Stack direction="row" spacing={.8}>
-          <Button onClick={requestExit} variant="outlined" color="inherit" sx={{ flex: { xs: 1, sm: "0 0 auto" } }}>
-            Cancel
-          </Button>
-          <Button
-            onClick={submit}
-            disabled={isPending}
-            variant="contained"
-            startIcon={isPending ? <CircularProgress size={14} color="inherit" /> : <Save size={15} />}
-            sx={{ flex: { xs: 1.4, sm: "0 0 auto" }, minWidth: { sm: 138 } }}
-          >
-            {isPending ? "Saving…" : mode === "edit" ? "Save Changes" : "Save Policy"}
-          </Button>
-        </Stack>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <Button onClick={requestExit} variant="text" color="inherit" startIcon={<ArrowLeft size={16} />} sx={{ px: .75, minWidth: 0 }}>
+          Back
+        </Button>
+        <Divider orientation="vertical" flexItem sx={{ my: .6 }} />
+        <Typography variant="h5">{mode === "edit" ? "Edit External Policy" : "Add External Policy"}</Typography>
       </Stack>
 
       {message ? <Alert severity="error" sx={{ mb: 1, py: .15 }}>{message}</Alert> : null}
@@ -340,6 +324,24 @@ function ExternalPolicyFormContent({
             />
           </Box>
         </CompactSection>
+        <Divider />
+        <Box
+          aria-label="External policy form actions"
+          sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1.25, px: { xs: 1.5, sm: 2 }, py: 1.75, bgcolor: "#FAFCFF" }}
+        >
+          <Button onClick={requestExit} variant="outlined" color="inherit" disabled={isPending} sx={{ minWidth: 110 }}>
+            Cancel
+          </Button>
+          <Button
+            onClick={submit}
+            disabled={isPending}
+            variant="contained"
+            startIcon={isPending ? <CircularProgress size={14} color="inherit" /> : <Save size={15} />}
+            sx={{ minWidth: 148 }}
+          >
+            {isPending ? "Saving…" : mode === "edit" ? "Save Changes" : "Save Policy"}
+          </Button>
+        </Box>
       </Paper>
 
       <Dialog open={leaveOpen} onClose={() => setLeaveOpen(false)} maxWidth="xs" fullWidth>

@@ -51,7 +51,7 @@ export function ClaimsWorkspace({ rows, initialParams, loadError, canAddClaim }:
   const externalRows = visibleRows.filter(isExternalClaim).sort((left, right) => Number(right.assistance_status === "requested") - Number(left.assistance_status === "requested"));
   const activeRows = activeMode === "external" ? externalRows : internalRows;
   const assistanceRequested = externalRows.filter((claim) => claim.claim_service_mode === "self_managed" && claim.assistance_status === "requested").length;
-  return <>
+  return <div className="flex min-h-[calc(100dvh-185px)] flex-col sm:min-h-[calc(100dvh-150px)]">
     <div className="mb-2 border-b border-[#E5ECF5] bg-[#F8FAFC] px-4 py-3 sm:px-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -79,12 +79,12 @@ export function ClaimsWorkspace({ rows, initialParams, loadError, canAddClaim }:
     <ClaimSection title={activeMode === "external" ? "External claims" : "Internal claims"} count={activeRows.length} tone={activeMode === "external" ? "secondary" : "primary"} assistanceRequested={activeMode === "external" ? assistanceRequested : 0}>
       <LocalClaimQueueTable rows={activeRows} page={page} onPageChange={setPage} />
     </ClaimSection>
-  </>;
+  </div>;
 }
 
 function ClaimSection({ title, count, tone, assistanceRequested = 0, children }: { title: string; count: number; tone: "primary" | "secondary"; assistanceRequested?: number; children: ReactNode }) {
   const sectionClass = tone === "primary" ? "border-[#D8E3F2] bg-white" : assistanceRequested ? "border-amber-200 bg-amber-50/35" : "border-[#E1E7F0] bg-[#FBFCFE]";
-  return <section className={`overflow-hidden rounded-xl border ${sectionClass}`}><div className={`flex flex-wrap items-center gap-2 border-b border-inherit px-3 py-2.5 ${tone === "primary" ? "justify-start" : "justify-between"}`}><h2 className="text-[14px] font-semibold text-[#071D49]">{title}</h2><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${assistanceRequested ? "bg-amber-100 text-amber-800" : "bg-[#EEF4FC] text-[#174EA6]"}`}>{count} claim{count === 1 ? "" : "s"}{assistanceRequested ? ` • ${assistanceRequested} assistance` : ""}</span></div>{children}</section>;
+  return <section className={`flex min-h-[400px] flex-1 flex-col overflow-hidden rounded-xl border ${sectionClass}`}><div className={`flex flex-wrap items-center gap-2 border-b border-inherit px-3 py-2.5 ${tone === "primary" ? "justify-start" : "justify-between"}`}><h2 className="text-[14px] font-semibold text-[#071D49]">{title}</h2><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${assistanceRequested ? "bg-amber-100 text-amber-800" : "bg-[#EEF4FC] text-[#174EA6]"}`}>{count} claim{count === 1 ? "" : "s"}{assistanceRequested ? ` • ${assistanceRequested} assistance` : ""}</span></div>{children}</section>;
 }
 
 function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRow[]; page: number; onPageChange: (page: number) => void }) {
@@ -93,9 +93,9 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
   const safePage = Math.min(Math.max(page, 1), totalPages);
   const start = (safePage - 1) * pageSize;
   const visibleRows = rows.slice(start, start + pageSize);
-  return <>
-    <div className="overflow-hidden rounded-lg border border-[#E1E7F0] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.045)]">
-      <div className="overflow-x-auto">
+  return <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-[#E1E7F0] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.045)]">
+      <div className="min-h-0 flex-1 overflow-x-auto">
         <table className="w-full min-w-[1120px] border-separate border-spacing-y-0 text-left text-[11px] leading-tight text-[#071D49]">
           <thead><tr className="bg-[#003A83] text-center text-[10.5px] font-medium tracking-[0.01em] text-white"><th className="rounded-tl-lg px-2 py-2">Customer / Mobile</th><th className="px-2 py-2">Vehicle No.</th><th className="px-2 py-2">Vehicle</th><th className="px-2 py-2">Loss Date</th><th className="px-2 py-2">Insurer</th><th className="px-2 py-2">Policy</th><th className="px-2 py-2">Control No.</th><th className="px-2 py-2">Claim No.</th><th className="px-2 py-2">Process</th><th className="rounded-tr-lg px-2 py-2">Action</th></tr></thead>
           <tbody>{visibleRows.length ? visibleRows.map((claim) => {
@@ -108,7 +108,7 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
         </table>
       </div>
     </div>
-    <div className="flex items-center justify-between gap-4 border-t border-[#E4EAF2] bg-white px-5 py-4 text-[11px] font-normal text-[#344256]">
+    <div className="mt-auto flex items-center justify-between gap-4 border-t border-[#E4EAF2] bg-white px-5 py-4 text-[11px] font-normal text-[#344256]">
       <p>Showing {rows.length ? start + 1 : 0}–{Math.min(rows.length, safePage * pageSize)} of {rows.length}</p>
       <div className="flex items-center gap-5">
         <button type="button" disabled={safePage <= 1} onClick={() => onPageChange(safePage - 1)} className="h-9 rounded-lg border border-[#DCE4EF] bg-white px-4 font-medium text-[#52647C] disabled:text-[#AAB4C2] disabled:opacity-60">Previous</button>
@@ -116,7 +116,7 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
         <button type="button" disabled={safePage >= totalPages} onClick={() => onPageChange(safePage + 1)} className="h-9 rounded-lg border border-[#DCE4EF] bg-white px-4 font-medium text-[#52647C] disabled:text-[#AAB4C2] disabled:opacity-60">Next</button>
       </div>
     </div>
-  </>;
+  </div>;
 }
 
 function matchesQueue(status: ClaimStatus, queue?: string) {

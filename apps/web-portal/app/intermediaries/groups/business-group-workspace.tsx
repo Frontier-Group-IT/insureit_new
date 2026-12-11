@@ -50,6 +50,7 @@ export type BusinessGroupPartner = {
   contact_name?: string | null;
 };
 
+export type GroupRegisterMetrics = { owner: string; contact: string; portalUsers: number | null; policies: Array<{id:string;date:string|null;gross:number|null}> | null; };
 export type BusinessGroupMembership = {
   id: string;
   group_id: string;
@@ -74,6 +75,7 @@ export function BusinessGroupWorkspace({
   groups,
   partners,
   memberships,
+  registerMetrics,
   canManage,
   hierarchyReady,
   success,
@@ -83,6 +85,7 @@ export function BusinessGroupWorkspace({
   groups: BusinessGroup[];
   partners: BusinessGroupPartner[];
   memberships: BusinessGroupMembership[];
+  registerMetrics: Record<string, GroupRegisterMetrics>;
   canManage: boolean;
   hierarchyReady: boolean;
   success?: string;
@@ -90,6 +93,19 @@ export function BusinessGroupWorkspace({
   loadError: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [period, setPeriod] = useState<"all" | "month" | "financial" | "custom">("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const pad = (value:number) => String(value).padStart(2,"0");
+  const periodStart = period === "month" ? year+"-"+pad(month)+"-01"
+    : period === "financial" ? (month >= 4 ? year : year - 1)+"-04-01"
+    : period === "custom" ? fromDate : "";
+  const periodEnd = period === "custom" ? toDate
+    : period === "all" ? "" : year+"-"+pad(month)+"-"+pad(now.getDate());
+  const money = (amount: number) => "₹" + amount.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
   const [branchOpen, setBranchOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(Boolean(success));
 
@@ -161,29 +177,58 @@ export function BusinessGroupWorkspace({
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B9AAF]" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search group, branch, contact, mobile, email or code" className="h-10 w-full rounded-xl border border-[#D7E0EA] bg-white pl-10 pr-3 text-[10px] text-[#1E344F] shadow-sm outline-none focus:border-[#7D94E6] focus:ring-2 focus:ring-[#E8EDFF]" />
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="group-business-period" className="text-[9px] font-semibold text-[#64748B]">Business period</label>
+            <select id="group-business-period" value={period} onChange={event => setPeriod(event.target.value as typeof period)} className="h-9 rounded-lg border border-[#D7E0EA] bg-white px-2 text-[10px] text-[#17365D]">
+              <option value="all">All Time</option><option value="month">This Month</option><option value="financial">This Financial Year</option><option value="custom">Custom Range</option>
+            </select>
+            {period === "custom" ? <>
+              <input aria-label="Business period from" type="date" value={fromDate} onChange={event=>setFromDate(event.target.value)} className="h-9 rounded-lg border border-[#D7E0EA] bg-white px-2 text-[10px]"/>
+              <input aria-label="Business period to" type="date" value={toDate} min={fromDate || undefined} onChange={event=>setToDate(event.target.value)} className="h-9 rounded-lg border border-[#D7E0EA] bg-white px-2 text-[10px]"/>
+            </> : null}
+          </div>
           {canManage ? <Link href="/intermediaries/groups/new" aria-disabled={!hierarchyReady} className={`ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#315FEA] px-3 text-[10px] font-bold text-white ${!hierarchyReady?"pointer-events-none opacity-45":""}`}><Plus className="h-3.5 w-3.5" /> Create Group</Link> : null}
         </div>
 
         <div className="overflow-x-auto">
-          <table className="operations-intermediary-table w-full min-w-[760px] table-fixed text-left text-[11px]">
-            <thead className="bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-wide text-[#64748B]"><tr><th className="w-[47%] px-4 py-3">Group Name / Code</th><th className="w-[25%] px-3 py-3">Type</th><th className="w-[14%] px-3 py-3 text-center">Partners</th><th className="w-[14%] px-3 py-3 text-center">Branches</th></tr></thead>
+          <table className="operations-intermediary-table w-full min-w-[1250px] table-fixed text-left text-[11px]">
+            <thead className="bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-wide text-[#64748B]"><tr>
+              <th className="w-[19%] px-4 py-3">Group Name / Code</th><th className="w-[12%] px-3 py-3">Group Owner</th>
+              <th className="w-[11%] px-3 py-3">Contact</th><th className="w-[9%] px-3 py-3 text-center">Portal Users</th>
+              <th className="w-[8%] px-3 py-3 text-center">Partners</th><th className="w-[8%] px-3 py-3 text-center">Branches</th>
+              <th className="w-[8%] px-3 py-3 text-center">Policies</th><th className="w-[14%] px-3 py-3 text-right">Business Premium</th>
+              <th className="w-[11%] px-3 py-3 text-center">Status</th>
+            </tr></thead>
             <tbody className="divide-y divide-[#E7ECF3]">
           {visibleGroups.length ? visibleGroups.map((group) => {
             const memberIds = memberships.filter((membership) => membership.group_id === group.id).map((membership) => membership.partner_id);
             const members = rootPartners.filter((partner) => memberIds.includes(partner.id));
             const branchCount = members.reduce((count, partner) => count + (branchesByParent.get(partner.id)?.length ?? 0), 0);
+            const metrics = registerMetrics[group.id];
+            const includedPolicies = metrics?.policies?.filter(policy =>
+              (!periodStart || Boolean(policy.date && policy.date >= periodStart))
+              && (!periodEnd || Boolean(policy.date && policy.date <= periodEnd))
+            );
+            const premiumComplete = includedPolicies?.every(policy => policy.gross !== null);
+            const premiumTotal = premiumComplete && includedPolicies ? includedPolicies.reduce((sum, policy) => sum + (policy.gross ?? 0), 0) : null;
 
             return (
               <tr key={group.id} role="link" tabIndex={0} aria-label={`Open ${group.group_name} group details`} onClick={() => window.location.assign(`/intermediaries/groups/${group.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); window.location.assign(`/intermediaries/groups/${group.id}`); } }} className="cursor-pointer bg-white transition-colors hover:bg-[#F1F6FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D94E6]">
                 <td className="px-4 py-2.5"><p className="truncate font-semibold text-[#17365D]">{group.group_name}</p><p className="text-[9px] text-[#8190A4]">{group.group_code}</p></td>
-                <td className="px-3 py-2.5"><span data-register-status={group.group_mode === "legacy_employee" ? "amber" : "green"} className={`rounded-md px-2 py-1 text-[9px] font-semibold ${group.group_mode === "legacy_employee" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{group.group_mode === "legacy_employee" ? "Legacy employee-linked" : "Business hierarchy"}</span></td>
+                <td className="truncate px-3 py-2.5 font-medium text-[#30465F]" title={metrics?.owner}>{metrics?.owner ?? "—"}</td>
+                <td className="px-3 py-2.5 text-[#40566F]">{metrics?.contact ?? "—"}</td>
+                <td className="px-3 py-2.5 text-center font-semibold">{metrics?.portalUsers == null ? "—" : metrics.portalUsers}</td>
                 <td className="px-3 py-2.5 text-center font-semibold">{members.length}</td>
                 <td className="px-3 py-2.5 text-center font-semibold">{branchCount}</td>
+                <td className="px-3 py-2.5 text-center font-bold text-[#17365D]">{includedPolicies ? includedPolicies.length.toLocaleString("en-IN") : "—"}</td>
+                <td className="px-3 py-2.5 text-right font-bold text-[#17365D]">{premiumTotal === null ? "—" : money(premiumTotal)}</td>
+                <td className="px-3 py-2.5 text-center"><span className={group.status === "active" ? "rounded-full bg-[#E8F7F0] px-2 py-1 text-[9px] font-semibold text-[#16765D]" : "rounded-full bg-amber-50 px-2 py-1 text-[9px] font-semibold text-amber-700"}>{group.status === "active" ? "Active" : group.status}</span></td>
               </tr>
             );
-          }) : <tr><td colSpan={4} className="px-4 py-10 text-center text-[11px] text-[#7C8A9C]">No Groups match the current search.</td></tr>}
+          }) : <tr><td colSpan={9} className="px-4 py-10 text-center text-[11px] text-[#7C8A9C]">No Groups match the current search.</td></tr>}
             </tbody>
           </table>
+          <p className="border-t border-[#EDF1F6] px-4 py-2 text-[9px] text-[#718198]">Policies and gross premium reflect issued policies explicitly linked to each group by issuance date. A dash means reporting data is unavailable or outside your access scope.</p>
         </div>
       </section>
 

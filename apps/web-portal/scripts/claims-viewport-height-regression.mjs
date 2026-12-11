@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const source=readFileSync(new URL("../app/claims/claims-workspace.tsx",import.meta.url),"utf8");
+assert.match(source,/flex min-h-\[calc\(100dvh-185px\)\] flex-col/, "Claims workspace fills available desktop viewport");
+assert.match(source,/min-h-\[400px\] flex-1 flex-col overflow-hidden rounded-xl border/, "Claim section grows with viewport even with one row");
+assert.match(source,/flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border/, "Table wrapper flexes to occupy claim section");
+assert.match(source,/min-h-0 flex-1 overflow-x-auto/, "Table body fills spare space without stretching rows");
+assert.match(source,/mt-auto flex items-center justify-between gap-4 border-t/, "Pagination stays at the card bottom");
+assert.match(source,/const visibleRows = rows\.slice\(start, start \+ pageSize\)/, "Claims pagination still limits visible rows");
+assert.match(source,/Showing \{rows\.length \? start \+ 1 : 0\}/, "Claim row count remains accurate");
+assert.match(source,/activeMode === "external" \? "External claims" : "Internal claims"/, "Both internal and external views use same expanding layout");
+assert.match(source,/onPageChange\(safePage - 1\)/);
+assert.match(source,/onPageChange\(safePage \+ 1\)/);
+console.log("Claims viewport-filling card, compact rows, and bottom pagination regression passed.");

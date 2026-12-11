@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/shell";
 import { ItGroupDeletePanel } from "./it-group-delete-panel";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import {
   getIntermediaryGroupEmployeeScope,
   getIntermediaryGroupManager,
@@ -65,6 +66,13 @@ type GroupRow = {
   created_at: string;
   created_by: string | null;
 };
+
+type GroupOwnerRow = { id: string; full_name: string; phone: string | null };
+type GroupContactRow = { group_id: string; admin_name: string | null; admin_mobile: string | null };
+type GroupPortalIdentity = { entity_id: string; profile_id: string; status: string };
+type GroupAssociateAccount = { group_id: string; auth_user_id: string | null; status: string };
+type GroupPolicyRow = { id: string; intermediary_group_id: string; issuance_date: string | null };
+type GroupGrossPremiumRow = { policy_id: string; gross_premium: number | string | null };
 
 type ViewerProfile = Awaited<ReturnType<typeof requireIntermediaryGroupViewer>>;
 type EmployeeScope = Awaited<ReturnType<typeof getIntermediaryGroupEmployeeScope>>;
@@ -221,6 +229,89 @@ async function renderBusinessWorkspace({
 
   const visibleGroupIds = new Set(groups.map((group) => group.id));
   const memberships = visibleMemberships.filter((membership) => visibleGroupIds.has(membership.group_id));
+
+  // Group contact and business metrics are loaded from verified group links,
+  // never inferred from a matching customer phone or partner display name.
+  const groupOwnerIds = [...new Set(groups.map(g => g.owner_employee_id).filter((id): id is string => Boolean(id)))];
+  const [ownerResult, contactResult, identityResult, associateResult] = await Promise.all([
+    groupOwnerIds.length
+      ? admin.from("employees").select("id,full_name,phone").in("id", groupOwnerIds).returns<GroupOwnerRow[]>()
+      : Promise.resolve({data: [] as GroupOwnerRow[], error: null}),
+    groups.length
+      ? admin.from("group_administrator_contacts").select("group_id,admin_name,admin_mobile").in("group_id", [...visibleGroupIds]).returns<GroupContactRow[]>()
+      : Promise.resolve({data: [] as GroupContactRow[], error: null}),
+    groups.length
+      ? admin.from("portal_access_identities").select("entity_id,profile_id,status").eq("entity_type","group").eq("status","active").in("entity_id", [...visibleGroupIds]).returns<GroupPortalIdentity[]>()
+      : Promise.resolve({data: [] as GroupPortalIdentity[], error: null}),
+    groups.length
+      ? admin.from("group_portal_associate_accounts").select("group_id,auth_user_id,status").in("group_id", [...visibleGroupIds]).returns<GroupAssociateAccount[]>()
+      : Promise.resolve({data: [] as GroupAssociateAccount[], error: null}),
+  ]);
+
+  const owners = new Map((ownerResult.data ?? []).map(row => [row.id, row]));
+  const contacts = new Map((contactResult.data ?? []).map(row => [row.group_id, row]));
+  const portalUsersByGroup = new Map<string, Set<string>>();
+  for (const identity of identityResult.data ?? []) {
+    const identities = portalUsersByGroup.get(identity.entity_id) ?? new Set<string>();
+    identities.add(identity.profile_id);
+    portalUsersByGroup.set(identity.entity_id, identities);
+  }
+  for (const account of associateResult.data ?? []) {
+    if (account.status !== "active" || !account.auth_user_id) continue;
+    const identities = portalUsersByGroup.get(account.group_id) ?? new Set<string>();
+    identities.add(account.auth_user_id);
+    portalUsersByGroup.set(account.group_id, identities);
+  }
+
+  // Aggregate only explicit group-attributed issued policies. Assigning
+  // historic policies using a partner's *current* group would misstate business.
+  // Only organization-scope viewers get organization-wide financial aggregates.
+  const metricsAuthorized = scope.mode === "organization";
+  const policyResult = metricsAuthorized && groups.length
+    ? await fetchAllPages<GroupPolicyRow, unknown>((from, to) =>
+        admin.from("policies").select("id,intermediary_group_id,issuance_date")
+          .in("intermediary_group_id", [...visibleGroupIds])
+          .eq("status", "active")
+          .order("id")
+          .range(from, to)
+          .returns<GroupPolicyRow[]>(),
+      )
+    : {data: [] as GroupPolicyRow[], error: null};
+  const policyRows = policyResult.data ?? [];
+  const grossRows: GroupGrossPremiumRow[] = [];
+  let grossError = null;
+  // Keep queries bounded to avoid PostgREST URL length and row-limit issues.
+  if (metricsAuthorized && !policyResult.error) {
+    for (let start = 0; start < policyRows.length; start += 300) {
+      const chunk = policyRows.slice(start, start + 300);
+      const {data, error} = await admin.from("policy_premium_details")
+        .select("policy_id,gross_premium")
+        .in("policy_id", chunk.map(row => row.id))
+        .returns<GroupGrossPremiumRow[]>();
+      if (error) { grossError = error; break; }
+      grossRows.push(...(data ?? []));
+    }
+  }
+  const grossByPolicy = new Map(grossRows.map(row => [row.policy_id, row.gross_premium]));
+  const reportingAvailable = metricsAuthorized && !policyResult.error && !grossError;
+  const groupPolicyMetrics = new Map<string, Array<{id:string;date:string|null;gross:number|null}>>();
+  if (reportingAvailable) for (const policy of policyRows) {
+    const gross = grossByPolicy.get(policy.id);
+    const value = gross === null || gross === undefined ? null : Number(gross);
+    const rows = groupPolicyMetrics.get(policy.intermediary_group_id) ?? [];
+    rows.push({id:policy.id,date:policy.issuance_date,gross:value !== null && Number.isFinite(value) ? value : null});
+    groupPolicyMetrics.set(policy.intermediary_group_id, rows);
+  }
+  const groupRegisterMetrics = Object.fromEntries(groups.map(group => [
+    group.id,
+    {
+      owner: owners.get(group.owner_employee_id ?? "")?.full_name ?? contacts.get(group.id)?.admin_name ?? "—",
+      contact: contacts.get(group.id)?.admin_mobile ?? owners.get(group.owner_employee_id ?? "")?.phone ?? "—",
+      portalUsers: identityResult.error || associateResult.error ? null : (portalUsersByGroup.get(group.id)?.size ?? 0),
+      policies: reportingAvailable ? (groupPolicyMetrics.get(group.id) ?? []) : null,
+    },
+  ]));
+
   // If the additive Branch schema has not reached the runtime yet, keep the
   // current Business Group page readable but disable mutations instead of
   // falling all the way back to the retired Employee-first workspace.
@@ -230,7 +321,9 @@ async function renderBusinessWorkspace({
     || partnerLoadError
     || groupLoadError
     || branchProfileLoadError
-    || membershipResult.error,
+    || membershipResult.error
+    || ownerResult.error
+    || contactResult.error,
   );
 
   return (
@@ -240,6 +333,7 @@ async function renderBusinessWorkspace({
         groups={groups}
         partners={partners}
         memberships={memberships}
+        registerMetrics={groupRegisterMetrics}
         canManage={Boolean(manager)}
         hierarchyReady={!loadError}
         success={query.success}
