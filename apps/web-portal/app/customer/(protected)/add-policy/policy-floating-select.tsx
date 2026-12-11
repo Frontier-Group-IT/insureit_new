@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import styles from "./add-policy-reference.module.css";
 import { usePolicySelection } from "@/components/customer-portal/customer-policy-selections";
 
