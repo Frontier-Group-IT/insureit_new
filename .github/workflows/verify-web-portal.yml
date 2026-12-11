@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Life and Health Case Register footer pagination regression
+        run: node scripts/life-health-case-pagination-regression.mjs
       - name: Group Register owner, users and financial totals regression
         run: node scripts/intermediary-group-register-business-metrics-regression.mjs
       - name: Operations dark theme compiled CSS regression
