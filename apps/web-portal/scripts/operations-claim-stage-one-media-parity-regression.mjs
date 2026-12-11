@@ -54,4 +54,13 @@ assert.match(controls, /setSelectedBulk\(files\)/, "Show selected files while up
 assert.match(controls, /setBulkUploading\(false\)/, "Restore picker after upload completes.");
 assert.match(controls, /window\.setTimeout\(\(\) => setBulkMessage\(null\), 3000\)/, "Success notice disappears after three seconds.");
 assert.match(controls, /if \(voice\) setAudioFile\(null\)/, "Voice-note behavior remains intact.");
+
+// Document upload and incident voice recording share one desktop row without merging their actions.
+assert.match(controls, /className="mt-3 grid grid-cols-1 items-stretch gap-3 lg:grid-cols-2"/, "Bulk upload and voice note are side by side on desktop, stacked on mobile.");
+assert.match(controls, /<section aria-label="Upload multiple claim documents" className="min-w-0">/, "Bulk uploader remains an independent responsive section.");
+assert.match(controls, /<section aria-label="Incident voice note" className="min-w-0 rounded-xl/, "Voice note remains an independent responsive section.");
+assert.match(controls, /className="flex min-h-\[86px\] w-full items-center/, "Document upload has a matching compact height without stretching file progress.");
+assert.match(controls, /ref=\{bulkPicker\} type="file" multiple/, "Keep direct multi-file selection.");
+assert.match(controls, /ref=\{audioPicker\} type="file"/, "Keep separate audio-file input.");
+
 console.log("Operations Stage 1 internal/external upload and voice parity regression passed.");
