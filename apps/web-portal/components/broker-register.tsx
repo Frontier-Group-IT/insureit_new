@@ -116,7 +116,7 @@ export function BrokerRegisterShell({
   }
 
   return (
-    <section className="mx-auto max-w-[1480px] overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white shadow-[0_18px_55px_rgba(15,23,42,0.07)]">
+    <section className={`${branchRegisterTitleOnly ? "w-full max-w-none" : "mx-auto max-w-[1480px]"} min-w-0 overflow-hidden rounded-2xl border border-[#DCE5EF] bg-white shadow-[0_18px_55px_rgba(15,23,42,0.07)]`}>
       <div className={`border-b border-[#E5ECF5] bg-[#F8FAFC] px-4 sm:px-5 ${branchRegisterTitleOnly || compactReferenceLayout || useCompactMetrics ? "py-3" : "py-4"}`}>
         {branchRegisterTitleOnly ? (
           <div className="flex flex-wrap items-center gap-3"><h2 className="shrink-0 text-[18px] font-semibold leading-tight text-[#0F172A]">{title}</h2>{branchHeaderActions}</div>

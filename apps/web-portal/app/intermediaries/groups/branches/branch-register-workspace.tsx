@@ -189,7 +189,7 @@ export function BranchRegisterWorkspace({
         {!pageRows.length ? <RegisterEmpty title="No matching branches" description={applicationBranchView ? "Adjust the search or status filter." : "Adjust the search, assignment view or Business Group filter."} /> : null}
       </div>
 
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden w-full min-w-0 overflow-x-auto md:block">
         <table className={`w-full ${applicationBranchView ? "min-w-[1160px]" : hideParentPartner ? "min-w-[820px]" : "min-w-[1040px]"} table-fixed ${applicationBranchView ? "text-center" : "text-left"} text-[11px] text-[#1E293B]`}>
           <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
             <tr>
