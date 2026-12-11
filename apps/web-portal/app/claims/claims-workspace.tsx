@@ -1,5 +1,5 @@
-import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 "use client";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
