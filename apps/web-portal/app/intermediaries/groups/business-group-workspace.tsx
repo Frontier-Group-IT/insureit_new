@@ -228,7 +228,6 @@ export function BusinessGroupWorkspace({
           }) : <tr><td colSpan={9} className="px-4 py-10 text-center text-[11px] text-[#7C8A9C]">No Groups match the current search.</td></tr>}
             </tbody>
           </table>
-          <p className="border-t border-[#EDF1F6] px-4 py-2 text-[9px] text-[#718198]">Policies and gross premium reflect issued policies explicitly linked to each group by issuance date. A dash means reporting data is unavailable or outside your access scope.</p>
         </div>
       </section>
 
