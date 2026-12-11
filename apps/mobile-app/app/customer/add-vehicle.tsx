@@ -42,9 +42,12 @@ export default function AddVehicleScreen() {
   const [companies, setCompanies] = useState<InsuranceCompany[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
-  const [makeOpen, setMakeOpen] = useState(false);
+  const [activeSelector, setActiveSelector] = useState<'make' | 'year' | 'class' | 'fuel' | 'insurer' | null>(null);
+  const makeOpen = activeSelector === 'make';
+  const setMakeOpen = (open: boolean) => setActiveSelector(current => open ? 'make' : current === 'make' ? null : current);
   const [makeQuery, setMakeQuery] = useState('');
-  const [insurerOpen, setInsurerOpen] = useState(false);
+  const insurerOpen = activeSelector === 'insurer';
+  const setInsurerOpen = (open: boolean) => setActiveSelector(current => open ? 'insurer' : current === 'insurer' ? null : current);
   const [vehicleNo, setVehicleNo] = useState('');
   const [vehicleType, setVehicleType] = useState('');
   const [make, setMake] = useState('');
@@ -466,7 +469,7 @@ export default function AddVehicleScreen() {
   }
 
   return (
-    <Screen title="Add Vehicle" showLogout showTitleHeader={false} keyboardLayout="aware" keyboardSelectorSpace topSpacing="customer-register" showVerticalScrollIndicator>
+    <Screen title="Add Vehicle" showLogout showTitleHeader={false} keyboardLayout={activeSelector ? 'stable' : 'aware'} topSpacing="customer-register" showVerticalScrollIndicator>
       <View style={styles.stickyPageHeading}>
         <Text accessibilityRole="header" style={styles.compactTitle}>Add Vehicle</Text>
       </View>
@@ -482,15 +485,15 @@ export default function AddVehicleScreen() {
           <RcLookupField value={vehicleNo} state={rcLookupState} valid={rcReady} fetched={rcLookupState === 'success' && lastFetchedRc === normalizedRc} onChangeText={changeVehicleNo} onFetch={() => void fetchRcDetails()} />
           {rcLookupMessage ? <Text accessibilityLiveRegion="polite" style={styles.rcHint}>{rcLookupMessage}</Text> : null}
           <PremiumDateField label="Registration date" value={registrationDate} onPress={() => setDateTarget({ label: 'Registration date', value: registrationDate, onChange: setRegistrationDate })} />
-          <MakeDropdown required manufacturers={manufacturers} selectedMake={make} query={makeQuery} open={makeOpen} onToggle={() => setMakeOpen((value) => !value)} onQueryChange={setMakeQuery} onSelect={(value) => { setMake(value); setMakeQuery(''); setMakeOpen(false); }} />
+          <MakeDropdown required manufacturers={manufacturers} selectedMake={make} query={makeQuery} open={makeOpen} onToggle={() => setMakeOpen(!makeOpen)} onQueryChange={setMakeQuery} onSelect={(value) => { setMake(value); setMakeQuery(''); setMakeOpen(false); }} />
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><InputField required icon="car-info" label="Model" value={model} onChangeText={setModel} /></View>
-            <View style={styles.column}><YearDropdown value={year} onSelect={setYear} /></View>
+            <View style={styles.column}><YearDropdown open={activeSelector === 'year'} onOpenChange={open => setActiveSelector(current => open ? 'year' : current === 'year' ? null : current)} value={year} onSelect={setYear} /></View>
           </View>
         </FormSection>
 
         <FormSection title="Vehicle specification" icon="identifier" tone="identity">
-          <VehicleTypeDropdown required value={vehicleType} onSelect={(value) => {
+          <VehicleTypeDropdown open={activeSelector === 'class'} onOpenChange={open => setActiveSelector(current => open ? 'class' : current === 'class' ? null : current)} required value={vehicleType} onSelect={(value) => {
             setVehicleType(value);
             if (value !== 'GCV' && value !== 'CPM') setGvwKg('');
             if (value !== 'PCV') setSeatingCapacity('');
@@ -499,7 +502,7 @@ export default function AddVehicleScreen() {
           <MaskedCodeField icon="barcode" label="Chassis number" value={chassisNo} onChangeText={setChassisNo} />
           <MaskedCodeField icon="engine-outline" label="Engine number" value={engineNo} onChangeText={setEngineNo} />
           <View style={styles.twoColumnRow}>
-            <View style={styles.column}><FuelDropdown value={fuelType} onSelect={setFuelType} /></View>
+            <View style={styles.column}><FuelDropdown open={activeSelector === 'fuel'} onOpenChange={open => setActiveSelector(current => open ? 'fuel' : current === 'fuel' ? null : current)} value={fuelType} onSelect={setFuelType} /></View>
             <View style={styles.column}><InputField icon={capacity.icon} label={capacity.label} keyboardType={capacity.keyboardType} value={capacity.value} onChangeText={capacity.onChangeText} /></View>
           </View>
         </FormSection>
@@ -513,7 +516,7 @@ export default function AddVehicleScreen() {
         ) : null}
 
         <FormSection title="Policy details · Optional" icon="file-document-outline" tone="policy" logo={getInsurerLogoSource(selectedInsurer?.name)}>
-          <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen((value) => !value)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+          <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen(!insurerOpen)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
           <MaskedCodeField locked={policyNumberFetchedLocked} icon="identifier" label="Policy no." value={policyNo} onChangeText={setPolicyNo} />
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy validity range', value: policyStartDate, onChange: setPolicyStartDate, range: { start: policyStartDate, end: policyEndDate } })} /></View>
@@ -602,8 +605,7 @@ function MaskedCodeField({ label, icon, value, onChangeText, locked = false }: {
   return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><View style={[styles.inputShell, locked && styles.lockedCodeField]}><MaterialCommunityIcons name={icon} size={17} color="#6A7A90" /><TextInput editable={!locked} selectTextOnFocus={!locked} value={displayValue} onFocus={() => { if (!locked) setFocused(true); }} onBlur={() => setFocused(false)} onChangeText={locked ? undefined : (next) => onChangeText(next.replace(/\s/g, '').toUpperCase())} autoCapitalize="characters" placeholder="Optional" placeholderTextColor="#9AA7B8" style={styles.input} /></View></View>;
 }
 
-function VehicleTypeDropdown({ value, onSelect, required = false }: { value: string; onSelect: (value: string) => void; required?: boolean }) {
-  const [open, setOpen] = useState(false);
+function VehicleTypeDropdown({ open, onOpenChange, value, onSelect, required = false }: { open: boolean; onOpenChange: (open: boolean) => void; value: string; onSelect: (value: string) => void; required?: boolean }) {
   const [query, setQuery] = useState('');
   const selected = vehicleClasses.find(item => item.value === value);
   return <AnchoredSearchSelect
@@ -619,14 +621,14 @@ function VehicleTypeDropdown({ value, onSelect, required = false }: { value: str
     fixedInput
     anchorSearchAtField
     keyboardAwareOverlay
-    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    floatingBelowField
+    onToggle={() => { if (open) setQuery(''); onOpenChange(!open); }}
     onQueryChange={setQuery}
-    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+    onSelect={option => { onSelect(option.id); setQuery(''); onOpenChange(false); }}
   />;
 }
 
-function YearDropdown({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
+function YearDropdown({ open, onOpenChange, value, onSelect }: { open: boolean; onOpenChange: (open: boolean) => void; value: string; onSelect: (value: string) => void }) {
   const [query, setQuery] = useState('');
   const maxYear = new Date().getFullYear() + 1;
   const years = useMemo(() => Array.from({ length: maxYear - 1949 }, (_, index) => String(maxYear - index)), [maxYear]);
@@ -643,14 +645,14 @@ function YearDropdown({ value, onSelect }: { value: string; onSelect: (value: st
     fixedInput
     anchorSearchAtField
     keyboardAwareOverlay
-    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    floatingBelowField
+    onToggle={() => { if (open) setQuery(''); onOpenChange(!open); }}
     onQueryChange={setQuery}
-    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+    onSelect={option => { onSelect(option.id); setQuery(''); onOpenChange(false); }}
   />;
 }
 
-function FuelDropdown({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
+function FuelDropdown({ open, onOpenChange, value, onSelect }: { open: boolean; onOpenChange: (open: boolean) => void; value: string; onSelect: (value: string) => void }) {
   const [query, setQuery] = useState('');
   return <AnchoredSearchSelect
     label="Fuel type"
@@ -665,9 +667,10 @@ function FuelDropdown({ value, onSelect }: { value: string; onSelect: (value: st
     fixedInput
     anchorSearchAtField
     keyboardAwareOverlay
-    onToggle={() => { if (open) setQuery(''); setOpen(current => !current); }}
+    floatingBelowField
+    onToggle={() => { if (open) setQuery(''); onOpenChange(!open); }}
     onQueryChange={setQuery}
-    onSelect={option => { onSelect(option.id); setQuery(''); setOpen(false); }}
+    onSelect={option => { onSelect(option.id); setQuery(''); onOpenChange(false); }}
   />;
 }
 
@@ -690,6 +693,7 @@ function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onCh
       fixedInput
       anchorSearchAtField
       keyboardAwareOverlay
+    floatingBelowField
       onToggle={onToggle}
       onQueryChange={onChange}
       onSelect={(option) => {
@@ -739,6 +743,7 @@ function MakeDropdown({ manufacturers, selectedMake, query, open, onToggle, onQu
       fixedInput
       anchorSearchAtField
       keyboardAwareOverlay
+    floatingBelowField
       onToggle={onToggle}
       onQueryChange={onQueryChange}
       onSelect={(option) => onSelect(option.label)}
