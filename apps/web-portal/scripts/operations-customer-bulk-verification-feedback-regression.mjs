@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const read = path => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const spot = read("../components/spot-survey/spot-survey-workspace-v2.tsx");
+const unclassifiedDialog = read("../components/spot-survey/unclassified-documents-dialog.tsx");
 const actions = read("../app/claims/[id]/spot-survey-actions.ts");
 const spotActions = read("../app/claims/internal-spot-intimation-actions.ts");
 const stages = read("../components/claim-manager/operations-claim-stages.tsx");
@@ -16,7 +17,8 @@ assert.match(spot, /const unclassifiedAttachments = documents\.filter/, "Custome
 assert.match(spot, /document_type\?\.trim\(\)\.toLowerCase\(\) === "other document"/);
 assert.match(spot, /<UnclassifiedAttachments claimId=\{claim\.id\} documents=\{unclassifiedAttachments\}/, "Only the combined classification section renders.");
 assert.doesNotMatch(spot, /title="Customer Multiple Documents"/, "Do not show a second customer-only section.");
-assert.match(spot, />Unclassified Documents<\/h2>/, "Use a single descriptive heading.");
+assert.match(unclassifiedDialog, />Unclassified Documents<\/h2>/, "Use a single descriptive heading inside the popup.");
+assert.match(spot, /<UnclassifiedDocumentsDialog count=\{unclassifiedAttachments\.length\}/, "Classify dialog trigger remains next to the verification summary.");
 assert.match(spot, /documents\.map\(\(document\) => \(/, "Each uploaded file must render.");
 assert.match(spot, /document\.signedUrl \? <Link/, "Uploaded file preview remains authorized.");
 assert.match(spot, /\{document\.file_name\}<\/Link>/, "Filename itself must open signed file.");
