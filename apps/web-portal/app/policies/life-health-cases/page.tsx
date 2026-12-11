@@ -86,7 +86,7 @@ export default async function LifeHealthCasesPage({ searchParams }: { searchPara
       status: row.status,
     };
   });
-  return <AppShell title="Life / Health Cases"><div className="flex w-full min-w-0 min-h-[calc(100dvh-155px)] flex-col gap-4 sm:min-h-[calc(100dvh-128px)] lg:min-h-[calc(100dvh-115px)]">
+  return <AppShell title="Life / Health Cases"><div className="flex w-full min-w-0 min-h-[calc(100dvh-165px)] flex-col gap-4 sm:min-h-[calc(100dvh-205px)] lg:min-h-[calc(100dvh-205px)]">
     {profile.role === "it_super_user" ? <LifeHealthSuperUserDeletePanel records={allRows.map((row) => { const customer = customerMap.get(row.customer_id); return { id: row.id, label: row.case_number, detail: [row.business_line, customer?.company_name?.trim() || customer?.contact_name, insurerMap.get(row.insurance_company_id), row.proposal_number].filter(Boolean).join(" • "), issued: Boolean(row.final_policy_id) }; })} /> : null}
     <LifeHealthCaseRegister
       rows={registerRows}
