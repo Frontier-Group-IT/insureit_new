@@ -1,5 +1,6 @@
 "use client";
 
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import { INTERNAL_JOURNEY_STAGES, projectInternalClaim } from "@insureit/claim-journey";
 import Image from "next/image";
 import { FileText, ShieldCheck, Plus } from "lucide-react";
@@ -178,7 +179,7 @@ export function PartnerClaimsPortfolio({ rows }: { rows: PartnerClaimPortfolioRo
                         <td className="px-2 py-2 text-center"><Link prefetch={false} href={`/partner/claims/${claim.id}`} className="inline-flex h-7 items-center justify-center rounded-md bg-[#003A83] px-3 text-[10.5px] font-medium text-white">Proceed</Link></td>
                       </tr>
                     );
-                  }) : <tr><td className="px-3 py-8 text-center text-sm text-slate-500" colSpan={10}>No matching claims found.</td></tr>}
+                  }) : <tr><td colSpan={10}><RegisterEmptyState compact title="No matching claims found" description="Try adjusting the claim filters." /></td></tr>}
                 </tbody>
               </table>
             </div>
