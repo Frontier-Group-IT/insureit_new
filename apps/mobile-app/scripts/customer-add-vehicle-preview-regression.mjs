@@ -39,13 +39,14 @@ const selector = read('../components/anchored-search-select.tsx');
 assert.match(page, /keyboardLayout=\{activeSelector \? 'stable' : 'aware'\} topSpacing="customer-register"/, "Add Vehicle keeps layout stable while a dropdown is open");
 assert.doesNotMatch(page, />MY VEHICLES<\/Text>/);
 assert.match(page, /heroArtwork: \{ width: '100%', alignItems: 'center'/);
-assert.match(page, /Math\.min\(260, Math\.max\(190, Math\.round\(\(windowWidth - 28\) \* 0\.56\)\)\)/);
+assert.match(page, /compactHeroHeight = Math\.min\(130, Math\.max\(100, Math\.round\(\(windowWidth - 28\) \* 0\.32\)\)\)/);
+assert.match(page, /modelHeroHeight = Math\.min\(220, Math\.max\(180, Math\.round\(\(windowWidth - 28\) \* 0\.54\)\)\)/);
 assert.match(page, /<Text accessibilityRole="header" style=\{styles\.compactTitle\}>Add Vehicle<\/Text>/);
 assert.match(page, /compactTitle: \{[^\n]*fontSize: 18, lineHeight: 22/);
 assert.match(page, /modalSub: \{[^\n]*fontSize: 10, lineHeight: 14/);
 assert.match(page, /vehicleHero: \{[^\n]*width: '100%'/);
 assert.match(page, /vehicleHero: \{[^\n]*backgroundColor: 'transparent'/);
-assert.match(page, /vehicleHero: \{[^\n]*paddingTop: 8, paddingBottom: 8, marginBottom: 4/);
+assert.match(page, /vehicleHero: \{[^\n]*paddingTop: 0, paddingBottom: 0, marginBottom: 0/);
 assert.match(page, /modelOnlyPreview = Boolean\(lastFetchedRc \|\| \(make.trim\(\) && model.trim\(\)\) \|\| rcLookupState === 'loading'\)/);
 assert.match(page, /modelOnly=\{modelOnlyPreview\} loading=\{rcLookupState === 'loading'\}/);
 assert.match(artwork, /props.modelOnly === true, props.loading === true/);
@@ -84,3 +85,24 @@ assert.match(activeScreen, /sticky\.push\(body\.shift\(\)!\)/);
 assert.match(activeScreen, /<ScrollView[\s\S]*?split\.body/);
 assert.match(page, /<View style=\{styles.formCard\}>/);
 assert.doesNotMatch(page, /<Card style=\{styles.formCard\}>/);
+
+/* Dynamic frame is based on actual image success, not RC status alone. */
+assert.match(page, /frameHeights=\{\{ compact: compactHeroHeight, model: modelHeroHeight \}\}/);
+assert.match(page, /<View pointerEvents="none" style=\{styles.heroArtwork\}>/);
+assert.match(artwork, /if \(!frameHeights\) return content/);
+assert.match(artwork, /height: frameHeight/);
+assert.match(artwork, /props.account, props.make.trim\(\), props.model.trim\(\), props.year, props.vehicleType, props.enabled !== false/);
+assert.match(artwork, /setLoaded\(false\)/);
+assert.match(artwork, /onLoad=\{\(\) => \{ if \(latestToken.current === token && activeAttempt.current === attempt && retryTimer.current === null\) setLoaded\(true\)/);
+const expression = artwork.match(/const frameHeight = ([^;]+);/);
+assert.ok(expression);
+const resolveFrame = new Function('loaded', 'useRemote', 'frameHeights', 'return ' + expression[1]);
+for (const [loaded, remote, expected] of [[false,false,120],[false,true,120],[true,false,120],[true,true,200]]) {
+  assert.equal(resolveFrame(loaded, remote, {compact:120,model:200}), expected);
+}
+for (const width of [320, 375, 390, 430, 768]) {
+  const compact = Math.min(130, Math.max(100, Math.round((width - 28) * .32)));
+  const model = Math.min(220, Math.max(180, Math.round((width - 28) * .54)));
+  assert.ok(compact >= 100 && compact <= 130 && model >= 180 && model <= 220 && model > compact);
+}
+console.log('Add Vehicle compact default and loaded-model height states passed.');

@@ -396,6 +396,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-11 — Customer App Add Vehicle dynamic artwork height:** IMPLEMENTED on `ui/customer-add-vehicle-dynamic-hero-20261211`. Compact 100–130 dp default/loading/unavailable frame, expanded 180–220 dp only for successfully loaded current model artwork; removed 20 dp outer vertical padding/margin. Keyed preview retains auth/retry/model-only rules, contain fitting and scrolling heading separation. Existing form/RC/save unchanged. Canonical mobile regression extended; CI and installed-device QA pending. No merge, OTA, native build or DB changes authorized.
+
 - **2026-12-11 — Customer Web Add Vehicle floating searchable fields (PR #5810):** IMPLEMENTED on existing ownership-layout branch. Class, manufacturer (active brand names/logos and custom entry with existing server validation), manufacturing year and fuel use fixed body-portaled below-field overlays with independent scrolling; no grid expansion or programmatic page scrolling. Native named fields remain RC-prefill targets; model and other inputs, account scope and save RPC unchanged. CI and authenticated browser/mobile QA UNVERIFIED; no merge, deployment or DB change authorized.
 
 - **2026-12-11 — Customer Web Vehicle Ownership two-row layout:** IMPLEMENTED on `ui/customer-vehicle-ownership-two-rows-20261211`. Registration date/Class first row (equal halves), Manufacturer/MFG Year/Model second row (equal thirds), single-column narrow workspace fallback; all field attributes, RC prefill, save, scope and other sections unchanged. Source regression extended; CI and authenticated visual QA UNVERIFIED. No merge, deployment or DB changes authorized.
