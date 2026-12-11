@@ -18,3 +18,20 @@ if (failed.length) {
   process.exit(1);
 }
 console.log('Customer support -> Service Enquiries regression passed.');
+
+const appReport = raise.slice(raise.indexOf("{reportKind === 'app' ? <View"), raise.indexOf('</View> : <>'));
+const referenceChecks = [
+  [appReport.includes('reportSteps.map') && appReport.includes('reportStyles.connector'), 'App report has connected four-step progress'],
+  [raise.includes("['Priority', 'Subject', 'Details', 'Attachment'] as const"), 'Reference progress labels retained'],
+  [appReport.includes("(['low', 'medium', 'high'] as const)") && appReport.includes('setPriority(item)') && appReport.includes('selected: active'), 'Priority buttons preserve selection and accessibility'],
+  [appReport.includes('value={subject} onChangeText={setSubject}') && appReport.includes('maxLength={120}') && appReport.includes('{subject.length}/120'), 'Subject and inline count use existing state'],
+  [appReport.includes('value={description} onChangeText={setDescription}') && appReport.includes('maxLength={2000}') && appReport.includes('{description.length}/2000'), 'Description and inline count use existing state'],
+  [appReport.includes('Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.'), 'Full privacy guidance preserved'],
+  [appReport.includes('void pickFile()') && appReport.includes('Max 5 MB') && appReport.includes('file.name'), 'Original attachment handler and file limit retained'],
+  [appReport.includes('disabled={submitting}') && appReport.includes('void submit()'), 'Original submit handler and duplicate guard retained'],
+  [appReport.includes('<ReportGradient />') && appReport.includes('send-outline'), 'Reference gradient and submit artwork'],
+  [raise.includes('!reportKind ? <View style={styles.claimCard}>') && raise.includes('styles.formCard'), 'Other ticket modes preserve legacy layout'],
+];
+const referenceFailed = referenceChecks.filter(([ok]) => !ok).map(([, message]) => message);
+if (referenceFailed.length) throw new Error(referenceFailed.join('\n'));
+console.log('Customer Report a Problem reference layout and unchanged handler contracts passed.');
