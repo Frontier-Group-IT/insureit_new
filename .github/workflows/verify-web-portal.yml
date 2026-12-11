@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Claims full-height layout regression
+        run: node scripts/claims-viewport-height-regression.mjs
       - name: External Policy onboarding footer actions regression
         run: node scripts/external-policy-footer-actions-regression.mjs
       - name: Life and Health Case Register footer pagination regression
