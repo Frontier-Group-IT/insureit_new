@@ -16,7 +16,9 @@ assert.match(wrapper, /else if \(normalizedPath === '\/customer\/policies'\) sti
 assert.match(wrapper, /else if \(normalizedPath === '\/customer\/claims'\) stickyCount = 3;/);
 assert.match(wrapper, /if \(showTitleHeader \|\| pathname\.startsWith\('\/customer\/legal\/'\)\) return \{ floating, sticky: \[\], body: content \};/);
 assert.match(wrapper, /const body = \[\.\.\.content\];/);
-assert.match(wrapper, /\{addPolicyPage \? <InlineSelectorScrollContext\.Provider value=\{selectorScrollOffset\}>\{split\.body\}<\/InlineSelectorScrollContext\.Provider> : split\.body\}/);
+assert.match(wrapper, /\{trackSelectorScroll \? <InlineSelectorScrollContext\.Provider value=\{selectorScrollOffset\}>\{split\.body\}<\/InlineSelectorScrollContext\.Provider> : split\.body\}/);
+assert.match(wrapper, /const trackSelectorScroll = addPolicyPage \|\| addVehiclePage;/);
+assert.match(wrapper, /<VehicleScrollOverlayHost enabled=\{addVehiclePage\}/);
 assert.match(wrapper, /<BaseUniversalBottomTabs/);
 assert.match(ui, /customerFixedBrandRow: \{ height: 58,/);
 

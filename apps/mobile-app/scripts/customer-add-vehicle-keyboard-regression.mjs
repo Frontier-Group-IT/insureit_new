@@ -23,7 +23,7 @@ assert.ok(selector.includes('!inline && open && !floatingBelowField && styles.se
 assert.ok(selector.includes('floatingBelowField ? popupBottomStart'));
 assert.ok(selector.includes('const popupBottomStart = anchor.y + anchor.height + popupGap'));
 assert.ok(selector.includes('floatingBelowField ? Math.min(330, availableBelow)'));
-assert.ok(selector.includes('!inline && !scrollAnchored && (!fixedInput || open) ? <Modal'));
+assert.ok(selector.includes('!hostedFloating && !inline && !scrollAnchored && (!fixedInput || open) ? <Modal'), 'Hosted Add Vehicle never opens the blocking modal');
 assert.ok(selector.includes('nestedScrollEnabled={inline || scrollAnchored || floatingBelowField}'));
 assert.ok(selector.includes('if (!floatingBelowField) focusSearchInput()'));
 assert.ok(selector.includes('onPress={closeSelector}'));
@@ -60,3 +60,19 @@ for (const name of ['MakeDropdown', 'SearchInsurer', 'VehicleTypeDropdown', 'Yea
     assert.ok(body.includes(prop), name + ' must opt into shared keyboard-aware anchored popup: ' + prop);
   }
 }
+
+assert.ok(selector.includes('const hostedFloating = floatingBelowField && vehicleHost !== null'));
+assert.ok(selector.includes('popupBottomStart - hostBounds.y'));
+assert.ok(selector.includes('hostedBottom - hostedTop - 4'));
+assert.ok(selector.includes('hostedAnchorVisible && hostedHeight >= 72'));
+assert.ok(selector.includes('publishHosted({ owner: overlayOwner.current, content: hostedMenu, anchor, dismiss: closeSelector })'));
+assert.ok(selector.includes('return () => clearHosted(owner)'));
+assert.ok(wrapper.includes('const trackSelectorScroll = addPolicyPage || addVehiclePage'));
+assert.ok(wrapper.includes('scrollEventThrottle={trackSelectorScroll ? 16 : undefined}'));
+assert.ok(wrapper.includes('removeClippedSubviews={addVehiclePage ? false : undefined}'));
+assert.ok(wrapper.includes('inFlow={addVehiclePage}'));
+assert.ok(wrapper.includes('pointerEvents="box-none"'));
+assert.ok(wrapper.includes("vehicleOverlayBody: { flex: 1, position: 'relative', overflow: 'hidden' }"));
+assert.ok(wrapper.includes('Math.abs(scrollOffset - start.offset) > 2'));
+assert.ok(wrapper.includes('current?.owner === owner ? null : current'));
+console.log('Add Vehicle non-modal scrolling overlay and bottom navigation boundary contracts passed.');

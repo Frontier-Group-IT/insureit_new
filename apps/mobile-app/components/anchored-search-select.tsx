@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
 import { Dimensions, Image, type ImageSourcePropType, Keyboard, Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -8,6 +8,13 @@ import { palette } from '@/lib/theme';
 
 // The Add Policy form supplies its scroll offset so inline results follow the visible field.
 export const InlineSelectorScrollContext = createContext(0);
+export type VehicleOverlayBounds = { x: number; y: number; width: number; height: number };
+export type VehicleOverlayEntry = { owner: object; content: ReactNode; anchor: VehicleOverlayBounds; dismiss: () => void };
+export const VehicleSelectorOverlayContext = createContext<{
+  bounds: VehicleOverlayBounds | null;
+  publish: (entry: VehicleOverlayEntry) => void;
+  clear: (owner: object) => void;
+} | null>(null);
 
 export type AnchoredSearchOption = {
   id: string;
@@ -74,6 +81,9 @@ export function AnchoredSearchSelect({
   // iOS/Android changes the viewport for the keyboard.
   const scrollAnchored = keyboardAwareOverlay && !inline && !floatingBelowField;
   const scrollOffset = useContext(InlineSelectorScrollContext);
+  const vehicleHost = useContext(VehicleSelectorOverlayContext);
+  const overlayOwner = useRef({});
+  const hostedFloating = floatingBelowField && vehicleHost !== null;
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const anchorRef = useRef<View>(null);
@@ -217,7 +227,7 @@ export function AnchoredSearchSelect({
             </View>
   );
   const optionList = (
-    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline || scrollAnchored} nestedScrollEnabled={inline || scrollAnchored || floatingBelowField} style={[styles.options, inline && { maxHeight: inlineResultsHeight }, scrollAnchored && { maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28)) }]}>
+    <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={inline || scrollAnchored || floatingBelowField} nestedScrollEnabled={inline || scrollAnchored || floatingBelowField} style={[styles.options, inline && { maxHeight: inlineResultsHeight }, scrollAnchored && { maxHeight: Math.min(240, Math.max(120, viewport.height * 0.28)) }]}>
               {allowCustomValue && customValue && !hasExactOption && onCustomValue ? (
                 <Pressable
                   accessibilityRole="button"
@@ -260,10 +270,41 @@ export function AnchoredSearchSelect({
             </ScrollView>
   );
 
+  // The Add Vehicle host is a clipped sibling of the page ScrollView, not a
+  // native Modal or a child of a clipped form section. Its empty area never
+  // intercepts touches, so the page can scroll while the options stay open.
+  const hostBounds = vehicleHost?.bounds;
+  const hostedTop = hostBounds ? popupBottomStart - hostBounds.y : 0;
+  const hostedLeft = hostBounds ? Math.max(0, anchor.x - hostBounds.x) : 0;
+  const hostedWidth = hostBounds ? Math.max(0, Math.min(anchor.width, hostBounds.width - hostedLeft)) : 0;
+  const hostedBottom = hostBounds ? Math.min(hostBounds.height, keyboardTop === null ? hostBounds.height : keyboardBoundary - hostBounds.y) : 0;
+  const hostedHeight = Math.max(0, Math.min(330, hostedBottom - hostedTop - 4));
+  const hostedAnchorVisible = !!hostBounds && anchor.height > 0 && anchor.y >= hostBounds.y && hostedTop < hostedBottom && hostedWidth > 0;
+  const hostedMenu = hostedAnchorVisible && hostedHeight >= 72 ? (
+    <View style={[styles.menu, styles.anchorAtFieldMenu, { left: hostedLeft, top: hostedTop, width: hostedWidth, maxHeight: hostedHeight }]}>
+      {searchField}
+      {optionList}
+    </View>
+  ) : null;
+  const publishHosted = vehicleHost?.publish;
+  const clearHosted = vehicleHost?.clear;
+  // Publish after layout; the host stores content outside the scroll body.
+  // The owner guard prevents an old selector cleanup from clearing a new one.
+  useLayoutEffect(() => {
+    if (hostedFloating && open && publishHosted) {
+      publishHosted({ owner: overlayOwner.current, content: hostedMenu, anchor, dismiss: closeSelector });
+    }
+  });
+  useLayoutEffect(() => {
+    if (!hostedFloating || !open || !clearHosted) return;
+    const owner = overlayOwner.current;
+    return () => clearHosted(owner);
+  }, [hostedFloating, open, clearHosted]);
+
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <View ref={anchorRef} collapsable={false} onLayout={inline && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && !floatingBelowField && styles.selectButtonHidden]}>
+      <View ref={anchorRef} collapsable={false} onLayout={(inline || hostedFloating) && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && !floatingBelowField && styles.selectButtonHidden]}>
         {!hideLeadingIcon ? <View style={styles.selectIcon}>
           {selectedLogo ? <Image source={selectedLogo} resizeMode="contain" style={styles.selectedLogo} accessible={false} /> : <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />}
         </View> : null}
@@ -283,13 +324,13 @@ export function AnchoredSearchSelect({
         </View> : <Text style={[styles.selectValue, styles.legacySelectValue, !selectedLabel && styles.placeholder]} numberOfLines={1}>{selectedLabel || placeholder}</Text>}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${inline && open ? 'Close' : 'Open'} ${label.replace(/\s*\*$/, '').toLowerCase()} selector`}
+          accessibilityLabel={`${(inline || hostedFloating) && open ? 'Close' : 'Open'} ${label.replace(/\s*\*$/, '').toLowerCase()} selector`}
           accessibilityState={{ expanded: open }}
           hitSlop={8}
           onPress={toggleSelector}
           style={({ pressed }) => [styles.selectorTrigger, pressed && styles.selectorTriggerPressed]}
         >
-          <MaterialCommunityIcons name={inline && open ? 'close' : 'format-list-bulleted'} size={20} color={palette.navy} />
+          <MaterialCommunityIcons name={(inline || hostedFloating) && open ? 'close' : 'format-list-bulleted'} size={20} color={palette.navy} />
         </Pressable>
       </View>
       {scrollAnchored && open ? (
@@ -301,7 +342,7 @@ export function AnchoredSearchSelect({
       {inline && open && inlineResultsHeight >= 24 ? <View style={styles.inlineResults}>{optionList}</View> : null}
       {inline && open && inlineResultsHeight < 24 ? <Text style={styles.inlineHint}>Scroll the form or hide the keyboard to see results.</Text> : null}
 
-      {!inline && !scrollAnchored && (!fixedInput || open) ? <Modal
+      {!hostedFloating && !inline && !scrollAnchored && (!fixedInput || open) ? <Modal
         visible={open && (!floatingBelowField || anchor.width > 0)}
         transparent
         animationType="none"
