@@ -473,7 +473,14 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      <ClaimStageErrorDialog message={errorNotice ? summarizeClaimActionError(errorNotice) : null} onClose={() => setErrorNotice(null)} />
+      <ClaimStageErrorDialog
+        message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
+          ? "Please verify all pending Stage 1 documents\nbefore continuing to Spot Status."
+          : errorNotice ? summarizeClaimActionError(errorNotice) : null}
+        title={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice) ? "Verification Pending" : undefined}
+        compact={selected.key === "spot_status" && Boolean(errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice))}
+        onClose={() => setErrorNotice(null)}
+      />
     </section>
   );
 }
