@@ -18,6 +18,10 @@ assert.match(operations, /billingCompact=\{selected\.key === "billing"\}/, "Only
 assert.match(operations, /selected\.key === "billing" \? "h-\[34px\] text-\[11px\]"/, "Billing amount uses 34px and 11px typography.");
 assert.match(operations, /documents=\{billDocuments\} compact/, "Operations opts into compact bill upload.");
 assert.match(widget, /const compactBilling = compact;/, "Both portals use the same compact Billing upload presentation when requested.");
+assert.doesNotMatch(widget, /setMessage\("Final workshop bill uploaded successfully\."\)/, "Do not display the upload success message below Billing.");
+assert.match(widget, /space-y-1 border-t border-\[#E2EAF4\] px-2 py-1\.5/, "Uploaded files render inside the Bill Upload bordered field.");
+assert.match(widget, /\{files\.length \? <div[\s\S]*?CustomerSpotAttachmentDelete/, "Filename and customer delete button stay within the same upload column.");
+
 assert.match(widget, /flex h-\[34px\] min-w-0 items-center/, "Operations upload control is 34px high.");
 assert.match(widget, /hidden h-7 w-7 shrink-0 object-contain sm:block/, "The workshop-bill illustration is hidden on narrow screens to prevent overlap.");
 assert.match(widget, /flex h-\[26px\] shrink-0 items-center/, "Choose File remains visible and fits within 34px.");
