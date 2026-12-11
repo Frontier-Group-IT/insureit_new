@@ -80,14 +80,14 @@ export function CustomerInsurerClaimNumberPopup({
         <p id="insurer-claim-number-description" className="mt-2 text-center text-[12px] text-[#657590]">
           Optional — add it now or continue to Work Approval.
         </p>
-        <div className="mt-5 flex min-h-12 items-center gap-3 rounded-xl border border-[#2465AD] px-3 focus-within:ring-2 focus-within:ring-[#B7D6FF]">
+        <div className="mt-5 flex min-h-12 items-center gap-3 rounded-xl border border-[#2465AD] px-3 focus-within:border-[#2465AD]">
           <FileText className="h-5 w-5 shrink-0 text-[#1C5DA9]" aria-hidden="true"/>
           <input ref={inputRef} type="text" value={claimNumber} maxLength={80} autoComplete="off"
             aria-label="Insurer claim number" aria-invalid={Boolean(error)}
             placeholder="Enter claim number"
             onChange={event => {setClaimNumber(event.target.value);setError("");}}
             onKeyDown={event => {if (event.key === "Enter") {event.preventDefault();void continueToStage();}}}
-            className="w-full min-w-0 bg-transparent py-3 text-[13px] font-medium text-[#0A2145] outline-none placeholder:text-[#64748B]" />
+            className="w-full min-w-0 !rounded-none !border-0 bg-transparent py-3 text-[13px] font-medium text-[#0A2145] !outline-none !ring-0 focus:!border-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none focus-visible:!ring-0 placeholder:text-[#64748B]" />
         </div>
         {error ? <p role="alert" className="mt-2 text-[12px] text-[#B42318]">{error}</p> : null}
         <div className="mt-5 grid grid-cols-2 gap-3">
