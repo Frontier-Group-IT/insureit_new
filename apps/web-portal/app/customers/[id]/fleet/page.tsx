@@ -3,6 +3,7 @@ import { AppShell } from "@/components/shell";
 import { requireCustomerManager } from "@/lib/master-data-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { FleetSummaryClient } from "./fleet-summary-client";
+import { loadCustomerHomeArtwork } from "@/lib/customer-home-vehicle-artwork";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -90,9 +91,12 @@ export default async function CustomerFleetSummaryPage({ params }: { params: Pro
     policies = data ?? [];
   }
 
+  // Only resolve generic catalogue artwork for the already-authorized customer vehicles.
+  const artworkByVehicle = await loadCustomerHomeArtwork(safeVehicles);
+
   return (
     <AppShell title="Fleet Summary">
-      <FleetSummaryClient customer={customer} vehicles={safeVehicles} policies={policies} />
+      <FleetSummaryClient customer={customer} vehicles={safeVehicles} policies={policies} artworkByVehicle={artworkByVehicle} />
     </AppShell>
   );
 }
