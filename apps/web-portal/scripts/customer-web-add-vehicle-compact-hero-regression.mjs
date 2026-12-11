@@ -116,3 +116,12 @@ assert.ok(component.includes('Find Vehicle by RC Number <span aria-hidden="true"
 assert.ok(component.includes('Registration number <span aria-hidden="true" className="text-[#DC2626]">*</span>'), "Red required star for standalone RC input");
 assert.equal((page.match(/required/g)||[]).length >= 4, true, "Mandatory form validation unchanged");
 console.log("Customer Add Vehicle red mandatory stars regression passed");
+
+// Vehicle Ownership: 2 + 3 fields, in visual and keyboard order.
+const ownership = page.slice(page.indexOf('id="vehicle-onboarding-section-0"'), page.indexOf('</CustomerRcLookup>'));
+assert.deepEqual([...ownership.matchAll(/name="([^"]+)"/g)].map(match => match[1]), ["registrationDate","class","make","year","model"]);
+assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields{grid-template-columns:repeat(6,minmax(0,1fr))}'));
+assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields>label{grid-column:span 2}'));
+assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields>label:nth-child(-n+2){grid-column:span 3}'));
+assert.ok(css.includes('.vehicle-onboarding-ownership .vehicle-onboarding-fields>label:nth-child(-n+2){grid-column:auto}'));
+console.log("Customer Vehicle Ownership two-row layout regression passed");
