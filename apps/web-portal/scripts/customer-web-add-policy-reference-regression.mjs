@@ -34,11 +34,11 @@ assert.ok(page.indexOf('<PolicyVehiclePicker/>') < page.indexOf('<PolicyVehicleD
 assert.ok(!page.includes('href="#policy-step-vehicle"'), "Do not show Vehicle Details in timeline");
 assert.match(page, /<a href="#policy-step-details"><b>1<\/b>Policy Details<\/a>/);
 assert.match(page, /<a href="#policy-step-coverage"><b>2<\/b>Coverage &amp; Premium<\/a>/);
-assert.ok(css.includes('.topLayout{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:12px;height:298px'));
+assert.ok(css.includes('.topLayout{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:12px;height:350px'));
 assert.ok(css.includes('.topRightStack{display:grid;grid-template-rows:112px minmax(0,1fr)'));
 assert.ok(css.includes('.selectCard .selector{width:100%;height:100%;max-width:none'));
 assert.ok(css.includes('.imageCard{display:flex;align-items:center;justify-content:center'));
-assert.ok(css.includes('width:90%;height:90%;max-height:100%;object-fit:contain;object-position:center'));
+assert.ok(css.includes('width:96%;height:96%;max-height:100%;object-fit:contain;object-position:center'));
 assert.ok(css.includes('.vehicleRows{padding:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))'));
 assert.ok(!css.includes('bannervehicle.jpeg'),"Remove the visual banner from the new layout");
 assert.ok(css.includes('@media(max-width:850px)') && css.includes('.imageCard{height:220px}'));
@@ -64,10 +64,17 @@ assert.ok(!hero.includes('field("Registration number"'));
 
 // Four compact insurance columns across two rows on desktop, with Upload Policy Copy at right.
 assert.ok(css.includes('.insuranceGrid{display:grid;grid-template-columns:minmax(0,68fr) minmax(250px,32fr)'));
-assert.ok(css.includes('.insuranceRows{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))'));
+assert.ok(css.includes('.insuranceRows{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,max-content)'));
 assert.ok(css.includes('.insuranceRows .two{display:contents}'));
 assert.match(page, /<div className=\{styles.insuranceAside\}>\s*<section id="policy-step-save"/);
 assert.match(page, /<div id="policy-step-coverage" className=\{styles.productField\}><CustomerPolicyProductField referenceStyle\/><\/div>/);
+// Keep insurance rows content-sized instead of stretching fields to the upload panel.
+assert.ok(css.includes('grid-template-rows:repeat(2,max-content);align-content:start;align-items:start;gap:10px 9px'));
+assert.ok(css.includes('gap:10px;align-items:start;padding:5px'));
+assert.ok(css.includes('font-size:clamp(23px,2.15vw,28px)'));
+assert.ok(css.includes('padding:6px 9px;font-size:13px;font-weight:800'));
+assert.ok(css.includes('.topLayout{height:350px;grid-template-columns:minmax(0,34fr)'));
+assert.ok(css.includes('background:#f5f9ff;padding:6px'));
 assert.ok(css.includes('.dropzone{min-height:140px;flex:1;'));
 assert.ok(fields.includes('name="copy"'));
 console.log("Customer Web Add Policy stacked vehicle and right-side upload regression passed");
