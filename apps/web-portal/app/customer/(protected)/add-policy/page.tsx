@@ -8,8 +8,9 @@ import { createCustomerServerSupabaseClient } from "@/lib/auth-server";
 import { getCustomerWebSession } from "@/lib/customer-web";
 import { resolveCustomerWebScope, loadCustomerWebVehicles, loadCustomerWebPolicies } from "@/lib/customer-web-data";
 import { CustomerAccountTabs } from "@/components/customer-portal/customer-phase1";
-import { CustomerPolicySelectionProvider, CustomerPolicyProductField } from "@/components/customer-portal/customer-policy-selections";
+import { CustomerPolicySelectionProvider } from "@/components/customer-portal/customer-policy-selections";
 import { CustomerPolicySaveForm, type PolicySaveState } from "./customer-policy-save-form";
+import { PolicyProductSearchField } from "./policy-floating-select";
 
 export const dynamic = "force-dynamic";
 
@@ -121,7 +122,7 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
                 <label>Policy Number *<input required name="number" maxLength={100} placeholder="Enter policy number" className={inputClass}/></label>
               </div>
               <div className={styles.two}>
-                <div id="policy-step-coverage" className={styles.productField}><CustomerPolicyProductField referenceStyle/></div>
+                <div id="policy-step-coverage" className={styles.productField}><PolicyProductSearchField/></div>
                 <label>Start Date *<input required type="date" name="start" className={inputClass}/></label>
               </div>
               <div className={styles.two}>
