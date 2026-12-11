@@ -191,7 +191,7 @@ export function BusinessGroupWorkspace({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="operations-intermediary-table w-full min-w-[1450px] table-fixed text-left text-[11px]">
+          <table className="operations-intermediary-table w-full min-w-[1250px] table-fixed text-left text-[11px]">
             <thead className="bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-wide text-[#64748B]"><tr>
               <th className="w-[19%] px-4 py-3">Group Name / Code</th><th className="w-[12%] px-3 py-3">Group Owner</th>
               <th className="w-[11%] px-3 py-3">Contact</th><th className="w-[9%] px-3 py-3 text-center">Portal Users</th>
