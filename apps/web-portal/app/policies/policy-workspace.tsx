@@ -562,32 +562,32 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
       </div>
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[1098px] table-fixed text-left text-[11px] text-[#252944]">
+        <table className="w-full min-w-[1190px] table-fixed text-left text-[11px] text-[#252944]">
           <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
             <tr>
-              <th className="w-[190px] px-3 py-2">Policy / Product</th>
-              <th className="w-[188px] px-2.5 py-2">Customer</th>
-              <th className={`w-[202px] px-2.5 py-2 ${business === "Life" || business === "Health" ? "text-left" : "text-center"}`}>{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>
-              <th className="w-[178px] px-2.5 py-2 text-center">Insurer</th>
-              <th className="w-[156px] px-2.5 py-2">Validity</th>
-              <th className="w-[118px] px-2.5 py-2">Status</th>
-              <th className="w-[108px] px-2.5 py-2 text-right">Insured Value</th>
-              <th className="w-[108px] px-2.5 py-2 text-right">Gross Premium</th>
-              <th className="w-[132px] px-2.5 py-2">Source</th>
+              <th className="w-[170px] px-3 py-2">Policy / Product</th>
+              <th className="w-[165px] px-2 py-2">Customer</th>
+              <th className={`w-[185px] px-2 py-2 ${business === "Life" || business === "Health" ? "text-left" : "text-center"}`}>{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>
+              <th className="w-[100px] px-2 py-2 text-center">Insurer</th>
+              <th className="w-[145px] px-2 py-2">Validity</th>
+              <th className="w-[98px] px-2 py-2">Status</th>
+              <th className="w-[105px] px-2 py-2 text-right">Insured Value</th>
+              <th className="w-[105px] px-2 py-2 text-right">Gross Premium</th>
+              <th className="w-[120px] px-2 py-2">Source</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EEF2F6]">
             {pageRows.map((policy) => (
               <tr key={policy.id} className="h-12 transition hover:bg-[#FAFCFF]">
                 <td className="px-3"><PolicyTypeLink policy={policy} openingDocumentId={openingDocumentId} onOpenDocument={openDocument} /></td>
-                <td className="px-2.5"><p className="truncate font-semibold text-[#334155]">{policy.customers?.contact_name ?? "-"}</p><p className="truncate text-[9px] leading-4 text-[#64748B]">{policy.customers?.company_name ?? "Individual account"}</p></td>
-                <td className="px-2.5"><RiskAssetCell policy={policy} /></td>
-                <td className="px-2.5"><InsurerLogoCell insurerName={policy.insurance_companies?.name} /></td>
-                <td className="px-2.5"><p className="font-semibold">{formatDate(policy.start_date)} - {policy.end_date ? formatDate(policy.end_date) : "No fixed maturity date"}</p><p className="text-[9px] leading-4 text-[#64748B]">{validityHint(policy)}</p></td>
-                <td className="px-2.5"><PolicyStatus policy={policy} /></td>
-                <td className="px-2.5 text-right"><InsuredValueCell policy={policy} /></td>
-                <td className="px-2.5 text-right font-semibold tabular-nums">{formatCurrency(policy.gross_premium)}</td>
-                <td className="px-2.5"><p className="truncate font-semibold capitalize">{policy.source_name ?? policy.intermediary_type?.replaceAll("_", " ") ?? "Direct"}</p><p className="truncate text-[9px] leading-4 text-[#64748B]">{policy.intermediary_code ?? "Sankalp"}{policy.branch_source_code ? ` · Branch ${policy.branch_source_code}` : ""}</p></td>
+                <td className="px-2"><p className="truncate font-semibold text-[#334155]">{policy.customers?.contact_name ?? "-"}</p><p className="truncate text-[9px] leading-4 text-[#64748B]">{policy.customers?.company_name ?? "Individual account"}</p></td>
+                <td className="px-2"><RiskAssetCell policy={policy} /></td>
+                <td className="px-2"><InsurerLogoCell insurerName={policy.insurance_companies?.name} /></td>
+                <td className="px-2"><p className="font-semibold">{formatDate(policy.start_date)} - {policy.end_date ? formatDate(policy.end_date) : "No fixed maturity date"}</p><p className="text-[9px] leading-4 text-[#64748B]">{validityHint(policy)}</p></td>
+                <td className="px-2"><PolicyStatus policy={policy} /></td>
+                <td className="px-2 text-right"><InsuredValueCell policy={policy} /></td>
+                <td className="px-2 text-right font-semibold tabular-nums">{formatCurrency(policy.gross_premium)}</td>
+                <td className="px-2"><p className="truncate font-semibold capitalize">{policy.source_name ?? policy.intermediary_type?.replaceAll("_", " ") ?? "Direct"}</p><p className="truncate text-[9px] leading-4 text-[#64748B]">{policy.intermediary_code ?? "Sankalp"}{policy.branch_source_code ? ` · Branch ${policy.branch_source_code}` : ""}</p></td>
               </tr>
             ))}
           </tbody>
