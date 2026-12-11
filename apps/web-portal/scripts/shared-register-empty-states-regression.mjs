@@ -21,6 +21,13 @@ const pages=[
 "../components/backoffice-policy-register.tsx",
 "../components/backoffice-vehicle-register.tsx",
 "../app/intermediaries/intermediary-register.tsx",
+"../app/intermediaries/groups/business-group-workspace.tsx",
+"../app/insurance-companies/insurance-company-register.tsx",
+"../app/intermediaries/overview-register.tsx",
+"../app/users/auth-directory/auth-directory-table.tsx",
+"../app/partner/claims/claims-portfolio.tsx",
+"../app/tasks/tasks-workspace.tsx",
+"../app/timeline/timeline-workspace.tsx",
 ];
 for(const page of pages) assert.match(read(page),/RegisterEmptyState/,"Missing shared empty state in "+page);
 for(const page of [
