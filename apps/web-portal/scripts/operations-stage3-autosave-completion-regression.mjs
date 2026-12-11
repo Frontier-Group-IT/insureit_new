@@ -49,9 +49,11 @@ assert.match(guard, /incidentvoicenote/, "Incident Voice Note must be exempt fro
 assert.ok(guard.includes("pending verification: ${summary}"), "Verification gate must provide pending document names.");
 assert.match(stageActions, /Verify these documents before saving/, "Stage action must explain exactly which documents to verify.");
 assert.match(stages, /Verification Pending — /, "Stage error dialog must retain specific pending-document count and names.");
-assert.match(stage3, /Earlier-stage uploads/, "Stage 3 must expose earlier-stage uploads.");
-assert.match(stage3, /verificationKey: "spot"/, "Stage 3 must allow existing Accident Photo verification.");
-assert.match(stage3, /No verification required/, "Voice Note must be accessible without manual verification.");
+assert.doesNotMatch(stage3, /Earlier-stage uploads/, "Stage 3 must not duplicate documents uploaded in earlier stages.");
+assert.doesNotMatch(stage3, /previous-stage-accident-photo/, "Stage 3 must not render an earlier-stage Accident Photo card.");
+assert.doesNotMatch(stage3, /Incident Voice Note<\/a>/, "Stage 3 must not render a duplicate Incident Voice Note link.");
+assert.match(stage3, /finalDocumentTabs\.map\(\(tab, index\) =>/, "Stage 3 must retain its existing document category tabs.");
+assert.match(stage3, /<Stage3DocumentVerificationGroup/, "Stage 3 must retain document verification groups.");
 assert.match(customerStage, /className="mt-1 block h-\[34px\] min-w-0 w-full/, "Customer claim stage inputs must be 34px.");
 assert.match(customerBooleanChoice, /h-\[34px\] rounded-\[4px\] border/, "Customer claim stage choices must be 34px rectangular fields.");
 assert.match(customerStart, /className="h-\[34px\] w-full rounded-\[4px\]/, "Customer Start Claim selection must be 34px.");
