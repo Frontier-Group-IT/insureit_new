@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Group Register owner, users and financial totals regression
+        run: node scripts/intermediary-group-register-business-metrics-regression.mjs
       - name: Operations dark theme compiled CSS regression
         run: node scripts/operations-dark-theme-regression.mjs
 
