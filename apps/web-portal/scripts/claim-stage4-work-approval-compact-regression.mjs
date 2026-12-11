@@ -79,8 +79,8 @@ assert.match(customerDate, /type="date" value=\{value\}/, "Keep native YYYY-MM-D
 assert.match(customerDraft, /customer-spot-draft-restore/, "Restored date drafts update the visible date text.");
 assert.match(customer, /formatIndianDate\(value\)/, "Read-only date fields also show Indian dates.");
 assert.match(customer, /date\|\|"DD\/MM\/YYYY"/, "Spot Intimation read-only date placeholder has slashes.");
-assert.match(customer, /!\["spot_intimation", "claim_intimation"\]\.includes\(selected\.key\)/,
-  "Stages 1 and 3 must remain naturally compact.");
+assert.match(customer, /!\["spot_intimation", "spot_status", "claim_intimation"\]\.includes\(selected\.key\)/,
+  "Stages 1, 2 and 3 must remain naturally compact.");
 assert.match(customer, /fullHeightStage \? "customer-claim-stage-viewport-form" : ""/,
   "All other editable stage cards use full-height layout.");
 assert.match(customer, /fullHeightStage \? "customer-claim-stage-viewport" : ""/,

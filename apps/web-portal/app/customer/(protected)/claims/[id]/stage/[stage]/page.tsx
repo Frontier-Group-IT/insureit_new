@@ -35,7 +35,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   if(!selected) notFound();
   const selectedRequest = reuploadRequests.find(request => request.id === q.request && request.stage === selected.key && request.status === "action_required");
   // Stages 1 (Spot Intimation) and 3 (Claim Intimation) remain naturally compact.
-  const fullHeightStage = !["spot_intimation", "claim_intimation"].includes(selected.key);
+  const fullHeightStage = !["spot_intimation", "spot_status", "claim_intimation"].includes(selected.key);
   const external=isExternalCustomerClaim(claim);
   const projection=external?buildExternalClaimProjection(milestones):null;
   const currentIndex=external ? INTERNAL_JOURNEY_STAGES.findIndex(s=>s.key===projection?.current_stage.key) : internal_projection?.stageIndex ?? 0;
@@ -205,7 +205,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         </div></div>
         {selected.key!=="claim_intimation"?<div className={selected.key==="spot_status"||selected.key==="payment_encashment"?"mt-3 flex items-center justify-end gap-2":"mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
           <Link href={{pathname:"/customer/claims",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] px-5 text-[12px] font-semibold text-[#174A87]">Cancel</Link>
-          <CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label={selected.key==="vehicle_delivery"?"Save & move to Payment Encashment":undefined} referenceGradient={selected.key==="vehicle_delivery"} />
+          <CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label={selected.key==="spot_status"?"Save Changes":selected.key==="vehicle_delivery"?"Save & move to Payment Encashment":undefined} referenceGradient={selected.key==="vehicle_delivery"} />
         </div>:null}
       </CustomerClaimStageDraftForm>
     ):null}
