@@ -3,9 +3,10 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
 import { getCurrentSession, getCustomerForUser } from '@/lib/auth';
@@ -24,6 +25,8 @@ export default function RaiseSupportTicketScreen() {
   const reportKind = reportMode === 'app' || reportMode === 'fraud' ? reportMode : null;
   const reportTitle = reportKind === 'fraud' ? 'Report suspicious activity' : 'Report a Problem';
   const [reportStep, setReportStep] = useState(0);
+  const [attachmentPreview, setAttachmentPreview] = useState<PickedFile | null>(null);
+  const [previewError, setPreviewError] = useState(false);
   const [claims, setClaims] = useState<Claim[]>([]); const [customerId, setCustomerId] = useState(''); const [userId, setUserId] = useState('');
   const [claimId, setClaimId] = useState(''); const [category, setCategory] = useState<SupportTicket['category']>(initialCategory && categories.some((item) => item.key === initialCategory) ? initialCategory : 'claim'); const [priority, setPriority] = useState<SupportTicket['priority']>('medium'); const [subject, setSubject] = useState(''); const [description, setDescription] = useState(''); const [file, setFile] = useState<PickedFile | null>(null); const [loading, setLoading] = useState(true); const [submitting, setSubmitting] = useState(false); const [message, setMessage] = useState('');
 
@@ -31,6 +34,31 @@ export default function RaiseSupportTicketScreen() {
   const selectedClaim = useMemo(() => reportKind ? null : claims.find((item) => item.id === claimId) ?? null, [claims, claimId, reportKind]);
 
   async function pickFile() { const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], copyToCacheDirectory: true }); if (!result.canceled && result.assets[0]) { const asset = result.assets[0]; if (asset.size && asset.size > 5 * 1024 * 1024) return setMessage('Please choose a file smaller than 5 MB.'); setFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size ?? null }); } }
+  async function openSelectedAttachment() {
+    if (!file || submitting) return;
+    setMessage('');
+    const isImage = /^(image\/jpeg|image\/png|image\/webp)$/i.test(file.mimeType ?? '') || (!file.mimeType && /\.(jpe?g|png|webp)$/i.test(file.name));
+    if (isImage) {
+      setPreviewError(false);
+      setAttachmentPreview(file);
+      return;
+    }
+    try {
+      if (Platform.OS === 'ios') {
+        // The installed runtime has no native PDF viewer. The local system share
+        // sheet lets the user choose a compatible viewer without uploading it.
+        await Share.share({ url: file.uri, title: file.name });
+      } else if (Platform.OS === 'android') {
+        const uri = file.uri.startsWith('content://') ? file.uri : await FileSystem.getContentUriAsync(file.uri);
+        await Linking.openURL(uri);
+      } else {
+        await Linking.openURL(file.uri);
+      }
+    } catch {
+      setMessage('This document could not be opened on this device. The attachment is still selected.');
+    }
+  }
+
   async function submit() {
     if (submitting) return;
     setMessage(''); if (!subject.trim() || subject.trim().length < 3) return setMessage('Add a short subject for your request.'); if (description.trim().length < 10) return setMessage('Please add a little more detail so our support team can help.'); if (!reportKind && (category === 'claim' || category === 'documents') && !selectedClaim) return setMessage('Select the related claim first.'); setSubmitting(true);
@@ -125,12 +153,33 @@ export default function RaiseSupportTicketScreen() {
       </View>
       <ReportSection icon="paperclip" title="4. Attach File (Optional)" />
       <View style={reportStyles.privacyRow}><MaterialCommunityIcons name="shield-check-outline" size={17} color="#36A780" /><Text style={reportStyles.privacyText}>Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Attach file" onPress={() => { setReportStep(3); void pickFile(); }} style={reportStyles.upload}>
+      <Pressable accessibilityRole="button" accessibilityLabel={file ? "Replace attachment" : "Attach file"} disabled={submitting} onPress={() => { setReportStep(3); void pickFile(); }} style={[reportStyles.upload, submitting && styles.disabled]}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%" viewBox="0 0 360 80" preserveAspectRatio="none"><Path d="M0 38 Q42 34 94 80 H0Z M360 32 Q315 30 260 80 H360Z" fill="#E5EFFF" /><Path d="M0 57 Q40 54 68 80 H0Z M360 56 Q322 51 292 80 H360Z" fill="#D8E8FC" /></Svg></View>
         <MaterialCommunityIcons name="cloud-upload-outline" size={29} color="#2777CB" />
-        <Text numberOfLines={1} style={reportStyles.uploadTitle}>{file ? file.name : 'Tap to upload a file'}</Text>
-        <Text style={reportStyles.uploadSub}>{file ? 'Ready to upload' : 'PDF, JPG, PNG or WEBP · Max 5 MB'}</Text>
+        <Text numberOfLines={1} style={reportStyles.uploadTitle}>{file ? 'Tap to replace file' : 'Tap to upload a file'}</Text>
+        <Text style={reportStyles.uploadSub}>PDF, JPG, PNG or WEBP · Max 5 MB</Text>
       </Pressable>
+      {file ? <View style={reportStyles.attachmentRow}>
+        <View style={reportStyles.attachmentIcon}><MaterialCommunityIcons name="file-document-outline" size={23} color="#2764AB" /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + file.name} disabled={submitting} onPress={() => void openSelectedAttachment()} style={reportStyles.attachmentName}>
+          <Text numberOfLines={2} style={reportStyles.attachmentLink}>{file.name}</Text>
+          <Text style={reportStyles.attachmentMeta}>Ready to upload</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Remove selected attachment" disabled={submitting} onPress={() => { setAttachmentPreview(null); setFile(null); }} style={reportStyles.removeAttachment}>
+          <MaterialCommunityIcons name="trash-can-outline" size={22} color="#C43C4D" />
+        </Pressable>
+      </View> : null}
+      <Modal visible={Boolean(attachmentPreview)} transparent animationType="fade" presentationStyle="overFullScreen" onRequestClose={() => setAttachmentPreview(null)}>
+        <View style={reportStyles.previewBackdrop}>
+          <View style={reportStyles.previewCard}>
+            <View style={reportStyles.previewHeader}>
+              <Text numberOfLines={2} style={reportStyles.previewTitle}>{attachmentPreview?.name}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close document preview" onPress={() => setAttachmentPreview(null)} style={reportStyles.removeAttachment}><MaterialCommunityIcons name="close" size={23} color="#102C60" /></Pressable>
+            </View>
+            {attachmentPreview && !previewError ? <Image source={{ uri: attachmentPreview.uri }} accessibilityLabel={attachmentPreview.name} resizeMode="contain" onError={() => setPreviewError(true)} style={reportStyles.previewImage} /> : <Text style={reportStyles.previewError}>Unable to preview this image. The attachment remains selected.</Text>}
+          </View>
+        </View>
+      </Modal>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: submitting }} disabled={submitting} onPress={() => void submit()} style={[reportStyles.submit, submitting && styles.disabled]}>
         <ReportGradient /><MaterialCommunityIcons name="send-outline" size={19} color="#FFFFFF" /><View style={reportStyles.submitDivider} /><Text style={reportStyles.submitLabel}>{submitting ? 'Creating ticket…' : 'Submit Ticket'}</Text><MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
       </Pressable>
@@ -192,6 +241,18 @@ const reportStyles = StyleSheet.create({
   upload: { minHeight: 82, borderRadius: 13, borderWidth: 1, borderStyle: 'dashed', borderColor: '#93B3DD', backgroundColor: '#F0F6FF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 7 },
   uploadTitle: { fontSize: 13, fontWeight: '800', color: '#0B2149', maxWidth: '100%', marginTop: 2 },
   uploadSub: { fontSize: 10, color: '#65758B', marginTop: 2 },
+  attachmentRow: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 8, marginTop: 8, borderRadius: 11, borderWidth: 1, borderColor: '#DCE4EE', backgroundColor: '#F7FAFD' },
+  attachmentIcon: { width: 36, height: 36, borderRadius: 8, backgroundColor: '#E1EEFC', alignItems: 'center', justifyContent: 'center' },
+  attachmentName: { flex: 1, minWidth: 0, paddingVertical: 4 },
+  attachmentLink: { fontSize: 12, fontWeight: '700', color: '#2464AD', textDecorationLine: 'underline' },
+  attachmentMeta: { fontSize: 10, color: '#65758B', marginTop: 3 },
+  removeAttachment: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  previewBackdrop: { flex: 1, backgroundColor: '#071B43B3', justifyContent: 'center', padding: 18 },
+  previewCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 10, height: '76%' },
+  previewHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  previewTitle: { flex: 1, color: '#102C60', fontWeight: '700', fontSize: 14 },
+  previewImage: { flex: 1, width: '100%' },
+  previewError: { color: '#526278', padding: 16 },
   submit: { minHeight: 43, borderRadius: 24, backgroundColor: '#102C60', overflow: 'hidden', marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   submitDivider: { width: 1, height: 20, backgroundColor: '#FFFFFF55' },
   submitLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
