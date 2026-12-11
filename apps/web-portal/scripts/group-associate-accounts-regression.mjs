@@ -75,7 +75,7 @@ assert.match(sharedForm,/Save Details/);
 assert.match(sharedForm,/createGroupAssociate/);
 assert.match(sections,/Associate Accounts Register/);
 assert.match(sections,/\{createEntry\}/);
-assert.match(groupTabs,/!partners\.length \? \(/);
+assert.match(groupTabs,/!partners\.length\s*\?\s*(?:\(|<tr>)/,"Partner register retains no-partners empty state");
 assert.match(groupTabs,/group-associate-no-results\.png/);
 assert.match(groupTabs,/No Partners have been assigned to this Group/);
 assert.doesNotMatch(groupTabs,/colSpan=\{7\}/);
