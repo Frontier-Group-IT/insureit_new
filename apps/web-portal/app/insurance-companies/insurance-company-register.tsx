@@ -1,5 +1,6 @@
 "use client";
 
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink, Plus, Search, ShieldCheck } from "lucide-react";
@@ -121,7 +122,7 @@ export function InsuranceCompanyRegister({ rows }: { rows: InsuranceCompanyRegis
                   <td className="px-4 py-3 text-right"><Link href={`/master-data/insurance-companies/${row.id}`} className="rounded-lg border border-[#D6DFEB] bg-white px-3 py-2 text-[9px] font-bold text-[#17365D] hover:bg-[#F8FAFD]">Review</Link></td>
                 </tr>
               )})}
-              {!visible.length ? <tr><td colSpan={6} className="px-4 py-12 text-center"><p className="text-[11px] font-semibold text-[#475467]">No insurance companies match these filters.</p><p className="mt-1 text-[9px] text-[#98A2B3]">Clear the search or change segment/status.</p></td></tr> : null}
+              {!visible.length ? <tr><td colSpan={6}><RegisterEmptyState title="No insurance companies found" description="Clear the search or change segment/status." /></td></tr> : null}
             </tbody>
           </table>
         </div>

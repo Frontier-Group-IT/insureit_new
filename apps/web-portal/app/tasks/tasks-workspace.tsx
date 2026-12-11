@@ -1,4 +1,5 @@
 "use client";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import { useEffect, useMemo, useState } from "react";
 import { SearchFilterBar, StatusBadge } from "@/components/ui";
@@ -37,4 +38,4 @@ export function TasksWorkspace({ rows, initialSearch, initialStatus, loadError }
 }
 
 function ClientDataError({ message }: { message: string }) { return <div className="rounded-2xl border border-red-100 bg-red-50/75 px-4 py-4 text-red-700"><p className="text-[13px] font-semibold">Unable to load records</p><p className="mt-1 text-[12px]">{message}</p></div>; }
-function Empty({ title, description }: { title: string; description: string }) { return <div className="rounded-2xl border border-dashed border-[#CFCBFF] bg-white p-8 text-center"><p className="text-[13px] font-semibold text-[#303550]">{title}</p><p className="mt-1 text-[10.5px] text-[#737B92]">{description}</p></div>; }
+function Empty({ title, description }: { title: string; description: string }) { return <RegisterEmptyState title={title} description={description} />; }

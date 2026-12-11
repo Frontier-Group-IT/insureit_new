@@ -1,4 +1,5 @@
 "use client";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
@@ -249,7 +250,7 @@ function PolicyStatus({ status }: { status: "Active" | "Expiring soon" | "Expire
 }
 
 function Empty() {
-  return <div className="px-5 py-10 text-center text-[10px] text-[#7A8798]">No matching policies found.</div>;
+  return <RegisterEmptyState compact title="No matching policies found" description="Try adjusting your search or filters." />;
 }
 
 function pretty(value: string) {

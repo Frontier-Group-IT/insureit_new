@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { CalendarDays, CarFront, Bike, FileText, Search, Clock3, ShieldCheck, Leaf, Route, ClipboardCheck, Layers, Hourglass } from "lucide-react";
@@ -120,7 +121,7 @@ export function CustomerRenewalsRegister({ accountId, items, categories }: {
           </article>;
         })}</div>
       </div>)}
-      {!groups.length && <div className={styles.empty} role="status"><Image src="/assets/customer-renewals/empty-state.svg" alt="" width={190} height={138} unoptimized/><h2>No renewals match this selection</h2><p>Choose another category or filter to view renewal records.</p></div>}
+      {!groups.length && <RegisterEmptyState className={styles.empty} title="No renewals match this selection" description="Choose another category or filter to view renewal records." />}
     </section>
   </section>;
 }

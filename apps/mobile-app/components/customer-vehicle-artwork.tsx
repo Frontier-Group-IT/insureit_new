@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, type ImageSourcePropType, type ImageStyle, type StyleProp } from 'react-native';
+import { Image, type ImageSourcePropType, type ImageStyle, type StyleProp, View } from 'react-native';
 import { getCurrentSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -15,12 +15,12 @@ export function customerVehicleFallback(vehicle: VehicleIdentity): ImageSourcePr
   return require('../assets/vehicles/pcp-car.webp');
 }
 
-export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean }) {
+export function CustomerVehicleArtwork({ vehicle, fallback, style, fitHero = false, frameHeights }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero?: boolean; frameHeights?: { compact: number; model: number } }) {
   const key = JSON.stringify([vehicle.customer_id, vehicle.id, vehicle.make, vehicle.model, vehicle.year, fitHero]);
-  return <VehicleArtworkRequest key={key} vehicle={vehicle} fallback={fallback} style={style} fitHero={fitHero} />;
+  return <VehicleArtworkRequest key={key} vehicle={vehicle} fallback={fallback} style={style} fitHero={fitHero} frameHeights={frameHeights} />;
 }
 
-function VehicleArtworkRequest({ vehicle, fallback, style, fitHero }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero: boolean }) {
+function VehicleArtworkRequest({ vehicle, fallback, style, fitHero, frameHeights }: { vehicle: VehicleIdentity; fallback?: ImageSourcePropType; style: StyleProp<ImageStyle>; fitHero: boolean; frameHeights?: { compact: number; model: number } }) {
   const [token, setToken] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
@@ -69,5 +69,9 @@ function VehicleArtworkRequest({ vehicle, fallback, style, fitHero }: { vehicle:
       setWaiting(false);
     }, attempt === 0 ? 500 : 1500);
   };
-  return <Image key={useRemote ? 'remote:' + attempt : 'fallback'} source={useRemote ? source : fallback ?? customerVehicleFallback(vehicle)} style={style} resizeMode="contain" accessibilityLabel={useRemote && loaded ? 'Vehicle model illustration' : 'Vehicle category illustration'} onLoad={() => { if (useRemote && latestToken.current === token) setLoaded(true); }} onError={fail} />;
+  const artwork = <Image key={useRemote ? 'remote:' + attempt : 'fallback'} source={useRemote ? source : fallback ?? customerVehicleFallback(vehicle)} style={style} resizeMode="contain" accessibilityLabel={useRemote && loaded ? 'Vehicle model illustration' : 'Vehicle category illustration'} onLoad={() => { if (useRemote && latestToken.current === token) setLoaded(true); }} onError={fail} />;
+  // Opt-in frame follows the keyed request's current remote image success, not selection alone.
+  if (!frameHeights) return artwork;
+  const frameHeight = loaded && useRemote ? frameHeights.model : frameHeights.compact;
+  return <View style={{ width: '100%', height: frameHeight, alignItems: 'center', justifyContent: 'center' }}>{artwork}</View>;
 }
