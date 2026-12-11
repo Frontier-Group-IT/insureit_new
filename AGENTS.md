@@ -388,6 +388,10 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-11 — Customer Web Add Vehicle floating searchable fields (PR #5810):** IMPLEMENTED on existing ownership-layout branch. Class, manufacturer (active brand names/logos and custom entry with existing server validation), manufacturing year and fuel use fixed body-portaled below-field overlays with independent scrolling; no grid expansion or programmatic page scrolling. Native named fields remain RC-prefill targets; model and other inputs, account scope and save RPC unchanged. CI and authenticated browser/mobile QA UNVERIFIED; no merge, deployment or DB change authorized.
+
+- **2026-12-11 — Customer Web Vehicle Ownership two-row layout:** IMPLEMENTED on `ui/customer-vehicle-ownership-two-rows-20261211`. Registration date/Class first row (equal halves), Manufacturer/MFG Year/Model second row (equal thirds), single-column narrow workspace fallback; all field attributes, RC prefill, save, scope and other sections unchanged. Source regression extended; CI and authenticated visual QA UNVERIFIED. No merge, deployment or DB changes authorized.
+
 - **2026-12-09 — Policy Intake Review right-aligned dual status (PR #5739):** IMPLEMENTED on same branch: two adjacent compact far-right pills display workflow status (e.g. In review) and actual OCR status (Fetched Policy & Vehicle Details only when completed; queued, processing and error remain distinct). Preserve submission line, permissions and review logic. Regression aligned with submitted-by text. CI pending; no deployment.
 
 - **2026-12-09 — Policy Intake Review submitted-by line (PR #5739):** IMPLEMENTED on same branch; slim header now shows actual submitted-by display name and full local IST date/time to seconds (e.g. Submitted by PAYAL KUMARI · 2/12/2026, 11:38:24 am) instead of date-only, preserving state badges and live workflow indicators. No data or workflow changes; CI/visual QA pending.

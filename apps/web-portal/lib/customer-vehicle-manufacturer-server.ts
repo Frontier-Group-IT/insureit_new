@@ -24,3 +24,11 @@ export async function resolveCustomerVehicleManufacturer(raw: string | null): Pr
   }));
   return resolveActiveManufacturerBrand(raw, master);
 }
+
+/** Active public-facing brand labels only; called after customer scope authorization. */
+export async function listCustomerVehicleBrands(): Promise<string[]> {
+  const db=createSupabaseAdminClient();
+  const result=await fetchAllPages<{id:string;brand_name:string},unknown>((from,to)=>db.from("vehicle_manufacturer_brands").select("id,brand_name").eq("is_active",true).order("id").range(from,to));
+  if(result.error)throw new Error("Vehicle manufacturer master unavailable.");
+  return Array.from(new Set((result.data??[]).map(row=>row.brand_name).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+}
