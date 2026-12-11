@@ -306,7 +306,7 @@ async function renderBusinessWorkspace({
     group.id,
     {
       owner: owners.get(group.owner_employee_id ?? "")?.full_name ?? contacts.get(group.id)?.admin_name ?? "—",
-      contact: contacts.get(group.id)?.admin_mobile ?? "—",
+      contact: contacts.get(group.id)?.admin_mobile ?? owners.get(group.owner_employee_id ?? "")?.phone ?? "—",
       portalUsers: identityResult.error || associateResult.error ? null : (portalUsersByGroup.get(group.id)?.size ?? 0),
       policies: reportingAvailable ? (groupPolicyMetrics.get(group.id) ?? []) : null,
     },
