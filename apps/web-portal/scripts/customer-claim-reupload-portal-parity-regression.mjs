@@ -32,6 +32,9 @@ assert.match(claimPage, /<CustomerClaimReuploadNotice requests=\{reuploadRequest
 assert.match(stagePage, /<CustomerClaimReuploadNotice requests=\{reuploadRequests\}/g);
 assert.match(notice, /Please update your document/);
 assert.match(notice, /border-l-4 bg-white/, "Re-upload alert uses compact white card with subtle left accent.");
+assert.match(notice, /sticky top-\[70px\] z-30/, "Document replacement alert stays visible below the customer header when scrolling.");
+assert.match(claimPage, /<CustomerClaimReuploadNotice requests=\{reuploadRequests\}/, "Claim overview shares sticky alert for internal and external claims.");
+assert.match(stagePage, /<CustomerClaimReuploadNotice requests=\{reuploadRequests\}/g, "Stage page shares sticky alert for both claim types.");
 assert.match(notice, /Action required/, "Pending replacement stays visually distinct.");
 assert.match(notice, /request\.reason/, "Exact Operations rejection reason remains visible.");
 assert.match(notice, /Replacement submitted — awaiting verification/);
