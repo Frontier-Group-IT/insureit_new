@@ -32,3 +32,13 @@ assert.ok(unclassifiedDialog.includes("sm:max-h-[calc(100dvh-48px)]") && unclass
 assert.ok(unclassifiedDialog.includes("const visible = open && count > 0") && unclassifiedDialog.includes("[visible]"), "Restore scroll lock when last document disappears");
 assert.ok(unclassifiedDialog.includes('[role="alertdialog"][aria-modal="true"]'), "Nested confirmation owns keyboard interaction");
 assert.ok(component.includes("sm:grid-cols-[minmax(0,1fr)_136px_auto_auto]") && component.includes("col-span-3 min-w-0 truncate"), "Responsive file and action alignment");
+
+const stages = readFileSync("components/claim-manager/operations-claim-stages.tsx", "utf8");
+const spotActions = readFileSync("app/claims/internal-spot-intimation-actions.ts", "utf8");
+const spotReader = readFileSync("lib/internal-spot-intimation.ts", "utf8");
+assert.ok(stages.includes('onClick={() => void saveRemarksOnly()}') && stages.includes('aria-label="Edit remarks"'));
+assert.ok(stages.includes('readOnly={independentRemarks && (!editingRemarks || savingRemarks)}'));
+const remarksAction = spotActions.slice(spotActions.indexOf("export async function saveOperationsSpotRemarks"), spotActions.indexOf("function revalidateClaimPaths"));
+assert.ok(remarksAction.includes("requireClaimWorkflowAccess") && remarksAction.includes("insertAuthorizedClaimStageDetail") && remarksAction.includes("access.isPartner"));
+assert.ok(!remarksAction.includes('.update(') && !remarksAction.includes("claim_status_history"));
+assert.ok(spotReader.includes('item === row || item.details?.milestone_key === "spot_intimation_remarks"'));
