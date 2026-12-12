@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const support = readFileSync(new URL('../app/customer/support.tsx', import.meta.url), 'utf8');
-for (const removed of ['name="chevron-right"', 'styles.quickChevron', 'quickChevron:', 'WhatsApp', 'wa.me/', 'name="whatsapp"']) {
+for (const removed of ['styles.quickChevron', 'quickChevron:', 'WhatsApp', 'wa.me/', 'name="whatsapp"']) {
   assert.ok(!support.includes(removed), 'Support must not include ' + removed);
 }
-assert.match(support, /accessibilityLabel="Ask for policy help" onPress=\{\(\) => router\.push/);
+assert.match(support, /<View style=\{styles\.contactActions\}>/, 'Contact actions replace the removed policy promotion card');
 assert.match(support, /quickHelp\.map\(\(item\) => \(/);
-assert.match(support, /<Pressable key=\{item\.title\} accessibilityRole="button" onPress=/);
+assert.match(support, /<Pressable key=\{item\.title\} accessibilityRole="button" accessibilityLabel=\{item\.title\} onPress=/);
+assert.match(support, /name="chevron-right" size=\{20\}/, 'Support category rows use reference chevrons');
+assert.ok(!support.includes('styles.quickTile'), 'Old two-column tiles are removed');
+for (const action of ['Call Us', 'Email Us', 'Chat with Us', 'FAQs']) assert.ok(support.includes("title: '" + action + "'"), 'Contact action retained: ' + action);
+assert.ok(support.includes('Still need help?') && support.includes('styles.ticketBanner'), 'Compact ticket CTA banner');
 assert.match(support, /filteredEnquiries\.map\(\(item\) => \(/);
 assert.match(support, /filteredTickets\.map\(\(ticket\) => \(/);
 assert.match(support, /router\.push\(\{ pathname: '\/customer\/support-ticket-detail'/);
