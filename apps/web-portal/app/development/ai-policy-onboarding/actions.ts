@@ -811,15 +811,14 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     fields:extracted.preview.fields,
   };
   let gcvSourceEvidence=gcvGvwMode==="off"?null:assessVerifiedGcvGvw(gcvSourceInput);
-  // Existing n8n UIIC schedule parser correctly extracts engine CC, not GVW.
-  // The ORIGINAL current PDF may also contain an independently labeled GVW
-  // column. Read that separate source only when the GCV flag is enabled and
-  // the generic extraction field could not already certify its printed GVW.
-  // Signed object is restricted to the exact queue document; the original
-  // PDF and saved OCR/draft remain untouched. No other classes or parsers read.
-  if(gcvGvwMode!=="off"&&isGcvVehicleClass(pdfField("vehicle_class"))
-    &&extracted.preview.parserId==="united_india_gcv_native_pdf"
-    &&gcvSourceEvidence?.status!=="certified"){
+  // Current UIIC GCV parser extracts engine CC, not GVW. For one
+  // explicitly *enforced* GCV canary, ALWAYS verify the independent GVW
+  // column in its original current PDF, even if a generic n8n evidence
+  // string looks plausible. SHADOW NEVER downloads another PDF or adds
+  // network latency to the existing production auto-booking workflow.
+  // This is only one certified parser layout, with no effect on other classes.
+  if(gcvGvwMode==="enforce"&&isGcvVehicleClass(pdfField("vehicle_class"))
+    &&extracted.preview.parserId==="united_india_gcv_native_pdf"){
     gcvSourceEvidence=await assessCurrentOriginalUiicGcvSchedule({
       intakeId:id,currentDocumentId:queued.document_id,source:gcvSourceInput,
     });
