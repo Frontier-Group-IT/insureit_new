@@ -33,3 +33,24 @@ assert.match(stage3Workspace, /document\.verification_status !== "rejected" && \
 assert.match(operations, /<SpotSurveyWorkspace/, "Operations Stage 1 must remain shared for internal and external claims.");
 assert.match(operations, /<FinalDocumentsWorkspaceV2/, "Operations Stage 3 must remain shared for internal and external claims.");
 console.log("Operations Stage 1/3 and Billing upload re-upload regressions passed.");
+
+for (const source of [stage1, stage3]) {
+  assert.match(source, /Re-upload Requested/, "Rejected document categories visibly identify the re-upload request");
+  assert.match(source, /Invalid document · Awaiting re-upload/, "Rejected files display explicit invalid status");
+  assert.match(source, /document\.rejection_reason \|\|/, "Persisted rejection reason is visible");
+  assert.match(source, /rejectedFileCount > 0 && selectableIds\.length === 0 \? null/, "No category Verify action for rejected-only files");
+  assert.match(source, /rejectedCount=\{rejectedFileCount\}/, "Collapsed cards separately count rejected files");
+}
+assert.match(billUpload, /!isReuploadRejected\(file\)/, "Rejected workshop bills cannot be verified from the UI");
+const spotWorkspace = read("../components/spot-survey/spot-survey-workspace-v2.tsx");
+assert.match(spotWorkspace, /document\.verification_status !== "rejected" &&/, "Stage 1 verified count excludes rejected files even with historic successful verification");
+assert.match(spotWorkspace, /Re-upload Pending/, "Stage 1 displays the pending re-upload counter");
+assert.match(stage3Workspace, /Re-upload Pending/, "Stage 3 displays the pending re-upload counter");
+
+for (const source of [stage1, stage3, billUpload]) {
+  assert.match(source, /aria-expanded=\{(?:reasonOpen|openReasons\.has\(file\.id\))\}/, "Reason disclosure must expose accessible expansion state");
+  assert.match(source, /<ChevronDown aria-hidden="true"/, "Reason toggle is icon only");
+  assert.doesNotMatch(source, /<summary[^>]*>[^<]*View reason/, "No separate View reason label");
+}
+assert.match(stage1, /useState\(false\);\s*\n  const \[deletePending/, "Stage 1 reason defaults closed");
+assert.match(stage3, /useState\(false\);\s*\n  const \[deletePending/, "Stage 3 reason defaults closed");
