@@ -16,7 +16,7 @@ export function CustomerClaimReuploadNotice({
   return (
     <section
       aria-label="Claim document re-upload requests"
-      className={`overflow-hidden rounded-xl border border-l-4 bg-white px-3 py-3 shadow-[0_3px_12px_rgba(7,29,73,0.035)] sm:px-4 ${actionNeeded ? "border-[#E2E8F1] border-l-[#D29B3D]" : "border-[#DCE7F4] border-l-[#3979C3]"}`}
+      className={`sticky top-[70px] z-30 overflow-hidden rounded-xl border border-l-4 bg-white px-3 py-3 shadow-[0_3px_12px_rgba(7,29,73,0.035)] sm:px-4 ${actionNeeded ? "border-[#E2E8F1] border-l-[#D29B3D]" : "border-[#DCE7F4] border-l-[#3979C3]"}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
