@@ -1,4 +1,8 @@
-- **2026-12-12 — Operations Stage 1 saved Remarks tab:** branch `fix/operations-stage-one-remarks-tab-20261212` opts staff Stage 1 into the existing activity panel only for nonempty saved driver injury remarks. Far-right accessible pencil, existing save action, synchronized Stage 1 form and full-save state; no customer/partner UI opt-in, migration or production changes. Source regression extended; CI and authenticated browser QA pending. No merge/deploy authorized.
+- **2026-12-12 — Operations Stage 1 saved Remarks tab:** branch `fix/operations-stage-one-remarks-tab-20261212` opts staff Stage 1 into the existing activity panel only for nonempty saved driver injury remarks. Far-right accessible pencil, existing save action, synchronized Stage 1 form and full-save state; no customer/partner UI opt-in, migration or production changes. Source regression extended; CI and authenticated browser QA pending. Merge authorized; production deployment not authorized.
+
+- **2026-12-12 — PR #5874 synchronization:** Previous Web Portal CI passed; preserve both documentation histories and all three implementation/regression blobs. Fresh CI and authenticated browser QA pending.
+
+- **2026-12-12 — Partner Customer Details expanded vehicle header:** IMPLEMENTED on `ui/partner-customer-expanded-manufacturer-20261212`. Only expanded Customer Vehicles cards show the existing catalogue manufacturer logo using `vehicle.make`, in the same 78×48 header slot. Collapsed cards and unknown/missing manufacturers retain existing PartnerVehicleArtwork; expanded model-specific hero, vehicle details, toggle, permissions and other screens unchanged. Existing Partner artwork regression updated for this explicit exception. No DB, API, native dependencies, build, merge or OTA changes. Partner/Web CI and device visual verification pending.
 
 - **2026-12-12 — Operations re-upload compact row:** Remove redundant Invalid document · Awaiting re-upload text from Spot Intimation and Claim Intimation, including its divider and extra height when collapsed; retain red styling, category status, far-right chevron and actual reason on expansion. No database changes; CI/browser QA pending.
 
@@ -418,6 +422,9 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-12 — Customer Policy Grid explicit theme parity:** IMPLEMENTED on `fix/customer-policy-grid-theme-20261212`. Remove OS-dependent Tailwind dark variants from grid and layout toggle; use existing customer theme scope and dark surface/text/border/status tokens, white insurer logo tile in both themes. Light grid matches list white surface; existing layout, links, scope, search, filters, counts, persistence and list unchanged. Existing regression extended; canonical Web CI and authenticated light/dark/system visual QA pending. No DB, API, mobile, merge or deployment authorized.
+
 
 - **2026-12-12 — Customer Web Policy Register compact Grid/List:** IMPLEMENTED on `ui/customer-policy-compact-grid-20261212`. List default and existing desktop table/mobile rows retained; accessible adjacent toggle remembers layout with policy-specific localStorage; grid uses same filtered authorized rows, leading existing insurer catalog logo/document fallback, policy/vehicle identity, status, validity and source, full-card scoped detail link. Responsive 1/2/3/4 columns with dark styles; no new API, database, mobile or business logic changes. Existing regression extended; canonical Web CI and authenticated visual QA pending. No merge or deployment authorized.
 
