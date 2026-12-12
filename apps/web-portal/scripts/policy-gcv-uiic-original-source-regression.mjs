@@ -5,6 +5,7 @@ import {assessSourceBoundUiicGcvSchedule} from "../lib/policy-gcv-gvw-source-evi
 // Source-only anonymized layout fixture, not a real user's PDF.
 const vehicleFields=[
   {key:"vehicle_class",value:"Goods Carrying Vehicle"},
+  {key:"vehicle_manufacturing_year",value:"2026"},
   {key:"policy_number",value:"2230003126P114115665"},
   {key:"vehicle_chassis_number",value:"MAT569065TAN31186"},
   {key:"vehicle_capacity",value:"6702",evidence:"Native PDF vehicle schedule"},
@@ -63,6 +64,11 @@ rejected({...valid,pages:[replace("GVW Seats","Weight Seats")]},"uiic_schedule_c
 rejected({...valid,pages:[replace("HP / Cubic Capacity","Engine CC")]},"uiic_schedule_column_headings_unverified");
 rejected({...valid,pages:[replace("6702 35000","6703 35000")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[wrapped.replace("2026 6702","2026 6703")]},"uiic_schedule_cc_gvw_value_conflict");
+rejected({...valid,fields:vehicleFields.filter(f=>f.key!=="vehicle_manufacturing_year"),pages:[wrapped]},
+  "uiic_schedule_year_source_mismatch");
+rejected({...valid,fields:vehicleFields.map(f=>f.key==="vehicle_manufacturing_year"?{...f,value:"2025"}:f),pages:[wrapped]},
+  "uiic_schedule_year_source_mismatch");
+
 rejected({...valid,pages:[wrapped.replace("2026 6702","6702")]},"uiic_schedule_cc_gvw_row_ambiguous");
 rejected({...valid,pages:[wrapped.replace("35000","999999")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[wrapped.replace("35000","6702")]},"uiic_schedule_cc_gvw_value_conflict");
