@@ -7,7 +7,7 @@ import "./operations-claim-stages-motion.css";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { advanceInternalSpotIntimationWithFeedback, saveInternalSpotIntimationDetailsWithFeedback, saveOperationsSpotRemarks } from "@/app/claims/internal-spot-intimation-actions";
-import { completeClaimJourneyStageWithFeedback } from "@/app/claims/stage-actions";
+import { completeClaimJourneyStageWithFeedback, editSharedClaimStageRemark } from "@/app/claims/stage-actions";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
 import { ExternalClaimBillUpload, type WorkshopBillDocument } from "@/components/claims/external-claim-bill-upload";
@@ -477,7 +477,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} activity={activityContent} remarks={details.filter(row => row.details?.milestone_key === selected.key).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim()) as string | undefined} /></div>
+      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} activity={activityContent} remarks={details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim())} onSave={activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
       <ClaimStageErrorDialog
         message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
           ? "Please verify all pending Stage 1 documents\nbefore continuing to Spot Status."
