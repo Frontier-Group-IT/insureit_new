@@ -1,4 +1,3 @@
-import {ClaimStageActivityRemarks,sharedStageRemark} from './claim-stage-activity-remarks';
 import { INTERNAL_JOURNEY_STAGES, projectInternalClaim, type InternalJourneyStageKey } from '@insureit/claim-journey';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -215,7 +214,6 @@ export default function InternalClaimStageParity() {
           onPrimary={continueStage}
         />
       ) : null}
-      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim.current_status} remarks={sharedStageRemark(details,stageKey)}/>
     </Screen>
   );
 }
