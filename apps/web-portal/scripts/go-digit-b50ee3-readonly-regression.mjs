@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const sql=readFileSync(new URL("../../infra/sql/diagnose_go_digit_b50ee3_readonly.sql",import.meta.url),"utf8");
+const sql=readFileSync(new URL("../../../infra/sql/diagnose_go_digit_b50ee3_readonly.sql",import.meta.url),"utf8");
 const uncommented=sql.replace(/--[^\n]*$/gm,"").toLowerCase();
 for(const forbidden of [/\binsert\s+into\b/,/\bupdate\s+(?:public\.)?/,/\bdelete\s+from\b/,/\btruncate\b/,/\bdrop\s+/,/\bcreate\s+/,/\balter\s+/,/\bperform\b/,/\bcall\s+/,/\brpc\s*\(/])
   assert.equal(forbidden.test(uncommented),false,"Read-only audit must never mutate policy state");
