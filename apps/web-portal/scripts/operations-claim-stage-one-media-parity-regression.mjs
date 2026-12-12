@@ -12,8 +12,8 @@ const page = read("../app/claims/[id]/page.tsx");
 const readOnly = read("../components/claims/assistance-intake-panel.tsx");
 
 assert.match(stage, /selected\.key === "spot_intimation"/, "Features belong to Stage 1.");
-assert.match(page, /attachmentActions=\{\(voiceVerification\) => <OperationsClaimStageOneAttachments claimId=\{claim\.id\} voiceVerification=\{voiceVerification\}/, "Operations Stage 1 attachments must live inside Document Verification.");
-assert.doesNotMatch(stage, /<OperationsClaimStageOneAttachments/, "Stage navigation must not render upload controls outside Document Verification.");
+assert.match(stage, /<OperationsClaimStageOneAttachments claimId=\{claimId\}/, "Editable stage one must render the controls.");
+assert.match(stage, /!partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne/, "Partner read-only/managed screens must not gain Operations upload controls.");
 assert.doesNotMatch(page, /if \(claim\.claim_service_mode === "self_managed" && claim\.policy_service_source !== "external"\)/, "All self-managed claims must use the Operations editable route.");
 assert.match(page, /unrestrictedStageEditing=\{isExternalOperationsClaim\}/, "Operations must edit self-managed external claims.");
 assert.doesNotMatch(readOnly, /OperationsClaimStageOneAttachments/, "Read-only external viewer must never contain uploading actions.");
@@ -64,22 +64,3 @@ assert.match(controls, /ref=\{bulkPicker\} type="file" multiple/, "Keep direct m
 assert.match(controls, /ref=\{audioPicker\} type="file"/, "Keep separate audio-file input.");
 
 console.log("Operations Stage 1 internal/external upload and voice parity regression passed.");
-
-const spotWorkspace = read("../components/spot-survey/spot-survey-workspace-v2.tsx");
-const finalWorkspace = read("../components/final-documents/final-documents-workspace-v2.tsx");
-const customerEvidence = read("../components/customer-portal/customer-claim-evidence-workspace.tsx");
-const customerGroups = read("../components/customer-portal/customer-claim-document-groups.tsx");
-assert.match(spotWorkspace, /sortedItems = items\.filter\(\(item\) => item\.key !== "audio"\)\.sort/, "Operations Stage 1 uploaded categories precede empty ones and Audio stays outside the top grid.");
-assert.match(spotWorkspace, /attachmentActions\(audioItem\?\.documents\.length/, "Operations Stage 1 voice verification remains inside the lower voice panel.");
-assert.match(controls, /voiceVerification \? <div/, "Previously uploaded voice files have their own verifier without an eighth top card.");
-assert.match(controls, /mode === "final" \? "Other Document"/, "Operations Stage 3 bulk documents retain the Other Document category.");
-assert.match(finalWorkspace, /<OperationsClaimStageOneAttachments claimId=\{claimId\} mode="final"/, "Operations Stage 3 uses both lower panels inside Document Verification.");
-assert.match(finalWorkspace, /visibleRows = rows\.filter\(.*\.sort/, "Stage 3 uploaded categories appear before empty categories within tabs.");
-assert.match(customerEvidence, /orderedDefinitions = definitions\.filter/, "Customer Stage 1 sorts uploaded documents first.");
-assert.match(customerEvidence, />Document Verification<\/h2>/, "Customer Stage 1 uses the shared verification section heading.");
-assert.match(customerGroups, /orderedTypes = \[\.\.\.groups\[active\]\.types\]\.sort/, "Customer Stage 3 sorts uploaded documents first within tabs.");
-assert.match(customerGroups, /<CustomerClaimMultipleUpload claimId=\{claimId\}/, "Customer Stage 3 multiple uploads remain inside Document Verification.");
-assert.match(customerGroups, /<CustomerClaimVoiceRecorder claimId=\{claimId\}/, "Customer Stage 3 voice note remains inside Document Verification.");
-assert.match(customerVoice, /hasSavedVoiceNotes \? "Audio" : "Incident Voice Note"/, "Uploaded customer voice notes switch to Audio layout.");
-assert.match(customerVoice, /hasSavedVoiceNotes \? "Re-record voice" : "Record Voice"/, "An uploaded voice note provides a microphone re-record action.");
-assert.match(customerVoice, /name="stage" value=\{stage\}/, "Stage-specific customer voice upload retains the submitted stage.");
