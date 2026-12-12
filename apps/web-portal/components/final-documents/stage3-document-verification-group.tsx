@@ -210,7 +210,7 @@ function DocumentFileRow({ item, claim, document, verification, verified, reject
         </div>
       </div>
       </div>
-      {isReuploadRejected(document) ? <div className="mt-1.5 border-t border-red-200 pt-1.5 text-[11px] leading-relaxed text-red-700"><p className="font-semibold">Invalid document · Awaiting re-upload</p>{reasonOpen ? <p id={`rejection-reason-${document.id}`} className="mt-1 whitespace-pre-wrap break-words">{document.rejection_reason || "Please upload a valid replacement."}</p> : null}</div> : null}
+      {isReuploadRejected(document) && reasonOpen ? <div id={`rejection-reason-${document.id}`} className="mt-1.5 whitespace-pre-wrap break-words border-t border-red-200 pt-1.5 text-[11px] leading-relaxed text-red-700">{document.rejection_reason || "Please upload a valid replacement."}</div> : null}
       {deleteOpen ? <ClaimDocumentDeleteConfirmation filename={document.file_name} pending={deletePending} onCancel={() => setDeleteOpen(false)} onConfirm={() => void confirmDelete()} /> : null}
       <ClaimStageErrorDialog message={deleteError} onClose={() => setDeleteError(null)} />
     </div>

@@ -36,7 +36,8 @@ console.log("Operations Stage 1/3 and Billing upload re-upload regressions passe
 
 for (const source of [stage1, stage3]) {
   assert.match(source, /Re-upload Requested/, "Rejected document categories visibly identify the re-upload request");
-  assert.match(source, /Invalid document · Awaiting re-upload/, "Rejected files display explicit invalid status");
+  assert.doesNotMatch(source, /Invalid document · Awaiting re-upload/, "Remove redundant invalid document label");
+  assert.match(source, /isReuploadRejected\(document\) && reasonOpen \? <div/, "Reason panel and divider only render when expanded");
   assert.match(source, /document\.rejection_reason \|\|/, "Persisted rejection reason is visible");
   assert.match(source, /rejectedFileCount > 0 && selectableIds\.length === 0 \? null/, "No category Verify action for rejected-only files");
   assert.match(source, /rejectedCount=\{rejectedFileCount\}/, "Collapsed cards separately count rejected files");
