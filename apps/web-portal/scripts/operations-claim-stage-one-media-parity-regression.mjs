@@ -71,4 +71,13 @@ assert.ok(workspace.includes("allItems.filter(item=>item.key!==\"audio\").sort")
 assert.ok(workspace.includes("savedVoiceCount={audioItem?.documents.length ?? 0}"));
 assert.ok(workspace.includes("allItems.every(item=>isItemVerified(item,verifications))"),"Preserve existing completion gate");
 assert.ok(stage.lastIndexOf('form="spot-intimation-form"') > stage.indexOf("<ClaimStageActivityRemarks key={selected.key}"));
-assert.ok(controls.includes("savedVoiceCount ?") && controls.includes("voiceContent"));
+assert.ok(controls.includes("savedVoiceCount ?") && controls.includes("voiceGroup"));
+const verificationGroup = read("../components/spot-survey/bulk-document-verification-group.tsx");
+assert.ok(workspace.includes("voiceGroup={audioItem ? { item: audioItem, claim, verifications } : undefined}"), "Pass saved evidence to the single audio card.");
+assert.match(controls, /\{voiceGroup \? \(\s*<BulkDocumentVerificationGroup \{\.\.\.voiceGroup\} hideUpload showAudioPlayer audioControls=\{\{ actions: voiceActions, footer: voiceFooter \}\} \/>\s*\) : \(\s*<section aria-label="Incident voice note"/, "Saved audio renders directly, not inside the empty-state section.");
+assert.doesNotMatch(controls, /voiceContent/, "Remove the nested audio card slot.");
+assert.match(verificationGroup, /const integratedAudio = item\.key === "audio" && showAudioPlayer && Boolean\(audioControls\)/, "Only the opted-in audio group receives integrated controls.");
+assert.ok(verificationGroup.indexOf("integratedAudio ? audioControls?.actions : null") < verificationGroup.indexOf("allVerified && hasMultipleFiles ? ("), "Microphone and upload precede verification controls.");
+assert.match(verificationGroup, /integratedAudio \? audioControls\?\.footer : null/, "Keep recording preview and status in the same saved audio card.");
+assert.match(verificationGroup, /target\.closest\("button, a, input, label, select, textarea, audio"\)/, "Audio playback must not toggle the document group.");
+assert.match(controls, /<Mic className="h-4 w-4" \/>.*\n.*<label title="Choose audio"/, "Microphone precedes the upload control.");
