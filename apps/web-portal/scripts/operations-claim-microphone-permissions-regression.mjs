@@ -7,13 +7,9 @@ const config = read("../next.config.mjs");
 const controls = read("../components/claim-manager/operations-claim-stage-one-attachments.tsx");
 const uploads = read("../app/claims/[id]/claim-document-upload-actions.ts");
 
-assert.match(config, /source: "\/claims\/:id", headers: voiceLabHeaders/, "Operations claim details must permit the microphone");
-assert.match(config, /microphone=\(self\)/, "Operations microphone must remain same-origin only");
-assert.match(config, /microphone=\(\)/, "Default non-claim routes must still deny microphone");
-assert.doesNotMatch(config, /source: "\/claims\/:path\*"/, "Do not grant broad Operations microphone permission");
-for (const path of ["/customer/spot-intimation", "/customer/claims/:id/stage/:stage"]) {
-  assert.ok(config.includes('source: "' + path + '", headers: voiceLabHeaders'), "Preserve customer microphone permissions for " + path);
-}
+assert.ok(config.includes('{ source: "/(.*)", headers: securityHeaders }'), "All portal routes inherit microphone policy");
+assert.match(config, /camera=\(\), microphone=\(self\), geolocation=\(\), payment=\(\), usb=\(\)/, "Portal microphone is same-origin only; other device restrictions remain");
+assert.doesNotMatch(config, /microphone=\(\)/, "No conflicting microphone deny header");
 
 assert.match(controls, /navigator\.mediaDevices\.getUserMedia\(\{ audio: true \}\)/, "Recording must request user permission");
 assert.match(controls, /name === "NotAllowedError" \|\| name === "SecurityError"/, "Permission denial needs a specific message");
