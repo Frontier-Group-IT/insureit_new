@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { Files, Mic, Play, Plus, Square, Trash2, Upload } from "lucide-react";
@@ -40,7 +40,7 @@ function checkFile(file: File, voice: boolean): string | null {
   return null;
 }
 
-export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voiceVerification }: { claimId: string; mode?: "spot" | "final"; voiceVerification?: ReactNode }) {
+export function OperationsClaimStageOneAttachments({ claimId }: { claimId: string }) {
   const router = useRouter();
   const bulkPicker = useRef<HTMLInputElement>(null);
   // Synchronous lock prevents two picker/Retry events from submitting the same batch.
@@ -77,9 +77,9 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
   }, []);
 
   async function uploadOne(file: File, voice: boolean): Promise<void> {
-    const type = voice ? "Incident Voice Note" : mode === "final" ? "Other Document" : isVideo(file) ? "Accident Video" : "Spot Intimation Attachment";
+    const type = voice ? "Incident Voice Note" : isVideo(file) ? "Accident Video" : "Spot Intimation Attachment";
     const metadata = { name: file.name, size: file.size, type: file.type };
-    const video = mode === "spot" && !voice && isVideo(file);
+    const video = !voice && isVideo(file);
     const prepared = video
       ? await prepareSpotSurveyMediaUpload(claimId, [metadata])
       : await prepareClaimDocumentUpload(claimId, type, metadata);
@@ -115,7 +115,6 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
     }
     for (const file of files) {
       const problem = checkFile(file, voice);
-      if (mode === "final" && !voice && isVideo(file)) { setMessage({ ok: false, text: "Select a document or image for final-stage upload." }); return; }
       if (problem) { setMessage({ ok: false, text: problem }); return; }
     }
     uploadLock.current = true;
@@ -239,12 +238,12 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EAF2FF] text-[#1754A2]"><Mic className="h-5 w-5" /></span>
-          <h3 className="text-[15px] font-bold text-[#112B51]">{voiceVerification ? "Audio" : "Incident Voice Note"}</h3>
+          <h3 className="text-[15px] font-bold text-[#112B51]">Incident Voice Note</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {recording
             ? <button type="button" onClick={stopRecording} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" />Stop recording</button>
-            : <button type="button" disabled={busy} onClick={beginRecording} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"><Mic className="h-4 w-4" />{voiceVerification ? "Re-record voice" : "Record Voice"}</button>}
+            : <button type="button" disabled={busy} onClick={beginRecording} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"><Mic className="h-4 w-4" />Record Voice</button>}
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]">
             <Upload className="h-4 w-4" /> Choose audio
             <input ref={audioPicker} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg,.m4a,.webm,.ogg" className="sr-only" onChange={e => {
@@ -260,7 +259,6 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
           <button type="button" aria-label="Remove selected audio" onClick={() => setAudioFile(null)} className="rounded-md p-2 text-red-600"><Trash2 className="h-4 w-4" /></button>
           <button type="button" disabled={busy || recording} onClick={() => { if (audioFile) submitFiles([audioFile], true); }} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Upload voice note</button>
         </div>}
-        {voiceVerification ? <div className="mt-3 border-t border-[#E4EAF4] pt-3" aria-label="Uploaded voice note verification">{voiceVerification}</div> : null}
         {voiceMessage?.ok ? <p role="status" className="mt-2 text-xs text-emerald-700">{voiceMessage.text}</p> : null}
       </section>
     </div>

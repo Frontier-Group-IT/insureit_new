@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { advanceInternalSpotIntimationWithFeedback, saveInternalSpotIntimationDetailsWithFeedback, saveOperationsSpotRemarks } from "@/app/claims/internal-spot-intimation-actions";
 import { completeClaimJourneyStageWithFeedback, editSharedClaimStageRemark } from "@/app/claims/stage-actions";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
+import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
 
 import { ExternalClaimBillUpload, type WorkshopBillDocument } from "@/components/claims/external-claim-bill-upload";
 import { FormSubmitButton } from "@/components/form-submit-button";
@@ -362,6 +363,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               onInvalidField={(message) => setErrorNotice(message)}
             />
             <div className="mt-3">{spotContent}</div>
+            {!partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <OperationsClaimStageOneAttachments claimId={claimId} /> : null}
 
             <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button

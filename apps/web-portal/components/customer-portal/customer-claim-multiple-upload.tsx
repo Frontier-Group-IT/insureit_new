@@ -29,7 +29,6 @@ export function CustomerClaimMultipleUpload({claimId,accountId,stage,documents,a
 
   async function uploadFiles(files: File[]) {
     if (!allowUpload || running.current || !files.length) return;
-    if(stage !== "spot_intimation" && files.some(file=>/\.(mp4|mov|webm)$/i.test(file.name))) {setErrorNotice("Video bulk uploads are available in Spot Intimation only.");return;}
     // Validate the entire selection before submitting any file.
     if (files.length > 10) {setErrorNotice("Select up to 10 files at a time.");return;}
     if (reuploadRequestId && files.length !== 1) {setErrorNotice("Select one replacement file for this request.");return;}
