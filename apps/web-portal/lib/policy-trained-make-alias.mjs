@@ -44,6 +44,12 @@ export function verifiedPolicyManufacturerBrand(input){
      "tata_aig_receipt_date_as_issuance",
      "tata_aig_printed_net_rounding",
    ].includes(w))) return "MG";
+ // Exact native Magma TUV300 T8 2016/1493cc source passed 18/18;
+ // the original legal OEM "MAHINDRA & MAHINDRA" is the active "Mahindra"
+ // master brand. Never apply to another parser, TUV variant, or failed PDF.
+ if(input.parserId==="magma_private_car_package_native_pdf"
+    &&make==="MAHINDRA & MAHINDRA"&&model==="TUV300 T8")
+   return "MAHINDRA";
  if(input.parserId==="magma_private_car_package_native_pdf"
     &&make==="KIA INDIA PRIVATE LIMITED"
     &&/^(?:KIA INDIA PRIVATE LIMITED\s+)?SELTOS G1\.5 IMT HTK PLUS$/.test(model))
