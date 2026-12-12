@@ -7,7 +7,7 @@ import { CustomerClaimSavedVoiceNotes } from "./customer-claim-saved-voice-notes
 import { CustomerErrorDialog } from "./customer-error-dialog";
 import { uploadCustomerClaimDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/upload-action";
 
-export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [], allowUpload = true, pairedLayout = false, compactPairedLayout = false }: { claimId: string; accountId: string; documents?: CustomerClaimFile[]; allowUpload?: boolean; pairedLayout?: boolean; compactPairedLayout?: boolean }) {
+export function CustomerClaimVoiceRecorder({ claimId, accountId, stage = "spot_intimation", documents = [], allowUpload = true, pairedLayout = false, compactPairedLayout = false }: { claimId: string; accountId: string; stage?: string; documents?: CustomerClaimFile[]; allowUpload?: boolean; pairedLayout?: boolean; compactPairedLayout?: boolean }) {
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -19,6 +19,8 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
   const [uploadErrorNotice,setUploadErrorNotice]=useState<string|null>(null);
   const shownUploadId=useRef<string|null>(null);
   const [recentVoiceNotes,setRecentVoiceNotes]=useState<CustomerClaimFile[]>([]);
+  const allVoiceNotes=[...recentVoiceNotes,...documents.filter(doc=>!recentVoiceNotes.some(note=>note.id===doc.id))];
+  const hasSavedVoiceNotes=allVoiceNotes.some(file=>["incidentvoicenote","audio","voicenote","incidentaudio"].includes(file.document_type.toLowerCase().replace(/[^a-z0-9]/g,"")));
   const [uploadState, uploadAction, uploadPending] = useActionState(uploadCustomerClaimDocument, {error:null});
   useEffect(() => {if(uploadState.error)setUploadErrorNotice(uploadState.error);},[uploadState.error]);
   useEffect(() => {
@@ -93,12 +95,12 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     <div className={pairedLayout ? "flex min-w-0 flex-wrap items-center justify-between gap-3" : ""}>
     <div className={pairedLayout ? "flex min-w-0 items-center gap-2" : "mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3"}>
       <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EDF4FF] text-[#2860AD]"><Mic className="h-5 w-5" /></span>
-      <h2 className={compactPairedLayout && pairedLayout ? "text-[14px] font-bold text-[#112B51]" : "text-[17px] font-bold text-[#112B51]"}>Incident Voice Note</h2>
+      <h2 className={compactPairedLayout && pairedLayout ? "text-[14px] font-bold text-[#112B51]" : "text-[17px] font-bold text-[#112B51]"}>{hasSavedVoiceNotes ? "Audio" : "Incident Voice Note"}</h2>
     </div>
     {allowUpload ? <div className="flex flex-wrap items-center gap-2">
       {recording
         ? <button type="button" onClick={stop} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" /> Stop recording</button>
-        : <button type="button" onClick={start} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white"><Mic className="h-4 w-4" /> Record Voice</button>}
+        : <button type="button" onClick={start} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white"><Mic className="h-4 w-4" /> {hasSavedVoiceNotes ? "Re-record voice" : "Record Voice"}</button>}
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"><Upload className="h-4 w-4" /> Choose audio <input type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg" className="sr-only" onChange={event => { const file=event.target.files?.[0]; if (file) setAudioFile(file); }} /></label>
     </div> : null}
     </div>
@@ -107,12 +109,12 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
       <button type="button" onClick={() => setAudioFile(null)} aria-label="Delete recorded audio" className="rounded-md p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
       <button type="button" onClick={upload} disabled={uploadPending} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white">Upload voice note</button>
     </div>}
-    <CustomerClaimSavedVoiceNotes documents={[...recentVoiceNotes,...documents.filter(doc=>!recentVoiceNotes.some(note=>note.id===doc.id))]} accountId={accountId} claimId={claimId} allowDelete={allowUpload}/>
+    <CustomerClaimSavedVoiceNotes documents={allVoiceNotes} accountId={accountId} claimId={claimId} allowDelete={allowUpload && stage === "spot_intimation"}/>
     <form action={uploadAction} ref={formRef} className="hidden">
       <input type="hidden" name="account" value={accountId} />
       <input type="hidden" name="claim" value={claimId} />
-      <input type="hidden" name="stage" value="spot_intimation" />
-      <input type="hidden" name="returnToSpotIntimation" value="1" />
+      <input type="hidden" name="stage" value={stage} />
+      <input type="hidden" name="returnToSpotIntimation" value={stage === "spot_intimation" ? "1" : "0"} />
       <input type="hidden" name="type" value="Incident Voice Note" />
       <input ref={fileRef} type="file" name="file" required />
     </form>

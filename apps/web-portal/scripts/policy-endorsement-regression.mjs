@@ -175,6 +175,13 @@ assert.match(editRoute,/canStartPolicyEditEndorsementForRole\(policyEditor.role\
 assert.match(editRoute,/showEndorsement=\{canShowEndorsement&&!endorsement\}/);
 assert.doesNotMatch(editRoute,/return <SameLineEndorsementPage/);
 assert.match(lifeHealthEditForm,/showEndorsement\?<PolicyEndorsementEntryButton/);
+const lifeHeaderStart = lifeHealthEditForm.indexOf('relative isolate overflow-hidden rounded-xl bg-gradient-to-r');
+const lifeHeaderEnd = lifeHealthEditForm.indexOf('>Back</Link>', lifeHeaderStart);
+assert.ok(lifeHeaderStart >= 0 && lifeHeaderEnd > lifeHeaderStart, "Compact issued policy header and Back link must exist");
+const lifeHeader = lifeHealthEditForm.slice(lifeHeaderStart, lifeHeaderEnd);
+for (const token of ['form.policyNumber', 'form.customerName', 'form.businessLine', '>ISSUED</span>', 'flex-wrap', 'border-white/25', 'ml-auto', 'disabled={pending||documentPending}', 'href="/policies"']) assert.ok(lifeHeader.includes(token), "Issued policy header missing: " + token);
+assert.ok(lifeHeader.indexOf('PolicyEndorsementEntryButton') < lifeHeader.indexOf('href="/policies"'), "Back must follow the existing gated endorsement action");
+
 assert.match(lifeHealthEditForm,/updateIssuedLifeHealthPolicy\(data,prepared.reference\)/);
 assert.match(server,/!\["Motor","Non Motor","Life","Health"\].includes\(p.data.business_line\)/);
 console.log("All four editor headers and same-line editor routing passed");

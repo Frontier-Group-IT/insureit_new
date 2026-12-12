@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import { useRouter } from "next/navigation";
 import { matchesClaimIntimationDocument } from "@insureit/claim-journey";
 import { completeClaimJourneyStageWithFeedback } from "@/app/claims/stage-actions";
@@ -10,6 +11,7 @@ import { finalDocumentDefinitions, finalDocumentTabs } from "./final-document-gr
 import { loadFinalClaimIntimationDetails, saveFinalDealershipDetails, saveOperationsInsurerClaimNumber, submitFinalDocumentsDraft } from "./final-documents-actions";
 import { loadFinalDocumentVerificationData, type FinalVerificationData, type FinalVerificationDocument } from "./final-document-verification-data-actions";
 import { Stage3DocumentVerificationGroup, type Stage3DocumentVerificationItem } from "./stage3-document-verification-group";
+import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
 import { classifyStage3BulkAttachment, loadStage3UnclassifiedAttachments, type Stage3UnclassifiedAttachment } from "./stage3-bulk-classify-actions";
 
 export type FinalDocumentRowV2 = {
@@ -85,7 +87,12 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
     gate_in_date: "",
     estimate_amount: ""
   });
-  const visibleRows = rows.filter((row) => row.groupIndex === activeTab);
+  const visibleRows = rows.filter((row) => row.groupIndex === activeTab).sort((left, right) => {
+    const uploaded = (row: FinalDocumentRowV2) => verificationData
+      ? documentsForType(verificationData.documents, row.type).length > 0
+      : row.status !== "Pending";
+    return Number(uploaded(right)) - Number(uploaded(left));
+  });
   const missingDetails = requiredStageDetails.filter(([key]) => !details[key].trim());
   const invalidDetail = (key: keyof ClaimIntimationDetails) => validateDetails && missingDetails.some(([missingKey]) => missingKey === key);
 
@@ -96,6 +103,8 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
       return matching.length > 0 && matching.every((document) => isDocumentVerified(document, verificationData));
     }).length;
   }, [rows, verificationData]);
+
+  const reuploadCount = verificationData ? reuploadPendingCount(Array.from(new Map(rows.flatMap(row=>documentsForType(verificationData.documents,row.type)).map(document=>[document.id,document])).values())) : 0;
 
   // Restore only this claim's local unsaved form details (never upload files or
   // persist verification state in browser storage).
@@ -439,10 +448,11 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
       <section className="rounded-2xl border border-[#DFE8F4] bg-white px-4 py-3 shadow-[0_10px_24px_rgba(7,29,73,0.04)]">
         <div className="mb-3 flex items-center justify-between gap-4">
           <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#071D49]">Document Verification</h1>
+          <div className="flex flex-wrap items-center justify-end gap-2">{reuploadCount > 0 ? <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-red-700">Re-upload Pending {reuploadCount}</div> : null}
           <div className="flex items-center gap-1.5 rounded-lg bg-[#F4F7FC] px-2.5 py-1.5">
             <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#68758A]">Documents Verified</span>
             <span className="text-[12px] font-semibold text-[#071D49]">{verifiedCount} / {rows.length}</span>
-          </div>
+          </div></div>
         </div>
         <div className="grid overflow-hidden rounded-xl border border-[#D9E3F0] md:grid-cols-5">{finalDocumentTabs.map((tab, index) => <button key={tab} type="button" onClick={() => setActiveTab(index)} className={`flex items-center gap-2 px-4 py-3 text-left text-[12px] font-semibold ${activeTab === index ? "bg-[#071D49] text-white" : "border-l border-[#D9E3F0] bg-[#FBFCFE] text-[#071D49]"}`}><span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${activeTab === index ? "bg-white text-[#071D49]" : "bg-[#EEF4FF] text-[#071D49]"}`}>{index + 1}</span>{tab}</button>)}</div>
         {verificationData ? (
@@ -466,6 +476,14 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
           <div className="mt-3 rounded-xl border border-[#E2EAF4] bg-[#FBFCFE] px-4 py-5 text-center text-[11px] font-semibold text-[#68758A]">{verificationLoadError ? "Unable to load documents. Please retry or refresh the claim." : "Loading documents..."}</div>
         )}
 
+        <div className="mt-3 border-t border-[#E6EDF6] pt-3">
+          <OperationsClaimStageOneAttachments claimId={claimId} mode="final" voiceVerification={verificationData ? (() => {
+            const audioDocuments = verificationData.documents.filter((document) => ["incidentvoicenote", "audio", "voicenote", "incidentaudio"].includes((document.document_type || "").toLowerCase().replace(/[^a-z0-9]/g, "")));
+            if (!audioDocuments.length) return null;
+            const item: Stage3DocumentVerificationItem = { key: "stage3-audio", visualKey: "audio", verificationKey: "document", title: "Audio", icon: "🎙️", accent: "bg-[#EEF4FF]", documentType: "Incident Voice Note", documents: audioDocuments };
+            return <Stage3DocumentVerificationGroup item={item} claim={verificationData.claim} verifications={verificationData.verifications} />;
+          })() : null} />
+        </div>
         <div className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" disabled={isPending} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
       </section>
 

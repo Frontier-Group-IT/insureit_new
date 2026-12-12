@@ -6,7 +6,7 @@ import { PolicyEndorsementEntryButton } from "@/components/policy-endorsement-en
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
-import { ArrowDown, ChevronDown, FileText, HandCoins, MessageSquareText, Phone, RefreshCw, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowLeft, ChevronDown, FileCheck2, FileText, HandCoins, MessageSquareText, Phone, RefreshCw, Trash2, Upload } from "lucide-react";
 import { appendIssuedLifeHealthRemark, updateIssuedLifeHealthPolicy } from "@/app/policies/life-health-issued-policy-edit-actions";
 import { addYearsByMode, nextInstallmentFrom, canonicalPaymentFrequency, type DateCalculationMode } from "@/lib/life-health-issued-schedule";
 import { PolicyDateApprovalDialog } from "@/components/policy-date-approval-dialog";
@@ -195,7 +195,31 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
   }
 
   return <div className="mx-auto max-w-[1480px] pb-8">
-    <div className="rounded-xl bg-[#17365D] px-4 py-3.5 text-white shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-[18px] font-bold">{endorsement?"Process as Endorsement":historyActions?"Endorsement Policy Details":"Edit Policy"}</h1>{showEndorsement?<PolicyEndorsementEntryButton policyId={initial.policyId} disabled={pending||documentPending}/>:null}</div><p className="mt-1 text-[14px] font-semibold">{form.policyNumber || "Policy number pending"}</p><p className="mt-1 text-[11px] font-medium text-white/85">{form.businessLine} · ISSUED · {form.customerName}</p></div>
+    <div className="relative isolate overflow-hidden rounded-xl bg-gradient-to-r from-[#0B2864] via-[#16468D] to-[#0B326D] px-3 py-3 text-white shadow-sm sm:px-4">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[8%] -z-10 w-[42%] -skew-x-[38deg] bg-[linear-gradient(90deg,transparent_0%,transparent_18%,rgba(90,155,240,0.14)_18%,rgba(90,155,240,0.14)_42%,transparent_42%,transparent_62%,rgba(90,155,240,0.09)_62%,rgba(90,155,240,0.09)_82%,transparent_82%)]"/>
+      <div className="flex min-h-[48px] flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#E7EFFB] text-[#174B90]"><FileCheck2 aria-hidden="true" className="h-6 w-6"/></span>
+          <div className="min-w-0 border-l border-white/25 pl-3">
+            <h1 className="text-[11px] font-semibold text-[#D9E8FB]">{endorsement?"Process as Endorsement":historyActions?"Endorsement Policy Details":"Edit Policy"}</h1>
+            <p className="break-words text-[16px] font-bold leading-tight">{form.policyNumber || "Policy number pending"}</p>
+          </div>
+        </div>
+        <div className="min-w-0 border-l border-white/25 pl-3">
+          <p className="text-[10px] font-medium text-[#C3D9F5]">Customer</p>
+          <p className="break-words text-[12px] font-semibold">{form.customerName}</p>
+        </div>
+        <div className="shrink-0 border-l border-white/25 pl-3">
+          <p className="text-[10px] font-medium text-[#C3D9F5]">Policy Type</p>
+          <p className="text-[12px] font-semibold">{form.businessLine}</p>
+        </div>
+        <div className="shrink-0 border-l border-white/25 pl-3"><span className="inline-flex rounded-full bg-[#D3F2E8] px-3 py-1 text-[10px] font-bold text-[#145C49]">ISSUED</span></div>
+        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {showEndorsement?<PolicyEndorsementEntryButton policyId={initial.policyId} disabled={pending||documentPending}/>:null}
+          <Link href="/policies" className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#17365D] transition hover:bg-[#E7EFFB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ArrowLeft aria-hidden="true" className="h-4 w-4"/>Back</Link>
+        </div>
+      </div>
+    </div>
     <div className="mt-3 space-y-3">
         <Section number="01" title="Policy source & ownership">
           <div className="col-span-full grid gap-2.5 md:grid-cols-2 xl:grid-cols-5">

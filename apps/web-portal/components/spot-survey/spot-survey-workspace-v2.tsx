@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import Link from "next/link";
 import { CarFront } from "lucide-react";
 import type { ReactNode } from "react";
@@ -91,12 +92,15 @@ export function SpotClaimHeader({ claim, heading = "Operations claim journey", h
   return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} />;
 }
 
-export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean }) {
+export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false, attachmentActions }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean; attachmentActions?: (voiceVerification: ReactNode) => ReactNode }) {
   const items = buildDocumentItems(documents);
   const unclassifiedAttachments = documents.filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
+  const reuploadCount = reuploadPendingCount(Array.from(new Map(items.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));
   const verifiedCount = items.filter((item) => isItemVerified(item, verifications)).length;
+  const sortedItems = items.filter((item) => item.key !== "audio").sort((left, right) => Number(right.documents.length > 0) - Number(left.documents.length > 0));
+  const audioItem = items.find((item) => item.key === "audio");
   const allDocumentsVerified = items.length > 0 && verifiedCount === items.length;
   const canFinalizeInitialDocuments = ["Initial Documents Pending", "Initial Documents Verification Pending", "Initial Documents Submitted", "Documents Pending", "Documents Submitted"].includes(claim.current_status ?? "");
   const driverName = claim.spotDetails?.driver_name ?? extractDriverName(claim.accident_description);
@@ -112,14 +116,16 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
           <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#071D49]">Document Verification</h2>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {unclassifiedAttachments.length ? <UnclassifiedDocumentsDialog count={unclassifiedAttachments.length}><UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} /></UnclassifiedDocumentsDialog> : null}
+            {reuploadCount > 0 ? <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-red-700">Re-upload Pending {reuploadCount}</div> : null}
             <div className="flex items-center gap-1.5 rounded-lg bg-[#F4F7FC] px-2.5 py-1.5">
               <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#68758A]">Documents Verified</span>
               <span className="text-[12px] font-semibold text-[#071D49]">{verifiedCount} / {items.length}</span>
             </div>
+        {attachmentActions ? <div className="mt-3 border-t border-[#E6EDF6] pt-3">{attachmentActions(audioItem?.documents.length ? <BulkDocumentVerificationGroup item={audioItem} claim={claim} verifications={verifications} /> : null)}</div> : null}
           </div>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
+          {sortedItems.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
         </div>
         {allDocumentsVerified ? (
           claim.current_status === "Surveyor Appointed" ? <SurveyorAssignedNotice claimId={claim.id} details={surveyorDetails} /> :
@@ -273,6 +279,7 @@ function buildDocumentItems(documents: SpotSurveyDocument[]): BulkDocumentGroupI
     item("gr", 5, "GR / Load Bill", "🚚", "bg-[#FFF1E6]", "GR / Load Bill"),
     item("video", 6, "Accident Video", "🎥", "bg-[#F2EEFF]", "Accident Video")
   ];
+  // Keep audio in the seven-category verification count; display it inside the lower voice panel.
   const audioItem = item("audio", 7, "Audio", "🎙️", "bg-[#EEF4FF]", "Incident Voice Note");
   return audioItem.documents.length ? [...baseItems, audioItem] : baseItems;
 }
@@ -298,7 +305,7 @@ function latestVerificationForDocument(document: SpotSurveyDocument, verificatio
 }
 
 function isItemVerified(item: BulkDocumentGroupItem, verifications: SpotSurveyVerification[]) {
-  return item.documents.length > 0 && item.documents.every((document) => document.verification_status === "verified" || Boolean(latestVerificationForDocument(document, verifications)?.is_valid));
+  return item.documents.length > 0 && item.documents.every((document) => document.verification_status !== "rejected" && (document.verification_status === "verified" || Boolean(latestVerificationForDocument(document, verifications)?.is_valid)));
 }
 
 function isUnclassifiedSpotAttachment(document: SpotSurveyDocument) {

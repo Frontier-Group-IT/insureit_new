@@ -22,7 +22,7 @@ assert.match(evidence,/<CustomerClaimMultipleUpload documents=\{multipleDocument
 assert.match(evidence,/normalize\(doc\.document_type\) === "otherdocument"/, "Categorized attachments stay out of bulk file list.");
 assert.match(bulk,/<CustomerSpotAttachmentDelete accountId=\{accountId\}/, "Bulk rows retain guarded deletion controls.");
 assert.match(bulk,/file\.document_type\.toLowerCase\(\)\.replace/, "Only supported document categories can expose delete.");
-assert.match(voice,/<CustomerClaimSavedVoiceNotes documents=\{\[\.\.\.recentVoiceNotes,\.\.\.documents\.filter/, "New recordings appear locally in their dedicated voice-note section.");
+assert.match(voice,/<CustomerClaimSavedVoiceNotes documents=\{allVoiceNotes\}/, "Confirmed voice uploads render locally through the unified, deduplicated audio list.");
 assert.match(saved, /<audio controls preload="none"/, "Saved voice recordings retain playable audio.");
 assert.match(saved, /<CustomerSpotAttachmentDelete accountId=\{accountId\}/, "Saved voice notes have a conditional delete control.");
 assert.doesNotMatch(voice,/<Play className=/, "Remove redundant blue play icon from recording preview.");
@@ -31,7 +31,7 @@ assert.match(spot, /voiceNote=\{<CustomerClaimVoiceRecorder claimId=\{claim.id\}
 assert.match(evidence, /voiceNote\?:ReactNode/, "The optional voice-note slot preserves all other claim-evidence views.");
 assert.match(evidence, /voiceNote \? "grid min-w-0 gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch"/, "Customer multi upload and voice note share one row on desktop and stack on mobile.");
 assert.match(evidence, /\{voiceNote \? <div className="min-w-0 h-full">\{voiceNote\}<\/div>/, "Voice recorder remains an independent control.");
-assert.match(stage, /voiceNote=\{<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\} pairedLayout/, "Existing customer claim stage uses paired layout.");
+assert.match(stage, /voiceNote=\{<CustomerClaimVoiceRecorder claimId=\{claim.id\} accountId=\{account.id\} documents=\{documents\} allowUpload=\{editMode\} pairedLayout/, "Spot Intimation voice controls preserve edit-mode permissions.");
 assert.match(completed, /<CustomerClaimVoiceRecorder documents=\{spotDocuments\} claimId=\{claimId\} accountId=\{accountId\} allowUpload=\{false\}/, "Completed stages show voice notes without editing.");
 assert.match(header, /rounded-lg bg-white text-\[#17365D\] shadow-/, "All six Claim Journey summary tiles use opaque white.");
 
