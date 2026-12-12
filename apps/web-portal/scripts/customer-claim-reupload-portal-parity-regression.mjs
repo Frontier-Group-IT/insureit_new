@@ -30,9 +30,13 @@ assert.match(resolver, /finalworkshopbill/);
 // Warning must be visible on both claim overview and stage screens, even after claim completion.
 assert.match(claimPage, /<CustomerClaimReuploadNotice requests=\{reuploadRequests\}/);
 assert.match(stagePage, /<CustomerClaimReuploadNotice requests=\{reuploadRequests\}/g);
-assert.match(notice, /Action needed: replace a claim document/);
+assert.match(notice, /Please update your document/);
+assert.match(notice, /border-l-4 bg-white/, "Re-upload alert uses compact white card with subtle left accent.");
+assert.match(notice, /Action required/, "Pending replacement stays visually distinct.");
+assert.match(notice, /request\.reason/, "Exact Operations rejection reason remains visible.");
 assert.match(notice, /Replacement submitted — awaiting verification/);
-assert.match(notice, /Open stage/);
+assert.match(notice, /Replace now/, "Replace action retains direct document-specific navigation.");
+assert.match(notice, /request\.status === "action_required" \? \(/, "Awaiting verification must not show an active replacement action.");
 assert.match(notice, /request: request\.id/);
 assert.match(stagePage, /selectedRequest = reuploadRequests\.find/);
 assert.match(stagePage, /request\.status === "action_required"/);
