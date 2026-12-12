@@ -91,12 +91,13 @@ export function SpotClaimHeader({ claim, heading = "Operations claim journey", h
   return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} />;
 }
 
-export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean }) {
+export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false, attachmentActions }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean; attachmentActions?: ReactNode }) {
   const items = buildDocumentItems(documents);
   const unclassifiedAttachments = documents.filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
   const verifiedCount = items.filter((item) => isItemVerified(item, verifications)).length;
+  const sortedItems = [...items].sort((left, right) => Number(right.documents.length > 0) - Number(left.documents.length > 0));
   const allDocumentsVerified = items.length > 0 && verifiedCount === items.length;
   const canFinalizeInitialDocuments = ["Initial Documents Pending", "Initial Documents Verification Pending", "Initial Documents Submitted", "Documents Pending", "Documents Submitted"].includes(claim.current_status ?? "");
   const driverName = claim.spotDetails?.driver_name ?? extractDriverName(claim.accident_description);
@@ -119,8 +120,9 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
           </div>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
+          {sortedItems.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
         </div>
+        {attachmentActions ? <div className="mt-3 border-t border-[#E6EDF6] pt-3">{attachmentActions}</div> : null}
         {allDocumentsVerified ? (
           claim.current_status === "Surveyor Appointed" ? <SurveyorAssignedNotice claimId={claim.id} details={surveyorDetails} /> :
           claim.current_status === "Initial Documents Verified" || claim.current_status === "Claim Intimated" ? <SurveyorDeputationForm claimId={claim.id} /> :
@@ -273,8 +275,8 @@ function buildDocumentItems(documents: SpotSurveyDocument[]): BulkDocumentGroupI
     item("gr", 5, "GR / Load Bill", "🚚", "bg-[#FFF1E6]", "GR / Load Bill"),
     item("video", 6, "Accident Video", "🎥", "bg-[#F2EEFF]", "Accident Video")
   ];
-  const audioItem = item("audio", 7, "Audio", "🎙️", "bg-[#EEF4FF]", "Incident Voice Note");
-  return audioItem.documents.length ? [...baseItems, audioItem] : baseItems;
+  // Voice note is presented in the dedicated lower panel, not as a duplicate document category.
+  return baseItems;
 }
 
 function HeaderIcon({ src, alt }: { src: string; alt: string }) {
