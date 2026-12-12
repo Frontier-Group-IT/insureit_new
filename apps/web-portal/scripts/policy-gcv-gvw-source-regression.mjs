@@ -58,6 +58,8 @@ for(const [raw,evidence] of [
 }
 requiresReview("35000","GVW 35000",{warnings:["policy_source_review"]});
 requiresReview("35000","GVW 35000",{checksPassed:0});
+requiresReview("35000","GVW 35000",{checksPassed:17});
+requiresReview("35000","GVW 35000",{checksPassed:19});
 requiresReview("35000","GVW 35000",{parserId:""});
 requiresReview("35000","GVW 35000",{fields:[]});
 requiresReview("35000","GVW 35000",{fields:[
