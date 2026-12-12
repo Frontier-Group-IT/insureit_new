@@ -3,6 +3,7 @@
 import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
 import Image from "next/image";
+import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 import { OperationsVehicleArtwork } from "@/components/operations-vehicle-artwork";
 import { OperationsArtworkCell } from "@/components/operations-artwork-cell";
 import { PolicyCategoryImage } from "@/components/policy-category-image";
@@ -14,7 +15,6 @@ import { externalPolicyCategoryArtwork } from "@/lib/policy-category-artwork";
 import {
   BrokerRegisterShell,
   BrokerRegisterToolbar,
-  RegisterEmpty,
   RegisterPagination,
   RegisterSelect,
   RegisterStatusPill,
@@ -221,7 +221,7 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
 
       <div className="mobile-card-list p-3 md:hidden">
         {pageRows.map((policy) => <ExternalPolicyMobileCard key={policy.id} policy={policy} canEdit={canEdit} />)}
-        {!pageRows.length ? <RegisterEmpty title="No matching policies" description="Adjust the search, insurer or status view." /> : null}
+        {!pageRows.length ? <RegisterEmptyState kind="policies" compact title="No matching policies" description="Adjust the search, insurer or status view." /> : null}
       </div>
 
       <div className="hidden overflow-x-auto md:block">
@@ -315,7 +315,7 @@ export function ExternalPolicyWorkspace({ rows, canEdit }: { rows: ExternalPolic
             ))}
           </tbody>
         </table>
-        {!pageRows.length ? <RegisterEmpty title="No matching policies" description="Adjust the search, insurer, status or column filters." /> : null}
+        {!pageRows.length ? <RegisterEmptyState kind="policies" compact title="No matching policies" description="Adjust the search, insurer, status or column filters." /> : null}
       </div>
 
       <RegisterPagination

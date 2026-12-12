@@ -116,7 +116,7 @@ export default async function CustomerPoliciesPage({
         </div>
       {sourceFilteredRows.length === 0 ? (
         <div className="customer-policy-empty flex min-h-[280px] flex-1 flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-          <RegisterEmptyState compact title={emptyState.title} description={emptyState.body} />
+          <RegisterEmptyState kind="policies" compact title={emptyState.title} description={emptyState.body} />
           <Link href={{ pathname: canAddFirstPolicy ? "/customer/add-policy" : "/customer/policies", query: { account: account.id } }} className="customer-register-action inline-flex w-fit items-center justify-center rounded-xl border border-[#1253A7] px-4 py-2.5 text-sm font-semibold text-[#1253A7] dark:border-blue-400 dark:text-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
             {canAddFirstPolicy ? "Add Policy" : query || sourceFilter !== "all" ? "Clear Filters" : "View All Policies"}
           </Link>

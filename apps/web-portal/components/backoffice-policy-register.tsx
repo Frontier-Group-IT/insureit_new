@@ -250,7 +250,7 @@ function PolicyStatus({ status }: { status: "Active" | "Expiring soon" | "Expire
 }
 
 function Empty() {
-  return <RegisterEmptyState compact title="No matching policies found" description="Try adjusting your search or filters." />;
+  return <RegisterEmptyState kind="policies" compact title="No matching policies found" description="Try adjusting your search or filters." />;
 }
 
 function pretty(value: string) {
