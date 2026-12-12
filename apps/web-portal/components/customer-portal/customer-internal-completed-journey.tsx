@@ -1,4 +1,3 @@
-import { ClaimStageActivityRemarks } from "@/components/claim-stage-activity-remarks";
 "use client";
 import Link from "next/link";
 import type { DriverInjury } from "@/lib/customer-spot-driver-injury";
@@ -71,7 +70,7 @@ export function CustomerInternalCompletedJourney({
       // Do not append legacy milestone extras that duplicate accident details or
       // expose raw timestamps. All saved milestone data remains unchanged.
       const extra = stage.key === "spot_intimation" || stage.key === "claim_intimation" ? [] : Object.entries(details)
-        .filter(([key,value]) => key !== "customer_visible_remarks" && present(value) && !((CUSTOMER_EXTERNAL_STAGE_FIELDS[stage.key] ?? []).some(field => field.key === key)) && ["string","number","boolean"].includes(typeof value))
+        .filter(([key,value]) => !["customer_visible_remarks","remarks","remark","stage_remarks","driver_injury_remarks"].includes(key) && present(value) && !((CUSTOMER_EXTERNAL_STAGE_FIELDS[stage.key] ?? []).some(field => field.key === key)) && ["string","number","boolean"].includes(typeof value))
         .map(([key,value]):[string,unknown] => [key.replace(/_/g," "),value]);
       return <section key={stage.key} className="border-b border-[#E5EBF4] last:border-b-0">
         <div className="flex items-center gap-3 px-4 py-3">
@@ -94,7 +93,6 @@ export function CustomerInternalCompletedJourney({
           </div> : <p className="rounded-lg bg-[#F6F9FD] px-3 py-3 text-[12px] text-[#64748B]">No details recorded for this stage yet.</p>}
           {stage.key === "spot_intimation" && true ? <><CustomerClaimEvidenceWorkspace documents={spotDocuments} claimId={claimId} accountId={accountId} stage="spot_intimation" allowUpload={false} reuploadDocumentType={reuploadStage === "spot_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "spot_intimation" ? reuploadRequestId : null} /><CustomerClaimVoiceRecorder documents={spotDocuments} claimId={claimId} accountId={accountId} allowUpload={false}/></> : null}
           {stage.key === "claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claimId} accountId={accountId} stage="claim_intimation" allowUpload={false} reuploadDocumentType={reuploadStage === "claim_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "claim_intimation" ? reuploadRequestId : null} /> : null}
-          <ClaimStageActivityRemarks hideActivity stage={stage.key} remarks={details.customer_visible_remarks}/>
         </div>
       </section>;
     })}
