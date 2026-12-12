@@ -33,3 +33,14 @@ console.log("Operations Claim Journey immediate success navigation regression pa
 
 assert.match(stored, /item === row \|\| item.details\?\.milestone_key === "spot_intimation_remarks"/, "Newest independent injury event overlays only injury fields");
 assert.match(stored, /customerInjury\?\.driver_injured/, "Customer injury fallback remains available");
+
+const validationSource = fs.readFileSync("lib/surveyor-contact-validation.ts","utf8");
+const validation = await import("data:text/javascript;base64," + Buffer.from(validationSource.replace("name: string, value: string): string | null","name, value)")).toString("base64"));
+for (const phone of ["897960590","89796059012","1234567890","89796abc90","89796 0590"]) assert.ok(validation.surveyorContactError("surveyor_phone",phone), "Reject invalid surveyor number");
+assert.equal(validation.surveyorContactError("surveyor_phone","9876543210"),null);
+for (const email of ["G@GMAI","x@y.","x@@gmail.com","x@-example.com","x..y@example.com","x@y.c"]) assert.ok(validation.surveyorContactError("surveyor_email",email), "Reject invalid surveyor email");
+assert.equal(validation.surveyorContactError("surveyor_email","surveyor@example.co.in"),null);
+assert.equal(validation.surveyorContactError("surveyor_email",""),null,"Keep optional external fields optional");
+const contactSave = fs.readFileSync("app/claims/stage-actions.ts","utf8");
+assert.ok(contactSave.indexOf("const invalid = surveyorContactError") < contactSave.indexOf("await insertAuthorizedClaimStageDetail"),"Validate before persistence");
+assert.match(stages,/pattern=\{field.name==="surveyor_phone"\?SURVEYOR_PHONE_PATTERN/);
