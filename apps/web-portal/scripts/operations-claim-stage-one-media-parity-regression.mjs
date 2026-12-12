@@ -57,10 +57,18 @@ assert.match(controls, /if \(voice\) setAudioFile\(null\)/, "Voice-note behavior
 
 // Document upload and incident voice recording share one desktop row without merging their actions.
 assert.match(controls, /className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2"/, "Bulk upload and voice note are side by side on desktop, stacked on mobile.");
-assert.match(controls, /<section aria-label="Upload multiple claim documents" className="min-w-0 h-full">/, "Bulk uploader remains an independent responsive section.");
-assert.match(controls, /<section aria-label="Incident voice note" className="min-w-0 min-h-\[104px\] h-full rounded-xl/, "Voice note remains an independent responsive section.");
-assert.match(controls, /className="flex min-h-\[104px\] w-full items-center/, "Document upload has a matching compact height without stretching file progress.");
+assert.match(controls, /<section aria-label="Upload multiple claim documents" className="min-w-0 h-full rounded-xl/, "Bulk uploader remains an independent responsive section.");
+assert.match(controls, /<section aria-label="Incident voice note" className="min-w-0 min-h-\[64px\] h-full rounded-xl/, "Voice note remains an independent responsive section.");
+assert.match(controls, /className="flex min-h-\[36px\] w-full items-center/, "Document upload has a matching compact height without stretching file progress.");
 assert.match(controls, /ref=\{bulkPicker\} type="file" multiple/, "Keep direct multi-file selection.");
 assert.match(controls, /ref=\{audioPicker\} type="file"/, "Keep separate audio-file input.");
 
 console.log("Operations Stage 1 internal/external upload and voice parity regression passed.");
+
+const workspace = read("../components/spot-survey/spot-survey-workspace-v2.tsx");
+assert.ok(page.includes("spotContent={<SpotSurveyWorkspace inlineStageOneAttachments"));
+assert.ok(workspace.includes("allItems.filter(item=>item.key!==\"audio\").sort"));
+assert.ok(workspace.includes("savedVoiceCount={audioItem?.documents.length ?? 0}"));
+assert.ok(workspace.includes("allItems.every(item=>isItemVerified(item,verifications))"),"Preserve existing completion gate");
+assert.ok(stage.lastIndexOf('form="spot-intimation-form"') > stage.indexOf("<ClaimStageActivityRemarks key={selected.key}"));
+assert.ok(controls.includes("savedVoiceCount ?") && controls.includes("voiceContent"));
