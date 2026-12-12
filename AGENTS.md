@@ -425,6 +425,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-12 — Operations Policy Register spacing and Life artwork:** IMPLEMENTED on `ui/operations-policy-columns-life-icon-20261212`. Center Policy No./Risk Asset header; redistribute nine desktop widths to 140/155/180/75/160/115/115/115/138 (1193px total unchanged, 1190px table minimum unchanged). Use 44px transparent crop of user-supplied blue/gold family-protection Life artwork only in main register RiskAssetCell; canonical Motor/Health/Non-Motor and external artwork unchanged. Existing mobile layout, data, permissions, filters and pagination unchanged. Canonical regression extended; Web CI and authenticated visual QA pending. No DB, merge or deployment authorized.
+
+
 - **2026-12-12 — Customer Policy Grid explicit theme parity:** IMPLEMENTED on `fix/customer-policy-grid-theme-20261212`. Remove OS-dependent Tailwind dark variants from grid and layout toggle; use existing customer theme scope and dark surface/text/border/status tokens, white insurer logo tile in both themes. Light grid matches list white surface; existing layout, links, scope, search, filters, counts, persistence and list unchanged. Existing regression extended; canonical Web CI and authenticated light/dark/system visual QA pending. No DB, API, mobile, merge or deployment authorized.
 
 
