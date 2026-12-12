@@ -63,7 +63,10 @@ export function assessVerifiedGcvGvw(input){
       return {status:"review",reason:"conflicting_or_invalid_gvw_evidence"};
     gvwKg=unique[0];
     const cc=evidence.match(CC_PRINT);
-    if(cc)engineCc=integer(cc[1],100,30000);
+    if(cc){
+      engineCc=integer(cc[1],100,30000);
+      if(engineCc===null)return {status:"review",reason:"invalid_source_engine_cc"};
+    }
   }
   if(rawPair){
     const first=integer(rawPair[1],100,30000);
