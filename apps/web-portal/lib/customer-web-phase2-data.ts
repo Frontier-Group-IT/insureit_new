@@ -1,3 +1,4 @@
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { resolveClaimReuploadRequests, type ClaimReuploadEvent } from "@/lib/customer-claim-reupload";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -305,6 +306,17 @@ export async function loadCustomerClaimDetail(customerId: string, claimId: strin
     claimId,
     isExternalCustomerClaim(claim),
   );
+  // Claim ownership has already been checked above. Expose only explicitly shared remark text.
+  const {data:sharedRows}=await createSupabaseAdminClient().from("claim_stage_details").select("details").eq("claim_id",claimId).order("created_at",{ascending:false}).limit(250);
+  const seenRemarks=new Set<string>();
+  for(const row of sharedRows??[]){
+    const d=row.details;
+    const key=d?.milestone_key==="shared_stage_remark"?d.remark_stage:d?.milestone_key;
+    if(typeof key!=="string" || !["spot_status","claim_intimation","work_approval","repair_ri","billing","delivery_order","vehicle_delivery","payment_encashment"].includes(key) || seenRemarks.has(key) || typeof d?.customer_visible_remarks!=="string") continue;
+    seenRemarks.add(key);
+    const milestone=milestones.find(item=>item.milestone_key===key);
+    if(milestone) milestone.details={...milestone.details,customer_visible_remarks:d.customer_visible_remarks.trim()};
+  }
   const documents = (documentResult.data ?? []) as CustomerClaimDocument[];
   // Same scoped activity source as the Customer App. Do not expose other customers' events.
   if (reuploadResult.error) throw new Error("Claim re-upload requests could not be loaded. Please retry.");
