@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Pencil, Save } from "lucide-react";
+import { ClaimStageActivityRemarks } from "@/components/claim-stage-activity-remarks";
 import "./operations-claim-stages-motion.css";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,7 @@ type Props = {
   insurerClaimNo?: string | null;
   details: StageDetail[];
   spotContent: ReactNode;
+  activityContent?: ReactNode;
   claimIntimationContent: ReactNode;
   billDocuments?: WorkshopBillDocument[];
   initialStageKey?: string;
@@ -177,7 +179,7 @@ function nextStageLabelFor(stageKey: StageKey) {
   return nextKey ? stages.find((stage) => stage.key === nextKey)?.label ?? "next stage" : "claim completion";
 }
 
-export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false }: Props) {
+export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false }: Props) {
   const router = useRouter();
   const active = stages.find((stage) => (stage.statuses as readonly string[]).includes(currentStatus));
   const activeIndex = active ? stages.findIndex((stage) => stage.key === active.key) : 0;
@@ -475,6 +477,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
+      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} activity={activityContent} remarks={details.filter(row => row.details?.milestone_key === selected.key).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim()) as string | undefined} /></div>
       <ClaimStageErrorDialog
         message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
           ? "Please verify all pending Stage 1 documents\nbefore continuing to Spot Status."
