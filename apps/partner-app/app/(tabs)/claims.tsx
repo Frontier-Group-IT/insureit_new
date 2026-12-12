@@ -383,37 +383,8 @@ function ClaimsEmptyState({ filtered, settled }: { filtered: boolean; settled: b
   return (
     <View style={styles.claimsEmptyCard} accessibilityLiveRegion="polite">
       <View style={{ width: 270 * illustrationScale, height: 205 * illustrationScale, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-      <Animated.View style={[styles.claimsEmptyIllustration, { opacity: 0.43, transform: [{ translateY: emptyFloat }, { scale: illustrationScale }] }]}>
-        <View style={styles.claimsEmptyHalo} />
-        <View style={styles.claimsEmptyLeafLeft} />
-        <View style={styles.claimsEmptyLeafRight} />
-        <View style={styles.claimsEmptyDocument}>
-          <View style={styles.claimsEmptyDocumentClip} />
-          <Text style={styles.claimsEmptyDocumentHeading}>CLAIM</Text>
-          <View style={styles.claimsEmptyDocumentLine}>
-            <Ionicons name="checkmark-circle" size={15} color="#70A8ED" />
-            <View style={[styles.claimsEmptyLine, styles.claimsEmptyLineLong]} />
-          </View>
-          <View style={styles.claimsEmptyDocumentLine}>
-            <Ionicons name="checkmark-circle" size={15} color="#70A8ED" />
-            <View style={[styles.claimsEmptyLine, styles.claimsEmptyLineMedium]} />
-          </View>
-          <View style={styles.claimsEmptyDocumentLine}>
-            <Ionicons name="checkmark-circle" size={15} color="#70A8ED" />
-            <View style={[styles.claimsEmptyLine, styles.claimsEmptyLineShort]} />
-          </View>
-        </View>
-        <Image
-          source={PartnerAssets.actions.impactBlue3dCar}
-          style={styles.claimsEmptyCar}
-          resizeMode="contain"
-        />
-        <View style={styles.claimsEmptyShield}>
-          <Ionicons name="shield-checkmark" size={52} color="#1764CE" />
-        </View>
-        <View style={styles.claimsEmptySparkOne} />
-        <View style={styles.claimsEmptySparkTwo} />
-        <View style={styles.claimsEmptySparkThree} />
+      <Animated.View style={{width:'100%',height:'100%',transform:[{translateY:emptyFloat}]}}>
+        <Image source={PartnerAssets.emptyStates.noClaims} style={{width:'100%',height:'100%'}} resizeMode="contain" accessible={false}/>
       </Animated.View>
       </View>
       <Text style={styles.claimsEmptyTitle}>{title}</Text>

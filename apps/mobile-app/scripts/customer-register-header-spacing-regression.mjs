@@ -76,5 +76,6 @@ assert.match(active, /fullRegisterEmptyBody: \{ flexGrow: 1, paddingHorizontal: 
 assert.match(empty, /flex: 1, justifyContent: 'center', alignItems: 'center'/);
 assert.doesNotMatch(empty, /Add Policy|Add Vehicle/);
 assert.match(empty, /kind === 'claims' && onStartClaim/);
-assert.match(empty, /react-native-svg/);
+for (const kind of ['policies','vehicles','claims']) assert.ok(empty.includes("require('../assets/register-empty-" + kind + ".png')"));
+assert.match(empty, /resizeMode="contain"/);
 console.log('Full-height customer register empty states, no duplicate CTAs, and existing filtered results verified.');
