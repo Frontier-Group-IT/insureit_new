@@ -70,7 +70,7 @@ assert.ok(selector.includes('return () => clearHosted(owner)'));
 assert.ok(wrapper.includes('const trackSelectorScroll = addPolicyPage || addVehiclePage'));
 assert.ok(wrapper.includes('scrollEventThrottle={trackSelectorScroll ? 16 : undefined}'));
 assert.ok(wrapper.includes('removeClippedSubviews={addVehiclePage ? false : undefined}'));
-assert.ok(wrapper.includes('inFlow={addVehiclePage}'));
+assert.ok(wrapper.includes('inFlow={addVehiclePage || fullRegisterEmpty}'));
 assert.ok(wrapper.includes('pointerEvents="box-none"'));
 assert.ok(wrapper.includes("vehicleOverlayBody: { flex: 1, position: 'relative', overflow: 'hidden' }"));
 assert.ok(wrapper.includes('Math.abs(scrollOffset - start.offset) > 2'));
