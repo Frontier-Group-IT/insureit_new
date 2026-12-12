@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { isReuploadRejected } from "@/lib/operations-document-reupload-status";
 import motionStyles from "./claim-document-motion.module.css";
 import { ClaimDocumentDeleteConfirmation } from "@/components/claim-manager/claim-document-delete-confirmation";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import Image from "next/image";
-import { Shield, ShieldCheck, Trash2, Mic, Video } from "lucide-react";
+import { Shield, ShieldCheck, ShieldX, ChevronDown, Trash2, Mic, Video } from "lucide-react";
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { ClaimDocumentCollapsedStatus } from "@/components/claim-manager/claim-document-collapsed-status";
 import { ReplaceDocumentButton } from "./replace-document-button";
@@ -76,7 +77,8 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
   const selectedVerification = selectedDocumentId ? verifications.find((verification) => verification.document_id === selectedDocumentId && verification.details) : undefined;
   const groupPrefillVerification = selectedVerification ?? verifications.find((verification) => item.documents.some((document) => document.id === verification.document_id) && verification.details && verification.is_valid);
   const verifiedFileCount = item.documents.filter((document) => isDocumentVerified(document, verifications)).length;
-  const pendingFileCount = item.documents.length - verifiedFileCount;
+  const rejectedFileCount = item.documents.filter(isReuploadRejected).length;
+  const pendingFileCount = item.documents.length - verifiedFileCount - rejectedFileCount;
   const allVerified = item.documents.length > 0 && verifiedFileCount === item.documents.length;
   const hasNoFiles = item.documents.length === 0;
   const hasSingleFile = item.documents.length === 1;
@@ -96,7 +98,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
   return (
     <article
       onClick={handleCardClick}
-      className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""}`}
+      className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""}`}
     >
       <div className={`flex items-center justify-between gap-2 ${showDocumentRows ? "mb-2" : ""}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -120,6 +122,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly />
+          {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
           {allVerified && hasMultipleFiles ? (
             <button
               type="button"
@@ -142,7 +145,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
                 prefillDetails={verifications.find((verification) => verification.document_id === item.documents[0].id && verification.is_valid)?.details ?? null}
               />
             </div>
-          ) : (
+          ) : rejectedFileCount > 0 && selectableIds.length === 0 ? null : (
             <VerificationActionButton
               claimId={claim.id}
               documentIds={selectedDocumentIds}
@@ -185,6 +188,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
             <ClaimDocumentCollapsedStatus
               verifiedCount={verifiedFileCount}
               pendingCount={pendingFileCount}
+              rejectedCount={rejectedFileCount}
               showLabels={item.key === "spot" || item.key === "insurance"}
             />
           </div>
@@ -196,6 +200,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
 
 function DocumentFileRow({ item, claim, document, verified, rejected, selected, onToggle }: { item: BulkDocumentGroupItem; claim: ClaimContext; document: DocumentRow; verified: boolean; rejected: boolean; selected: boolean; onToggle: () => void }) {
   const router = useRouter();
+  const [reasonOpen, setReasonOpen] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -214,7 +219,8 @@ function DocumentFileRow({ item, claim, document, verified, rejected, selected, 
   const selectable = !verified && !rejected;
 
   return (
-    <div className={`flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 transition ${verified ? "border-green-200 bg-green-50/75" : "border-[#E2EAF4] bg-white/80"}`}>
+    <div className={`min-w-0 rounded-lg border px-3 py-2 transition ${rejected ? "border-red-200 bg-red-50/70" : verified ? "border-green-200 bg-green-50/75" : "border-[#E2EAF4] bg-white/80"}`}>
+      <div className="flex min-w-0 items-center gap-2">
       {selectable ? (
         <button
           type="button"
@@ -227,7 +233,7 @@ function DocumentFileRow({ item, claim, document, verified, rejected, selected, 
           <DocumentVerificationIcon verified={verified} selected={selected} />
         </button>
       ) : (
-        <div className="grid h-8 w-8 place-items-center"><DocumentVerificationIcon verified={verified} /></div>
+        <div className="grid h-8 w-8 place-items-center">{rejected ? <ShieldX aria-hidden="true" className="h-5 w-5 text-red-600" /> : <DocumentVerificationIcon verified={verified} />}</div>
       )}
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {document.signedUrl ? <Link href={document.signedUrl} target="_blank" className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#071D49] hover:text-[#174EA6]" title={document.file_name}>{document.file_name}</Link> : <span className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#071D49]" title={document.file_name}>{document.file_name}</span>}
@@ -238,10 +244,12 @@ function DocumentFileRow({ item, claim, document, verified, rejected, selected, 
           </button>
           <RequestCustomerDocumentReuploadButton claimId={claim.id} documentId={document.id} fileName={document.file_name} />
           <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentId={document.id} documentType={item.documentType} label={item.title} actionLabel="Replace" iconOnly />
+          {isReuploadRejected(document) ? <button type="button" aria-label={reasonOpen ? "Hide rejection reason" : "View rejection reason"} title={reasonOpen ? "Hide reason" : "View reason"} aria-expanded={reasonOpen} aria-controls={`rejection-reason-${document.id}`} onClick={(event)=>{event.stopPropagation();setReasonOpen(previous=>!previous);}} className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-red-700 hover:bg-red-100 focus-visible:outline focus-visible:outline-2"><ChevronDown aria-hidden="true" size={16} className={reasonOpen ? "rotate-180" : ""}/></button> : null}
 
         </div>
       </div>
-      {rejected ? <p className="sr-only">{document.rejection_reason ?? "Customer reupload requested."}</p> : null}
+      </div>
+      {isReuploadRejected(document) ? <div className="mt-1.5 border-t border-red-200 pt-1.5 text-[11px] leading-relaxed text-red-700"><p className="font-semibold">Invalid document · Awaiting re-upload</p>{reasonOpen ? <p id={`rejection-reason-${document.id}`} className="mt-1 whitespace-pre-wrap break-words">{document.rejection_reason || "Please upload a valid replacement."}</p> : null}</div> : null}
       {deleteOpen ? <ClaimDocumentDeleteConfirmation filename={document.file_name} pending={deletePending} onCancel={() => setDeleteOpen(false)} onConfirm={() => void confirmDelete()} /> : null}
       <ClaimStageErrorDialog message={deleteError} onClose={() => setDeleteError(null)} />
     </div>

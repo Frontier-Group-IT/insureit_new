@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import Link from "next/link";
 import { CarFront } from "lucide-react";
 import type { ReactNode } from "react";
@@ -96,6 +97,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
   const unclassifiedAttachments = documents.filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
+  const reuploadCount = reuploadPendingCount(Array.from(new Map(items.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));
   const verifiedCount = items.filter((item) => isItemVerified(item, verifications)).length;
   const sortedItems = items.filter((item) => item.key !== "audio").sort((left, right) => Number(right.documents.length > 0) - Number(left.documents.length > 0));
   const audioItem = items.find((item) => item.key === "audio");
@@ -114,6 +116,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
           <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#071D49]">Document Verification</h2>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {unclassifiedAttachments.length ? <UnclassifiedDocumentsDialog count={unclassifiedAttachments.length}><UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} /></UnclassifiedDocumentsDialog> : null}
+            {reuploadCount > 0 ? <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-red-700">Re-upload Pending {reuploadCount}</div> : null}
             <div className="flex items-center gap-1.5 rounded-lg bg-[#F4F7FC] px-2.5 py-1.5">
               <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#68758A]">Documents Verified</span>
               <span className="text-[12px] font-semibold text-[#071D49]">{verifiedCount} / {items.length}</span>
@@ -302,7 +305,7 @@ function latestVerificationForDocument(document: SpotSurveyDocument, verificatio
 }
 
 function isItemVerified(item: BulkDocumentGroupItem, verifications: SpotSurveyVerification[]) {
-  return item.documents.length > 0 && item.documents.every((document) => document.verification_status === "verified" || Boolean(latestVerificationForDocument(document, verifications)?.is_valid));
+  return item.documents.length > 0 && item.documents.every((document) => document.verification_status !== "rejected" && (document.verification_status === "verified" || Boolean(latestVerificationForDocument(document, verifications)?.is_valid)));
 }
 
 function isUnclassifiedSpotAttachment(document: SpotSurveyDocument) {
