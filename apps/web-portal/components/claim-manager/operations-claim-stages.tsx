@@ -183,13 +183,13 @@ function nextStageLabelFor(stageKey: StageKey) {
 
 export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false }: Props) {
   const router = useRouter();
-  const [spotRemarkOverride, setSpotRemarkOverride] = useState<string | null>(null);
-  const savedSpotRemark = spotRemarkOverride ?? spotDetails?.driver_injury_remarks ?? "";
+  const [spotRemarkOverride, setSpotRemarkOverride] = useState<{ claimId:string; value:string } | null>(null);
+  const savedSpotRemark = spotRemarkOverride?.claimId === claimId ? spotRemarkOverride.value : spotDetails?.driver_injury_remarks ?? "";
   const operationsSpotRemarks = !partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney;
   async function persistSpotRemark(value: string) {
     const result = await saveOperationsSpotRemarks(claimId, value);
     if (result.ok) {
-      setSpotRemarkOverride(value);
+      setSpotRemarkOverride({ claimId, value });
       try { const key = `insureit:spot-intimation-draft:${claimId}`; const raw = window.sessionStorage.getItem(key); if (raw) { const draft = JSON.parse(raw); draft.driver_injury_remarks = value; window.sessionStorage.setItem(key, JSON.stringify(draft)); } } catch { /* optional storage */ }
     }
     return result;
@@ -221,6 +221,11 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
   const [spotSubmitting, setSpotSubmitting] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
+  function synchronizeSubmittedSpotRemark(formData: FormData) {
+    if (!operationsSpotRemarks) return;
+    const value = formData.get("driver_injury_remarks");
+    setSpotRemarkOverride({ claimId, value: typeof value === "string" && formData.get("driver_injured") === "true" && formData.get("driver_deceased") === "true" ? value.trim() : "" });
+  }
   const [state, formAction] = useActionState(
     async (_previous: ActionState, formData: FormData): Promise<ActionState> => {
       try {
@@ -241,6 +246,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         }
         const advanced = await advanceInternalSpotIntimationWithFeedback(claimId, formData);
         if (!advanced.ok) return { ok: false, message: advanced.message, advanced: false, nextStageKey: null };
+        synchronizeSubmittedSpotRemark(formData);
         return { ok: true, message: "Claim stage updated.", advanced: true, nextStageKey: "spot_status" };
       } catch (error) {
         return { ok: false, message: error instanceof Error ? error.message : "Unable to update the claim stage.", advanced: false, nextStageKey: null };
@@ -256,6 +262,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       try {
         const saved = await saveInternalSpotIntimationDetailsWithFeedback(claimId, formData);
         if (!saved.ok) return { ok: false, message: saved.message };
+        synchronizeSubmittedSpotRemark(formData);
         return { ok: true, message: "Spot Intimation details saved." };
       } catch (error) {
         const message = error instanceof Error && error.message && !error.message.includes("NEXT_REDIRECT")
