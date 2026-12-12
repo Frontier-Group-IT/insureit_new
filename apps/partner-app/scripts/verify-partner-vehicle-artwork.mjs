@@ -17,6 +17,13 @@ console.log('Partner vehicle artwork scope and placement contracts passed.');
 for (const path of ['customer/[id].tsx', 'policy/[id].tsx', 'claim/[id].tsx']) {
   const screen = read('apps/partner-app/app/' + path);
   assert.ok(screen.includes('<PartnerVehicleArtwork'), 'Vehicle image retained: ' + path);
-  assert.ok(!screen.includes('getPartnerManufacturerLogoSource'), 'No separate manufacturer logo: ' + path);
+  if (path !== 'customer/[id].tsx') assert.ok(!screen.includes('getPartnerManufacturerLogoSource'), 'No separate manufacturer logo: ' + path);
 }
 assert.ok(read('apps/partner-app/app/policy/[id].tsx').includes('source={PartnerAssets.products.commercialInsurance}'), 'Non-motor icon retained');
+
+const customer = read('apps/partner-app/app/customer/[id].tsx');
+assert.ok(customer.includes('const showManufacturerLogo = expanded && Boolean(getPartnerManufacturerLogoSource(vehicle.make));'), 'Manufacturer logo only for expanded cards with a known logo');
+assert.match(customer, /\{showManufacturerLogo \? \([\s\S]*?<PartnerManufacturerLogo name=\{vehicle\.make\} style=\{\{ width: 78, height: 48 \}\} \/>[\s\S]*?: \([\s\S]*?<PartnerVehicleArtwork kind="customer"[^\n]*width: 78, height: 48/);
+assert.match(customer, /\{expanded \? \([\s\S]*?<PartnerVehicleArtwork kind="customer"[^\n]*fit="hero" style=\{\{ width: '100%', height: 150 \}\}/);
+assert.ok(read('apps/partner-app/lib/catalog-logos.ts').includes("[['jcb'], require('../assets/catalog/vehicle-brands/jcb.png')]"));
+console.log('Expanded customer vehicle manufacturer logo and collapsed/fallback artwork contracts passed.');
