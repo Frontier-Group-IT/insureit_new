@@ -63,3 +63,18 @@ assert.ok(heading[1].includes('KYC under review'));
 assert.equal((profile.match(/<View style=\{\[styles\.verified, !kycCompleted && styles\.pendingVerification\]\}>/g) || []).length, 1);
 assert.match(profile, /verified: \{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99/);
 console.log('Single KYC status badge aligned in Profile heading.');
+
+const empty = read('components/customer-register-empty-state.tsx');
+for (const route of ['policies','vehicles','claims']) {
+  const source = read('app/customer/' + route + '.tsx');
+  assert.match(source, new RegExp(route + '\\.length === 0 \\? <CustomerRegisterEmptyState kind="' + route + '"'));
+  assert.match(source, /No matching /, 'Filtered no-results state remains separate');
+}
+assert.match(active, /fullRegisterEmpty && localStyles\.fullRegisterEmptyBody/);
+assert.match(active, /inFlow=\{addVehiclePage \|\| fullRegisterEmpty\}/);
+assert.match(active, /fullRegisterEmptyBody: \{ flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 \}/);
+assert.match(empty, /flex: 1, justifyContent: 'center', alignItems: 'center'/);
+assert.doesNotMatch(empty, /Add Policy|Add Vehicle/);
+assert.match(empty, /kind === 'claims' && onStartClaim/);
+assert.match(empty, /react-native-svg/);
+console.log('Full-height customer register empty states, no duplicate CTAs, and existing filtered results verified.');

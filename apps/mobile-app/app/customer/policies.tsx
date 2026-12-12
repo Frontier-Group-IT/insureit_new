@@ -1,3 +1,4 @@
+import { CustomerRegisterEmptyState } from '@/components/customer-register-empty-state';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -287,7 +288,7 @@ export default function PoliciesScreen() {
         </ScrollView>
       </View>
 
-      {policies.length === 0 ? <EmptyState title="No policies yet" body="Add your current policy once and we will keep the vehicle cover visible here." actionLabel="Add Policy" onAction={() => router.push('/customer/add-policy')} icon="shield-plus-outline" /> : null}
+      {policies.length === 0 ? <CustomerRegisterEmptyState kind="policies" /> : null}
 
       {filteredPolicies.map((policy) => {
         const vehicle = vehicles.find((item) => item.id === policy.vehicle_id);

@@ -1,3 +1,4 @@
+import { CustomerRegisterEmptyState } from '@/components/customer-register-empty-state';
 import { CustomerVehicleArtwork } from '@/components/customer-vehicle-artwork';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -223,7 +224,7 @@ export default function VehiclesScreen() {
   </View>
 ) : null}
 
-{vehicles.length === 0 ? <EmptyState title="No vehicles yet" body="Vehicle records will appear here." /> : null}
+{vehicles.length === 0 ? <CustomerRegisterEmptyState kind="vehicles" /> : null}
       {vehicles.length > 0 && filteredVehicles.length === 0 ? <EmptyState title="No matching vehicles" body="Try a different search." /> : null}
 
       {filteredVehicles.map((vehicle) => {
