@@ -1,16 +1,17 @@
-import { CheckCircle2, Clock } from "lucide-react";
+import { CheckCircle2, Clock, ShieldX } from "lucide-react";
 
 type ClaimDocumentCollapsedStatusProps = {
   verifiedCount: number;
   pendingCount: number;
+  rejectedCount?: number;
   showLabels?: boolean;
 };
 
-export function ClaimDocumentCollapsedStatus({ verifiedCount, pendingCount, showLabels = true }: ClaimDocumentCollapsedStatusProps) {
+export function ClaimDocumentCollapsedStatus({ verifiedCount, pendingCount, rejectedCount = 0, showLabels = true }: ClaimDocumentCollapsedStatusProps) {
   return (
     <div
-      className="flex min-h-11 items-center gap-2 px-1 py-1.5"
-      aria-label={`${verifiedCount} verified files, ${pendingCount} pending files`}
+      className="flex min-h-11 flex-wrap items-center gap-2 px-1 py-1.5"
+      aria-label={`${verifiedCount} verified files, ${pendingCount} pending files, ${rejectedCount} awaiting re-upload`}
       data-claim-document-collapsed-status="true"
     >
       <span
@@ -27,6 +28,7 @@ export function ClaimDocumentCollapsedStatus({ verifiedCount, pendingCount, show
         <Clock aria-hidden="true" size={17} strokeWidth={2.4} className="text-[#F97316]" />
         <span className="text-[12px] font-semibold leading-none">{pendingCount}{showLabels ? " Pending" : ""}</span>
       </span>
+      {rejectedCount > 0 ? <span className="inline-flex h-8 items-center gap-1 rounded-xl bg-red-50 px-2 text-[11px] font-semibold text-red-700"><ShieldX aria-hidden="true" size={16}/>{rejectedCount} Re-upload</span> : null}
     </div>
   );
 }
