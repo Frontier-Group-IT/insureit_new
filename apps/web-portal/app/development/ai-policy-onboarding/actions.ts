@@ -12,6 +12,8 @@ import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeFinalizer, requirePolicyIntakeReviewer } from "@/lib/policy-intake-server";
 import { loadPolicyIntakeDuplicateMatches, type PolicyIntakeDuplicateCandidate } from "@/lib/policy-intake-duplicate";
 import { buildPolicyOcrOnboardingUpdate, normalizeVerifiedMotorPowerKw } from "@/lib/policy-ocr-onboarding-apply";
+import { assessVerifiedGcvGvw, draftMatchesCertifiedGcvSource, gcvGvwGuardMode, isGcvVehicleClass } from "@/lib/policy-gcv-gvw-source-evidence.mjs";
+import { assessCurrentOriginalUiicGcvSchedule } from "@/lib/policy-gcv-gvw-original-pdf-server";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-direct-eligibility";
 import { mapVerifiedGoDigitCommercialPremium, mapVerifiedIffcoCommercialPremium, mapVerifiedNiaCommercialPremium, mapVerifiedUiicGcvCommercialPremium, mapVerifiedN8nMotorPremium, verifiedCpaSelectionMatches } from "@/lib/policy-n8n-onboarding-premium";
@@ -792,6 +794,44 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     return fail("Source PDF","The current PDF, fingerprint or strict insurer verification is invalid. Recheck this Intake before booking.");
 
   const pdfField=(key:string)=>extracted.preview.fields.find(f=>f.key===key)?.value?.trim()??"";
+  // GCV ONLY: all insurer parsers, bridge fields and the 18-check contract stay
+  // unchanged. OFF is the default; shadow writes no draft or policy changes.
+  // Enforce is impossible without a separately authorized UUID allowlist or
+  // a specifically approved global toggle. Other vehicle classes are inert.
+  const gcvGvwMode=gcvGvwGuardMode({
+    mode:process.env.INSUREIT_GCV_GVW_MODE,intakeId:id,
+    canaryIntakeIds:process.env.INSUREIT_GCV_GVW_CANARY_INTAKE_IDS??"",
+    enforceAll:process.env.INSUREIT_GCV_GVW_ENFORCE_ALL==="true",
+  });
+  const gcvSourceInput={
+    vehicleClass:pdfField("vehicle_class"),
+    parserId:extracted.preview.parserId,
+    checksPassed:extracted.preview.checksPassed,
+    warnings:extracted.preview.warnings,
+    fields:extracted.preview.fields,
+  };
+  let gcvSourceEvidence=gcvGvwMode==="off"?null:assessVerifiedGcvGvw(gcvSourceInput);
+  // Current UIIC GCV parser extracts engine CC, not GVW. For one
+  // explicitly *enforced* GCV canary, ALWAYS verify the independent GVW
+  // column in its original current PDF, even if a generic n8n evidence
+  // string looks plausible. SHADOW NEVER downloads another PDF or adds
+  // network latency to the existing production auto-booking workflow.
+  // This is only one certified parser layout, with no effect on other classes.
+  if(gcvGvwMode==="enforce"&&isGcvVehicleClass(pdfField("vehicle_class"))
+    &&extracted.preview.parserId==="united_india_gcv_native_pdf"){
+    gcvSourceEvidence=await assessCurrentOriginalUiicGcvSchedule({
+      intakeId:id,currentDocumentId:queued.document_id,source:gcvSourceInput,
+    });
+  }
+  if(gcvGvwMode==="shadow"&&gcvSourceEvidence?.status!=="not_gcv")
+    console.info("[gcv-gvw-shadow]",{
+      parserId:extracted.preview.parserId,
+      status:gcvSourceEvidence?.status,reason:gcvSourceEvidence?.reason,
+    });
+  if(gcvGvwMode==="enforce"&&isGcvVehicleClass(pdfField("vehicle_class"))
+     &&gcvSourceEvidence?.status!=="certified")
+    return fail("Vehicle capacity",
+      "The current GCV policy PDF has no independently labeled and reconciled GVW in kg. Engine CC or an unverified vehicle master cannot be substituted; review the source PDF.");
   const manufacturingEvidence=resolveManufacturingYearEvidence(extracted.preview.fields);
   // A passed arithmetic/PDF check does not establish vehicle motor power.
   // Verify the separate CC/KW field before auto-taking over reviewer ownership.
@@ -1022,7 +1062,10 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   if(commercial && (forwarded.draft.policyProduct!==expectedCommercialProduct
     || forwarded.draft.vehicleClass!==expectedCommercialClass
     || forwarded.draft.manufacturingYear!==manufacturingEvidence.year
-    || forwarded.draft.capacity!==pdfField("vehicle_capacity")
+    || (forwarded.draft.capacity!==pdfField("vehicle_capacity")
+      && !(gcvGvwMode==="enforce"&&forwarded.draft.vehicleClass==="GCV"
+        &&draftMatchesCertifiedGcvSource(
+          forwarded.draft.capacity,pdfField("vehicle_capacity"),gcvSourceEvidence)))
     || (pdfField("vehicle_rto_name") && forwarded.draft.rtoName!==pdfField("vehicle_rto_name"))
     || (pdfField("vehicle_rto_state") && forwarded.draft.rtoState!==pdfField("vehicle_rto_state"))
     || (iffco && (forwarded.draft.registrationMode
@@ -1136,6 +1179,21 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     return fail("Customer identity","Multiple exact insured customer records exist. Select the correct customer in standard onboarding.");
   const payload=payloadFromDraft(forwarded.draft,id,forwarded.draftRevision,
     exactMatches[0]?.id??null);
+  // Only verified GCV kg evidence may replace the original generic OCR
+  // capacity at the FINAL booking payload boundary. This makes both the
+  // vehicle master GVW and policy snapshot capacity use kg, while retaining
+  // the original PDF extraction/draft for audit. All other classes, parser
+  // outputs, insurer financials and canonical booking guards are unchanged.
+  if(gcvGvwMode==="enforce"&&forwarded.draft.vehicleClass==="GCV"){
+    if(gcvSourceEvidence?.status!=="certified")
+      return fail("Vehicle capacity",
+        "A source-certified GCV GVW is required before automatic booking. Review the original PDF; no CC or master inference was applied.");
+    const verifiedGvw=String(gcvSourceEvidence.gvwKg);
+    payload.vehicle.capacity=verifiedGvw;
+    payload.vehicle.grossWeight=verifiedGvw;
+    if(gcvSourceEvidence.engineCc!==null)
+      payload.vehicle.engineCapacity=String(gcvSourceEvidence.engineCc);
+  }
   payload.resolution=exactMatches.length===1
     ?{selectedCustomerId:exactMatches[0].id}
     :{createNewCustomer:true};
