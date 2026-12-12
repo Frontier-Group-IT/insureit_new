@@ -19,6 +19,8 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
   const [uploadErrorNotice,setUploadErrorNotice]=useState<string|null>(null);
   const shownUploadId=useRef<string|null>(null);
   const [recentVoiceNotes,setRecentVoiceNotes]=useState<CustomerClaimFile[]>([]);
+  const [deletedVoiceIds,setDeletedVoiceIds]=useState<string[]>([]);
+  const hasSavedVoice = [...recentVoiceNotes,...documents].some(note=>["incidentvoicenote","audio","voicenote","incidentaudio","accidentaudio"].includes(note.document_type.toLowerCase().replace(/[^a-z0-9]/g,"")) && !deletedVoiceIds.includes(note.id));
   const [uploadState, uploadAction, uploadPending] = useActionState(uploadCustomerClaimDocument, {error:null});
   useEffect(() => {if(uploadState.error)setUploadErrorNotice(uploadState.error);},[uploadState.error]);
   useEffect(() => {
@@ -68,6 +70,8 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
       recorder.current = instance;
       setRecording(true);
     } catch (cause) {
+      stream.current?.getTracks().forEach(track=>track.stop());
+      stream.current=null;
       const name = cause instanceof DOMException ? cause.name : "";
       if (name === "NotAllowedError" || name === "SecurityError") {
         setError("Microphone access is blocked. Allow it in your browser site settings and try again. If needed, check your device microphone permissions.");
@@ -98,8 +102,8 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     {allowUpload ? <div className="flex flex-wrap items-center gap-2">
       {recording
         ? <button type="button" onClick={stop} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" /> Stop recording</button>
-        : <button type="button" onClick={start} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white"><Mic className="h-4 w-4" /> Record Voice</button>}
-      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"><Upload className="h-4 w-4" /> Choose audio <input type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg" className="sr-only" onChange={event => { const file=event.target.files?.[0]; if (file) setAudioFile(file); }} /></label>
+        : <button type="button" onClick={start} disabled={uploadPending} aria-label="Record Voice" title="Record another voice note" className={hasSavedVoice ? "grid h-8 w-8 place-items-center rounded-md text-[#1253A7] hover:bg-[#EDF4FF]" : "inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white"}><Mic className="h-4 w-4" />{!hasSavedVoice ? " Record Voice" : null}</button>}
+      <label title="Choose audio" className={hasSavedVoice ? "grid h-8 w-8 cursor-pointer place-items-center rounded-md text-[#174A87] hover:bg-[#EDF4FF]" : "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"}><Upload className="h-4 w-4" />{!hasSavedVoice ? " Choose audio" : null}<input aria-label="Choose audio" disabled={recording||uploadPending} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg" className="sr-only" onChange={event => { const file=event.target.files?.[0]; if (file) setAudioFile(file); }} /></label>
     </div> : null}
     </div>
     {allowUpload && audioUrl && <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -107,7 +111,7 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
       <button type="button" onClick={() => setAudioFile(null)} aria-label="Delete recorded audio" className="rounded-md p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
       <button type="button" onClick={upload} disabled={uploadPending} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white">Upload voice note</button>
     </div>}
-    <CustomerClaimSavedVoiceNotes documents={[...recentVoiceNotes,...documents.filter(doc=>!recentVoiceNotes.some(note=>note.id===doc.id))]} accountId={accountId} claimId={claimId} allowDelete={allowUpload}/>
+    <CustomerClaimSavedVoiceNotes documents={[...recentVoiceNotes,...documents.filter(doc=>!recentVoiceNotes.some(note=>note.id===doc.id))]} accountId={accountId} claimId={claimId} allowDelete={allowUpload} onDeleted={id=>setDeletedVoiceIds(previous=>[...previous,id])}/>
     <form action={uploadAction} ref={formRef} className="hidden">
       <input type="hidden" name="account" value={accountId} />
       <input type="hidden" name="claim" value={claimId} />
