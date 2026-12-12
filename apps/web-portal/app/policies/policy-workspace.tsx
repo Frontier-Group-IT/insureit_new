@@ -565,15 +565,15 @@ export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManage
         <table className="w-full min-w-[1190px] table-fixed text-left text-[11px] text-[#252944]">
           <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
             <tr>
-              <th className="w-[170px] px-3 py-2">Policy / Product</th>
-              <th className="w-[165px] px-2 py-2">Customer</th>
-              <th className={`w-[185px] px-2 py-2 ${business === "Life" || business === "Health" ? "text-left" : "text-center"}`}>{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>
-              <th className="w-[100px] px-2 py-2 text-center">Insurer</th>
-              <th className="w-[145px] px-2 py-2">Validity</th>
-              <th className="w-[98px] px-2 py-2">Status</th>
-              <th className="w-[105px] px-2 py-2 text-right">Insured Value</th>
-              <th className="w-[105px] px-2 py-2 text-right">Gross Premium</th>
-              <th className="w-[120px] px-2 py-2">Source</th>
+              <th className="w-[140px] px-3 py-2">Policy / Product</th>
+              <th className="w-[155px] px-2 py-2">Customer</th>
+              <th className="w-[180px] px-2 py-2 text-center">{business === "Life" || business === "Health" ? "Policy No." : "Risk / Asset"}</th>
+              <th className="w-[75px] px-2 py-2 text-center">Insurer</th>
+              <th className="w-[160px] px-2 py-2">Validity</th>
+              <th className="w-[115px] px-2 py-2">Status</th>
+              <th className="w-[115px] px-2 py-2 text-right">Insured Value</th>
+              <th className="w-[115px] px-2 py-2 text-right">Gross Premium</th>
+              <th className="w-[138px] px-2 py-2">Source</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EEF2F6]">
@@ -683,10 +683,13 @@ function InsurerLogoCell({ insurerName }: { insurerName: string | null | undefin
   );
 }
 
+// Display-scale transparent crop from the user-supplied blue/gold family-protection reference.
+const LIFE_REGISTER_ARTWORK="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAMAAAApWqozAAAAwFBMVEUAAQIeT2bl5eUMMk2goqNZZGEDHTVtiaCkj2MbYYtac4zt3KrRqmD5+vqltccuYI6yydkAFGWKel7Iu6MEMVEEXqMFM1IAGDEAZ3Jostb08vUBGzIcS20ZYo0zj6x3hndYoanq7fVSZ5ZNbpZkiq0PTncyj7QA//9mWDxqhqFRtM9xxOmmq7eImraKqsvwyW4AAP8/Rj9IYX9lk8GzgT6qqlW6lWaGpL+1wLK///+zyebdrW7Av8D//3///6r/4Ke5PO4MAAAAQHRSTlMA/f79/v78/v/5/f3/CPyn/g3//14NlpoL/l5TpVjc/w2PDKpKSFcB/5pf+xyamP8B/6yr/wOuef8EtEX/AgNdcdMqogAAAwdJREFUeNqllYdy2zAMhrlAUqQiy5IdZ49mNGmapHuP93+r/gAlOU7X9Yo7SyLxEQR+ULJS/2Fbz+Vy/gS35V/QLVz2bpPW+uDizzijW3tNqHSxw9/jb78yatas1tUhlp/8HPQbX05Nu7tGmS740w30Iy6f3z1GC365gUuq33Pf7Ab9C6uOnm1NuUtVBlGBEmyiqBiCM74sLFJltCI6jrARpxj7nJ0jiX6p1A4nAfTmqNJ07Aws9+ImiplHOfeSXDVbqhdKcVzURa74YI53xzDf13Ws6/q45L7cUXvmZreqmM01koCvvo9Uhp0kHetS+AGaGyrWK5gch4o68BHDrlRL9CaWKpbqVqQlkzuiNZ3zUKi1XGpJZKbOBA5mUkEznWse2mI6xgGeCfwhF5+2RYm6W7PWdnE4WAVGpOJLrYF0kq2dcKpl14sRjsUTWGpT0oF4Tj+EdwDzzrmTaS2scRxUWtQOsJ5guPqHsHPrdYmnuUA7wjIc4d65wNHKuuTx7CI7t9UmjJydcz2evZYtegJMPW3AKIFv3oJ15L0mS/zowPooge1ihG2ZSBwtOjlU6A32834M/ADWETNuEMMNN9wbjcBekPkEW4pDTSM8LoFuVrdpDUNZS1dD4CyYc91Av7SepbeqwFr0vMKUEe1KbZK5M8F78W+rQefWGI5vqBedcfZjeVmwifMeD5qVUzMWGCPCeg6GJDozFYiZlqxksRhhLs0HU/bv8lQoNmkkOTRyoeY4/KwFphJ+AscJJVEvYAPtIcZcvRY4tIUudbkJ5qNEBsJ5zx+Zu0ra3PChbxjqaJBOUBOQYkAjBf4kkX1ynIlrSx++iHZ4bEJqm4TD4lcMnwbLhwW0KMVrSuoYti6ExqXkR1idMwpLcDROcPkkISzYkEiLW1h0fOUHGjybw+mBkA3IxC8ufHafQaX4f2m7nLwkBhotNi1QPb7gi+nDz2vmC1mgdaG95dqGqHYxL3EnWhbsryylgLTRU4bBrlb7a2KTR1Yn5+/vrrcPrs9eHSz2H3v/wX4AS7gsOebQ5i4AAAAASUVORK5CYII=";
+
 function RiskAssetCell({ policy }: { policy: PolicyRow }) {
   const line=policyBusinessLine(policy);
   const artwork=policyCategoryArtwork(line,policyCategory(policy));
-  return <OperationsArtworkCell artwork={line==="Motor" && policy.vehicles ? <OperationsVehicleArtwork scope="policy" id={policy.id} type={policy.vehicles.vehicle_type}/> : artwork ? <PolicyCategoryImage src={artwork} label={`${line} insurance category`}/> : null}>
+  return <OperationsArtworkCell artwork={line==="Motor" && policy.vehicles ? <OperationsVehicleArtwork scope="policy" id={policy.id} type={policy.vehicles.vehicle_type}/> : line==="Life" ? <span role="img" aria-label="Life insurance category" title="Life insurance category" className="inline-block h-11 w-11 shrink-0" style={{backgroundImage:`url("${LIFE_REGISTER_ARTWORK}")`,backgroundSize:"contain",backgroundPosition:"center",backgroundRepeat:"no-repeat"}}/> : artwork ? <PolicyCategoryImage src={artwork} label={`${line} insurance category`}/> : null}>
     <div className="min-w-0" title={riskAssetPrimary(policy)}>
       <p className={`truncate font-semibold text-[#334155] ${line === "Motor" ? "font-mono" : ""}`}>{riskAssetPrimary(policy)}</p>
       {riskAssetSecondary(policy) ? <p className="truncate text-[8.5px] leading-3.5 text-[#7C899B]">{riskAssetSecondary(policy)}</p> : null}
