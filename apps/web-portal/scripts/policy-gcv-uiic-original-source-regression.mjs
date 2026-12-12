@@ -64,9 +64,10 @@ rejected({...valid,pages:[replace("HP / Cubic Capacity","Engine CC")]},"uiic_sch
 rejected({...valid,pages:[replace("6702 35000","6703 35000")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[wrapped.replace("2026 6702","2026 6703")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[wrapped.replace("2026 6702","6702")]},"uiic_schedule_cc_gvw_row_ambiguous");
-rejected({...valid,pages:[wrapped.replace("35000","999999")]},"uiic_schedule_cc_gvw_row_ambiguous");
+rejected({...valid,pages:[wrapped.replace("35000","999999")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[wrapped.replace("35000","6702")]},"uiic_schedule_cc_gvw_value_conflict");
-rejected({...valid,pages:[wrapped+"\nFully Built / Diesel 6702 40000 2 Public"]},"uiic_schedule_cc_gvw_row_ambiguous");
+rejected({...valid,pages:[wrapped.replace("Insured\'s Declared Value",
+ "Fully Built / Diesel 6702 40000 2 Public\\nInsured\'s Declared Value")]},"uiic_schedule_cc_gvw_row_ambiguous");
 
 rejected({...valid,pages:[replace("6702 35000","6702 6702")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[replace("35000 2 Public",
