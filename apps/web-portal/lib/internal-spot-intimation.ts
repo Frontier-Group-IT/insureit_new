@@ -1,3 +1,5 @@
+import { readDriverInjury } from "./customer-spot-driver-injury";
+
 export type InternalSpotIntimationDetails = {
   incident_at: string | null;
   spot_intimation_at: string | null;
@@ -43,21 +45,22 @@ export function readInternalSpotIntimationDetails(rows: StageDetailLike[], claim
   spot_intimation_at?: string | null;
   accident_location?: string | null;
   accident_description?: string | null;
+  customer_driver_injury?: unknown;
 }) {
   const row = rows.find((item) => item.details?.milestone_key === "spot_intimation" || typeof item.details?.spot_intimation_at === "string" || typeof item.details?.incident_at === "string");
   const details = row?.details ?? {};
-  // Rows arrive newest first. A newer remarks-only event overlays only injury fields.
   const injuryRow = rows.find((item) => item === row || item.details?.milestone_key === "spot_intimation_remarks");
   const injury = injuryRow?.details ?? details;
+  const customerInjury = readDriverInjury(claim.customer_driver_injury);
   const description = claim.accident_description ?? stringValue(details.accident_description) ?? null;
   return {
     incident_at: claim.accident_at ?? stringValue(details.incident_at) ?? stringValue(details.accident_at) ?? null,
     spot_intimation_at: claim.spot_intimation_at ?? stringValue(details.spot_intimation_at),
     driver_name: storedOrFallback(details, "driver_name", legacyDriverName(description)),
     driver_phone: storedOrFallback(details, "driver_phone", legacyDriverPhone(description)),
-    driver_injured: boolValue(injury.driver_injured),
-    driver_deceased: boolValue(injury.driver_deceased),
-    driver_injury_remarks: stringValue(injury.driver_injury_remarks),
+    driver_injured: boolValue(injury.driver_injured) ?? customerInjury?.driver_injured ?? null,
+    driver_deceased: boolValue(injury.driver_deceased) ?? customerInjury?.driver_deceased ?? null,
+    driver_injury_remarks: typeof injury.driver_injured === "boolean" ? stringValue(injury.driver_injury_remarks) : customerInjury?.driver_injury_remarks ?? stringValue(injury.driver_injury_remarks),
     location: claim.accident_location ?? storedOrFallback(details, "location", storedOrFallback(details, "accident_location", null)),
     accident_description: description
   } satisfies InternalSpotIntimationDetails;

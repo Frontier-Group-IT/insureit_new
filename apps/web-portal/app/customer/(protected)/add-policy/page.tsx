@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck, UploadCloud } from "lucide-react";
+import { UploadCloud } from "lucide-react";
+import Image from "next/image";
 import { PolicyHeroVehicle, PolicyManufacturerIcon, PolicyInsurerIcon, PolicyInsurerField, PolicyVehiclePicker, PolicyVehicleDetails } from "./policy-hero-selection";
 import { OptionalPolicyAmount, PolicyCopyDropzone } from "./policy-reference-fields";
 import styles from "./add-policy-reference.module.css";
@@ -91,7 +92,7 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
     <CustomerPolicySaveForm action={save} accountId={account.id}>
       <input type="hidden" name="account" value={account.id}/>
       <header className={styles.pageHeader}>
-        <h1><span className={styles.heroIcon}><ShieldCheck size={24}/></span>Add Policy</h1>
+        <h1><span className={styles.heroIcon}><Image src="/assets/customer-add-policy-blue-clipboard.svg" alt="" width={38} height={38} className={styles.headerArtwork}/></span>Add Policy</h1>
         <Link href={{ pathname: "/customer/policies", query: { account: account.id } }} className={styles.back}>Back</Link>
       </header>
       <div className={styles.topLayout}>
@@ -108,10 +109,6 @@ export default async function AddCustomerPolicy({ searchParams }: { searchParams
           </section>
         </div>
       </div>
-      <nav aria-label="Policy form sections" className={styles.steps}>
-        <a href="#policy-step-details"><b>1</b>Policy Details</a><span aria-hidden="true"/>
-        <a href="#policy-step-coverage"><b>2</b>Coverage &amp; Premium</a>
-      </nav>
       <div className={styles.grid}>
         <section id="policy-step-details" className={styles.card}>
           <h2 className={`${styles.heading} ${styles.insuranceHeading}`}><span><PolicyInsurerIcon companies={companies.data||[]}/></span>Insurance Details</h2>

@@ -5,23 +5,26 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { CustomerErrorDialog } from "@/components/customer-portal/customer-error-dialog";
+import type { DriverInjury } from "@/lib/customer-spot-driver-injury";
 import type { SpotDraftFields, SpotDraftResult } from "./draft-actions";
 
 export type SpotSaveState = { error: string | null; destination?: string };
 const initialState: SpotSaveState = { error: null };
 
-export function SpotIntimationSaveForm({ action, children, cancelHref, evidence, draftKey, serverDraft, saveServerDraft }: {
+export function SpotIntimationSaveForm({ action, children, cancelHref, evidence, draftKey, serverDraft, saveServerDraft, driverInjury }: {
   action: (state: SpotSaveState, form: FormData) => Promise<SpotSaveState>;
   children: React.ReactNode;
   cancelHref: string;
   evidence?: React.ReactNode;
   draftKey: string;
   editMode?: boolean;
+  driverInjury?: DriverInjury | null;
   serverDraft?: { fields: SpotDraftFields; updatedAt: string } | null;
   saveServerDraft?: (fields: SpotDraftFields) => Promise<SpotDraftResult>;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [injuryVisible, setInjuryVisible] = useState(driverInjury?.driver_injured === true);
   const formRef = useRef<HTMLFormElement>(null);
   const restoredDraftKey=useRef<string|null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
   const [syncState, setSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   const storageKey = "insureit:customer-spot-draft:" + draftKey;
-  const fieldNames = ["accidentDate", "accidentTime", "spotDate", "spotTime", "driver", "phone", "location"] as const;
+  const fieldNames = ["accidentDate", "accidentTime", "spotDate", "spotTime", "driver", "phone", "location", "driverInjured", "driverDeceased", "driverInjuryRemarks"] as const;
 
   // File upload redirects to this page; preserve the unsaved fields for this claim.
   useEffect(() => {
@@ -78,10 +81,13 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
       for (const name of fieldNames) {
         const input = form.elements.namedItem(name);
         if (input instanceof HTMLInputElement && typeof values[name] === "string") {
-          input.value = values[name];
+          if (input.type === "checkbox") {
+            input.checked = values[name] === "true";
+            if (name === "driverInjured") setInjuryVisible(input.checked);
+          } else input.value = values[name];
           // The date picker renders a controlled DD/MM/YYYY display.
           if (input.type === "date") input.dispatchEvent(new CustomEvent("customer-spot-draft-restore", { detail: values[name] }));
-        }
+        } else if (input instanceof HTMLTextAreaElement && typeof values[name] === "string") input.value = values[name];
       }
     } catch {
       // Browser storage restrictions must not block claim entry.
@@ -94,8 +100,9 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
     const fields = {} as SpotDraftFields;
     for (const name of fieldNames) {
       const input = form.elements.namedItem(name);
-      fields[name] = input instanceof HTMLInputElement ? input.value : "";
+      fields[name] = input instanceof HTMLInputElement ? (input.type === "checkbox" ? String(input.checked) : input.value) : input instanceof HTMLTextAreaElement ? input.value : "";
     }
+    if (fields.driverInjured !== "true") { fields.driverDeceased="false"; fields.driverInjuryRemarks=""; }
     return fields;
   };
   const saveDraft = () => {
@@ -144,6 +151,10 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
     clearInvalidHighlight();
     const currentForm = event.currentTarget;
     const payload = new FormData(currentForm);
+    if (payload.get("driverInjured") === "true" && !String(payload.get("driverInjuryRemarks") ?? "").trim()) {
+      setDialogError("Enter remarks / description for the driver injury.");
+      return;
+    }
     setPending(true);
     setDialogError(null);
     let navigating = false;
@@ -165,6 +176,20 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
     }
   }} onInput={(event) => { if (event.target === highlightedElement.current || highlightedElement.current?.contains(event.target as Node)) clearInvalidHighlight(); queueSync(); }} onChange={queueSync} onBlurCapture={() => { if (syncTimer.current) clearTimeout(syncTimer.current); syncDraft(); }} aria-busy={pending} className="rounded-2xl border border-[#DBE4F0] bg-white p-4 shadow-[0_6px_24px_rgba(20,58,100,.04)] sm:p-5">
     {children}
+    <div className="mt-1 flex min-h-14 flex-col gap-3 rounded-lg border border-[#D9E3F0] bg-[#F5F7FB] px-3 py-2.5 lg:flex-row lg:items-center">
+      <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51]">
+        <input name="driverInjured" type="checkbox" value="true" defaultChecked={driverInjury?.driver_injured === true} onChange={event=>{setInjuryVisible(event.currentTarget.checked); if(!event.currentTarget.checked){const death=formRef.current?.elements.namedItem("driverDeceased");const remarks=formRef.current?.elements.namedItem("driverInjuryRemarks");if(death instanceof HTMLInputElement)death.checked=false;if(remarks instanceof HTMLTextAreaElement)remarks.value="";}}} className="h-4 w-4 accent-[#6552D9]"/> Is the driver injured?
+      </label>
+      <div className={injuryVisible ? "flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:items-center" : "hidden"}>
+        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51] lg:border-l lg:border-[#D9E3F0] lg:pl-4">
+          <input name="driverDeceased" type="checkbox" value="true" defaultChecked={driverInjury?.driver_deceased === true} className="h-4 w-4 accent-[#6552D9]"/> Death
+        </label>
+        <label className="min-w-0 flex-1">
+          <span className="mb-1 block text-[11px] font-bold uppercase text-[#245BB2]">Remarks / Description <span className="text-rose-500">*</span></span>
+          <textarea name="driverInjuryRemarks" required={injuryVisible} maxLength={2000} defaultValue={driverInjury?.driver_injury_remarks ?? ""} placeholder="Enter details about the incident..." rows={2} className="block min-h-[60px] w-full rounded-md border border-[#CAD8EA] bg-white px-3 py-2 text-[13px] text-[#193659] outline-none focus-visible:ring-2 focus-visible:ring-[#DCEBFF]"/>
+        </label>
+      </div>
+    </div>
     </form>
     {evidence}
     <div className="rounded-2xl border border-[#DBE4F0] bg-white p-2.5 sm:p-3"><div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">

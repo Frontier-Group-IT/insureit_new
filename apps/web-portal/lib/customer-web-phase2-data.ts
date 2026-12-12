@@ -123,6 +123,7 @@ export type CustomerClaimRow = {
   accident_at: string | null;
   spot_intimation_at: string | null;
   accident_description: string | null;
+  customer_driver_injury?: unknown;
   accident_location: string | null;
   policy_service_source: "sibl" | "external" | null;
   claim_service_mode: "broker_managed" | "self_managed" | null;
