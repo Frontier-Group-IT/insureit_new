@@ -96,5 +96,5 @@ assert.match(spotLayout,/Spot Intimation Date &amp; Time/,"Spot intimation date 
 assert.doesNotMatch(spotLayout,/Back to Start Claim/,"Back to Start Claim must stay removed");
 assert.doesNotMatch(spotLayout,/Your details will be securely submitted/,"Remove footer helper");
 assert.match(compactSaveForm,/rounded-2xl border border-\[#DBE4F0\] bg-white p-2\.5 sm:p-3/,"Cancel and Save must be inside a compact action section");
-assert.match(compactSaveForm,/<\/form>\s*\{evidence\}\s*<div className="rounded-2xl border border-\[#DBE4F0\] bg-white p-2\.5 sm:p-3">[\s\S]*?<Link href=\{cancelHref\}[\s\S]*?<button type="submit" form="customer-spot-intimation-form"/,"Independent evidence must precede the action section while Cancel and Save retain their original targets");
+assert.match(compactSaveForm,/<\/form>\s*\{evidence\}\s*\{activity\}\s*<div className="rounded-2xl border border-\[#DBE4F0\] bg-white p-2\.5 sm:p-3">[\s\S]*?<Link href=\{cancelHref\}[\s\S]*?<button type="submit" form="customer-spot-intimation-form"/,"Independent evidence must precede the action section while Cancel and Save retain their original targets");
 console.log("Compact stage 1 and 3 document and incident layout regression passed.");

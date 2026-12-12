@@ -91,16 +91,16 @@ export function CustomerClaimMultipleUpload({claimId,accountId,stage,documents,a
       setUploading(false);
     }
   }
-  return <div className={`rounded-xl border-2 border-dashed border-[#C5D8ED] bg-white ${pairedLayout && compactPairedLayout ? "min-h-[64px] p-2 flex flex-col justify-center" : pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-3"}`}>
+  return <div className={`rounded-xl border border-[#E2EAF4] bg-white ${pairedLayout && compactPairedLayout ? "min-h-[64px] p-2 flex flex-col justify-center" : pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-3"}`}>
     <CustomerErrorDialog title="Document upload failed" message={errorNotice} onClose={()=>setErrorNotice(null)}/>
 
-    <input ref={picker} type="file" name="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.webm,.m4a,.ogg" className="sr-only" aria-label="Select multiple claim documents" disabled={!allowUpload || uploading} onChange={event=>{const files=Array.from(event.currentTarget.files||[]);event.currentTarget.value="";void uploadFiles(files);}}/>
+    <input ref={picker} type="file" name="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.webm,.m4a,.ogg" className="sr-only" aria-label="Select multiple claim documents" title="Upload multiple documents" disabled={!allowUpload || uploading} onChange={event=>{const files=Array.from(event.currentTarget.files||[]);event.currentTarget.value="";void uploadFiles(files);}}/>
     <div className="flex min-w-0 items-center gap-2">
       <button type="button" onClick={()=>shownDocuments.length?setExpanded(v=>!v):openPicker()}
         aria-expanded={shownDocuments.length?expanded:undefined} aria-controls={shownDocuments.length?documentListId:undefined}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-[#EDF4FF] focus-visible:outline-2 focus-visible:outline-[#1769DC]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#E5F0FF] text-[#1952A1]"><Files className="h-6 w-6" aria-hidden="true"/></span>
-        <span className="min-w-0 flex-1"><strong className="block text-[12px] text-[#102A52]">Upload multiple documents</strong>
+        <span className="min-w-0 flex-1"><strong className="block text-[12px] text-[#102A52]">Multi Document</strong>
           <small className="text-[11px] font-semibold text-[#087A57]">{shownDocuments.length} {shownDocuments.length===1?"document":"documents"} uploaded</small>
         </span>
         {shownDocuments.length?(expanded?<ChevronUp className="h-4 w-4 shrink-0 text-[#1952A1]" aria-hidden="true"/>:<ChevronDown className="h-4 w-4 shrink-0 text-[#1952A1]" aria-hidden="true"/>):null}

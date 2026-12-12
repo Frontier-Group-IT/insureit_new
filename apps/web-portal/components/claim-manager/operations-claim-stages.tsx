@@ -28,6 +28,7 @@ type Props = {
   insurerClaimNo?: string | null;
   details: StageDetail[];
   spotContent: ReactNode;
+  inlineStageOneAttachments?: boolean;
   activityContent?: ReactNode;
   claimIntimationContent: ReactNode;
   billDocuments?: WorkshopBillDocument[];
@@ -181,7 +182,7 @@ function nextStageLabelFor(stageKey: StageKey) {
   return nextKey ? stages.find((stage) => stage.key === nextKey)?.label ?? "next stage" : "claim completion";
 }
 
-export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false }: Props) {
+export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false }: Props) {
   const router = useRouter();
   const [spotRemarkOverride, setSpotRemarkOverride] = useState<{ claimId:string; value:string } | null>(null);
   const savedSpotRemark = spotRemarkOverride?.claimId === claimId ? spotRemarkOverride.value : spotDetails?.driver_injury_remarks ?? "";
@@ -383,9 +384,9 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               onInvalidField={(message) => setErrorNotice(message)}
             />
             <div className="mt-3">{spotContent}</div>
-            {!partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <OperationsClaimStageOneAttachments claimId={claimId} /> : null}
+            {!inlineStageOneAttachments && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <OperationsClaimStageOneAttachments claimId={claimId} /> : null}
 
-            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
+            {!inlineStageOneAttachments ? (            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
                 disabled={spotSubmitting}
@@ -403,7 +404,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                 forcePending={spotSubmitting}
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
-            </div>
+            </div>) : null}
           </>
         ) : null}
 
@@ -504,6 +505,25 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       </div>
 
       <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim())} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable ? persistSpotRemark : undefined) : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
+      {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
+              <button
+                type="button"
+                disabled={spotSubmitting}
+                onClick={() => {
+                  try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
+                  setErrorNotice(null);
+                  router.push(partnerManagedJourney ? "/partner/claims" : "/claims");
+                }}
+                className="rounded-lg border border-[#B8C5D6] bg-white px-4 py-2 text-[11px] font-semibold text-[#071D49] disabled:opacity-50"
+              >Cancel</button>
+              <FormSubmitButton
+                form="spot-intimation-form"
+                label="Save Details"
+                pendingLabel="Saving..."
+                forcePending={spotSubmitting}
+                className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div></div> : null}
       <ClaimStageErrorDialog
         message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
           ? "Please verify all pending Stage 1 documents\nbefore continuing to Spot Status."

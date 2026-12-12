@@ -4,12 +4,12 @@ import { useState } from "react";
 import type { CustomerClaimFile } from "./customer-claim-compact-document";
 import { CustomerSpotAttachmentDelete } from "./customer-spot-attachment-delete";
 
-export function CustomerClaimSavedVoiceNotes({ documents, accountId, claimId, allowDelete }: {
-  documents: CustomerClaimFile[]; accountId: string; claimId: string; allowDelete: boolean;
+export function CustomerClaimSavedVoiceNotes({ documents, accountId, claimId, allowDelete, onDeleted }: {
+  documents: CustomerClaimFile[]; accountId: string; claimId: string; allowDelete: boolean; onDeleted?:(id:string)=>void;
 }) {
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const audioDocs = documents.filter(file =>
-    ["incidentvoicenote","audio","voicenote","incidentaudio"].includes(
+    ["incidentvoicenote","audio","voicenote","incidentaudio","accidentaudio"].includes(
       file.document_type.toLowerCase().replace(/[^a-z0-9]/g,"")
     ) && !deletedIds.includes(file.id));
   if (!audioDocs.length) return null;
@@ -26,7 +26,7 @@ export function CustomerClaimSavedVoiceNotes({ documents, accountId, claimId, al
       {allowDelete && file.verification_status === "pending" ?
         <CustomerSpotAttachmentDelete accountId={accountId} claimId={claimId}
           documentId={file.id} fileName={file.file_name || "Voice note"}
-          onDeleted={id => setDeletedIds(prev => [...prev,id])}/> : null}
+          onDeleted={id => {setDeletedIds(prev => [...prev,id]);onDeleted?.(id);}}/> : null}
     </div>)}
   </div>;
 }

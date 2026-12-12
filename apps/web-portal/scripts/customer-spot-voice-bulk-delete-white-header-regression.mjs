@@ -65,3 +65,7 @@ assert.match(action, /\.eq\("id", file\.id\)\.eq\("claim_id", claim\.id\)\.eq\("
 assert.match(action, /\.eq\("document_type", file\.document_type\)\.eq\("verification_status", "pending"\)/, "Operations verification races block deletion.");
 assert.match(action, /type === "finalworkshopbill"/, "Billing deletion is restricted to final workshop bills.");
 console.log("Customer Spot voice-note placement, bulk delete guards, and white header icons passed.");
+
+assert.ok(voice.includes("hasSavedVoice ?") && voice.includes("aria-label=\"Record Voice\""));
+assert.ok(evidence.includes("Number(documents.some(doc=>match(doc.document_type,b.type)))"));
+assert.ok(completed.includes("voiceNote={<CustomerClaimVoiceRecorder documents={spotDocuments}"));

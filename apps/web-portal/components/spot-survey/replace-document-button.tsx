@@ -15,6 +15,7 @@ import { createSupabaseBrowserClient } from "@/lib/auth";
 const bucketName = "claim-documents";
 const maxDocumentSizeBytes = 5 * 1024 * 1024;
 const maxVideoSizeBytes = 50 * 1024 * 1024;
+const audioMimeTypes = new Set(["audio/mp4","audio/x-m4a","audio/m4a","audio/webm","audio/ogg"]);
 const documentMimeTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 const videoMimeTypes = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-matroska", "video/x-msvideo"]);
 
@@ -38,7 +39,8 @@ export function ReplaceDocumentButton({ claimId, documentId, documentType, label
   const isReplaceAction = actionLabel === "Replace";
   const isUploadAction = actionLabel === "Upload";
   const isVideoDocument = documentType.toLowerCase().includes("video");
-  const acceptedFileTypes = isVideoDocument
+  const isAudioDocument = documentType === "Incident Voice Note";
+  const acceptedFileTypes = isAudioDocument ? "audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg,.m4a,.ogg,.webm" : isVideoDocument
     ? "video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.webm,.mkv,.avi"
     : "image/jpeg,image/png,image/webp,application/pdf";
 
@@ -183,7 +185,7 @@ export function ReplaceDocumentButton({ claimId, documentId, documentType, label
               <span className="mt-2 block text-[13px] font-semibold text-[#071D49]">{isDragging ? "Drop files here" : "Drag & drop files here"}</span>
               <span className="block text-[12px] text-[#68758A]">or</span>
               <span className="mt-1 inline-flex h-8 items-center rounded-md bg-[#071D49] px-5 text-[12px] font-semibold text-white">{isReplaceAction ? "Select File" : "Select Files"}</span>
-              <span className="mt-2 block text-[10px] text-[#68758A]">{isVideoDocument ? "Supported formats: MP4, MOV, WEBM, MKV, AVI (Max size 50MB)" : "Supported formats: JPG, PNG, PDF (Max size 5MB)"}</span>
+              <span className="mt-2 block text-[10px] text-[#68758A]">{isAudioDocument ? "Supported formats: M4A, MP4 audio, WEBM, OGG (Max size 5MB)" : isVideoDocument ? "Supported formats: MP4, MOV, WEBM, MKV, AVI (Max size 50MB)" : "Supported formats: JPG, PNG, PDF (Max size 5MB)"}</span>
             </span>
           </label>
 
@@ -237,6 +239,10 @@ function validateSelectedFile(documentType: string, file: File) {
     return "Invalid file. Please choose another file.";
   }
 
+  if (documentType === "Incident Voice Note") {
+    if (!audioMimeTypes.has(file.type) && !(!file.type && /\.(m4a|mp4|webm|ogg)$/i.test(file.name))) return "Please choose a supported audio recording.";
+    return file.size > maxDocumentSizeBytes ? "Voice notes must be 5 MB or smaller." : null;
+  }
   const expectedVideo = documentType.toLowerCase().includes("video");
   const actualVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|mkv|avi)$/i.test(file.name);
   if (expectedVideo !== actualVideo) {
