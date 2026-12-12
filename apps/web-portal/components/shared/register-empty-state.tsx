@@ -6,9 +6,9 @@ import type { ReactNode } from "react";
 export const EMPTY_STATE_ARTWORK = "/assets/3D%20Blue%20Clipboard%20Inspection%20Icon.png";
 
 const REGISTER_ARTWORK = {
-  policies: "/assets/Comprehensive%20Insurance%20Coverage%20Emblem.png",
+  policies: "/assets/Glossy%20Insurance%20Shield%20and%20Protection%20Icons%20%281%29.png",
   vehicles: "/assets/Glossy%20Blue%20Vehicle%20Badge%20Icon.png",
-  claims: "/assets/Claims%20Insurance%20Dashboard.png",
+  claims: "/assets/Glossy%203D%20Insurance%20Claims%20Centre.png",
 } as const;
 
 export function RegisterEmptyState({
