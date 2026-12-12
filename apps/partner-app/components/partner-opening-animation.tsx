@@ -38,7 +38,8 @@ const CAROUSEL_STEP_MS = 1400;
 const CAROUSEL_MOVE_MS = 950;
 const CARD_STEP = 82;
 const CARD_WIDTH = 70;
-const ROAD_FLOW_MS = 3000;
+// Faster optical movement; retain the existing fixed Suzuki and original road artwork.
+const ROAD_FLOW_MS = 2000;
 let playedInThisRuntime = false;
 
 function ArtworkIcon({
