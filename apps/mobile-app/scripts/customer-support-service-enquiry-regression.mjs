@@ -19,8 +19,16 @@ if (failed.length) {
 }
 console.log('Customer support -> Service Enquiries regression passed.');
 
-const appReport = raise.slice(raise.indexOf("{reportKind === 'app' ? <View"), raise.indexOf('</View> : <>'));
+const reportStart = raise.indexOf("{reportKind ? <View style={reportStyles.card}>");
+const reportEnd = raise.indexOf('</View> : <>', reportStart);
+if (reportStart < 0 || reportEnd < reportStart) throw new Error('Both recognized report modes must use one shared reference layout');
+const appReport = raise.slice(reportStart, reportEnd);
 const referenceChecks = [
+  [raise.includes("reportMode === 'app' || reportMode === 'fraud' ? reportMode : null"), 'Only app and fraud modes select the shared report form'],
+  [raise.includes("reportKind === 'fraud' ? 'Report suspicious activity' : 'Report a Problem'"), 'Fraud and app retain distinct page titles'],
+  [appReport.includes(`reportKind === 'fraud' ? "Describe the suspicious activity and what happened." : "Describe what happened and how to reproduce the issue"`), 'Fraud-specific helper text and existing app helper retained'],
+  [raise.includes("reportKind === 'fraud' ? '[Fraud report] ' : '[App problem] '") && raise.includes('reportKind, platform: Platform.OS'), 'Fraud and app report metadata and subject prefixes remain distinct'],
+  [raise.includes("category: reportKind ? 'other' : category") && raise.includes('reportKind ? null : claims.find'), 'Both report modes retain existing claim-free routing'],
   [appReport.includes('reportSteps.map') && appReport.includes('reportStyles.connector'), 'App report has connected four-step progress'],
   [raise.includes("['Priority', 'Subject', 'Details', 'Attachment'] as const"), 'Reference progress labels retained'],
   [appReport.includes("(['low', 'medium', 'high'] as const)") && appReport.includes('setPriority(item)') && appReport.includes('selected: active'), 'Priority buttons preserve selection and accessibility'],
@@ -34,7 +42,7 @@ const referenceChecks = [
 ];
 const referenceFailed = referenceChecks.filter(([ok]) => !ok).map(([, message]) => message);
 if (referenceFailed.length) throw new Error(referenceFailed.join('\n'));
-console.log('Customer Report a Problem reference layout and unchanged handler contracts passed.');
+console.log('Customer app and fraud report shared reference layout and unchanged handler contracts passed.');
 
 const attachmentChecks = [
   [appReport.includes('Tap to replace file') && appReport.includes('Tap to upload a file'), 'Upload remains a distinct select/replace control'],
@@ -49,4 +57,4 @@ const attachmentChecks = [
 ];
 const attachmentFailed = attachmentChecks.filter(([ok]) => !ok).map(([, message]) => message);
 if (attachmentFailed.length) throw new Error(attachmentFailed.join('\n'));
-console.log('Customer app report local attachment controls regression passed.');
+console.log('Customer app and fraud report local attachment controls regression passed.');
