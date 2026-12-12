@@ -4,6 +4,7 @@ import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 export function PolicyIntakeEmptyState() {
   return (
     <RegisterEmptyState
+      kind="policies"
       title="No policy intakes found"
       description="There are no records for the selected filters. Try changing the search, lead source, detail status, date range, or status view."
     />
