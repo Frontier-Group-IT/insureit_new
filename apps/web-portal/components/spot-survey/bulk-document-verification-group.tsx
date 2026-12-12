@@ -56,7 +56,7 @@ type ClaimContext = {
   policies: { start_date?: string | null; end_date?: string | null } | null;
 };
 
-export function BulkDocumentVerificationGroup({ item, claim, verifications }: { item: BulkDocumentGroupItem; claim: ClaimContext; verifications: VerificationRow[] }) {
+export function BulkDocumentVerificationGroup({ item, claim, verifications, hideUpload = false, showAudioPlayer = false }: { item: BulkDocumentGroupItem; claim: ClaimContext; verifications: VerificationRow[]; hideUpload?:boolean; showAudioPlayer?:boolean }) {
   const selectableIds = useMemo(
     () => item.documents
       .filter((document) => !isDocumentVerified(document, verifications) && (document.verification_status !== "rejected" || isLegacyAdditionalUpload(document)))
@@ -121,7 +121,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
 
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly />
+          {!hideUpload ? <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly /> : null}
           {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
           {allVerified && hasMultipleFiles ? (
             <button
@@ -178,6 +178,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
                   verified={verified}
                   rejected={rejected}
                   selected={selected}
+                  showAudioPlayer={showAudioPlayer}
                   onToggle={() => setSelectedIds((previous) => { const next = new Set(previous); if (next.has(document.id)) next.delete(document.id); else next.add(document.id); return next; })}
                 />
               );
@@ -198,7 +199,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications }: { 
   );
 }
 
-function DocumentFileRow({ item, claim, document, verified, rejected, selected, onToggle }: { item: BulkDocumentGroupItem; claim: ClaimContext; document: DocumentRow; verified: boolean; rejected: boolean; selected: boolean; onToggle: () => void }) {
+function DocumentFileRow({ item, claim, document, verified, rejected, selected, onToggle, showAudioPlayer = false }: { item: BulkDocumentGroupItem; claim: ClaimContext; document: DocumentRow; verified: boolean; rejected: boolean; selected: boolean; onToggle: () => void; showAudioPlayer?:boolean }) {
   const router = useRouter();
   const [reasonOpen, setReasonOpen] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
@@ -249,6 +250,7 @@ function DocumentFileRow({ item, claim, document, verified, rejected, selected, 
         </div>
       </div>
       </div>
+      {showAudioPlayer && document.signedUrl ? <audio controls preload="none" src={document.signedUrl} aria-label={document.file_name} className="mt-2 h-9 w-full max-w-full" /> : null}
       {isReuploadRejected(document) && reasonOpen ? <div id={`rejection-reason-${document.id}`} className="mt-1.5 whitespace-pre-wrap break-words border-t border-red-200 pt-1.5 text-[11px] leading-relaxed text-red-700">{document.rejection_reason || "Please upload a valid replacement."}</div> : null}
       {deleteOpen ? <ClaimDocumentDeleteConfirmation filename={document.file_name} pending={deletePending} onCancel={() => setDeleteOpen(false)} onConfirm={() => void confirmDelete()} /> : null}
       <ClaimStageErrorDialog message={deleteError} onClose={() => setDeleteError(null)} />

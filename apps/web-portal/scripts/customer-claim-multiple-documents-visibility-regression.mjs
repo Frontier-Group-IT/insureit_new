@@ -14,7 +14,7 @@ for (const name of ["Accident Photo","RC Copy","Insurance Copy","Driver Licence"
 assert.match(workspace, /<CustomerClaimMultipleUpload documents=\{multipleDocuments\}/, "Only Other Document bulk uploads belong in the dashed area");
 assert.doesNotMatch(workspace, /<CustomerClaimMultipleFiles/, "Do not render a separate uploaded-documents card");
 assert.doesNotMatch(workspace, /showFilePreview=\{false\}/, "Category cards show their own uploaded filenames.");
-assert.match(workspace, /\(allowUpload \|\| multipleDocuments\.length > 0\)/, "Show bulk files on completed read-only stages even without upload action");
+assert.match(workspace, /\(allowUpload \|\| multipleDocuments\.length > 0 \|\| Boolean\(voiceNote\)\)/, "Show bulk files on completed read-only stages and retain the voice-note paired layout");
 assert.match(workspace, /allowUpload=\{\(allowUpload && item\.type !== "Incident Voice Note"\) \|\| Boolean\(reuploadRequestId/, "Only permit uploads during normal editing or for the exact active re-upload request");
 assert.match(bulk, /data\.set\("type","Other Document"\)/, "Keep bulk document type for Operations verification");
 assert.match(workspace, /multipleDocuments = documents\.filter\(doc => normalize\(doc\.document_type\) === "otherdocument"\)/, "Bulk count excludes RC Copy, Accident Photo, and all other categories");

@@ -11,11 +11,12 @@ import type { SpotDraftFields, SpotDraftResult } from "./draft-actions";
 export type SpotSaveState = { error: string | null; destination?: string };
 const initialState: SpotSaveState = { error: null };
 
-export function SpotIntimationSaveForm({ action, children, cancelHref, evidence, draftKey, serverDraft, saveServerDraft, driverInjury }: {
+export function SpotIntimationSaveForm({ action, children, cancelHref, evidence, activity, draftKey, serverDraft, saveServerDraft, driverInjury }: {
   action: (state: SpotSaveState, form: FormData) => Promise<SpotSaveState>;
   children: React.ReactNode;
   cancelHref: string;
   evidence?: React.ReactNode;
+  activity?: React.ReactNode;
   draftKey: string;
   editMode?: boolean;
   driverInjury?: DriverInjury | null;
@@ -192,6 +193,7 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
     </div>
     </form>
     {evidence}
+    {activity}
     <div className="rounded-2xl border border-[#DBE4F0] bg-white p-2.5 sm:p-3"><div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
       {pending
         ? <span aria-disabled="true" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#B9CBE2] px-6 py-3 text-[13px] font-semibold text-[#9AAAC0] sm:min-w-32">Cancel</span>
