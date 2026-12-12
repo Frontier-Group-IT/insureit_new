@@ -1,4 +1,3 @@
-import {ClaimStageActivityRemarks} from '../../components/claim-stage-activity-remarks';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -279,7 +278,6 @@ export default function SelfManagedMilestoneScreen() {
 
       {loading ? <Text style={styles.loading}>Loading saved details...</Text> : ExternalClaimMilestoneStageBody(key, values, set, milestones, claimId, customerId, focusDocumentType, (y) => setDocumentSectionY((current) => current ?? y))}
 
-      <ClaimStageActivityRemarks key={key} stage={key} status={milestones.find(item=>item.milestone_key===key)?.milestone_status} remarks={milestones.find(item=>item.milestone_key===key)?.details?.customer_visible_remarks}/>
       {documentUploadStage ? <CompactDocumentActionBar
         claimId={claimId}
         step={step}
