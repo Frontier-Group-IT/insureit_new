@@ -183,6 +183,17 @@ function nextStageLabelFor(stageKey: StageKey) {
 
 export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false }: Props) {
   const router = useRouter();
+  const [spotRemarkOverride, setSpotRemarkOverride] = useState<string | null>(null);
+  const savedSpotRemark = spotRemarkOverride ?? spotDetails?.driver_injury_remarks ?? "";
+  const operationsSpotRemarks = !partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney;
+  async function persistSpotRemark(value: string) {
+    const result = await saveOperationsSpotRemarks(claimId, value);
+    if (result.ok) {
+      setSpotRemarkOverride(value);
+      try { const key = `insureit:spot-intimation-draft:${claimId}`; const raw = window.sessionStorage.getItem(key); if (raw) { const draft = JSON.parse(raw); draft.driver_injury_remarks = value; window.sessionStorage.setItem(key, JSON.stringify(draft)); } } catch { /* optional storage */ }
+    }
+    return result;
+  }
   const active = stages.find((stage) => (stage.statuses as readonly string[]).includes(currentStatus));
   const activeIndex = active ? stages.findIndex((stage) => stage.key === active.key) : 0;
   const journeyComplete = ["Claim Complete", "Settled", "Closed"].includes(currentStatus);
@@ -353,6 +364,8 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               active={active ?? stages[0]}
               detail={spotDetail ?? detail}
               spotDetails={spotDetails}
+               synchronizedRemarks={operationsSpotRemarks ? savedSpotRemark : undefined}
+               onRemarksSave={operationsSpotRemarks ? persistSpotRemark : undefined}
               next={managerNext}
               accidentAt={accidentAt}
               spotIntimationAt={spotIntimationAt}
@@ -483,7 +496,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} activity={activityContent} remarks={details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim())} onSave={activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
+      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim())} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable ? persistSpotRemark : undefined) : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
       <ClaimStageErrorDialog
         message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
           ? "Please verify all pending Stage 1 documents\nbefore continuing to Spot Status."
@@ -557,7 +570,7 @@ function formatDisplayDate(value: string) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
-function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, onSubmitStart, onInvalidField }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; onSubmitStart?: () => void; onInvalidField?: (message: string) => void }) {
+function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void }) {
   const [location, setLocation] = useState(spotDetails?.location ?? "");
   const [driverInjured, setDriverInjured] = useState(spotDetails?.driver_injured === true);
   const [driverDeceased, setDriverDeceased] = useState(spotDetails?.driver_deceased === true);
@@ -566,6 +579,12 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
   const [editingRemarks, setEditingRemarks] = useState(!spotDetails?.driver_injury_remarks?.trim());
   const [savingRemarks, setSavingRemarks] = useState(false);
   const remarksLock = useRef(false);
+  useEffect(() => {
+    if (synchronizedRemarks === undefined) return;
+    setSavedRemarks(synchronizedRemarks);
+    setDriverInjuryRemarks(synchronizedRemarks);
+    setEditingRemarks(!synchronizedRemarks.trim());
+  }, [synchronizedRemarks]);
   const formRef = useRef<HTMLFormElement>(null);
   const draftKey = `insureit:spot-intimation-draft:${claimId}`;
   const draftFields = ["incident_at", "incident_time", "spot_intimation_at", "spot_intimation_time", "driver_name", "driver_phone", "location"];
@@ -625,7 +644,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
     if (!value || value.length > 2000) { onInvalidField?.("Enter remarks of 1 to 2000 characters."); return; }
     remarksLock.current = true; setSavingRemarks(true);
     try {
-      const result = await saveOperationsSpotRemarks(claimId, value);
+      const result = await (onRemarksSave ? onRemarksSave(value) : saveOperationsSpotRemarks(claimId, value));
       if (!result.ok) { onInvalidField?.(result.message); return; }
       setSavedRemarks(value); setDriverInjuryRemarks(value); setEditingRemarks(false);
       try { const raw = window.sessionStorage.getItem(draftKey); if (raw) { const draft = JSON.parse(raw); draft.driver_injury_remarks = value; window.sessionStorage.setItem(draftKey, JSON.stringify(draft)); } } catch { /* optional storage */ }
