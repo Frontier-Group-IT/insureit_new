@@ -1,4 +1,3 @@
-import { ClaimStageActivityRemarks } from "@/components/claim-stage-activity-remarks";
 import { readDriverInjury } from "@/lib/customer-spot-driver-injury";
 import "./customer-claim-reference.css";
 import Link from "next/link";
@@ -175,7 +174,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
               })}
             </div>
           ) : milestone?.details && Object.entries(milestone.details).length ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {Object.entries(milestone.details).filter(([,value])=>["string","number","boolean"].includes(typeof value)).map(([key,value])=><div key={key}>
+            {Object.entries(milestone.details).filter(([key,value])=>!["customer_visible_remarks","remarks","remark","stage_remarks","driver_injury_remarks"].includes(key)&&["string","number","boolean"].includes(typeof value)).map(([key,value])=><div key={key}>
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#174EA6]">{key.replace(/_/g," ")}</p>
               <div className="min-h-9 rounded-md border border-[#D9E3F0] bg-white px-3 py-2 text-[12px] font-medium text-[#071D49]">{typeof value==="boolean"?(value?"Yes":"No"):typeof value==="string"&&["true","false","yes","no"].includes(value.trim().toLowerCase())?(["true","yes"].includes(value.trim().toLowerCase())?"Yes":"No"):String(value)}</div>
             </div>)}
@@ -220,6 +219,5 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
       </div>
     ) : null}
     {selected.key==="claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claim.id} accountId={account.id} stage={selected.key} showSaveDetails={false} allowUpload={editMode && external && canEditStage} reuploadDocumentType={selectedRequest?.documentType} reuploadRequestId={selectedRequest?.id} canReusePolicyCopy={canReusePolicyCopy} /> : null}
-    <ClaimStageActivityRemarks hideActivity key={selected.key} stage={selected.key} remarks={milestone?.details?.customer_visible_remarks}/>
   </div>;
 }
