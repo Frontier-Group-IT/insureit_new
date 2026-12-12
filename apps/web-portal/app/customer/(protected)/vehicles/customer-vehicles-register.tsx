@@ -110,7 +110,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
         </div>
       </header>
       {view === "grid" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {visibleRows.length === 0 ? <RegisterEmptyState className="col-span-full" title="No matching vehicles" description="Try another search or filter." /> :
+        {visibleRows.length === 0 ? <RegisterEmptyState kind="vehicles" className="col-span-full" title="No matching vehicles" description="Try another search or filter." /> :
         visibleRows.map(v => {
           const insured = v.status === "active" || v.status === "due";
           const twoWheeler = /^(TWP|TW|2W)/i.test(v.type);
@@ -146,7 +146,7 @@ export function CustomerVehiclesRegister({ accountId, items, initialQuery = "" }
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2EAF5]">
-            {visibleRows.length===0 ? <tr><td colSpan={7}><RegisterEmptyState title="No matching vehicles" description="Try another search or filter." /></td></tr> : visibleRows.map(v => {
+            {visibleRows.length===0 ? <tr><td colSpan={7}><RegisterEmptyState kind="vehicles" title="No matching vehicles" description="Try another search or filter." /></td></tr> : visibleRows.map(v => {
               return <tr key={v.id} role="link" tabIndex={0} aria-label={`View details for vehicle ${v.number}`}
                 onClick={() => openVehicle(v.id)}
                 onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openVehicle(v.id); } }}

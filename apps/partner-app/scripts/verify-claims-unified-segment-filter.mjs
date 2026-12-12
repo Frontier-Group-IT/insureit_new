@@ -23,5 +23,5 @@ const emptyStateChecks = [
   ["summaryAddClaimMotion:", 'Add Claim button remains present'],
 ];
 for (const [fragment, label] of emptyStateChecks) assert.ok(source.includes(fragment), label);
-assert.ok(source.includes("source={PartnerAssets.actions.impactBlue3dCar}"), 'Keep original 3D car artwork');
+assert.ok(source.includes("source={PartnerAssets.emptyStates.noClaims}"), 'Use approved claim PNG artwork');
 console.log('Claims filters, actions, and compact faded empty presentation verified');

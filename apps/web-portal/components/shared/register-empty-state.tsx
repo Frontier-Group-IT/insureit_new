@@ -5,13 +5,21 @@ import type { ReactNode } from "react";
  */
 export const EMPTY_STATE_ARTWORK = "/assets/3D%20Blue%20Clipboard%20Inspection%20Icon.png";
 
+const REGISTER_ARTWORK = {
+  policies: "/assets/Comprehensive%20Insurance%20Coverage%20Emblem.png",
+  vehicles: "/assets/Glossy%20Blue%20Vehicle%20Badge%20Icon.png",
+  claims: "/assets/Claims%20Insurance%20Dashboard.png",
+} as const;
+
 export function RegisterEmptyState({
+  kind,
   title = "No Result Found",
   description,
   action,
   className = "",
   compact = false,
 }: {
+  kind?: keyof typeof REGISTER_ARTWORK;
   title?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
@@ -21,7 +29,7 @@ export function RegisterEmptyState({
   return (
     <div role="status" className={`flex w-full min-w-0 flex-col items-center justify-center px-4 text-center ${compact ? "gap-2 py-6" : "gap-3 py-10 sm:py-12"} ${className}`}>
       <img
-        src={EMPTY_STATE_ARTWORK}
+        src={kind ? REGISTER_ARTWORK[kind] : EMPTY_STATE_ARTWORK}
         alt=""
         aria-hidden="true"
         width={237}

@@ -8,7 +8,7 @@ const shared = read("../components/shared/register-empty-state.tsx");
 
 assert.match(page, /rows\.length \? \(/, "Existing claim cards must remain the populated state.");
 assert.match(page, /claims-motion-empty/, "Empty results must display the illustrated placeholder.");
-assert.match(page, /<RegisterEmptyState compact/, "Use the shared 3D clipboard empty-state illustration.");
+assert.match(page, /<RegisterEmptyState kind="claims" compact/, "Use the shared claim-specific empty-state illustration.");
 assert.match(page, /claims\.length === 0 \? "No claims yet" : "No matching claims"/, "Distinguish no claims from a search/filter with no matches.");
 assert.match(page, /Try another search\./, "Keep search guidance for nonmatching searches.");
 assert.match(page, /Showing \{filtered\.length/, "Keep pagination results and counts unchanged.");
@@ -19,5 +19,5 @@ assert.match(page, /const action = !rejected && !completed && needsAction\(item\
 assert.match(page, /customerClaimFilter\(item\.claim, "action"/, "Keep existing action classification.");
 assert.match(page, /Start a New Claim/, "Preserve create-claim action.");
 assert.match(shared, /aria-hidden="true"/, "Illustration must remain decorative to screen readers.");
-assert.match(shared, /3D%20Blue%20Clipboard%20Inspection%20Icon\.png/, "Use the common 3D clipboard illustration.");
+assert.match(shared, /Claims%20Insurance%20Dashboard\.png/, "Use the approved claim PNG.");
 console.log("Customer Claims empty-state placeholder regression passed.");
