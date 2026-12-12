@@ -1,3 +1,4 @@
+import { CustomerRegisterEmptyState } from '@/components/customer-register-empty-state';
 import { formatAppDate } from '@/lib/indian-date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { projectInternalClaim } from '@insureit/claim-journey';
@@ -116,7 +117,7 @@ export default function ClaimsScreen() {
         ))}
       </ScrollView>
 
-      {claims.length === 0 ? <EmptyState title="No claims yet" body="Reported claims will appear here." /> : null}
+      {claims.length === 0 ? <CustomerRegisterEmptyState kind="claims" onStartClaim={() => router.push('/customer/start-claim')} /> : null}
 
       {filteredClaims.map((claim) => {
         const vehicle = vehicles.find((item) => item.id === claim.vehicle_id);

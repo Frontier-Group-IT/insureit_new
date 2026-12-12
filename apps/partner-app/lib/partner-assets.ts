@@ -86,7 +86,8 @@ export const PartnerAssets = {
     settings: require('../assets/partner/status/settings.png'),
   },
   emptyStates: {
-    noPolicies: require('../assets/partner/empty-states/no-policies.png'),
+    noPolicies: require('../assets/register-empty-policies.png'),
+    noClaims: require('../assets/register-empty-claims.png'),
     noRenewals: require('../assets/partner/empty-states/no-renewals.png'),
     noDocuments: require('../assets/partner/empty-states/no-documents.png'),
     offline: require('../assets/partner/empty-states/offline.png'),

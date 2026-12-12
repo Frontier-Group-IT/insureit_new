@@ -28,6 +28,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { InlineSelectorScrollContext, VehicleSelectorOverlayContext, type VehicleOverlayBounds, type VehicleOverlayEntry } from '@/components/anchored-search-select';
 import { CustomerAccountSwitcherButton } from '@/components/customer-account-switcher';
 import { BrandLogo } from '@/components/first-look';
+import { CustomerRegisterEmptyState } from '@/components/customer-register-empty-state';
 import { CustomerPageSkeleton } from '@/components/customer-page-skeleton';
 import { NotificationBell } from '@/components/realtime-notifications';
 import { getCurrentSession, getProfile } from '@/lib/auth';
@@ -125,6 +126,7 @@ function CustomerFixedScreen({
     () => splitCustomerChildren(pathname, children, Boolean(showTitleHeader), loadingOnly),
     [children, loadingOnly, pathname, showTitleHeader],
   );
+  const fullRegisterEmpty = split.body.some(child => isValidElement(child) && child.type === CustomerRegisterEmptyState);
   // Vehicle Details places its full-width hero directly beneath the 58pt customer header.
   // Other customer pages keep their existing top-spacing behavior.
   const connectedVehicleHero = pathname === '/customer/vehicle-detail' && connectCustomerHeader && !showTitleHeader;
@@ -290,6 +292,7 @@ function CustomerFixedScreen({
               profilePage && localStyles.profileScrollBody,
               legalDocumentPage && localStyles.legalScrollBody,
               loadingOnly && localStyles.loadingBody,
+              fullRegisterEmpty && localStyles.fullRegisterEmptyBody,
               addVehiclePage && !keyboardVisible && { paddingBottom: 24 },
               stablePolicySelector && Platform.OS === 'android' && keyboardVisible && { paddingBottom: Math.max(156, keyboardHeight + 24) },
             ]}
@@ -310,7 +313,7 @@ function CustomerFixedScreen({
               role="customer"
               pathname={pathname}
               bottomInset={insets.bottom}
-              inFlow={addVehiclePage}
+              inFlow={addVehiclePage || fullRegisterEmpty}
               customerContext={customerContext}
             />
           ) : null}
@@ -514,6 +517,7 @@ const localStyles = StyleSheet.create({
   profileFixedPageArea: { paddingBottom: 2 },
   profileScrollBody: { paddingTop: 2 },
   legalScrollBody: { paddingTop: 0 },
+  fullRegisterEmptyBody: { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
   loadingBody: {
     justifyContent: 'center',
     paddingTop: 0,

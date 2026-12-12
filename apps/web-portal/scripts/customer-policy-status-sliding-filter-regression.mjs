@@ -26,7 +26,7 @@ console.log("Customer Policy compact status dropdown regression passed");
 for (const title of ["No matching policies found", "No policies added yet", "No policies due for renewal", "No active policies", "No expired policies"]) assert.ok(page.includes(title));
 assert.match(page, /customer-policy-empty flex min-h-\[280px\] flex-1 flex-col items-center justify-center/);
 assert.match(page, /canAddFirstPolicy \? "\/customer\/add-policy" : "\/customer\/policies", query: \{ account: account.id \}/);
-assert.match(page, /<RegisterEmptyState compact title=\{emptyState.title\} description=\{emptyState.body\}/);
+assert.match(page, /<RegisterEmptyState kind="policies" compact title=\{emptyState.title\} description=\{emptyState.body\}/);
 const shared = read("components/shared/register-empty-state.tsx");
 assert.match(shared, /3D%20Blue%20Clipboard%20Inspection%20Icon\.png/);
 const art = readFileSync(resolve(root, "public/assets/3D Blue Clipboard Inspection Icon.png"));
