@@ -5,6 +5,7 @@ import { ManufacturerMark } from "../vehicles/customer-vehicles-register";
 import { CustomerPolicyAnimatedSearch } from "./customer-policy-animated-search";
 import { PolicyStatusDropdown } from "./policy-status-sliding-filter";
 import Link from "next/link";
+import { CustomerPolicyViewPanel, CustomerPolicyViewToggle, CustomerPolicyViewContent } from "./customer-policy-view";
 import { CustomerPolicyClickableRow } from "./customer-policy-clickable-row";
 import { FileText, Clock3, Plus } from "lucide-react";
 import { getStaticInsurerLogo } from "@/lib/insurer-logo";
@@ -104,13 +105,14 @@ export default async function CustomerPoliciesPage({
         <div className="flex min-w-0 items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFF0CF] text-[#B66A16]"><Clock3 className="h-5 w-5"/></span><div><strong className="block text-[13px] text-[#7A4B10]">{counts.due} polic{counts.due===1?"y is":"ies are"} approaching renewal</strong><span className="text-[12px] text-[#92714A]">Review due policies to avoid a break in cover.</span></div></div>
         <Link href={makeHref({status:"due"})} className="customer-register-action shrink-0 rounded-lg bg-white px-3 py-2 text-[12px] font-semibold text-[#9A5C12] shadow-sm">Review</Link>
       </section>:null}
-      <section className="customer-register-panel flex flex-col overflow-hidden rounded-2xl border border-[#D9E2EF] bg-white shadow-[0_8px_30px_rgba(24,42,72,.04)]">
+      <CustomerPolicyViewPanel className="customer-register-panel flex flex-col overflow-hidden rounded-2xl border border-[#D9E2EF] bg-white shadow-[0_8px_30px_rgba(24,42,72,.04)]">
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E4EAF2] px-3 py-3 sm:px-4 xl:flex-nowrap">
           <h2 className="flex shrink-0 items-center gap-2 text-[17px] font-bold text-[#102B54]"><img src="/assets/Custom-Icons/optimized-128/documents.png" alt="" aria-hidden="true" width={34} height={34} className="h-[34px] w-[34px] object-contain" />Policy Register</h2>
           <CustomerPolicyAnimatedSearch accountId={account.id} query={currentQuery} status={statusFilter ?? "all"} source={sourceFilter ?? "all"} suggestions={policies.filter(policy => (statusFilter === "all" || customerPolicyTone(policy.end_date).tone === statusFilter) && (sourceFilter === "all" || (sourceFilter === "external" ? policy.source === "external" : policy.source !== "external"))).flatMap(policy => [policy.policy_no, policy.policy_type, policy.policy_product, policy.insurer_name, policy.vehicle_no, policy.vehicle_make, policy.vehicle_model].filter((v): v is string => Boolean(v)))} />
           <PolicyStatusDropdown accountId={account.id} query={currentQuery} source={sourceFilter ?? "all"} status={statusFilter ?? "all"} counts={{ all: policies.length, active: counts.active, due: counts.due, expired: counts.expired }} />
           <PolicySourceFilter accountId={account.id} query={currentQuery} status={statusFilter ?? "all"} source={sourceFilter ?? "all"} />
           <Link href={{ pathname: "/customer/add-policy", query: { account: account.id } }} className="customer-register-action inline-flex h-10 w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1253A7] px-3 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#0A3E87] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1253A7]"><Plus className="h-4 w-4" />Add Policy</Link>
+          <CustomerPolicyViewToggle />
         </div>
       {sourceFilteredRows.length === 0 ? (
         <div className="customer-policy-empty flex min-h-[280px] flex-1 flex-col items-center justify-center gap-3 px-4 py-10 text-center">
@@ -120,7 +122,7 @@ export default async function CustomerPoliciesPage({
           </Link>
         </div>
       ) : (
-        <>
+        <CustomerPolicyViewContent list={<>
           <div className="mx-3 mt-3 hidden overflow-x-auto rounded-xl border border-[#E2EAF5] lg:block sm:mx-4">
             <table className="w-full min-w-[1010px] table-fixed border-collapse text-center text-[11px] text-[#233654]">
               <colgroup>
@@ -198,10 +200,40 @@ export default async function CustomerPoliciesPage({
               );
             })}
           </div>
-        </>
+        </>} grid={
+          <div className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 sm:px-4 2xl:grid-cols-4 xl:grid-cols-3">
+            {sourceFilteredRows.map((policy) => {
+              const status = customerPolicyTone(policy.end_date);
+              const logo = getStaticInsurerLogo(policy.insurer_name);
+              const href = `/customer/policies/${policy.id}?${new URLSearchParams({ account: account.id, source: policy.source })}`;
+              return (
+                <Link key={`${policy.source}:${policy.id}`} href={href} aria-label={`View policy ${policy.policy_no}`} className="customer-policy-grid-card flex min-w-0 flex-col gap-2 rounded-xl border border-[#DFE6EF] bg-white p-3 text-left shadow-sm transition hover:border-[#A9C3E3] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#267AFF] dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-400">
+                  <div className="flex items-start gap-2">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5EBF3] bg-white p-1.5" title={policy.insurer_name || "Insurer unavailable"}>
+                      {logo ? <img src={logo} alt={policy.insurer_name || "Insurer"} className="customer-register-logo h-full w-full object-contain"/> : <FileText aria-label={policy.insurer_name || "Insurer unavailable"} role="img" className="h-5 w-5 text-[#506786]"/>}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-[13px] font-bold leading-4 text-[#14284A] dark:text-slate-100">{policy.vehicle_no || policy.business_line || "Policy"}</p>
+                      <p className="mt-0.5 break-words text-[11px] leading-4 text-[#536983] dark:text-slate-300">{policy.business_line || "Motor"} · {policy.policy_product || policy.policy_type || "Policy"}</p>
+                      <p className="break-all text-[10px] leading-4 text-[#65758D] dark:text-slate-400">{policy.policy_no}</p>
+                    </div>
+                    <span className="shrink-0"><StatusPill tone={status.tone}>{status.tone === "due" ? "Due" : status.tone}</StatusPill></span>
+                  </div>
+                  <div className="mt-auto border-t border-[#E8EDF4] pt-2 dark:border-slate-600">
+                    <p className="text-[11px] font-medium leading-4 text-[#263B59] dark:text-slate-200">{formatCustomerDate(policy.start_date)} – {formatCustomerDate(policy.end_date)}</p>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+                      <span className={`text-[10px] font-medium ${status.days < 0 ? "text-[#B64A4A] dark:text-red-300" : "text-[#16845B] dark:text-emerald-300"}`}>{status.days < 0 ? `${Math.abs(status.days)} days expired` : `${status.days} days left`}</span>
+                      <span className="rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[9px] font-bold uppercase text-[#23558D] dark:bg-slate-700 dark:text-blue-200">{policy.source === "external" ? "External" : "Internal"}</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        } />
       )}
       <p className="border-t border-[#E8EDF4] px-4 py-3 text-[12px] font-medium text-[#6A7B93]">Showing {sourceFilteredRows.length} of {policies.length} policies</p>
-      </section>
+      </CustomerPolicyViewPanel>
     </div>
   );
 }
