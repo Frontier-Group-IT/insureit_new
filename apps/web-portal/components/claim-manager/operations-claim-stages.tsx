@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Pencil, Save } from "lucide-react";
 import "./operations-claim-stages-motion.css";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { advanceInternalSpotIntimationWithFeedback, saveInternalSpotIntimationDetailsWithFeedback } from "@/app/claims/internal-spot-intimation-actions";
+import { advanceInternalSpotIntimationWithFeedback, saveInternalSpotIntimationDetailsWithFeedback, saveOperationsSpotRemarks } from "@/app/claims/internal-spot-intimation-actions";
 import { completeClaimJourneyStageWithFeedback } from "@/app/claims/stage-actions";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
@@ -353,6 +354,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               spotIntimationAt={spotIntimationAt}
               formAction={spotCurrentEditable && !partnerInternalStageOne ? formAction : spotFormAction}
               standalone={!spotCurrentEditable || partnerInternalStageOne}
+              independentRemarks={!partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney}
               onSubmitStart={() => setSpotSubmitting(true)}
               onInvalidField={(message) => setErrorNotice(message)}
             />
@@ -546,11 +548,15 @@ function formatDisplayDate(value: string) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
-function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, onSubmitStart, onInvalidField }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; onSubmitStart?: () => void; onInvalidField?: (message: string) => void }) {
+function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, onSubmitStart, onInvalidField }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; onSubmitStart?: () => void; onInvalidField?: (message: string) => void }) {
   const [location, setLocation] = useState(spotDetails?.location ?? "");
   const [driverInjured, setDriverInjured] = useState(spotDetails?.driver_injured === true);
   const [driverDeceased, setDriverDeceased] = useState(spotDetails?.driver_deceased === true);
   const [driverInjuryRemarks, setDriverInjuryRemarks] = useState(spotDetails?.driver_injury_remarks ?? "");
+  const [savedRemarks, setSavedRemarks] = useState(spotDetails?.driver_injury_remarks?.trim() ?? "");
+  const [editingRemarks, setEditingRemarks] = useState(!spotDetails?.driver_injury_remarks?.trim());
+  const [savingRemarks, setSavingRemarks] = useState(false);
+  const remarksLock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const draftKey = `insureit:spot-intimation-draft:${claimId}`;
   const draftFields = ["incident_at", "incident_time", "spot_intimation_at", "spot_intimation_time", "driver_name", "driver_phone", "location"];
@@ -564,7 +570,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
       const draft = JSON.parse(raw) as Record<string, unknown>;
       if (draft.driver_injured === "true" || draft.driver_injured === "false") setDriverInjured(draft.driver_injured === "true");
       if (draft.driver_deceased === "true" || draft.driver_deceased === "false") setDriverDeceased(draft.driver_injured === "true" && draft.driver_deceased === "true");
-      if (typeof draft.driver_injury_remarks === "string") setDriverInjuryRemarks(draft.driver_injury_remarks);
+      if (typeof draft.driver_injury_remarks === "string") { setDriverInjuryRemarks(draft.driver_injury_remarks); if (draft.driver_injury_remarks.trim() !== savedRemarks) setEditingRemarks(true); }
       for (const name of draftFields) {
         const value = draft[name];
         if (typeof value !== "string") continue;
@@ -604,6 +610,19 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
     draft.driver_injury_remarks = deceased && remarksField instanceof HTMLTextAreaElement ? remarksField.value : "";
     try { window.sessionStorage.setItem(draftKey, JSON.stringify(draft)); } catch { /* optional browser storage */ }
   }
+  async function saveRemarksOnly() {
+    if (remarksLock.current || !driverInjured || !driverDeceased) return;
+    const value = driverInjuryRemarks.trim();
+    if (!value || value.length > 2000) { onInvalidField?.("Enter remarks of 1 to 2000 characters."); return; }
+    remarksLock.current = true; setSavingRemarks(true);
+    try {
+      const result = await saveOperationsSpotRemarks(claimId, value);
+      if (!result.ok) { onInvalidField?.(result.message); return; }
+      setSavedRemarks(value); setDriverInjuryRemarks(value); setEditingRemarks(false);
+      try { const raw = window.sessionStorage.getItem(draftKey); if (raw) { const draft = JSON.parse(raw); draft.driver_injury_remarks = value; window.sessionStorage.setItem(draftKey, JSON.stringify(draft)); } } catch { /* optional storage */ }
+    } catch { onInvalidField?.("Unable to save remarks. Please try again."); }
+    finally { remarksLock.current = false; setSavingRemarks(false); }
+  }
   const storedIncidentAt = detail?.details?.incident_at;
   const storedSpotIntimationAt = detail?.details?.spot_intimation_at;
   const incidentValue = spotDetails?.incident_at ?? accidentAt ?? (typeof storedIncidentAt === "string" ? storedIncidentAt : "");
@@ -613,7 +632,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
   const groupedInputClassName = "h-full min-w-0 w-full border-0 bg-transparent pl-1.5 pr-1 text-[11px] font-semibold normal-case tracking-normal text-[#071D49] outline-none";
 
   return (
-    <form ref={formRef} id="spot-intimation-form" action={formAction} onInput={preserveDraft} onChange={preserveDraft} onSubmit={onSubmitStart} onInvalidCapture={(event) => { event.preventDefault(); onInvalidField?.("Please complete all required Spot Intimation fields before saving."); }} className="mt-3 overflow-hidden rounded-2xl border border-[#BFD7F6] bg-white shadow-[0_8px_20px_rgba(23,78,166,0.05)]">
+    <form ref={formRef} id="spot-intimation-form" action={formAction} onInput={preserveDraft} onChange={preserveDraft} onSubmit={(event) => { if (savingRemarks) { event.preventDefault(); return; } onSubmitStart?.(); }} onInvalidCapture={(event) => { event.preventDefault(); onInvalidField?.("Please complete all required Spot Intimation fields before saving."); }} className="mt-3 overflow-hidden rounded-2xl border border-[#BFD7F6] bg-white shadow-[0_8px_20px_rgba(23,78,166,0.05)]">
       {!standalone ? <><input type="hidden" name="next_status" value={next} /><input type="hidden" name="notes" value={`Operations updated ${active.label} and moved the claim to ${next}.`} /></> : null}
       <div className="flex items-center gap-2 border-b border-[#DCE9F8] px-3 py-2">
         <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#071D49]">Accident &amp; Spot Intimation Details</h3>
@@ -660,34 +679,37 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
         </div>
         <div data-driver-injury-fields className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[#DFE8F4] bg-[#F8FAFD] px-3 py-2">
           <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-[11px] font-semibold text-[#071D49]">
-            <input name="driver_injured" type="checkbox" value="true" checked={driverInjured}
+            <input name="driver_injured" type="checkbox" value="true" checked={driverInjured} disabled={savingRemarks}
               onChange={(event) => {
                 setDriverInjured(event.target.checked);
-                if (!event.target.checked) { setDriverDeceased(false); setDriverInjuryRemarks(""); }
+                if (!event.target.checked) { setDriverDeceased(false); setDriverInjuryRemarks(""); setEditingRemarks(true); }
               }}
               className="h-4 w-4 cursor-pointer accent-[#1767C8]" />
             Is the driver injured?
           </label>
           {driverInjured ? (
             <label className="flex min-h-[32px] cursor-pointer items-center gap-2 border-l border-[#C7D7EB] pl-4 text-[11px] font-semibold text-[#071D49]">
-              <input name="driver_deceased" type="checkbox" value="true" checked={driverDeceased}
+              <input name="driver_deceased" type="checkbox" value="true" checked={driverDeceased} disabled={savingRemarks}
                 onChange={(event) => {
                   setDriverDeceased(event.target.checked);
-                  if (!event.target.checked) setDriverInjuryRemarks("");
+                  if (!event.target.checked) { setDriverInjuryRemarks(""); setEditingRemarks(true); }
                 }}
                 className="h-4 w-4 cursor-pointer accent-[#1767C8]" />
               Death
             </label>
           ) : null}
           {driverInjured && driverDeceased ? (
-            <label className="min-w-[220px] flex-[1_1_350px] text-[10px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]">
-              Remarks / Description<span className="ml-1 text-rose-600">*</span>
-              <textarea name="driver_injury_remarks" value={driverInjuryRemarks}
+            <div className="min-w-[220px] flex-[1_1_350px] text-[10px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]">
+              <label htmlFor="spot-injury-remarks">Remarks / Description<span className="ml-1 text-rose-600">*</span></label>
+              <div className="mt-1 flex items-center gap-2">
+              <textarea id="spot-injury-remarks" readOnly={independentRemarks && (!editingRemarks || savingRemarks)} name="driver_injury_remarks" value={driverInjuryRemarks}
                 onChange={(event) => setDriverInjuryRemarks(event.target.value)}
                 required maxLength={2000} rows={2}
                 placeholder="Enter details about the incident..."
-                className="mt-1 block min-h-[46px] w-full resize-y rounded-md border border-[#CEDBEC] bg-white px-2.5 py-1.5 text-[12px] font-medium normal-case tracking-normal text-[#071D49] outline-none focus:border-[#2F80ED]" />
-            </label>
+                className="block min-h-[46px] min-w-0 flex-1 resize-y rounded-md border border-[#CEDBEC] bg-white px-2.5 py-1.5 text-[12px] font-medium normal-case tracking-normal text-[#071D49] outline-none focus:border-[#2F80ED]" />
+              {independentRemarks ? editingRemarks ? <button type="button" disabled={savingRemarks} onClick={() => void saveRemarksOnly()} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#1253A7] px-3 text-[11px] font-semibold normal-case text-white disabled:opacity-60"><Save size={14}/>{savingRemarks ? "Saving..." : "Save Remarks"}</button> : <button type="button" aria-label="Edit remarks" title="Edit remarks" onClick={() => setEditingRemarks(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#CEDBEC] bg-white text-[#1253A7]"><Pencil size={16}/></button> : null}
+              </div>
+            </div>
           ) : null}
         </div>
       </div>
