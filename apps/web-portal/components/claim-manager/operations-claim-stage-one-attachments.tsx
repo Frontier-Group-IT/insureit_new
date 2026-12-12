@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
+import { BulkDocumentVerificationGroup } from "@/components/spot-survey/bulk-document-verification-group";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { Files, Mic, Play, Plus, Square, Trash2, Upload } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/auth";
@@ -40,7 +41,7 @@ function checkFile(file: File, voice: boolean): string | null {
   return null;
 }
 
-export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 0, bulkContent, voiceContent }: { claimId: string; savedVoiceCount?: number; bulkContent?: ReactNode; voiceContent?: ReactNode }) {
+export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 0, bulkContent, voiceGroup }: { claimId: string; savedVoiceCount?: number; bulkContent?: ReactNode; voiceGroup?: Pick<ComponentProps<typeof BulkDocumentVerificationGroup>, "item" | "claim" | "verifications"> }) {
   const router = useRouter();
   const bulkPicker = useRef<HTMLInputElement>(null);
   // Synchronous lock prevents two picker/Retry events from submitting the same batch.
@@ -204,6 +205,32 @@ export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 
 
   function stopRecording() { if (recorder.current?.state === "recording") recorder.current.stop(); }
 
+  const voiceActions = (
+        <div className="flex flex-wrap items-center gap-2">
+          {recording
+            ? <button type="button" onClick={stopRecording} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" />Stop recording</button>
+            : <button type="button" disabled={busy} onClick={beginRecording} aria-label="Record Voice" title="Record another voice note" className={savedVoiceCount ? "grid h-8 w-8 place-items-center rounded-md text-[#1253A7] hover:bg-[#EDF4FF]" : "inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"}><Mic className="h-4 w-4" />{!savedVoiceCount ? "Record Voice" : null}</button>}
+          <label title="Choose audio" className={savedVoiceCount ? "grid h-8 w-8 cursor-pointer place-items-center rounded-md text-[#174A87] hover:bg-[#EDF4FF]" : "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"}>
+            <Upload className="h-4 w-4" />{!savedVoiceCount ? " Choose audio" : null}
+            <input ref={audioPicker} aria-label="Choose audio" disabled={busy||recording} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg,.m4a,.webm,.ogg" className="sr-only" onChange={e => {
+              setAudioFile(e.currentTarget.files?.[0] || null);
+              e.currentTarget.value = "";
+              setVoiceMessage(null);
+            }} />
+          </label>
+        </div>
+  );
+  const voiceFooter = (
+    <>
+        {audioUrl && <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Play className="h-4 w-4 text-[#174A87]" /><audio controls src={audioUrl} className="h-9 max-w-full" />
+          <button type="button" aria-label="Remove selected audio" onClick={() => setAudioFile(null)} className="rounded-md p-2 text-red-600"><Trash2 className="h-4 w-4" /></button>
+          <button type="button" disabled={busy || recording} onClick={() => { if (audioFile) submitFiles([audioFile], true); }} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Upload voice note</button>
+        </div>}
+        {voiceMessage?.ok ? <p role="status" className="mt-2 text-xs text-emerald-700">{voiceMessage.text}</p> : null}
+    </>
+  );
+
   return (
     <div className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
       <ClaimStageErrorDialog message={bulkMessage && !bulkMessage.ok ? bulkMessage.text : voiceMessage && !voiceMessage.ok ? voiceMessage.text : null} onClose={() => { if (bulkMessage && !bulkMessage.ok) setBulkMessage(null); else setVoiceMessage(null); }} />
@@ -236,34 +263,20 @@ export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 
         {bulkMessage?.ok ? <p role="status" className="mt-2 text-xs text-emerald-700">{bulkMessage.text}</p> : null}
       </section>
 
+      {voiceGroup ? (
+        <BulkDocumentVerificationGroup {...voiceGroup} hideUpload showAudioPlayer audioControls={{ actions: voiceActions, footer: voiceFooter }} />
+      ) : (
       <section aria-label="Incident voice note" className="min-w-0 min-h-[64px] h-full rounded-xl border border-[#DFE8F4] bg-white p-3 shadow-sm">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EAF2FF] text-[#1754A2]"><Mic className="h-5 w-5" /></span>
           <h3 className="text-[13px] font-semibold text-[#112B51]">Incident Voice Note</h3>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {recording
-            ? <button type="button" onClick={stopRecording} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" />Stop recording</button>
-            : <button type="button" disabled={busy} onClick={beginRecording} aria-label="Record Voice" title="Record another voice note" className={savedVoiceCount ? "grid h-8 w-8 place-items-center rounded-md text-[#1253A7] hover:bg-[#EDF4FF]" : "inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"}><Mic className="h-4 w-4" />{!savedVoiceCount ? "Record Voice" : null}</button>}
-          <label title="Choose audio" className={savedVoiceCount ? "grid h-8 w-8 cursor-pointer place-items-center rounded-md text-[#174A87] hover:bg-[#EDF4FF]" : "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"}>
-            <Upload className="h-4 w-4" />{!savedVoiceCount ? " Choose audio" : null}
-            <input ref={audioPicker} aria-label="Choose audio" disabled={busy||recording} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg,.m4a,.webm,.ogg" className="sr-only" onChange={e => {
-              setAudioFile(e.currentTarget.files?.[0] || null);
-              e.currentTarget.value = "";
-              setVoiceMessage(null);
-            }} />
-          </label>
+        {voiceActions}
         </div>
-        </div>
-        {audioUrl && <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Play className="h-4 w-4 text-[#174A87]" /><audio controls src={audioUrl} className="h-9 max-w-full" />
-          <button type="button" aria-label="Remove selected audio" onClick={() => setAudioFile(null)} className="rounded-md p-2 text-red-600"><Trash2 className="h-4 w-4" /></button>
-          <button type="button" disabled={busy || recording} onClick={() => { if (audioFile) submitFiles([audioFile], true); }} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Upload voice note</button>
-        </div>}
-        {voiceContent ? <div className="mt-2">{voiceContent}</div> : null}
-        {voiceMessage?.ok ? <p role="status" className="mt-2 text-xs text-emerald-700">{voiceMessage.text}</p> : null}
+        {voiceFooter}
       </section>
+      )}
     </div>
   );
 }
