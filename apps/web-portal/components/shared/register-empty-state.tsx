@@ -29,7 +29,7 @@ export function RegisterEmptyState({
   prominent?: boolean;
 }) {
   return (
-    <div role="status" className={`flex w-full min-w-0 flex-col items-center justify-center px-4 text-center ${prominent ? "gap-4 py-6" : compact ? "gap-2 py-6" : "gap-3 py-10 sm:py-12"} ${className}`}>
+    <div role="status" className={`flex w-full min-w-0 flex-col items-center justify-center px-4 text-center ${prominent ? "gap-1 py-6" : compact ? "gap-2 py-6" : "gap-3 py-10 sm:py-12"} ${className}`}>
       <img
         src={kind ? REGISTER_ARTWORK[kind] : EMPTY_STATE_ARTWORK}
         alt=""
@@ -38,8 +38,8 @@ export function RegisterEmptyState({
         height={200}
         className={`h-auto max-w-full object-contain ${prominent ? "w-[180px] sm:w-[210px]" : compact ? "w-[132px] sm:w-[150px]" : "w-[176px] sm:w-[216px]"}`}
       />
-      <h3 className={`font-bold leading-tight text-[#172C50] ${prominent ? "mt-1 text-[18px] sm:text-[20px]" : "text-[16px] sm:text-[18px]"}`}>{title}</h3>
-      {description ? <p className={`max-w-[480px] leading-5 text-[#71819A] ${prominent ? "-mt-2 text-[12px] sm:text-[13px]" : "text-[11px] sm:text-[12px]"}`}>{description}</p> : null}
+      <h3 className={`font-bold leading-tight text-[#172C50] ${prominent ? "text-[18px] sm:text-[20px]" : "text-[16px] sm:text-[18px]"}`}>{title}</h3>
+      {description ? <p className={`max-w-[480px] leading-5 text-[#71819A] ${prominent ? "text-[12px] sm:text-[13px]" : "text-[11px] sm:text-[12px]"}`}>{description}</p> : null}
       {action ? <div className="mt-1 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
     </div>
   );
