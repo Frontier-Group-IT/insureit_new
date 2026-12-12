@@ -1,4 +1,5 @@
 "use server";
+import {surveyorContactError,SURVEYOR_PHONE_ERROR,SURVEYOR_EMAIL_ERROR,SURVEYOR_REQUIRED_ERROR} from "@/lib/surveyor-contact-validation";
 
 import { isClaimStatus, type ClaimStatus } from "@/lib/claim-workflow";
 import { insertAuthorizedClaimStageDetail, requireClaimWorkflowAccess } from "@/lib/claim-workflow-access";
@@ -175,7 +176,12 @@ export async function completeClaimJourneyStage(claimId: string, formData: FormD
   if (!isClaimStatus(claim.current_status)) throw new Error("The claim has an unsupported workflow status.");
 
   if (stageKey === "spot_status" && claim.policy_service_source !== "external") {
-    for (const field of internalSpotStatusSurveyorFields) if (!textValue(formData, field)) throw new Error("Surveyor Name, Surveyor Email and Surveyor Number are mandatory for Internal Claim Stage 2.");
+    for (const field of internalSpotStatusSurveyorFields) if (!textValue(formData, field)) throw new Error(SURVEYOR_REQUIRED_ERROR);
+  }
+
+  for (const field of ["surveyor_phone", "surveyor_email"]) {
+    const invalid = surveyorContactError(field, textValue(formData, field) ?? "");
+    if (invalid) throw new Error(invalid);
   }
 
   const activeKey = currentStageKey(claim.current_status);
@@ -255,6 +261,7 @@ export async function completeClaimJourneyStageWithFeedback(
       };
     }
     const safeMessages = [
+      SURVEYOR_PHONE_ERROR, SURVEYOR_EMAIL_ERROR, SURVEYOR_REQUIRED_ERROR,
       "Complete all mandatory stage fields before saving details.",
       "This stage is not available yet. Complete the current stage first.",
       "Vehicle Received Date is mandatory when the vehicle is received.",
