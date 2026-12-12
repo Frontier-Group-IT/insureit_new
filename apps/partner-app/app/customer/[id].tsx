@@ -79,8 +79,16 @@ export default function CustomerDetailScreen() {
               ['policies', 'shield-checkmark-outline', 'Policies'],
             ] as const).map(([key, icon, title]) => (
               <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: activeTab === key }} onPress={() => setActiveTab(key)} style={[redesign.tab, activeTab === key && redesign.activeTab]}>
+                {activeTab === key ? <View pointerEvents="none" style={redesign.tabContour}>
+                  <View style={[redesign.tabCurve, redesign.tabCurveLeft]}><View style={[redesign.tabCurveCutout, redesign.tabCurveCutoutLeft]} /></View>
+                  <View style={redesign.tabCrown} />
+                  <View style={[redesign.tabCurve, redesign.tabCurveRight]}><View style={[redesign.tabCurveCutout, redesign.tabCurveCutoutRight]} /></View>
+                </View> : null}
                 <Ionicons name={icon} size={17} color={activeTab === key ? '#0879F1' : '#69758A'} />
-                <Text style={[redesign.tabText, activeTab === key && redesign.activeTabText]}>{title}</Text>
+                <View style={redesign.tabLabelWrap}>
+                  <Text style={[redesign.tabText, activeTab === key && redesign.activeTabText]}>{title}</Text>
+                  <View pointerEvents="none" style={[redesign.tabDash, activeTab === key && redesign.activeTabDash]} />
+                </View>
                 {key !== 'overview' ? <View style={[redesign.tabCountBadge, activeTab === key && redesign.activeTabCountBadge]}><Text style={[redesign.tabCountText, activeTab === key && redesign.activeTabCountText]}>{key === 'vehicles' ? data.summary.vehicles : data.summary.policies}</Text></View> : null}
               </Pressable>
             ))}
@@ -280,9 +288,20 @@ const redesign = StyleSheet.create({
   profileNameWrap: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5, minWidth: 0 },
   profileName: { color: '#111B37', fontSize: 13, fontWeight: '700', flexShrink: 1, minWidth: 0 },
   actions: { alignItems: 'flex-start', width: '100%' },
-  tabs: { flexDirection: 'row', backgroundColor: '#FFFFFF' },
-  tab: { flex: 1, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  activeTab: { borderBottomColor: '#0879F1' },
+  tabs: { flexDirection: 'row', backgroundColor: '#F5F8FC', borderBottomWidth: 1, borderBottomColor: '#C8D9EC', paddingHorizontal: 5 },
+  tab: { flex: 1, minWidth: 0, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, position: 'relative', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  activeTab: { zIndex: 2 },
+  tabContour: { position: 'absolute', top: 2, bottom: -3, left: -4, right: -4, flexDirection: 'row', alignItems: 'flex-end' },
+  tabCrown: { flex: 1, alignSelf: 'stretch', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#C8D9EC', borderTopLeftRadius: 13, borderTopRightRadius: 13 },
+  tabCurve: { width: 8, height: 9, backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  tabCurveLeft: { marginRight: -1 },
+  tabCurveRight: { marginLeft: -1 },
+  tabCurveCutout: { position: 'absolute', width: 16, height: 18, top: -9, backgroundColor: '#F5F8FC', borderBottomWidth: 1, borderColor: '#C8D9EC' },
+  tabCurveCutoutLeft: { right: 0, borderBottomRightRadius: 9, borderRightWidth: 1 },
+  tabCurveCutoutRight: { left: 0, borderBottomLeftRadius: 9, borderLeftWidth: 1 },
+  tabLabelWrap: { alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  tabDash: { position: 'absolute', bottom: -7, width: 22, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
+  activeTabDash: { backgroundColor: '#0879F1' },
   tabText: { fontSize: 11, color: '#69758A', fontWeight: '500' },
   tabCountBadge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#E7EDFA', alignItems: 'center', justifyContent: 'center' },
   activeTabCountBadge: { backgroundColor: '#DCEBFF' },
