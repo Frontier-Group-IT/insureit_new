@@ -46,3 +46,8 @@ const spotWorkspace = read("../components/spot-survey/spot-survey-workspace-v2.t
 assert.match(spotWorkspace, /document\.verification_status !== "rejected" &&/, "Stage 1 verified count excludes rejected files even with historic successful verification");
 assert.match(spotWorkspace, /Re-upload Pending/, "Stage 1 displays the pending re-upload counter");
 assert.match(stage3Workspace, /Re-upload Pending/, "Stage 3 displays the pending re-upload counter");
+
+for (const source of [stage1, stage3, billUpload]) {
+  assert.match(source, /<details\s[^>]*>[\s\S]*?<summary[^>]*>[^<]*View reason/, "Rejection reason must use a collapsed-by-default native disclosure");
+  assert.doesNotMatch(source, /<details\s+open(?:\s|=|>)/, "Reason must not default to expanded");
+}
