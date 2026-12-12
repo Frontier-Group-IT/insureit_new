@@ -36,3 +36,15 @@ assert.match(screen, /data\.vehicles\.map/, 'Vehicles section preserved');
 assert.match(screen, /data\.policies\.map/, 'Policies section preserved');
 assert.match(screen, /getPartnerCustomerDetail\(id\)/, 'Authorized customer RPC preserved');
 console.log('Partner Customer Details UI-only compact overview and contact controls regression passed.');
+
+// Selected tab has an open-bottom browser contour and a short label-only dash.
+assert.match(screen, /activeTab === key \? <View pointerEvents="none" style=\{redesign\.tabContour\}>/);
+assert.match(screen, /redesign\.tabCurveLeft/);
+assert.match(screen, /redesign\.tabCurveRight/);
+assert.match(screen, /borderBottomRightRadius: 9/);
+assert.match(screen, /borderBottomLeftRadius: 9/);
+assert.match(screen, /redesign\.tabDash, activeTab === key && redesign\.activeTabDash/);
+assert.match(screen, /tabDash: \{ position: 'absolute', bottom: -7, width: 22/);
+assert.match(screen, /onPress=\{\(\) => setActiveTab\(key\)\}/);
+assert.doesNotMatch(screen, /activeTab: \{ borderBottomColor:/);
+console.log('Partner Customer Details selected curved tab and compact label dash contracts passed.');
