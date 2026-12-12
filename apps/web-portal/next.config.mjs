@@ -71,14 +71,10 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()" },
   ...(process.env.NODE_ENV === "production"
     ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]
     : [])
-];
-
-const voiceLabHeaders = [
-  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()" },
 ];
 
 const embeddedEditorHeaders = [
@@ -104,16 +100,7 @@ const nextConfig = {
         source: "/firebase-otp-test/:path*",
         headers: firebaseOtpTestHeaders,
       },
-      {
-        source: "/partner/renewals/voice-lab",
-        headers: voiceLabHeaders,
-      },
-      // Allow microphone recording only on authenticated customer claim pages.
-      { source: "/customer/spot-intimation", headers: voiceLabHeaders },
-      { source: "/customer/claims/:id/stage/:stage", headers: voiceLabHeaders },
-      // Permit microphone use only on the authenticated Operations claim-detail page.
-      // All other Operations routes retain the default microphone=() policy.
-      { source: "/claims/:id", headers: voiceLabHeaders },
+      // Microphone access is same-origin across the portal via securityHeaders.
       {
         source: "/customers/:id/edit",
         has: [{ type: "query", key: "embedded", value: "1" }],

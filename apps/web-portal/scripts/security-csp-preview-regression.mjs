@@ -81,3 +81,12 @@ test("invalid flag does not activate report-only preview", async () => {
   const rules = await loadHeaderRules({ auditFlag: "true" });
   assert.equal(header(route(rules, "/(.*)"), "Content-Security-Policy-Report-Only"), undefined);
 });
+
+
+test("portal-wide microphone is same-origin while other device restrictions remain", async () => {
+  const rules = await loadHeaderRules({ vercelEnv: "production" });
+  assert.equal(header(route(rules, "/(.*)"), "Permissions-Policy"), "camera=(), microphone=(self), geolocation=(), payment=(), usb=()");
+  for (const rule of rules.filter(rule => rule.source !== "/(.*)")) {
+    assert.equal(header(rule, "Permissions-Policy"), undefined, "Special routes inherit the portal-wide policy");
+  }
+});
