@@ -1,4 +1,5 @@
 "use client";
+import {surveyorContactError,SURVEYOR_PHONE_PATTERN,SURVEYOR_EMAIL_PATTERN} from "@/lib/surveyor-contact-validation";
 
 import type { ReactNode } from "react";
 import { Pencil, Save } from "lucide-react";
@@ -403,7 +404,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
           </div>
         ) : null}
         {stageEditable ? (
-          <form action={formAction} onInvalidCapture={(event) => { event.preventDefault(); setErrorNotice("Please complete all required fields before saving this stage."); }} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3">
+          <form action={formAction} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3">
             <input type="hidden" name="milestone_key" value={selected.key} />
             <input type="hidden" name="next_status" value={stageTarget ?? ""} />
             <input type="hidden" name="save_only" value={partnerManagedJourney || selectedSaveOnly ? "true" : "false"} />
@@ -450,6 +451,9 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                       <input
                         name={field.name}
                         type={field.type ?? "text"}
+                        pattern={field.name==="surveyor_phone"?SURVEYOR_PHONE_PATTERN:field.name==="surveyor_email"?SURVEYOR_EMAIL_PATTERN:undefined}
+                        maxLength={field.name==="surveyor_phone"?10:field.name==="surveyor_email"?254:undefined}
+                        inputMode={field.name==="surveyor_phone"?"numeric":field.name==="surveyor_email"?"email":undefined}
                         defaultValue={field.type === "date" ? toDateValue(value) : value}
                         required={required}
                         onClick={field.type === "date" ? (event) => event.currentTarget.showPicker?.() : undefined}
