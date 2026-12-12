@@ -407,6 +407,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-12 — Operations Life/Health Edit Policy compact header:** IMPLEMENTED on `ui/life-health-edit-policy-header-20261212`. Reference-inspired blue gradient/diagonal decoration, document icon, horizontal policy number/customer/type/issued status, responsive wrapping, existing gated endorsement action and rightmost Back link to `/policies` (same destination as Cancel). Existing conditional heading and form data bindings preserved; no change to save, permissions, history, Motor or database. Canonical endorsement regression extended; Web CI and authenticated visual QA pending. No merge or deployment authorized.
+
+
 - **2026-12-12 — Web portal microphone policy:** IMPLEMENTED on `fix/portal-wide-microphone-policy-20261212` per explicit user approval of portal-wide access. Default Permissions-Policy permits microphone=(self) on all routes; redundant route exceptions removed. Browser consent and camera/geolocation/payment/USB restrictions, CSP, authentication and recording code unchanged. This widens same-origin microphone eligibility, not automatic recording or cross-origin access. Source and header regressions updated; CI, live response headers and recording QA UNVERIFIED. No DB changes, merge or deploy authorized.
 
 - **2026-12-12 — Operations Service Enquiries hide customer app feedback:** IMPLEMENTED on `fix/operations-hide-customer-feedback-20261212`. Exclude support_ticket records marked details.feedback=true from server-side register and exact counts, retaining null/absent/false markers, genuine tickets, quote/challan requests, search, pagination and RM scope. Feedback submissions and stored records unchanged for future reporting. Existing regression extended; CI and authenticated visual QA UNVERIFIED. No DB changes, merge or deploy authorized.
