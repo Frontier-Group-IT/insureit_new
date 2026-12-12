@@ -1,0 +1,23 @@
+name: Verify Go Digit B50EE3 finalizer authority
+
+on:
+  pull_request:
+    paths:
+      - 'infra/sql/authorize_digit_b50ee3_finalizer_20261212.sql'
+      - 'infra/sql/claim_ai_auto_booking_digit_b50ee3_once_20261212.sql'
+      - 'apps/web-portal/scripts/go-digit-b50ee3-finalizer-regression.mjs'
+      - '.github/workflows/verify-digit-b50ee3-finalizer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canonical-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node apps/web-portal/scripts/go-digit-b50ee3-finalizer-regression.mjs
