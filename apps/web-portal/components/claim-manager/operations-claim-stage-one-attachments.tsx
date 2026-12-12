@@ -239,12 +239,12 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EAF2FF] text-[#1754A2]"><Mic className="h-5 w-5" /></span>
-          <h3 className="text-[15px] font-bold text-[#112B51]">Incident Voice Note</h3>
+          <h3 className="text-[15px] font-bold text-[#112B51]">{voiceVerification ? "Audio" : "Incident Voice Note"}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {recording
             ? <button type="button" onClick={stopRecording} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" />Stop recording</button>
-            : <button type="button" disabled={busy} onClick={beginRecording} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"><Mic className="h-4 w-4" />Record Voice</button>}
+            : <button type="button" disabled={busy} onClick={beginRecording} className="inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"><Mic className="h-4 w-4" />{voiceVerification ? "Re-record voice" : "Record Voice"}</button>}
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]">
             <Upload className="h-4 w-4" /> Choose audio
             <input ref={audioPicker} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg,.m4a,.webm,.ogg" className="sr-only" onChange={e => {
