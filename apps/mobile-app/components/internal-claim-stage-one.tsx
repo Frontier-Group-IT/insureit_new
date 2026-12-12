@@ -1,3 +1,4 @@
+import {ClaimStageActivityRemarks} from './claim-stage-activity-remarks';
 import {DriverInjuryFields,emptyInjury,readInjury,validInjury,type DriverInjury} from './claim-driver-injury';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -530,6 +531,7 @@ export default function InternalClaimStageOne() {
         {locationNotice ? <View style={[styles.locationNotice, locationNotice.tone === 'error' && styles.locationNoticeError]}><MaterialCommunityIcons name={locationNotice.tone === 'error' ? 'alert-circle-outline' : 'check-circle-outline'} size={15} color={locationNotice.tone === 'error' ? '#B42318' : '#16764B'} /><Text style={[styles.locationNoticeText, locationNotice.tone === 'error' && styles.locationNoticeTextError]}>{locationNotice.text}</Text></View> : null}
         <DriverInjuryFields value={injury} onChange={setInjury} onSave={async(value)=>{const target=await ensureDraftClaim();if(!target)return false;const {data,error}=await (supabase as any).from('claims').update({customer_driver_injury:value}).eq('id',target.id).eq('current_status','Draft').select('id').maybeSingle();return !error&&Boolean(data);}}/>
       </ClaimFormSection>
+      <ClaimStageActivityRemarks stage="spot_intimation"/>
 
       <View style={styles.documentReadyCard}>
         <View style={styles.documentReadyHeader}><View style={styles.documentReadyHeaderCopy}><Text style={styles.documentReadyTitle}>Upload claim documents</Text></View><View style={styles.documentReadyBadge}><Text style={styles.documentReadyBadgeText}>{uploadingDocuments ? 'Uploading…' : 'Optional now'}</Text></View></View>
