@@ -1,3 +1,5 @@
+import {DriverInjuryFields,readInjury} from '../../components/claim-driver-injury';
+import {ClaimStageActivityRemarks,sharedStageRemark} from '../../components/claim-stage-activity-remarks';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   INTERNAL_JOURNEY_STAGES,
@@ -160,7 +162,7 @@ export default function InternalClaimStageScreen() {
       }
 
       const [claimResult, detailsResult, documentsResult] = await Promise.all([
-        supabase.from('claims').select('id,claim_no,insurer_claim_no,customer_id,vehicle_id,policy_id,current_status,claim_service_mode,accident_at,spot_intimation_at,accident_location,accident_description,estimated_loss,approved_amount,settlement_amount').eq('id', claimId).maybeSingle(),
+        supabase.from('claims').select('id,claim_no,insurer_claim_no,customer_id,vehicle_id,policy_id,current_status,claim_service_mode,accident_at,spot_intimation_at,accident_location,accident_description,customer_driver_injury,estimated_loss,approved_amount,settlement_amount').eq('id', claimId).maybeSingle(),
         supabase.from('claim_stage_details').select('stage,details,created_at').eq('claim_id', claimId).order('created_at', { ascending: false }),
         supabase.from('claim_documents').select('document_type').eq('claim_id', claimId),
       ]);
@@ -302,6 +304,7 @@ export default function InternalClaimStageScreen() {
           <StageOneValue label="Driver Number (Optional)" value={stringDisplay(driverPhone)} />
           <View style={styles.gap} />
           <StageOneValue label="Location (Optional)" value={stringDisplay(location)} trailingLabel="Use Current Location" />
+          <DriverInjuryFields value={readInjury(stageDetails.find(row=>row.details?.milestone_key==='spot_intimation_remarks'||(row.details?.milestone_key==='spot_intimation'&&typeof row.details?.driver_injured==='boolean'))?.details ?? (claim as ManagedClaim & {customer_driver_injury?:unknown}).customer_driver_injury)}/>
         </ClaimFormSection>
 
         <View style={styles.documentReadyCard}>
@@ -348,6 +351,7 @@ export default function InternalClaimStageScreen() {
           <View style={[styles.footerButton, styles.footerPrimaryDisabled]}><Text style={styles.footerPrimaryText}>Save & Continue</Text><MaterialCommunityIcons name="arrow-right" size={22} color="#FFFFFF" /></View>
         </View>
         <View style={styles.stageDots}>{Array.from({ length: 9 }, (_, index) => <View key={index} style={[styles.stageDot, index === 0 && styles.stageDotCurrent]} />)}</View>
+      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
       </Screen>
     );
   }
@@ -388,6 +392,7 @@ export default function InternalClaimStageScreen() {
           <View style={styles.gap} />
           <View pointerEvents="none"><TextField label="Surveyor Number (Optional)" value={surveyorPhone} keyboardType="phone-pad" /></View>
         </ClaimFormSection>
+      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
       </Screen>
     );
   }
@@ -446,6 +451,7 @@ export default function InternalClaimStageScreen() {
           mode="broker-managed"
           uploadsEnabled={uploadsEnabled}
         />
+      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
       </Screen>
     );
   }
@@ -543,6 +549,7 @@ export default function InternalClaimStageScreen() {
           onPrimary={() => undefined}
         />
       </View>
+    <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
     </Screen>
   );
 }
