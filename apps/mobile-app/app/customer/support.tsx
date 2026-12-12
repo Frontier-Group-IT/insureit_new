@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
-import { Platform, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState, LoadingState, Message, Screen } from '@/components/ui';
 import { getCurrentSession, getCustomerForUser } from '@/lib/auth';
@@ -78,42 +78,62 @@ export default function SupportScreen() {
 
   return (
     <Screen title="Support" showTitleHeader={false} topSpacing="customer-register">
-      <View style={styles.pageHeading}>
-        <Text style={styles.pageTitle}>Support</Text>
-      </View>
       {message ? <Message type="error">{message}</Message> : null}
 
-      <View style={styles.hero}>
-        <View style={styles.heroGlow} />
-        <View style={styles.heroCopy}>
-          <Text style={styles.heroEyebrow}>InsureIT care desk</Text>
-          <Text style={styles.heroTitle}>How can we help you today?</Text>
-          <Text style={styles.heroBody}>Search for help, raise a ticket, or connect with the team.</Text>
-        </View>
-        <MaterialCommunityIcons name="headset" size={55} color="rgba(255,255,255,0.22)" />
-      </View>
-
-      <Pressable accessibilityRole="button" accessibilityLabel="Ask for policy help" onPress={() => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'policy' } })} style={styles.quoteCard}>
-        <View style={styles.quoteIcon}><MaterialCommunityIcons name="shield-check-outline" size={25} color="#0B63CE" /></View>
-        <View style={styles.quoteCopy}><Text style={styles.quoteEyebrow}>Commercial vehicle insurance</Text><Text style={styles.quoteTitle}>Need help with a policy?</Text><Text style={styles.quoteBody}>Ask our team about policy options, renewals, changes, or endorsements.</Text></View>
-      </Pressable>
-
       <View style={styles.searchBox}>
-        <MaterialCommunityIcons name="magnify" size={20} color={palette.slate} />
-        <CustomerAnimatedSearchInput value={search} onChangeText={setSearch} placeholder="Search tickets or support topics" idleHints={["Search tickets or support topics", "Search by ticket or enquiry", "Search help and support topics"]} style={styles.searchInput} />
-        <Pressable accessibilityRole="button" onPress={() => router.push('/customer/help-faqs')} style={styles.searchFaqButton}>
-          <MaterialCommunityIcons name="help-circle-outline" size={19} color={roleTheme.customer.accent} />
-        </Pressable>
+        <MaterialCommunityIcons name="magnify" size={22} color="#193B65" />
+        <CustomerAnimatedSearchInput value={search} onChangeText={setSearch} placeholder="Search for help, issue or topic" idleHints={["Search for help, issue or topic", "Search by ticket or enquiry", "Search help and support topics"]} style={styles.searchInput} />
       </View>
 
-      <View style={styles.quickGrid}>
-        {quickHelp.map((item) => (
-          <Pressable key={item.title} accessibilityRole="button" onPress={() => router.push({ pathname: '/customer/raise-support-ticket', params: { category: item.category } })} style={styles.quickTile}>
-            <View style={styles.quickIcon}><MaterialCommunityIcons name={item.icon} size={21} color={roleTheme.customer.accent} /></View>
-            <Text style={styles.quickTitle}>{item.title}</Text>
-            <Text style={styles.quickBody} numberOfLines={2}>{item.body}</Text>
+      <View style={styles.contactActions}>
+        {([
+          { title: 'Call Us', icon: 'phone-outline' as const, color: '#059669', tint: '#DDF9EA', action: () => void callPhone(fallbackPhone), hint: 'Call INSUREIT support' },
+          { title: 'Email Us', icon: 'email-outline' as const, color: '#168BDB', tint: '#E4F5FF', action: () => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'other' } }), hint: 'Create a support ticket for email assistance' },
+          { title: 'Chat with Us', icon: 'message-text-outline' as const, color: '#059669', tint: '#E0F8EE', action: () => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'other' } }), hint: 'Create a support ticket to message our team' },
+          { title: 'FAQs', icon: 'help-circle-outline' as const, color: '#6D46B7', tint: '#F0E9FF', action: () => router.push('/customer/help-faqs'), hint: 'Read frequently asked questions' },
+        ]).map(item => (
+          <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} accessibilityHint={item.hint} onPress={item.action} style={({ pressed }) => [styles.contactAction, pressed && styles.cardPressed]}>
+            <View style={[styles.contactActionIcon, { backgroundColor: item.tint }]}>
+              <MaterialCommunityIcons name={item.icon} size={25} color={item.color} />
+            </View>
+            <Text style={styles.contactActionText} numberOfLines={2}>{item.title}</Text>
           </Pressable>
         ))}
+      </View>
+
+      <View style={styles.supportHeading}>
+        <View style={styles.headingAccent} />
+        <Text style={styles.supportTitle}>Get Support</Text>
+      </View>
+
+      <View style={styles.supportRows}>
+        {quickHelp.map((item) => (
+          <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => router.push({ pathname: '/customer/raise-support-ticket', params: { category: item.category } })} style={({ pressed }) => [styles.supportRow, pressed && styles.cardPressed]}>
+            <View style={styles.supportRowIcon}>
+              <MaterialCommunityIcons name={item.icon} size={23} color="#1491D0" />
+            </View>
+            <View style={styles.supportRowCopy}>
+              <Text style={styles.supportRowTitle}>{item.title}</Text>
+              <Text style={styles.supportRowBody} numberOfLines={2}>{item.body}</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={20} color="#14345E" />
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.ticketBanner}>
+        <View style={styles.ticketBannerIllustration}>
+          <MaterialCommunityIcons name="clipboard-check-outline" size={40} color="#0B82C6" />
+          <MaterialCommunityIcons name="shield-check" size={24} color="#0577BC" style={styles.bannerShield} />
+        </View>
+        <View style={styles.ticketBannerCopy}>
+          <Text style={styles.ticketBannerTitle}>Still need help?</Text>
+          <Text style={styles.ticketBannerBody}>Raise a support ticket and our team will get back to you soon.</Text>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/customer/raise-support-ticket')} style={styles.bannerButton}>
+          <MaterialCommunityIcons name="plus" size={15} color="#FFFFFF" />
+          <Text style={styles.bannerButtonText}>Raise Ticket</Text>
+        </Pressable>
       </View>
 
       <View style={styles.sectionTop}>
@@ -137,11 +157,6 @@ export default function SupportScreen() {
 
       {!filteredEnquiries.length && !filteredTickets.length ? <EmptyState title={search ? 'No matching activity' : 'No support activity yet'} body={search ? 'Try a different request number or topic.' : 'Your quote, challan and support requests will appear here.'} /> : null}
 
-      <View style={styles.contactCard}>
-        <View style={styles.contactIcon}><MaterialCommunityIcons name="phone-in-talk-outline" size={21} color={roleTheme.customer.accent} /></View>
-        <View style={styles.contactCopy}><Text style={styles.contactTitle}>Need urgent help?</Text><Text style={styles.contactBody}>Our support desk is available for quick assistance.</Text></View>
-        <Pressable accessibilityRole="button" onPress={() => void callPhone(fallbackPhone)} style={styles.callButton}><MaterialCommunityIcons name="phone-outline" size={16} color="#FFFFFF" /><Text style={styles.callButtonText}>Call</Text></Pressable>
-      </View>
       {claims.length === 0 ? <Text style={styles.claimHint}>Add a claim first to route claim-specific support directly to its manager.</Text> : null}
     </Screen>
   );
@@ -154,12 +169,43 @@ function formatDate(value?: string) { return formatAppDate(value, 'Today'); }
 async function callPhone(phone: string) { await Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`); }
 
 const styles = StyleSheet.create({
-  pageHeading: { marginTop: 0, marginBottom: 6 }, pageTitle: { color: palette.ink, fontSize: 25, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, 
-  hero: { minHeight: 142, borderRadius: 20, backgroundColor: palette.navy, padding: 16, marginBottom: 10, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, heroGlow: { position: 'absolute', width: 180, height: 180, right: -70, bottom: -90, borderRadius: 99, backgroundColor: '#0B63CE' }, heroCopy: { flex: 1, paddingRight: 8 }, heroEyebrow: { color: '#AFCBFF', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', textTransform: 'uppercase', letterSpacing: .5 }, heroTitle: { color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 4 }, heroBody: { color: '#D5E5FC', fontSize: 11.5, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 4 },
-  quoteCard: { minHeight: 86, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CFE0FF', padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }, quoteIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: '#E8F2FF', alignItems: 'center', justifyContent: 'center' }, quoteCopy: { flex: 1, minWidth: 0 }, quoteEyebrow: { color: '#0B63CE', fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '900', textTransform: 'uppercase' }, quoteTitle: { color: palette.navy, fontSize: 15, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 2 }, quoteBody: { color: palette.slate, fontSize: 10.5, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 },
-  searchBox: { height: 50, borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 10 }, searchInput: { flex: 1, color: palette.ink, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '400' : '700' }, searchFaqButton: { width: 31, height: 31, borderRadius: 10, backgroundColor: '#E8F8F0', alignItems: 'center', justifyContent: 'center' },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginBottom: 14 }, quickTile: { width: '48.7%', minHeight: 123, borderRadius: 17, padding: 11, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4' }, quickIcon: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#E8F8F0', alignItems: 'center', justifyContent: 'center' }, quickTitle: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 7 }, quickBody: { color: palette.slate, fontSize: 9.8, lineHeight: 13, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2, paddingRight: 10 },
-  sectionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }, sectionEyebrow: { color: palette.slate, fontSize: 10, fontWeight: Platform.OS === 'ios' ? '500' : '900', textTransform: 'uppercase', letterSpacing: .4 }, sectionTitle: { color: palette.navy, fontSize: 15.5, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 2 }, raiseSmall: { minHeight: 33, borderRadius: 10, backgroundColor: roleTheme.customer.accent, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 3 }, raiseSmallText: { color: '#FFFFFF', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900' },
-  ticketCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', padding: 11, marginBottom: 8 }, ticketIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, ticketCopy: { flex: 1, minWidth: 0 }, ticketTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }, ticketNo: { color: palette.navy, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' }, ticketStatus: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }, ticketStatusText: { fontSize: 8.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' }, ticketSubject: { color: palette.ink, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '800', marginTop: 3 }, ticketMeta: { color: palette.slate, fontSize: 9.8, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 }, cardPressed: { opacity: 0.72 },
-  contactCard: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#F8FCFF', borderWidth: 1, borderColor: '#CFE0FF', borderRadius: 17, padding: 12, marginTop: 5 }, contactIcon: { width: 39, height: 39, borderRadius: 13, backgroundColor: '#E8F8F0', alignItems: 'center', justifyContent: 'center' }, contactCopy: { flex: 1 }, contactTitle: { color: palette.ink, fontSize: 12.5, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, contactBody: { color: palette.slate, fontSize: 10, lineHeight: 14, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 }, callButton: { minHeight: 33, borderRadius: 10, backgroundColor: roleTheme.customer.accent, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 }, callButtonText: { color: '#FFFFFF', fontSize: 10, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, claimHint: { color: palette.slate, fontSize: 10.5, lineHeight: 15, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 8, textAlign: 'center' },
+  searchBox: { minHeight: 49, borderRadius: 26, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFEAF5', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12, shadowColor: '#1A4E83', shadowOpacity: .07, shadowRadius: 10, elevation: 2 },
+  searchInput: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 12, fontWeight: '500' },
+  contactActions: { flexDirection: 'row', gap: 7, marginBottom: 19 },
+  contactAction: { flex: 1, minWidth: 0, minHeight: 84, borderRadius: 15, backgroundColor: '#FFFFFF', paddingHorizontal: 3, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', gap: 6, shadowColor: '#1A4E83', shadowOpacity: .09, shadowRadius: 9, elevation: 2 },
+  contactActionIcon: { width: 41, height: 41, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
+  contactActionText: { color: '#0B234A', fontSize: 10.5, fontWeight: '700', textAlign: 'center', lineHeight: 13 },
+  supportHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 11 },
+  headingAccent: { height: 23, width: 4, borderRadius: 5, backgroundColor: '#19C5E5' },
+  supportTitle: { color: '#0B234A', fontSize: 19, fontWeight: '800' },
+  supportRows: { gap: 8, marginBottom: 15 },
+  supportRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 65, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5EEF7', shadowColor: '#174A76', shadowOpacity: .06, shadowRadius: 7, elevation: 1 },
+  supportRowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E9F7FF', alignItems: 'center', justifyContent: 'center' },
+  supportRowCopy: { flex: 1, minWidth: 0, gap: 2 },
+  supportRowTitle: { color: '#0B234A', fontSize: 12.5, fontWeight: '800' },
+  supportRowBody: { color: '#687789', fontSize: 10, lineHeight: 13 },
+  ticketBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, backgroundColor: '#D9F8FF', borderWidth: 1, borderColor: '#B5EEF8', paddingHorizontal: 10, paddingVertical: 11, marginBottom: 20 },
+  ticketBannerIllustration: { width: 52, height: 51, alignItems: 'center', justifyContent: 'center' },
+  bannerShield: { position: 'absolute', bottom: 0, right: 0 },
+  ticketBannerCopy: { flex: 1, minWidth: 0 },
+  ticketBannerTitle: { color: '#0B234A', fontWeight: '800', fontSize: 12.5 },
+  ticketBannerBody: { color: '#415A73', fontSize: 9.5, lineHeight: 13, marginTop: 2 },
+  bannerButton: { minHeight: 34, borderRadius: 10, backgroundColor: '#103B78', paddingHorizontal: 8, flexDirection: 'row', gap: 3, alignItems: 'center', justifyContent: 'center' },
+  bannerButtonText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
+  sectionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  sectionEyebrow: { color: palette.slate, fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: .4 },
+  sectionTitle: { color: palette.navy, fontSize: 15.5, fontWeight: '800', marginTop: 2 },
+  raiseSmall: { minHeight: 33, borderRadius: 10, backgroundColor: roleTheme.customer.accent, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  raiseSmallText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  ticketCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', padding: 11, marginBottom: 8 },
+  ticketIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  ticketCopy: { flex: 1, minWidth: 0 },
+  ticketTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  ticketNo: { color: palette.navy, fontSize: 11.5, fontWeight: '800' },
+  ticketStatus: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 },
+  ticketStatusText: { fontSize: 8.5, fontWeight: '800' },
+  ticketSubject: { color: palette.ink, fontSize: 11.5, fontWeight: '800', marginTop: 3 },
+  ticketMeta: { color: palette.slate, fontSize: 9.8, fontWeight: '700', marginTop: 2 },
+  cardPressed: { opacity: 0.72 },
+  claimHint: { color: palette.slate, fontSize: 10.5, lineHeight: 15, fontWeight: '500', marginTop: 8, textAlign: 'center' },
 });
