@@ -1718,7 +1718,7 @@ for (const marker of ['styles.overviewLabelRow', "separatedDetails: { gap: 11 }"
 
 const claimsEmptyMotionSource = read('app/(tabs)/claims.tsx');
 const claimsEmptyMotionBody = claimsEmptyMotionSource.slice(claimsEmptyMotionSource.indexOf('function ClaimsEmptyState('), claimsEmptyMotionSource.indexOf('function ClaimCard('));
-for (const marker of ['useActivityMotion()', 'opacity: 0.43', 'translateY: emptyFloat', 'toValue: -5, duration: 1800', 'animation.stop(); emptyFloat.setValue(0)', 'if (!motion) return;', 'isInteraction: false', 'accessibilityElementsHidden', 'Everything looks settled here']) requireText(claimsEmptyMotionBody, marker, 'Claims empty-only faded motion: ' + marker);
+for (const marker of ['useActivityMotion()', 'source={PartnerAssets.emptyStates.noClaims}', 'translateY:emptyFloat', 'toValue: -5, duration: 1800', 'animation.stop(); emptyFloat.setValue(0)', 'if (!motion) return;', 'isInteraction: false', 'accessibilityElementsHidden', 'Everything looks settled here']) requireText(claimsEmptyMotionBody, marker, 'Claims empty-only approved artwork motion: ' + marker);
 
 for (const marker of ['useHomeEntrance', 'HomeCount', 'HomeTrendBar', '500 + index * 90', 'duration={1500}', 'tabular-nums', 'if (!motion) return;', 'cancelAnimationFrame(frame)']) requireText(home, marker, 'Home motion: ' + marker);
 
