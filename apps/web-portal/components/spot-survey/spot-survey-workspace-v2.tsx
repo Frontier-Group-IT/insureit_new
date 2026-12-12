@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CarFront } from "lucide-react";
 import type { ReactNode } from "react";
 import headerStyles from "./claim-journey-header.module.css";
+import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
 import { BulkDocumentVerificationGroup, type BulkDocumentGroupItem } from "./bulk-document-verification-group";
 import { ReusePolicyCopyButton } from "./reuse-policy-copy-button";
 import { SurveyDoneButton } from "./survey-done-button";
@@ -92,14 +93,16 @@ export function SpotClaimHeader({ claim, heading = "Operations claim journey", h
   return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} />;
 }
 
-export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean }) {
-  const items = buildDocumentItems(documents);
+export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false, inlineStageOneAttachments = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean; inlineStageOneAttachments?: boolean }) {
+  const allItems = buildDocumentItems(documents);
+  const audioItem = allItems.find(item=>item.key==="audio");
+  const items = inlineStageOneAttachments ? allItems.filter(item=>item.key!=="audio").sort((a,b)=>Number(b.documents.length>0)-Number(a.documents.length>0)) : allItems;
   const unclassifiedAttachments = documents.filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
-  const reuploadCount = reuploadPendingCount(Array.from(new Map(items.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));
+  const reuploadCount = reuploadPendingCount(Array.from(new Map(allItems.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));
   const verifiedCount = items.filter((item) => isItemVerified(item, verifications)).length;
-  const allDocumentsVerified = items.length > 0 && verifiedCount === items.length;
+  const allDocumentsVerified = allItems.length > 0 && allItems.every(item=>isItemVerified(item,verifications));
   const canFinalizeInitialDocuments = ["Initial Documents Pending", "Initial Documents Verification Pending", "Initial Documents Submitted", "Documents Pending", "Documents Submitted"].includes(claim.current_status ?? "");
   const driverName = claim.spotDetails?.driver_name ?? extractDriverName(claim.accident_description);
   const driverMobile = claim.spotDetails?.driver_phone ?? extractDriverMobile(claim.accident_description) ?? claim.customers?.phone ?? null;
@@ -124,6 +127,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
         </div>
+        {inlineStageOneAttachments ? <OperationsClaimStageOneAttachments claimId={claim.id} savedVoiceCount={audioItem?.documents.length ?? 0} bulkContent={unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments}/> : null} voiceContent={audioItem ? <BulkDocumentVerificationGroup item={audioItem} claim={claim} verifications={verifications} hideUpload showAudioPlayer /> : null} /> : null}
         {allDocumentsVerified ? (
           claim.current_status === "Surveyor Appointed" ? <SurveyorAssignedNotice claimId={claim.id} details={surveyorDetails} /> :
           claim.current_status === "Initial Documents Verified" || claim.current_status === "Claim Intimated" ? <SurveyorDeputationForm claimId={claim.id} /> :
