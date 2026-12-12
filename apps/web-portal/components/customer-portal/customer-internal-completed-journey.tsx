@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { DriverInjury } from "@/lib/customer-spot-driver-injury";
 import { Check, Pencil } from "lucide-react";
 import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
 import { CUSTOMER_EXTERNAL_STAGE_FIELDS } from "@/lib/customer-claim-stage-fields";
@@ -14,6 +15,7 @@ type SpotFields = {
   driverName?: string | null;
   driverNumber?: string | null;
   location?: string | null;
+  injury?: DriverInjury | null;
 };
 const present = (value: unknown) => value !== null && value !== undefined && value !== "" && !(typeof value === "string" && !value.trim());
 const display = (value: unknown) => {
@@ -78,6 +80,7 @@ export function CustomerInternalCompletedJourney({
           {stage.key === "spot_intimation" && !stageTwoLocked ? <Link href={`/customer/spot-intimation?account=${encodeURIComponent(accountId)}&id=${encodeURIComponent(claimId)}&mode=edit`} aria-label="Edit Spot Intimation" title="Edit Spot Intimation" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-transparent text-[#17365D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155BAA]"><Pencil className="h-4 w-4" aria-hidden="true" /></Link> : null}
         </div>
         <div className="space-y-3 border-t border-[#E5EBF4] px-4 py-3">
+          {stage.key === "spot_intimation" && spot.injury ? <div className="flex flex-wrap items-start gap-3 rounded-lg border border-[#D9E3F0] bg-[#F5F7FB] p-3 text-[12px] text-[#193659]"><span>Is the driver injured? <strong>{spot.injury.driver_injured?"Yes":"No"}</strong></span>{spot.injury.driver_injured?<><span>Death: <strong>{spot.injury.driver_deceased?"Yes":"No"}</strong></span><span className="min-w-0 flex-1 whitespace-pre-wrap break-words">Remarks / Description: {spot.injury.driver_injury_remarks??"—"}</span></>:null}</div>:null}
           {fields.length || extra.length ? <div className="min-w-0">
             <div className={stage.key === "work_approval" ? "min-w-0 overflow-x-auto" : "min-w-0"}>
             <div className={`grid gap-3 ${stage.key === "work_approval" ? "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[900px]" : stage.key === "spot_status" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"}`}>

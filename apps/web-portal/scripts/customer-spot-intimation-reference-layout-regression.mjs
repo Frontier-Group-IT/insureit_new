@@ -44,3 +44,10 @@ assert(page.includes('returnToSpotIntimation compactPairedLayout voiceNote=') &&
 assert(evidence.includes('compactPairedLayout && voiceNote') && evidence.includes('gap-2 px-3 pb-3') && evidence.includes('lg:items-start'), 'Compact evidence row has tighter spacing and independent natural heights');
 assert(uploads.includes('min-h-[64px] p-2') && voice.includes('min-h-[64px] p-2'), 'Both upload panels use compact minimum height');
 assert(uploads.includes('compactPairedLayout=false') && voice.includes('compactPairedLayout = false'), 'Other evidence consumers retain previous layout');
+
+assert(saveForm.includes('name="driverInjured"') && saveForm.includes('Is the driver injured?'), 'Customer claim injury checkbox is present');
+assert(saveForm.includes('name="driverDeceased"') && saveForm.includes('name="driverInjuryRemarks"') && saveForm.includes('required={injuryVisible}'), 'Conditional death and remarks controls are present');
+assert(saveForm.includes('input.checked = values[name] === "true"') && saveForm.includes('String(input.checked)'), 'Draft round-trip preserves checkbox values');
+assert(page.includes('customer_driver_injury:driverInjury') && page.includes('finalize_self_managed_external_claim_draft_with_injury'), 'Both broker and self-managed claim save paths persist injury');
+const injuryMigration=fs.readFileSync(new URL('../../../supabase/migrations/20261212063000_customer_spot_driver_injury.sql', import.meta.url),'utf8');
+assert(injuryMigration.includes('security invoker') && injuryMigration.includes('if not found then raise exception'), 'External finalization retains RLS and rolls back on failed milestone write');

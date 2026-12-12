@@ -12,6 +12,9 @@ const fieldLimits = {
   driver: 120,
   phone: 15,
   location: 500,
+  driverInjured: 5,
+  driverDeceased: 5,
+  driverInjuryRemarks: 2000,
 } as const;
 
 export type SpotDraftFields = { -readonly [K in keyof typeof fieldLimits]: string };
@@ -31,10 +34,13 @@ export async function saveCustomerSpotDraft(
     }
     const fields = {} as SpotDraftFields;
     for (const key of Object.keys(fieldLimits) as Array<keyof SpotDraftFields>) {
-      const value = input[key];
+      // Older clients and drafts omit the new optional injury fields.
+      const value = input[key] ?? (key === "driverInjured" || key === "driverDeceased" ? "false" : key === "driverInjuryRemarks" ? "" : undefined);
       if (typeof value !== "string") return { ok: false, message: "Invalid draft details." };
       fields[key] = value.trim().slice(0, fieldLimits[key]);
     }
+    if (!["true","false"].includes(fields.driverInjured) || !["true","false"].includes(fields.driverDeceased)) return { ok:false, message:"Invalid injury details." };
+    if (fields.driverInjured !== "true") { fields.driverDeceased="false"; fields.driverInjuryRemarks=""; }
     // Protect downstream timestamp parsing; incomplete dates remain allowed in drafts.
     for (const key of ["accidentDate", "spotDate"] as const) {
       if (fields[key] && !/^\d{4}-\d{2}-\d{2}$/.test(fields[key])) return { ok: false, message: "Invalid date in draft." };
