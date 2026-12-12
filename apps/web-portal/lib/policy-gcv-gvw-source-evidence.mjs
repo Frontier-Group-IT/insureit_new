@@ -168,6 +168,14 @@ export function assessSourceBoundUiicGcvSchedule(input) {
   if (!hasCcColumn || !hasGvwColumn) {
     return {status:"review",reason:"uiic_schedule_column_headings_unverified"};
   }
+  // This multiline table includes the manufacturing year immediately before
+  // the engine CC. Bind it to the existing 18-check extraction, too: a
+  // different year could indicate an unrelated vehicle row.
+  if(match.kind==="open_body"){
+    const printedYear=one("vehicle_manufacturing_year");
+    if(printedYear.length!==1||String(printedYear[0].value??"").trim()!==match.year)
+      return {status:"review",reason:"uiic_schedule_year_source_mismatch"};
+  }
   const rowCc=integer(match.cc,100,30000);
   const gvwKg=integer(match.gvw,700,120000);
   const seats=match.kind==="fully_built"?integer(match.seats,1,99):null;
