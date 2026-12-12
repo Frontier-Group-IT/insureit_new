@@ -36,7 +36,7 @@ const RAW_SINGLE=/^\s*([\d,]{3,8})\s*(?:KG|KGS|CC)?\s*$/i;
  */
 export function assessVerifiedGcvGvw(input){
   if(!isGcvVehicleClass(input.vehicleClass))return {status:"not_gcv",reason:"class_not_gcv"};
-  if(!input.parserId||!Number.isSafeInteger(input.checksPassed)||input.checksPassed<=0
+  if(!input.parserId||!Number.isSafeInteger(input.checksPassed)||input.checksPassed!==18
     ||!Array.isArray(input.warnings)||input.warnings.length)
     return {status:"review",reason:"n8n_source_unverified"};
   const fields=(input.fields??[]).filter(f=>f.key==="vehicle_capacity");
