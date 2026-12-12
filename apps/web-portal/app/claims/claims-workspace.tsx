@@ -96,17 +96,18 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
   const visibleRows = rows.slice(start, start + pageSize);
   return <div className="flex min-h-0 flex-1 flex-col">
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-[#E1E7F0] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.045)]">
-      <div className="min-h-0 flex-1 overflow-x-auto">
-        <table className="w-full min-w-[1120px] border-separate border-spacing-y-0 text-left text-[11px] leading-tight text-[#071D49]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
+        <table className="w-full shrink-0 min-w-[1120px] border-separate border-spacing-y-0 text-left text-[11px] leading-tight text-[#071D49]">
           <thead><tr className="bg-[#003A83] text-center text-[10.5px] font-medium tracking-[0.01em] text-white"><th className="rounded-tl-lg px-2 py-2">Customer / Mobile</th><th className="px-2 py-2">Vehicle No.</th><th className="px-2 py-2">Vehicle</th><th className="px-2 py-2">Loss Date</th><th className="px-2 py-2">Insurer</th><th className="px-2 py-2">Policy</th><th className="px-2 py-2">Control No.</th><th className="px-2 py-2">Claim No.</th><th className="px-2 py-2">Process</th><th className="rounded-tr-lg px-2 py-2">Action</th></tr></thead>
-          <tbody>{visibleRows.length ? visibleRows.map((claim) => {
+          <tbody>{visibleRows.map((claim) => {
             const customerProjection = projectInternalClaim(claim.current_status);
             const customer = claim.customers?.company_name ?? claim.customers?.contact_name ?? "-";
             const insurerName = claim.insurance_companies?.name ?? null;
             const insurerLogo = getInsurerLogo(insurerName);
             return <tr key={claim.id} className="group bg-white align-middle shadow-[0_1px_0_rgba(226,232,240,0.86)] transition hover:bg-[#F8FBFF]"><td className="border-r border-[#E7ECF3] px-2 py-2"><div className="min-w-0"><span className="block truncate font-medium">{customer}</span><span className="block truncate text-[10px] text-[#344256]">{claim.customers?.phone ?? "-"}</span></div></td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.vehicles?.vehicle_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{[claim.vehicles?.make, claim.vehicles?.model].filter(Boolean).join(" ") || "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{formatDate(claim.accident_at ?? claim.created_at)}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center"><span className="flex items-center justify-center">{insurerLogo ? <Image src={insurerLogo} alt={insurerName ? `${insurerName} logo` : "Insurance company"} width={32} height={32} className="max-h-7 max-w-[34px] w-auto object-contain" /> : <ShieldCheck className="h-4 w-4 text-[#7E91A8]" />}</span></td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.policies?.policy_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.claim_no}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.insurer_claim_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2"><span className="block">{customerProjection.stageLabel}</span></td><td className="px-2 py-2 text-center"><Link prefetch={false} href={`/claims/${claim.id}`} className="inline-flex h-7 items-center justify-center rounded-md bg-[#003A83] px-3 text-[10.5px] font-medium text-white">Proceed</Link></td></tr>;
-          }) : <tr><td colSpan={10}><RegisterEmptyState kind="claims" compact title="No matching claims found" description="Try another search or claim-stage filter." /></td></tr>}</tbody>
+          })}</tbody>
         </table>
+        {!visibleRows.length ? <div className="flex min-h-[290px] flex-1 items-center justify-center bg-white"><RegisterEmptyState kind="claims" prominent title="No matching claims found" description="Try another search or claim-stage filter." /></div> : null}
       </div>
     </div>
     <div className="mt-auto flex items-center justify-between gap-4 border-t border-[#E4EAF2] bg-white px-5 py-4 text-[11px] font-normal text-[#344256]">
