@@ -11,7 +11,6 @@ import { finalDocumentDefinitions, finalDocumentTabs } from "./final-document-gr
 import { loadFinalClaimIntimationDetails, saveFinalDealershipDetails, saveOperationsInsurerClaimNumber, submitFinalDocumentsDraft } from "./final-documents-actions";
 import { loadFinalDocumentVerificationData, type FinalVerificationData, type FinalVerificationDocument } from "./final-document-verification-data-actions";
 import { Stage3DocumentVerificationGroup, type Stage3DocumentVerificationItem } from "./stage3-document-verification-group";
-import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
 import { classifyStage3BulkAttachment, loadStage3UnclassifiedAttachments, type Stage3UnclassifiedAttachment } from "./stage3-bulk-classify-actions";
 
 export type FinalDocumentRowV2 = {
@@ -87,12 +86,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
     gate_in_date: "",
     estimate_amount: ""
   });
-  const visibleRows = rows.filter((row) => row.groupIndex === activeTab).sort((left, right) => {
-    const uploaded = (row: FinalDocumentRowV2) => verificationData
-      ? documentsForType(verificationData.documents, row.type).length > 0
-      : row.status !== "Pending";
-    return Number(uploaded(right)) - Number(uploaded(left));
-  });
+  const visibleRows = rows.filter((row) => row.groupIndex === activeTab);
   const missingDetails = requiredStageDetails.filter(([key]) => !details[key].trim());
   const invalidDetail = (key: keyof ClaimIntimationDetails) => validateDetails && missingDetails.some(([missingKey]) => missingKey === key);
 
@@ -476,14 +470,6 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
           <div className="mt-3 rounded-xl border border-[#E2EAF4] bg-[#FBFCFE] px-4 py-5 text-center text-[11px] font-semibold text-[#68758A]">{verificationLoadError ? "Unable to load documents. Please retry or refresh the claim." : "Loading documents..."}</div>
         )}
 
-        <div className="mt-3 border-t border-[#E6EDF6] pt-3">
-          <OperationsClaimStageOneAttachments claimId={claimId} mode="final" voiceVerification={verificationData ? (() => {
-            const audioDocuments = verificationData.documents.filter((document) => ["incidentvoicenote", "audio", "voicenote", "incidentaudio"].includes((document.document_type || "").toLowerCase().replace(/[^a-z0-9]/g, "")));
-            if (!audioDocuments.length) return null;
-            const item: Stage3DocumentVerificationItem = { key: "stage3-audio", visualKey: "audio", verificationKey: "document", title: "Audio", icon: "🎙️", accent: "bg-[#EEF4FF]", documentType: "Incident Voice Note", documents: audioDocuments };
-            return <Stage3DocumentVerificationGroup item={item} claim={verificationData.claim} verifications={verificationData.verifications} />;
-          })() : null} />
-        </div>
         <div className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" disabled={isPending} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
       </section>
 
