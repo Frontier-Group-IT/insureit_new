@@ -5,6 +5,8 @@ const page = fs.readFileSync(new URL('../app/service-enquiries/page.tsx', import
 const migration = fs.readFileSync(new URL('../../../supabase/migrations/20261007111500_unify_support_tickets_with_service_enquiries.sql', import.meta.url), 'utf8');
 
 const checks = [
+  [page.includes('const operationalEnquiryFilter = "service_type.neq.support_ticket,details->>feedback.is.null,details->>feedback.neq.true"'), "Exclude only marked feedback support tickets; retain missing/null markers and other service types"],
+  [page.includes('.in("service_type", types).or(operationalEnquiryFilter)') && page.includes('.in("service_type", selectedServiceTypes).or(operationalEnquiryFilter)'), "Filter feedback before both exact tab counts and paginated search results"],
   [nav.includes('label:"Service Enquiries"'), 'Sidebar must expose Service Enquiries'],
   [!nav.includes('label:"Tasks"'), 'Sidebar Tasks heading must be removed'],
   [!nav.includes('label:"All Tasks"'), 'All Tasks child link must be removed'],

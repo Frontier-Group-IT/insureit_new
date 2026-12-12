@@ -402,6 +402,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-12 — Operations Service Enquiries hide customer app feedback:** IMPLEMENTED on `fix/operations-hide-customer-feedback-20261212`. Exclude support_ticket records marked details.feedback=true from server-side register and exact counts, retaining null/absent/false markers, genuine tickets, quote/challan requests, search, pagination and RM scope. Feedback submissions and stored records unchanged for future reporting. Existing regression extended; CI and authenticated visual QA UNVERIFIED. No DB changes, merge or deploy authorized.
+
 - **2026-12-12 — Customer Web Home quick-action transparent icons:** IMPLEMENTED on `ui/customer-home-transparent-quick-icons-20261212`. Remove all seven icon backing colors in light/dark themes and square hover shadow; retain original 44px artwork, card layout, hover motion, renewal badge and navigation. Existing source regression extended. Canonical CI and authenticated browser QA UNVERIFIED; no merge, deploy, DB or native changes authorized.
 
 - **2026-12-11 — Customer Web Add Vehicle dropdown automatic direction:** IMPLEMENTED on `fix/customer-vehicle-dropdown-auto-placement-20261211`. Shared class/manufacturer/year/fuel portal prefers below when 300px fits, otherwise chooses roomier side, anchors upward via CSS bottom and bounds height to viewport; preserves overlap, input positions, independent scrolling, RC prefill, validation and save. Placement regression added; Previous CI passed; synchronized main CI and authenticated visual QA UNVERIFIED. No DB changes, merge or deployment authorized.
