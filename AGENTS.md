@@ -400,6 +400,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-12 — Customer Web Home quick-action transparent icons:** IMPLEMENTED on `ui/customer-home-transparent-quick-icons-20261212`. Remove all seven icon backing colors in light/dark themes and square hover shadow; retain original 44px artwork, card layout, hover motion, renewal badge and navigation. Existing source regression extended. Canonical CI and authenticated browser QA UNVERIFIED; no merge, deploy, DB or native changes authorized.
+
 - **2026-12-11 — Customer Web Add Vehicle dropdown automatic direction:** IMPLEMENTED on `fix/customer-vehicle-dropdown-auto-placement-20261211`. Shared class/manufacturer/year/fuel portal prefers below when 300px fits, otherwise chooses roomier side, anchors upward via CSS bottom and bounds height to viewport; preserves overlap, input positions, independent scrolling, RC prefill, validation and save. Placement regression added; Previous CI passed; synchronized main CI and authenticated visual QA UNVERIFIED. No DB changes, merge or deployment authorized.
 
 - **2026-12-11 — Customer App Add Policy dynamic artwork height:** IMPLEMENTED on `ui/customer-add-policy-dynamic-hero-20261211`. Default/loading/unavailable 100–130 dp, successfully loaded current model 180–220 dp; remove fixed 248 dp height, 24 dp outer spacing and 1.18 scale. Optional frame sizing in keyed CustomerVehicleArtwork leaves other consumers unchanged. Existing authenticated fitted image lookup, retries, selection, policy validation/save and pinned heading retained. Canonical mobile regression extended; CI and installed-device QA pending. No merge, OTA, native build or database changes authorized.

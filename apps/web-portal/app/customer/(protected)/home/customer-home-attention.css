@@ -25,7 +25,6 @@
 }
 .customer-compact[data-customer-theme="dark"] [data-customer-home] :is(.customer-home-panel h2,.customer-home-quick h2,.customer-home-quick-link,.customer-home-vehicle-details strong,.customer-home-list-row strong,.customer-home-alert-row strong,.customer-home-claim-empty strong) {color:var(--customer-dark-text) !important;}
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-quick-link:hover {background:var(--customer-dark-tint) !important;}
-.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-quick-link > span:first-child {background:#174c52 !important;}
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-quick-link svg {color:#7ce4e5 !important;}
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-vehicle-card {
  background:var(--customer-dark-inset) !important; border-color:var(--customer-dark-border) !important; color:var(--customer-dark-text) !important;
@@ -124,7 +123,7 @@
   .customer-compact [data-customer-home] .customer-home-quick-link:active > span:first-child { transform: scale(.93); }
   @media (hover: hover) and (pointer: fine) {
     .customer-compact [data-customer-home] .customer-home-quick-link:hover > span:first-child {
-      transform: translateY(-5px) scale(1.08); box-shadow: 0 6px 14px rgba(0,143,156,.2);
+      transform: translateY(-5px) scale(1.08);
     }
     .customer-compact [data-customer-home] .customer-home-vehicle-card:hover .customer-home-vehicle-art :is(img,canvas) {
       transform: translateY(-3px) scale(1.06);
@@ -154,8 +153,9 @@
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-art-action:hover {
   background:var(--customer-dark-tint) !important;
 }
-.customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-art-action > .customer-home-action-art {
-  background:#eaf0fd !important;
+[data-customer-home] .customer-home-art-action > .customer-home-action-art {
+  background:transparent !important;
+  box-shadow:none;
 }
 .customer-compact[data-customer-theme="dark"] [data-customer-home] .customer-home-renewal-count {
   background:#d93648 !important; color:#fff !important; box-shadow:0 0 0 2px var(--customer-dark-inset);
