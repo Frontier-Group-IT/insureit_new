@@ -37,8 +37,8 @@ assert.match(vehicle, /<Screen[^>]*connectCustomerHeader>\s*<View style=\{styles
 assert.match(vehicle, /<\/View>\s*<View style=\{styles\.heroCard\}>\s*<View style=\{\[styles\.vehicleImageShell/, 'Image is a separate scrolling child');
 assert.match(vehicle, /detailSection: \{ backgroundColor: '#FFFFFF'/, 'Vehicle details card is white');
 assert.match(activeScreen, /vehicleDetailPage = pathname === '\/customer\/vehicle-detail'/, 'White background is route scoped');
-assert.match(activeScreen, /vehicleDetailPage && localStyles\.whiteSurface/, 'Vehicle detail uses white surfaces');
+assert.match(activeScreen, /\(vehicleDetailPage \|\| whiteRegisterPage\) && localStyles\.whiteSurface/, 'Vehicle detail uses white surfaces');
 assert.match(activeScreen, /whiteSurface: \{ backgroundColor: '#FFFFFF' \}/);
-assert.match(activeScreen, /!vehicleDetailPage && !profilePage \? <>/, 'Decorative tinted backdrops excluded on this route');
+assert.match(activeScreen, /!vehicleDetailPage && !profilePage && !whiteRegisterPage \? <>/, 'Decorative tinted backdrops excluded on this route');
 assert.match(activeScreen, /let stickyCount = 1;/, 'Vehicle detail keeps only its first child sticky');
 console.log('Customer vehicle seamless white hero source regression passed.');

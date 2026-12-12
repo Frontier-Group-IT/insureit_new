@@ -126,6 +126,7 @@ function CustomerFixedScreen({
     () => splitCustomerChildren(pathname, children, Boolean(showTitleHeader), loadingOnly),
     [children, loadingOnly, pathname, showTitleHeader],
   );
+  const whiteRegisterPage = ['/customer/policies', '/customer/vehicles', '/customer/claims'].includes(pathname);
   const fullRegisterEmpty = split.body.some(child => isValidElement(child) && child.type === CustomerRegisterEmptyState);
   // Vehicle Details places its full-width hero directly beneath the 58pt customer header.
   // Other customer pages keep their existing top-spacing behavior.
@@ -206,8 +207,8 @@ function CustomerFixedScreen({
   return (
     <>
       <StatusBar style="light" backgroundColor={palette.navy} />
-      <SafeAreaView style={[baseStyles.safeArea, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface]} edges={[]}>
-        {!vehicleDetailPage && !profilePage ? <>
+      <SafeAreaView style={[baseStyles.safeArea, (vehicleDetailPage || addPolicyPage || whiteRegisterPage) && localStyles.whiteSurface]} edges={[]}>
+        {!vehicleDetailPage && !profilePage && !whiteRegisterPage ? <>
           <View pointerEvents="none" style={baseStyles.backdropTop} />
           <View pointerEvents="none" style={baseStyles.backdropBand} />
         </> : null}
@@ -258,7 +259,7 @@ function CustomerFixedScreen({
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' && !stableSelector ? 'padding' : undefined} style={baseStyles.keyboard}>
           <View
-            style={[localStyles.fixedPageArea, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }, addPolicyPage && { paddingTop: insets.top + 58 }]}
+            style={[localStyles.fixedPageArea, (vehicleDetailPage || addPolicyPage || whiteRegisterPage) && localStyles.whiteSurface, profilePage && localStyles.profileFixedPageArea, { paddingTop: fixedTopPadding }, addPolicyPage && { paddingTop: insets.top + 58 }]}
             onTouchStart={(event) => traceStartClaimTouch('fixed-page-content', event)}
           >
             {showTitleHeader && !loadingOnly ? (
@@ -276,7 +277,7 @@ function CustomerFixedScreen({
                 <Text accessibilityRole="header" style={localStyles.addPolicyPinnedHeadingText} numberOfLines={1}>{pinnedCustomerTitle}</Text>
               </View>
             ) : null}
-            {split.sticky.length ? <View style={[localStyles.stickyStack, vehicleDetailPage && localStyles.whiteSurface]}>{split.sticky}</View> : null}
+            {split.sticky.length ? <View style={[localStyles.stickyStack, (vehicleDetailPage || whiteRegisterPage) && localStyles.whiteSurface]}>{split.sticky}</View> : null}
           </View>
 
           {split.floating}
@@ -284,7 +285,7 @@ function CustomerFixedScreen({
           <VehicleScrollOverlayHost enabled={addVehiclePage} scrollOffset={selectorScrollOffset}>
           <ScrollView
             onTouchStart={(event) => traceStartClaimTouch('scroll-body', event)}
-            style={[baseStyles.screen, (vehicleDetailPage || addPolicyPage) && localStyles.whiteSurface]}
+            style={[baseStyles.screen, (vehicleDetailPage || addPolicyPage || whiteRegisterPage) && localStyles.whiteSurface]}
             contentContainerStyle={[
               baseStyles.screenContent,
               localStyles.scrollBody,

@@ -19,5 +19,5 @@ assert.match(page, /const action = !rejected && !completed && needsAction\(item\
 assert.match(page, /customerClaimFilter\(item\.claim, "action"/, "Keep existing action classification.");
 assert.match(page, /Start a New Claim/, "Preserve create-claim action.");
 assert.match(shared, /aria-hidden="true"/, "Illustration must remain decorative to screen readers.");
-assert.match(shared, /Claims%20Insurance%20Dashboard\.png/, "Use the approved claim PNG.");
+assert.match(shared, /Glossy%203D%20Insurance%20Claims%20Centre\.png/, "Use the approved claim PNG.");
 console.log("Customer Claims empty-state placeholder regression passed.");
