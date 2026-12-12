@@ -1,5 +1,4 @@
 import {DriverInjuryFields,readInjury} from '../../components/claim-driver-injury';
-import {ClaimStageActivityRemarks,sharedStageRemark} from '../../components/claim-stage-activity-remarks';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   INTERNAL_JOURNEY_STAGES,
@@ -351,7 +350,6 @@ export default function InternalClaimStageScreen() {
           <View style={[styles.footerButton, styles.footerPrimaryDisabled]}><Text style={styles.footerPrimaryText}>Save & Continue</Text><MaterialCommunityIcons name="arrow-right" size={22} color="#FFFFFF" /></View>
         </View>
         <View style={styles.stageDots}>{Array.from({ length: 9 }, (_, index) => <View key={index} style={[styles.stageDot, index === 0 && styles.stageDotCurrent]} />)}</View>
-      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
       </Screen>
     );
   }
@@ -392,7 +390,6 @@ export default function InternalClaimStageScreen() {
           <View style={styles.gap} />
           <View pointerEvents="none"><TextField label="Surveyor Number (Optional)" value={surveyorPhone} keyboardType="phone-pad" /></View>
         </ClaimFormSection>
-      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
       </Screen>
     );
   }
@@ -451,7 +448,6 @@ export default function InternalClaimStageScreen() {
           mode="broker-managed"
           uploadsEnabled={uploadsEnabled}
         />
-      <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
       </Screen>
     );
   }
@@ -549,7 +545,6 @@ export default function InternalClaimStageScreen() {
           onPrimary={() => undefined}
         />
       </View>
-    <ClaimStageActivityRemarks key={stageKey} stage={stageKey} status={claim?.current_status} remarks={sharedStageRemark(stageDetails,stageKey)}/>
     </Screen>
   );
 }
