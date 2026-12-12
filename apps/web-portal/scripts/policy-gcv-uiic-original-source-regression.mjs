@@ -97,7 +97,7 @@ for(const forbidden of [".from(\"policies\").update", ".from(\"vehicles\").updat
 }
 const conversion=readFileSync(new URL("../app/development/ai-policy-onboarding/actions.ts",import.meta.url),"utf8");
 for(const required of [
- 'gcvGvwMode!=="off"&&isGcvVehicleClass(pdfField("vehicle_class"))',
+ 'gcvGvwMode==="enforce"&&isGcvVehicleClass(pdfField("vehicle_class"))',
  'extracted.preview.parserId==="united_india_gcv_native_pdf"',
  'currentDocumentId:queued.document_id',
  "assessCurrentOriginalUiicGcvSchedule(",
@@ -107,4 +107,6 @@ for(const required of [
 ])assert.ok(conversion.includes(required),"Missing source-bound booking gate: "+required);
 assert.ok(!/assessCurrentOriginalUiicGcvSchedule\(\{[\s\S]{0,150}policyNo:/.test(conversion),
   "Do not accept untrusted policy numbers as signed-source locations.");
+assert.ok(!conversion.includes('gcvGvwMode!=="off"&&isGcvVehicleClass(pdfField("vehicle_class"))'),
+  "Shadow must not download a second original PDF or increase auto-booking latency");
 console.log("GCV United India original PDF source adapter: identity, GVW headings, CC/weight, existing controls PASS");
