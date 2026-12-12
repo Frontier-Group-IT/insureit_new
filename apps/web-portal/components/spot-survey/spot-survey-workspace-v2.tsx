@@ -127,7 +127,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
         </div>
-        {inlineStageOneAttachments ? <OperationsClaimStageOneAttachments claimId={claim.id} savedVoiceCount={audioItem?.documents.length ?? 0} bulkContent={unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments}/> : null} voiceContent={audioItem ? <BulkDocumentVerificationGroup item={audioItem} claim={claim} verifications={verifications} hideUpload showAudioPlayer /> : null} /> : null}
+        {inlineStageOneAttachments ? <OperationsClaimStageOneAttachments claimId={claim.id} savedVoiceCount={audioItem?.documents.length ?? 0} bulkContent={unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments}/> : null} voiceGroup={audioItem ? { item: audioItem, claim, verifications } : undefined} /> : null}
         {allDocumentsVerified ? (
           claim.current_status === "Surveyor Appointed" ? <SurveyorAssignedNotice claimId={claim.id} details={surveyorDetails} /> :
           claim.current_status === "Initial Documents Verified" || claim.current_status === "Claim Intimated" ? <SurveyorDeputationForm claimId={claim.id} /> :
