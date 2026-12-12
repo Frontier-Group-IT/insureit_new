@@ -61,7 +61,7 @@ assert.match(controls, /<section aria-label="Upload multiple claim documents" cl
 assert.match(controls, /<section aria-label="Incident voice note" className="min-w-0 min-h-\[64px\] h-full rounded-xl/, "Voice note remains an independent responsive section.");
 assert.match(controls, /className="flex min-h-\[36px\] w-full items-center/, "Document upload has a matching compact height without stretching file progress.");
 assert.match(controls, /ref=\{bulkPicker\} type="file" multiple/, "Keep direct multi-file selection.");
-assert.match(controls, /ref=\{audioPicker\} type="file"/, "Keep separate audio-file input.");
+assert.match(controls, /<input\b(?=[^>]*ref=\{audioPicker\})(?=[^>]*type="file")(?=[^>]*aria-label="Choose audio")(?=[^>]*disabled=\{busy\|\|recording\})(?=[^>]*accept="audio\/mp4,)[^>]*>/, "Keep separate accessible audio-file input disabled while recording or uploading.");
 
 console.log("Operations Stage 1 internal/external upload and voice parity regression passed.");
 
