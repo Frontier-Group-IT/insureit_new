@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import {verifiedPolicyManufacturerBrand} from "../lib/policy-trained-make-alias.mjs";
 const national={parserId:"national_gcv_package_native_pdf",checksPassed:18,warnings:[],make:"Eicher Motors Limited",model:"EICHER PRO 1110 EICHER PRO 1110"};
 const mg={parserId:"tata_aig_private_car_saod_n8n_native_pdf",checksPassed:18,warnings:["tata_aig_human_review_required","tata_aig_receipt_date_as_issuance","tata_aig_printed_net_rounding"],make:"MORRIS GARAGES",model:"AS TOR / SELECT CVT"};
+const tuv={parserId:"magma_private_car_package_native_pdf",checksPassed:18,warnings:[],make:"MAHINDRA & MAHINDRA",model:"TUV300 T8"};
+assert.equal(verifiedPolicyManufacturerBrand(tuv),"MAHINDRA");
+for(const unsafe of [
+ {...tuv,checksPassed:17},{...tuv,warnings:["warning"]},
+ {...tuv,parserId:"national_gcv_package_native_pdf"},
+ {...tuv,make:"TATA MOTORS"},{...tuv,model:"TUV300 T6"},
+ {...tuv,model:"UNKNOWN"},
+])assert.equal(verifiedPolicyManufacturerBrand(unsafe),null,"TUV Mahindra alias must be exact and source-verified");
 assert.equal(verifiedPolicyManufacturerBrand(national),"EICHER");
 assert.equal(verifiedPolicyManufacturerBrand(mg),"MG");
 for(const test of [{...national,checksPassed:17},{...national,model:"UNKNOWN"},{...national,make:"ROYAL ENFIELD"},{...mg,checksPassed:17},{...mg,model:"UNKNOWN"},{...mg,warnings:[...mg.warnings,"unverified_warning"]},{...mg,parserId:"tata_aig_private_car_package_n8n_native_pdf"}])
