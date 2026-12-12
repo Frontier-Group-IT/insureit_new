@@ -51,3 +51,20 @@ assert.match(page, /new URLSearchParams\(\{ account: account\.id, source: policy
 assert.match(page, /<CustomerPolicyAnimatedSearch accountId=\{account\.id\}/);
 assert.match(page, /<PolicySourceFilter accountId=\{account\.id\}/);
 assert.match(page, /<div className="divide-y divide-\[#E7EDF5\] lg:hidden">/);
+
+
+const policyView = read(base + "customer-policy-view.tsx");
+assert.match(page, /<CustomerPolicyViewPanel/);
+assert.match(page, /<CustomerPolicyViewToggle \/>/);
+assert.match(page, /<CustomerPolicyViewContent list=/);
+const gridStart = page.indexOf('grid={');
+assert.ok(gridStart >= 0);
+const grid = page.slice(gridStart);
+for (const token of ['sourceFilteredRows.map', 'getStaticInsurerLogo(policy.insurer_name)', 'policy.vehicle_no', 'policy.policy_no', 'formatCustomerDate(policy.start_date)', 'formatCustomerDate(policy.end_date)', 'customerPolicyTone(policy.end_date)', 'account: account.id, source: policy.source', '2xl:grid-cols-4', 'customer-policy-grid-card', 'External', 'Internal']) assert.ok(grid.includes(token), "Grid missing " + token);
+assert.ok(grid.indexOf('src={logo}') < grid.indexOf('policy.vehicle_no'), "Insurer logo leads card");
+assert.match(policyView, /useState<PolicyView>\("list"\)/);
+assert.match(policyView, /localStorage\.getItem\(storageKey\)/);
+assert.match(policyView, /localStorage\.setItem\(storageKey, next\)/);
+assert.match(policyView, /aria-pressed=\{view === value\}/);
+assert.match(policyView, /context\?\.view === "grid" \? grid : list/);
+console.log("Customer policy compact grid/list source contract passed");
