@@ -12,7 +12,7 @@ import { createSupabaseBrowserClient } from "@/lib/auth";
 const allowedExtensions = /\.(pdf|jpe?g|png|webp|heic|mp4|mov|webm|m4a|ogg)$/i;
 const videoExtensions = /\.(mp4|mov|webm)$/i;
 
-export function CustomerClaimMultipleUpload({claimId,accountId,stage,documents,allowUpload=true,returnToSpotIntimation=false,reuploadRequestId,pairedLayout=false}:{claimId:string;accountId:string;stage:string;documents:CustomerClaimFile[];allowUpload?:boolean;returnToSpotIntimation?:boolean;reuploadRequestId?:string|null;pairedLayout?:boolean}) {
+export function CustomerClaimMultipleUpload({claimId,accountId,stage,documents,allowUpload=true,returnToSpotIntimation=false,reuploadRequestId,pairedLayout=false,compactPairedLayout=false}:{claimId:string;accountId:string;stage:string;documents:CustomerClaimFile[];allowUpload?:boolean;returnToSpotIntimation?:boolean;reuploadRequestId?:string|null;pairedLayout?:boolean;compactPairedLayout?:boolean}) {
   const router=useRouter();
   const documentListId=useId();
   const picker=useRef<HTMLInputElement>(null);
@@ -91,7 +91,7 @@ export function CustomerClaimMultipleUpload({claimId,accountId,stage,documents,a
       setUploading(false);
     }
   }
-  return <div className={`rounded-xl border-2 border-dashed border-[#C5D8ED] bg-white p-3 ${pairedLayout ? "h-full min-h-[104px] flex flex-col justify-center" : ""}`}>
+  return <div className={`rounded-xl border-2 border-dashed border-[#C5D8ED] bg-white ${pairedLayout && compactPairedLayout ? "min-h-[64px] p-2 flex flex-col justify-center" : pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-3"}`}>
     <CustomerErrorDialog title="Document upload failed" message={errorNotice} onClose={()=>setErrorNotice(null)}/>
 
     <input ref={picker} type="file" name="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.webm,.m4a,.ogg" className="sr-only" aria-label="Select multiple claim documents" disabled={!allowUpload || uploading} onChange={event=>{const files=Array.from(event.currentTarget.files||[]);event.currentTarget.value="";void uploadFiles(files);}}/>
