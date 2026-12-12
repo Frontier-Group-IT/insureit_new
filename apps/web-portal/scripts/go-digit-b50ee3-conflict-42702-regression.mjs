@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const sql=readFileSync(new URL('../../../infra/sql/fix_digit_b50ee3_claim_conflict_42702_20261212.sql',import.meta.url),'utf8');
+const previous=readFileSync(new URL('../../../infra/sql/claim_ai_auto_booking_digit_b50ee3_once_20261212.sql',import.meta.url),'utf8');
+assert.ok(sql.includes('digit_b50ee3_claim_version_changed_rebase_required'));
+assert.ok(sql.includes('digit_b50ee3_claim_primary_key_not_available'));
+assert.ok(sql.includes('ON CONFLICT ON CONSTRAINT policy_intake_ai_digit_b50ee3_recovery_attempts_pkey DO NOTHING'));
+assert.ok(!sql.includes('ON CONFLICT (intake_id) DO NOTHING'));
+assert.ok(previous.includes('ON CONFLICT (intake_id) DO NOTHING'));
+assert.ok(sql.includes("i.intake_number='PIR-261210-B50EE3'"));
+assert.ok(sql.includes("a.failure_code='extraction_review'"));
+assert.ok(sql.includes("AND q.checks_passed=18"));
+assert.ok(sql.includes('FOR UPDATE OF i SKIP LOCKED'));
+assert.ok(sql.includes('INSERT INTO public.policy_intake_ai_digit_b50ee3_recovery_attempts AS claim'));
+assert.ok(!/DELETE FROM public\.policy_intake_ai_auto_booking_attempts/i.test(sql));
+assert.equal((sql.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,1);
+console.log('Exact Go Digit B50EE3 claim SQL 42702 one-line compatibility regression PASS');
