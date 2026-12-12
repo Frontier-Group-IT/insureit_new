@@ -7,7 +7,7 @@ import { ClaimDocumentDeleteConfirmation } from "@/components/claim-manager/clai
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import Image from "next/image";
 import { Shield, ShieldCheck, ShieldX, ChevronDown, Trash2, Mic, Video } from "lucide-react";
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { ClaimDocumentCollapsedStatus } from "@/components/claim-manager/claim-document-collapsed-status";
 import { ReplaceDocumentButton } from "./replace-document-button";
 import { RequestCustomerDocumentReuploadButton } from "./request-customer-document-reupload-button";
@@ -56,7 +56,8 @@ type ClaimContext = {
   policies: { start_date?: string | null; end_date?: string | null } | null;
 };
 
-export function BulkDocumentVerificationGroup({ item, claim, verifications, hideUpload = false, showAudioPlayer = false }: { item: BulkDocumentGroupItem; claim: ClaimContext; verifications: VerificationRow[]; hideUpload?:boolean; showAudioPlayer?:boolean }) {
+export function BulkDocumentVerificationGroup({ item, claim, verifications, hideUpload = false, showAudioPlayer = false, audioControls }: { item: BulkDocumentGroupItem; claim: ClaimContext; verifications: VerificationRow[]; hideUpload?:boolean; showAudioPlayer?:boolean; audioControls?: { actions: ReactNode; footer: ReactNode } }) {
+  const integratedAudio = item.key === "audio" && showAudioPlayer && Boolean(audioControls);
   const selectableIds = useMemo(
     () => item.documents
       .filter((document) => !isDocumentVerified(document, verifications) && (document.verification_status !== "rejected" || isLegacyAdditionalUpload(document)))
@@ -91,16 +92,16 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
   const handleCardClick = (event: MouseEvent<HTMLElement>) => {
     if (!hasMultipleFiles) return;
     const target = event.target;
-    if (target instanceof Element && target.closest("button, a, input, label, select, textarea")) return;
+    if (target instanceof Element && target.closest("button, a, input, label, select, textarea, audio")) return;
     toggleExpanded();
   };
 
   return (
     <article
       onClick={handleCardClick}
-      className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""}`}
+      className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""} ${integratedAudio ? "min-w-0 h-full" : ""}`}
     >
-      <div className={`flex items-center justify-between gap-2 ${showDocumentRows ? "mb-2" : ""}`}>
+      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows ? "mb-2" : ""}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <DocumentCategoryIcon category={item.key} />
           {hasMultipleFiles ? (
@@ -123,6 +124,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
         <div className="flex shrink-0 items-center gap-0.5">
           {!hideUpload ? <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly /> : null}
           {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
+          {integratedAudio ? audioControls?.actions : null}
           {allVerified && hasMultipleFiles ? (
             <button
               type="button"
@@ -195,6 +197,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
           </div>
         ) : null
       ) : null}
+      {integratedAudio ? audioControls?.footer : null}
     </article>
   );
 }
