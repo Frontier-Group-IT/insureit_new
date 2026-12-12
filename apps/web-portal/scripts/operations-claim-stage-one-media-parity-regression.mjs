@@ -12,8 +12,8 @@ const page = read("../app/claims/[id]/page.tsx");
 const readOnly = read("../components/claims/assistance-intake-panel.tsx");
 
 assert.match(stage, /selected\.key === "spot_intimation"/, "Features belong to Stage 1.");
-assert.match(stage, /<OperationsClaimStageOneAttachments claimId=\{claimId\}/, "Editable stage one must render the controls.");
-assert.match(stage, /!partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne/, "Partner read-only/managed screens must not gain Operations upload controls.");
+assert.match(page, /attachmentActions=\{\(voiceVerification\) => <OperationsClaimStageOneAttachments claimId=\{claim\.id\} voiceVerification=\{voiceVerification\}/, "Operations Stage 1 attachments must live inside Document Verification.");
+assert.doesNotMatch(stage, /<OperationsClaimStageOneAttachments/, "Stage navigation must not render upload controls outside Document Verification.");
 assert.doesNotMatch(page, /if \(claim\.claim_service_mode === "self_managed" && claim\.policy_service_source !== "external"\)/, "All self-managed claims must use the Operations editable route.");
 assert.match(page, /unrestrictedStageEditing=\{isExternalOperationsClaim\}/, "Operations must edit self-managed external claims.");
 assert.doesNotMatch(readOnly, /OperationsClaimStageOneAttachments/, "Read-only external viewer must never contain uploading actions.");
