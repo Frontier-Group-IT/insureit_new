@@ -1,3 +1,4 @@
+import {ClaimStageActivityRemarks} from '../../components/claim-stage-activity-remarks';
 import {DriverInjuryFields,emptyInjury,readInjury,validInjury,type DriverInjury} from '../../components/claim-driver-injury';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -783,6 +784,7 @@ export default function SelfManagedClaimScreen() {
         ) : null}
         <DriverInjuryFields value={injury} onChange={setInjury} onSave={async(value)=>{const target=await ensureUploadClaim();if(!target)return false;if(editing){const current=milestones.find(item=>item.milestone_key==='spot_intimation');if(!current)return false;const {data,error}=await (supabase as any).from('claim_milestones').update({details:{...detailRecord(current.details),...value}}).eq('claim_id',target.id).eq('milestone_key','spot_intimation').select('id').maybeSingle();return !error&&Boolean(data);}const {data,error}=await (supabase as any).from('claims').update({customer_driver_injury:value}).eq('id',target.id).eq('current_status','Draft').select('id').maybeSingle();return !error&&Boolean(data);}}/>
       </ClaimFormSection>
+      <ClaimStageActivityRemarks stage="spot_intimation"/>
 
       <View style={styles.documentReadyCard} onLayout={(event) => { if (focusDocumentType && documentSectionY === null) setDocumentSectionY(event.nativeEvent.layout.y); }}>
         <View style={styles.documentReadyHeader}>
