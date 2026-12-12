@@ -1,3 +1,4 @@
+import { readDriverInjury } from "@/lib/customer-spot-driver-injury";
 import "./customer-claim-reference.css";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -53,6 +54,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   const descriptionDriverName=description.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim()||null;
   const descriptionDriverNumber=description.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim()||null;
   const spotDetails=milestones.find(item=>item.milestone_key==="spot_intimation")?.details;
+  const injury=readDriverInjury(spotDetails,claim.customer_driver_injury);
 
   if (selected.key==="spot_intimation" && claim.current_status==="Draft") {
     redirect("/customer/spot-intimation?account="+encodeURIComponent(account.id)+"&id="+encodeURIComponent(claim.id));
@@ -98,6 +100,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
           driverName:(typeof spotDetails?.driver_name==="string"&&spotDetails.driver_name.trim())||descriptionDriverName,
           driverNumber:(typeof spotDetails?.driver_phone==="string"&&spotDetails.driver_phone.trim())||descriptionDriverNumber,
           location:claim.accident_location,
+          injury,
         }}
       />
     </div>;
@@ -150,7 +153,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
               </div>}
             </div>;
           })}
-
+          {injury ? <div className="flex flex-wrap items-start gap-3 rounded-lg border border-[#D9E3F0] bg-[#F5F7FB] p-3 md:col-span-2 min-[1440px]:col-span-5 text-[12px] text-[#193659]"><span>Is the driver injured? <strong>{injury.driver_injured?"Yes":"No"}</strong></span>{injury.driver_injured?<><span>Death: <strong>{injury.driver_deceased?"Yes":"No"}</strong></span><span className="min-w-0 flex-1 whitespace-pre-wrap break-words">Remarks / Description: {injury.driver_injury_remarks??"—"}</span></>:null}</div>:null}
         </div>
       ):(
         <div className={selected.key==="delivery_order"||selected.key==="work_approval"?"overflow-x-auto p-4":"p-4"}>

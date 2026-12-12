@@ -1,5 +1,6 @@
 "use server";
 
+import { parseDriverInjury } from "@/lib/customer-spot-driver-injury";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
@@ -297,8 +298,11 @@ export async function saveCustomerInternalSpotCorrection(
   const location = String(form.get("location") || "").trim().slice(0, 500);
   if (phone && !/^\+?[0-9 ]{10,15}$/.test(phone)) return fail("Enter a valid driver contact number.");
 
+  let driverInjury: ReturnType<typeof parseDriverInjury>;
+  try { driverInjury=parseDriverInjury(form); } catch { return fail("Enter injury remarks (up to 2,000 characters)."); }
   const db = await createCustomerServerSupabaseClient();
   const { data, error } = await db.from("claims").update({
+    customer_driver_injury: driverInjury,
     accident_at: incidentDate.toISOString(),
     spot_intimation_at: spotDate.toISOString(),
     accident_location: location || null,
