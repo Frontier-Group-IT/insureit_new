@@ -94,7 +94,7 @@ export function CustomerInternalCompletedJourney({
           </div> : <p className="rounded-lg bg-[#F6F9FD] px-3 py-3 text-[12px] text-[#64748B]">No details recorded for this stage yet.</p>}
           {stage.key === "spot_intimation" && true ? <><CustomerClaimEvidenceWorkspace documents={spotDocuments} claimId={claimId} accountId={accountId} stage="spot_intimation" allowUpload={false} reuploadDocumentType={reuploadStage === "spot_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "spot_intimation" ? reuploadRequestId : null} /><CustomerClaimVoiceRecorder documents={spotDocuments} claimId={claimId} accountId={accountId} allowUpload={false}/></> : null}
           {stage.key === "claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claimId} accountId={accountId} stage="claim_intimation" allowUpload={false} reuploadDocumentType={reuploadStage === "claim_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "claim_intimation" ? reuploadRequestId : null} /> : null}
-          <ClaimStageActivityRemarks stage={stage.key} remarks={details.customer_visible_remarks} activity={milestone ? <p className="text-[12px] text-[#536781]">{milestone.milestone_status.replaceAll("_"," ")}</p> : undefined}/>
+          <ClaimStageActivityRemarks hideActivity stage={stage.key} remarks={details.customer_visible_remarks}/>
         </div>
       </section>;
     })}
