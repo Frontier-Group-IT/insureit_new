@@ -82,7 +82,7 @@ assert.ok(fields.includes('name="copy"'));
 // Searchable Insurer and Policy Type overlays use the same existing provider + submitted select names.
 const floating=read("../app/customer/(protected)/add-policy/policy-floating-select.tsx");
 assert.ok(page.includes('import { PolicyProductSearchField } from "./policy-floating-select"'));
-assert.ok(hero.includes('import { FloatingPolicySelect } from "./policy-floating-select"'));
+assert.match(hero, /import \{[^}]*\bFloatingPolicySelect\b[^}]*\} from "\.\/policy-floating-select"/);
 assert.ok(floating.includes('name: "insurer" | "type"'));
 assert.ok(floating.includes('name={name}') && floating.includes('required') && floating.includes('value={value}'));
 assert.ok(floating.includes('onInvalid={() => { setOpen(true); inputRef.current?.focus(); }}'));
