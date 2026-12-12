@@ -277,3 +277,20 @@ function revalidateClaimPaths(claimId: string) {
   revalidatePath("/partner/claims");
   revalidatePath("/dashboard");
 }
+
+// Edit an existing explicitly shared remark, never a private note or a claim status.
+export async function editSharedClaimStageRemark(claimId:string, stage:string, value:string) {
+  const remarks=typeof value==="string"?value.trim():"";
+  if (!orderedStageKeys.includes(stage as OperationsStageKey) || !remarks || remarks.length>2000) return {ok:false,message:"Enter remarks of 1 to 2000 characters."};
+  try {
+    const access=await requireClaimWorkflowAccess(claimId);
+    if(access.isPartner) return {ok:false,message:"Action not allowed."};
+    const {data:rows,error}=await access.supabase.from("claim_stage_details").select("details").eq("claim_id",claimId).or("details->>milestone_key.eq."+stage+",and(details->>milestone_key.eq.shared_stage_remark,details->>remark_stage.eq."+stage+")").order("created_at",{ascending:false}).limit(250);
+    if(error || !rows?.some(row=>typeof row.details?.customer_visible_remarks==="string" && row.details.customer_visible_remarks.trim())) return {ok:false,message:"No existing shared remarks to edit."};
+    const {data:claim,error:claimError}=await access.supabase.from("claims").select("current_status").eq("id",claimId).maybeSingle();
+    if(claimError || !claim) return {ok:false,message:"Claim unavailable."};
+    await insertAuthorizedClaimStageDetail(access,{claim_id:claimId,stage:claim.current_status,created_by:access.profile.id,details:{milestone_key:"shared_stage_remark",remark_stage:stage,customer_visible_remarks:remarks}});
+    revalidatePath("/claims/"+claimId); revalidatePath("/partner/claims/"+claimId); revalidatePath("/customer/claims/"+claimId+"/stage/"+stage);
+    return {ok:true,message:"Remarks saved."};
+  } catch { return {ok:false,message:"Unable to save remarks. Please retry."}; }
+}
