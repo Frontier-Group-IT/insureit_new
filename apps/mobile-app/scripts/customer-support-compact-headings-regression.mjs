@@ -20,8 +20,8 @@ assert.ok(ticket.includes('{reportKind ? reportTitle : "Raise a Support Ticket"}
 assert.ok(ticket.includes("reportKind === 'fraud' ? 'Report suspicious activity' : 'Report a Problem'"));
 assert.ok(!ticket.includes('Tell us what you need and we’ll route it to your claim manager.'));
 assert.ok(!ticket.includes('Describe the issue for INSUREIT support.'));
-assert.ok(ticket.includes('{reportKind ? <Text style={styles.privacyReminder}>Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.</Text> : null}'));
-assert.ok(ticket.includes("styles.uploadBox"));
+assert.ok(ticket.includes('<Text style={reportStyles.privacyText}>Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.</Text>'));
+assert.ok(ticket.includes("reportStyles.upload") && ticket.includes("void pickFile()"));
 assert.ok(ticket.includes('disabled={submitting}'));
 assert.ok(support.includes('<View style={styles.contactActions}>'), 'Support uses compact contact action grid');
 assert.ok(!support.includes('Fast help for every mile.'));

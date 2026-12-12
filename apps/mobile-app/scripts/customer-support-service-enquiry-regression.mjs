@@ -19,17 +19,17 @@ if (failed.length) {
 }
 console.log('Customer support -> Service Enquiries regression passed.');
 
-const reportStart = raise.indexOf("{reportKind ? <View style={reportStyles.card}>");
-const reportEnd = raise.indexOf('</View> : <>', reportStart);
-if (reportStart < 0 || reportEnd < reportStart) throw new Error('Both recognized report modes must use one shared reference layout');
+const reportStart = raise.indexOf("<View style={reportStyles.card}>");
+const reportEnd = raise.indexOf('</View></Screen>', reportStart);
+if (reportStart < 0 || reportEnd < reportStart) throw new Error('All ticket modes must use one shared reference layout');
 const appReport = raise.slice(reportStart, reportEnd);
 const referenceChecks = [
-  [raise.includes("reportMode === 'app' || reportMode === 'fraud' ? reportMode : null"), 'Only app and fraud modes select the shared report form'],
+  [raise.includes("reportMode === 'app' || reportMode === 'fraud' ? reportMode : null"), 'App and fraud retain explicit routing'],
   [raise.includes("reportKind === 'fraud' ? 'Report suspicious activity' : 'Report a Problem'"), 'Fraud and app retain distinct page titles'],
   [appReport.includes(`reportKind === 'fraud' ? "Describe the suspicious activity and what happened." : "Describe what happened and how to reproduce the issue"`), 'Fraud-specific helper text and existing app helper retained'],
   [raise.includes("reportKind === 'fraud' ? '[Fraud report] ' : '[App problem] '") && raise.includes('reportKind, platform: Platform.OS'), 'Fraud and app report metadata and subject prefixes remain distinct'],
   [raise.includes("category: reportKind ? 'other' : category") && raise.includes('reportKind ? null : claims.find'), 'Both report modes retain existing claim-free routing'],
-  [appReport.includes('reportSteps.map') && appReport.includes('reportStyles.connector'), 'App report has connected four-step progress'],
+  [appReport.includes('steps.map') && appReport.includes('reportStyles.connector'), 'All ticket modes have connected progress'],
   [raise.includes("['Priority', 'Subject', 'Details', 'Attachment'] as const"), 'Reference progress labels retained'],
   [appReport.includes("(['low', 'medium', 'high'] as const)") && appReport.includes('setPriority(item)') && appReport.includes('selected: active'), 'Priority buttons preserve selection and accessibility'],
   [appReport.includes('value={subject} onChangeText={setSubject}') && appReport.includes('maxLength={120}') && appReport.includes('{subject.length}/120'), 'Subject and inline count use existing state'],
@@ -38,11 +38,16 @@ const referenceChecks = [
   [appReport.includes('void pickFile()') && appReport.includes('Max 5 MB') && appReport.includes('file.name'), 'Original attachment handler and file limit retained'],
   [appReport.includes('disabled={submitting}') && appReport.includes('void submit()'), 'Original submit handler and duplicate guard retained'],
   [appReport.includes('<ReportGradient />') && appReport.includes('send-outline'), 'Reference gradient and submit artwork'],
-  [raise.includes('!reportKind ? <View style={styles.claimCard}>') && raise.includes('styles.formCard'), 'Other ticket modes preserve legacy layout'],
+  [raise.includes("const steps = reportKind ? reportSteps : supportSteps") && raise.includes("['Claim', 'Category', 'Priority', 'Subject', 'Details', 'File'] as const"), 'Ordinary support has six steps; report modes retain four'],
+  [appReport.includes('{!reportKind ? <>') && appReport.includes('claims.map(claim') && appReport.includes('setClaimId(claim.id)') && appReport.includes('categories.map(item') && appReport.includes('setCategory(item.key)'), 'Only ordinary support shows existing claim and category choices'],
+  [raise.includes("const stepOffset = reportKind ? 0 : 2") && [0,1,2,3].every(i => appReport.includes(i ? 'setReportStep(stepOffset + '+i+')' : 'setReportStep(stepOffset)')), 'Shared field focus uses mode-specific step offsets'],
+  [appReport.includes('supportProgressPill') && appReport.includes('supportConnector'), 'Six-step progress uses compact layout'],
+  [raise.includes("!reportKind && (category === 'claim' || category === 'documents') && !selectedClaim") && raise.includes('claim_id: selectedClaim?.id ?? null') && raise.includes('assigned_to: selectedClaim?.assigned_to ?? null'), 'Claim validation and assignment preserved'],
+  [!raise.includes('styles.formCard') && !raise.includes('styles.claimCard'), 'No duplicate legacy form'],
 ];
 const referenceFailed = referenceChecks.filter(([ok]) => !ok).map(([, message]) => message);
 if (referenceFailed.length) throw new Error(referenceFailed.join('\n'));
-console.log('Customer app and fraud report shared reference layout and unchanged handler contracts passed.');
+console.log('All Customer support and report modes shared reference layout and unchanged handler contracts passed.');
 
 const attachmentChecks = [
   [appReport.includes('Tap to replace file') && appReport.includes('Tap to upload a file'), 'Upload remains a distinct select/replace control'],
@@ -57,4 +62,4 @@ const attachmentChecks = [
 ];
 const attachmentFailed = attachmentChecks.filter(([ok]) => !ok).map(([, message]) => message);
 if (attachmentFailed.length) throw new Error(attachmentFailed.join('\n'));
-console.log('Customer app and fraud report local attachment controls regression passed.');
+console.log('All Customer support and report local attachment controls regression passed.');

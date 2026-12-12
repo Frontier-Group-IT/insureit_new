@@ -11,7 +11,7 @@ import { Image, Linking, Modal, Platform, Pressable, Share, StyleSheet, Text, Te
 import { LoadingState, Message, Screen } from '@/components/ui';
 import { getCurrentSession, getCustomerForUser } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { palette, roleTheme } from '@/lib/theme';
+import { palette } from '@/lib/theme';
 import type { Claim, SupportTicket } from '@/lib/types';
 
 type PickedFile = { uri: string; name: string; mimeType: string | null; size: number | null };
@@ -25,6 +25,9 @@ export default function RaiseSupportTicketScreen() {
   const reportKind = reportMode === 'app' || reportMode === 'fraud' ? reportMode : null;
   const reportTitle = reportKind === 'fraud' ? 'Report suspicious activity' : 'Report a Problem';
   const [reportStep, setReportStep] = useState(0);
+  const steps = reportKind ? reportSteps : supportSteps;
+  const stepOffset = reportKind ? 0 : 2;
+  const activeStep = Math.min(reportStep, steps.length - 1);
   const [attachmentPreview, setAttachmentPreview] = useState<PickedFile | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [claims, setClaims] = useState<Claim[]>([]); const [customerId, setCustomerId] = useState(''); const [userId, setUserId] = useState('');
@@ -119,41 +122,62 @@ export default function RaiseSupportTicketScreen() {
   }
   if (loading) return <Screen title="Raise Ticket"><LoadingState label="Preparing your ticket" /></Screen>;
   return <Screen title="Raise Ticket" showTitleHeader={false} topSpacing="customer-register"><View style={styles.heading}><Text style={styles.title}>{reportKind ? reportTitle : "Raise a Support Ticket"}</Text></View>{message ? <Message type="error">{message}</Message> : null}
-    {reportKind ? <View style={reportStyles.card}>
-      <View style={reportStyles.progress} accessibilityLabel={'Report progress: ' + reportSteps[reportStep]}>
-        {reportSteps.map((label, index) => <View key={label} style={reportStyles.progressPart}>
-          {index > 0 ? <View style={reportStyles.connector} /> : null}
-          <View style={[reportStyles.progressPill, reportStep === index && reportStyles.progressActive]}>
-            {reportStep === index ? <ReportGradient /> : null}
-            <View style={[reportStyles.stepNumber, reportStep === index && reportStyles.stepNumberActive]}><Text style={reportStyles.stepNumberText}>{index + 1}</Text></View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[reportStyles.progressLabel, reportStep === index && reportStyles.progressLabelActive]}>{label}</Text>
+    <View style={reportStyles.card}>
+      <View style={reportStyles.progress} accessibilityLabel={'Report progress: ' + steps[activeStep]}>
+        {steps.map((label, index) => <View key={label} style={reportStyles.progressPart}>
+          {index > 0 ? <View style={[reportStyles.connector, !reportKind && reportStyles.supportConnector]} /> : null}
+          <View style={[reportStyles.progressPill, !reportKind && reportStyles.supportProgressPill, activeStep === index && reportStyles.progressActive]}>
+            {activeStep === index ? <ReportGradient /> : null}
+            <View style={[reportStyles.stepNumber, activeStep === index && reportStyles.stepNumberActive]}><Text style={reportStyles.stepNumberText}>{index + 1}</Text></View>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[reportStyles.progressLabel, activeStep === index && reportStyles.progressLabelActive]}>{label}</Text>
           </View>
         </View>)}
       </View>
-      <ReportSection icon="flag-outline" title="1. Priority" subtitle="How urgent is the issue?" />
+      {!reportKind ? <>
+        <ReportSection icon="shield-check-outline" title="1. Related Claim" subtitle="Select the related claim" />
+        {claims.length ? <View style={reportStyles.claimOptions}>{claims.map(claim => {
+          const active = claimId === claim.id;
+          return <Pressable key={claim.id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => { setClaimId(claim.id); setReportStep(0); }} style={[reportStyles.claimOption, active && reportStyles.claimOptionActive]}>
+            <View style={reportStyles.sectionIcon}><MaterialCommunityIcons name="shield-check-outline" size={18} color="#174A80" /></View>
+            <View style={reportStyles.sectionCopy}><Text style={reportStyles.claimNo}>{claim.claim_no}</Text><Text style={reportStyles.sectionSubtitle}>{claim.current_status}</Text></View>
+            <MaterialCommunityIcons name={active ? 'check-circle' : 'circle-outline'} size={20} color={active ? '#174A80' : '#8491A4'} />
+          </Pressable>;
+        })}</View> : <Text style={reportStyles.sectionSubtitle}>No claims are available yet. You can still raise a general support ticket.</Text>}
+        <ReportSection icon="view-grid-outline" title="2. Select Category" subtitle="How can we help you?" />
+        <View style={reportStyles.categoryGrid}>{categories.map(item => {
+          const active = category === item.key;
+          return <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => { setCategory(item.key); setReportStep(1); }} style={[reportStyles.category, active && reportStyles.priorityActive]}>
+            {active ? <ReportGradient /> : null}
+            <MaterialCommunityIcons name={item.icon} size={19} color={active ? '#FFFFFF' : '#174A80'} />
+            <Text style={[reportStyles.categoryLabel, active && reportStyles.progressLabelActive]}>{item.label}</Text>
+            {active ? <MaterialCommunityIcons name="check-circle" size={14} color="#FFFFFF" /> : null}
+          </Pressable>;
+        })}</View>
+      </> : null}
+      <ReportSection icon="flag-outline" title={reportKind ? "1. Priority" : "3. Priority"} subtitle="How urgent is the issue?" />
       <View style={reportStyles.priorityRow}>{(['low', 'medium', 'high'] as const).map((item) => {
         const active = priority === item;
         const color = active ? '#FFFFFF' : item === 'low' ? '#51B88A' : item === 'medium' ? '#397AC5' : '#DB687A';
-        return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => { setPriority(item); setReportStep(0); }} style={[reportStyles.priority, active && reportStyles.priorityActive]}>
+        return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => { setPriority(item); setReportStep(stepOffset); }} style={[reportStyles.priority, active && reportStyles.priorityActive]}>
           {active ? <ReportGradient /> : null}
           <MaterialCommunityIcons name="signal-cellular-3" size={16} color={color} />
           <Text numberOfLines={1} style={[reportStyles.priorityLabel, active && reportStyles.progressLabelActive]}>{item}</Text>
           {active ? <MaterialCommunityIcons name="check-circle" size={15} color="#FFFFFF" /> : null}
         </Pressable>;
       })}</View>
-      <ReportSection icon="email-outline" title="2. Subject" subtitle="Briefly describe the issue" />
+      <ReportSection icon="email-outline" title={reportKind ? "2. Subject" : "4. Subject"} subtitle="Briefly describe the issue" />
       <View style={reportStyles.subjectShell}>
-        <TextInput accessibilityLabel="Subject" value={subject} onChangeText={setSubject} onFocus={() => setReportStep(1)} placeholder="Enter a subject" placeholderTextColor="#8491A4" maxLength={120} style={reportStyles.subjectInput} />
+        <TextInput accessibilityLabel="Subject" value={subject} onChangeText={setSubject} onFocus={() => setReportStep(stepOffset + 1)} placeholder="Enter a subject" placeholderTextColor="#8491A4" maxLength={120} style={reportStyles.subjectInput} />
         <Text style={reportStyles.inlineCounter}>{subject.length}/120</Text>
       </View>
-      <ReportSection icon="file-document-outline" title="3. Description" subtitle={reportKind === 'fraud' ? "Describe the suspicious activity and what happened." : "Describe what happened and how to reproduce the issue"} />
+      <ReportSection icon="file-document-outline" title={reportKind ? "3. Description" : "5. Description"} subtitle={!reportKind ? "Share the details of your support request." : reportKind === 'fraud' ? "Describe the suspicious activity and what happened." : "Describe what happened and how to reproduce the issue"} />
       <View style={reportStyles.descriptionShell}>
-        <TextInput accessibilityLabel="Description" value={description} onChangeText={setDescription} onFocus={() => setReportStep(2)} placeholder="Enter the details here..." placeholderTextColor="#8491A4" maxLength={2000} multiline textAlignVertical="top" style={reportStyles.descriptionInput} />
+        <TextInput accessibilityLabel="Description" value={description} onChangeText={setDescription} onFocus={() => setReportStep(stepOffset + 2)} placeholder="Enter the details here..." placeholderTextColor="#8491A4" maxLength={2000} multiline textAlignVertical="top" style={reportStyles.descriptionInput} />
         <Text style={[reportStyles.inlineCounter, reportStyles.descriptionCounter]}>{description.length}/2000</Text>
       </View>
-      <ReportSection icon="paperclip" title="4. Attach File (Optional)" />
+      <ReportSection icon="paperclip" title={reportKind ? "4. Attach File (Optional)" : "6. Attach File (Optional)"} />
       <View style={reportStyles.privacyRow}><MaterialCommunityIcons name="shield-check-outline" size={17} color="#36A780" /><Text style={reportStyles.privacyText}>Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={file ? "Replace attachment" : "Attach file"} disabled={submitting} onPress={() => { setReportStep(3); void pickFile(); }} style={[reportStyles.upload, submitting && styles.disabled]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={file ? "Replace attachment" : "Attach file"} disabled={submitting} onPress={() => { setReportStep(stepOffset + 3); void pickFile(); }} style={[reportStyles.upload, submitting && styles.disabled]}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%" viewBox="0 0 360 80" preserveAspectRatio="none"><Path d="M0 38 Q42 34 94 80 H0Z M360 32 Q315 30 260 80 H360Z" fill="#E5EFFF" /><Path d="M0 57 Q40 54 68 80 H0Z M360 56 Q322 51 292 80 H360Z" fill="#D8E8FC" /></Svg></View>
         <MaterialCommunityIcons name="cloud-upload-outline" size={29} color="#2777CB" />
         <Text numberOfLines={1} style={reportStyles.uploadTitle}>{file ? 'Tap to replace file' : 'Tap to upload a file'}</Text>
@@ -183,20 +207,13 @@ export default function RaiseSupportTicketScreen() {
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: submitting }} disabled={submitting} onPress={() => void submit()} style={[reportStyles.submit, submitting && styles.disabled]}>
         <ReportGradient /><MaterialCommunityIcons name="send-outline" size={19} color="#FFFFFF" /><View style={reportStyles.submitDivider} /><Text style={reportStyles.submitLabel}>{submitting ? 'Creating ticket…' : 'Submit Ticket'}</Text><MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" />
       </Pressable>
-    </View> : <>
-    {!reportKind ? <View style={styles.claimCard}><Text style={styles.step}>1. RELATED CLAIM</Text>{claims.length ? <View style={styles.claimOptions}>{claims.map((claim) => <Pressable key={claim.id} accessibilityRole="button" onPress={() => setClaimId(claim.id)} style={[styles.claimOption, claimId === claim.id && styles.claimOptionActive]}><View><Text style={[styles.claimNo, claimId === claim.id && styles.claimNoActive]}>{claim.claim_no}</Text><Text style={styles.claimStatus}>{claim.current_status}</Text></View><MaterialCommunityIcons name={claimId === claim.id ? 'check-circle' : 'circle-outline'} size={20} color={claimId === claim.id ? roleTheme.customer.accent : palette.slate} /></Pressable>)}</View> : <Text style={styles.noClaims}>No claims are available yet. You can still raise a general support ticket.</Text>}</View> : null}
-    <View style={styles.formCard}>{!reportKind ? <><Text style={styles.step}>2. SELECT CATEGORY</Text><View style={styles.categoryGrid}>{categories.map((item) => <Pressable key={item.key} accessibilityRole="button" onPress={() => setCategory(item.key)} style={[styles.category, category === item.key && styles.categoryActive]}><MaterialCommunityIcons name={item.icon} size={20} color={category === item.key ? roleTheme.customer.accent : palette.slate} /><Text style={[styles.categoryText, category === item.key && styles.categoryTextActive]}>{item.label}</Text></Pressable>)}</View></> : null}
-      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "1. PRIORITY" : "3. PRIORITY"}</Text><View style={styles.priorityRow}>{(['low', 'medium', 'high'] as const).map((item) => <Pressable key={item} accessibilityRole="button" onPress={() => setPriority(item)} style={[styles.priority, priority === item && (item === 'low' ? styles.priorityLow : item === 'medium' ? styles.priorityMedium : styles.priorityHigh)]}><Text style={[styles.priorityText, priority === item && styles.priorityTextActive]}>{item}</Text></Pressable>)}</View>
-      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "2. SUBJECT" : "4. SUBJECT"}</Text><TextInput value={subject} onChangeText={setSubject} placeholder="Briefly describe the issue" placeholderTextColor="#8090A6" maxLength={120} style={styles.input} /><Text style={styles.counter}>{subject.length}/120</Text>
-      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "3. DESCRIPTION" : "5. DESCRIPTION"}</Text><TextInput value={description} onChangeText={setDescription} placeholder={reportKind ? "Describe what happened and how to reproduce the issue" : "Share the details your claim manager needs to investigate"} placeholderTextColor="#8090A6" maxLength={2000} multiline textAlignVertical="top" style={[styles.input, styles.textArea]} /><Text style={styles.counter}>{description.length}/2000</Text>
-      <Text style={[styles.step, styles.fieldStep]}>{reportKind ? "4. ATTACH FILE (OPTIONAL)" : "6. ATTACH FILE (OPTIONAL)"}</Text>{reportKind ? <Text style={styles.privacyReminder}>Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.</Text> : null}<Pressable accessibilityRole="button" onPress={() => void pickFile()} style={styles.uploadBox}><MaterialCommunityIcons name="cloud-upload-outline" size={25} color={roleTheme.customer.accent} /><Text style={styles.uploadTitle}>{file ? file.name : 'Tap to attach a file'}</Text><Text style={styles.uploadSub}>{file ? 'Ready to upload' : 'PDF, JPG, PNG or WEBP · Max 5 MB'}</Text></Pressable>
-      <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={[styles.submitButton, submitting && styles.disabled]}><Text style={styles.submitText}>{submitting ? 'Creating ticket…' : 'Submit Ticket'}</Text><MaterialCommunityIcons name="arrow-right" size={18} color="#FFFFFF" /></Pressable>
-    </View></> }</Screen>;
+    </View></Screen>;
 }
 
-const styles = StyleSheet.create({ heading: { marginTop: 0, marginBottom: 6 }, title: { color: palette.ink, fontSize: 23, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, privacyReminder: { color: palette.slate, fontSize: 10.5, lineHeight: 15, marginTop: 7, fontWeight: Platform.OS === 'ios' ? '400' : '700' }, claimCard: { borderRadius: 18, backgroundColor: '#F8FCFF', borderWidth: 1, borderColor: '#CFE0FF', padding: 12, marginBottom: 10 }, formCard: { borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', padding: 12, marginBottom: 10 }, step: { color: palette.navy, fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: .4 }, claimOptions: { gap: 7, marginTop: 8 }, claimOption: { minHeight: 53, borderRadius: 12, paddingHorizontal: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, claimOptionActive: { borderColor: '#8FC3B1', backgroundColor: '#F7FFFB' }, claimNo: { color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '900' }, claimNoActive: { color: roleTheme.customer.accent }, claimStatus: { color: palette.slate, fontSize: 10, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 }, noClaims: { color: palette.slate, fontSize: 11, lineHeight: 16, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 7 }, categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 }, category: { width: '48.8%', minHeight: 57, borderRadius: 12, borderWidth: 1, borderColor: '#DCE8F4', padding: 8, flexDirection: 'row', alignItems: 'center', gap: 7 }, categoryActive: { borderColor: '#8FC3B1', backgroundColor: '#F7FFFB' }, categoryText: { color: palette.slate, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '800', flex: 1 }, categoryTextActive: { color: palette.ink }, fieldStep: { marginTop: 15 }, priorityRow: { flexDirection: 'row', gap: 7, marginTop: 8 }, priority: { flex: 1, height: 34, borderRadius: 10, borderWidth: 1, borderColor: '#DCE8F4', alignItems: 'center', justifyContent: 'center' }, priorityLow: { borderColor: '#BFEBD0', backgroundColor: '#F7FFFB' }, priorityMedium: { borderColor: '#C7DAFF', backgroundColor: '#EEF5FF' }, priorityHigh: { borderColor: '#F8BFD7', backgroundColor: '#FFF0F6' }, priorityText: { color: palette.slate, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '900', textTransform: 'capitalize' }, priorityTextActive: { color: palette.ink }, input: { minHeight: 43, borderRadius: 12, borderWidth: 1, borderColor: '#DCE8F4', backgroundColor: '#F8FBFF', paddingHorizontal: 10, color: palette.ink, fontSize: 12, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 8 }, textArea: { minHeight: 98, paddingTop: 10 }, counter: { color: palette.slate, fontSize: 9, fontWeight: Platform.OS === 'ios' ? '500' : '700', alignSelf: 'flex-end', marginTop: 3 }, uploadBox: { minHeight: 82, borderRadius: 13, borderWidth: 1, borderColor: '#AFC7EF', borderStyle: 'dashed', backgroundColor: '#F8FBFF', alignItems: 'center', justifyContent: 'center', marginTop: 8 }, uploadTitle: { color: roleTheme.customer.accent, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '500' : '900', marginTop: 3 }, uploadSub: { color: palette.slate, fontSize: 9.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 2 }, submitButton: { height: 46, borderRadius: 14, backgroundColor: roleTheme.customer.accent, marginTop: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, submitText: { color: '#FFFFFF', fontSize: 13, fontWeight: Platform.OS === 'ios' ? '400' : '900' }, disabled: { opacity: .6 } });
+const styles = StyleSheet.create({ heading: { marginTop: 0, marginBottom: 6 }, title: { color: palette.ink, fontSize: 23, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, disabled: { opacity: .6 } });
 
 const reportSteps = ['Priority', 'Subject', 'Details', 'Attachment'] as const;
+const supportSteps = ['Claim', 'Category', 'Priority', 'Subject', 'Details', 'File'] as const;
 
 function ReportGradient() {
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%"><Defs><LinearGradient id="reportNavy" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0%" stopColor="#2764AB" /><Stop offset="58%" stopColor="#12366F" /><Stop offset="100%" stopColor="#071B43" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#reportNavy)" /></Svg></View>;
@@ -215,6 +232,8 @@ const reportStyles = StyleSheet.create({
   progressPart: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   connector: { width: 7, height: 1, backgroundColor: '#AEBAC9', marginHorizontal: 2 },
   progressPill: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 27, paddingHorizontal: 3, borderRadius: 15, backgroundColor: '#F0F3F7', overflow: 'hidden' },
+  supportProgressPill: { flexDirection: 'column', gap: 2, paddingHorizontal: 1, paddingVertical: 3, minHeight: 37 },
+  supportConnector: { width: 4, marginHorizontal: 1 },
   progressActive: { backgroundColor: '#143D7D' },
   stepNumber: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#9AA8B9', alignItems: 'center', justifyContent: 'center' },
   stepNumberActive: { backgroundColor: '#22549B', borderWidth: 1, borderColor: '#A9C9F4' },
@@ -226,6 +245,13 @@ const reportStyles = StyleSheet.create({
   sectionCopy: { flex: 1, minWidth: 0 },
   sectionTitle: { fontSize: 14, fontWeight: '800', color: '#0B2149' },
   sectionSubtitle: { fontSize: 11, lineHeight: 15, color: '#5C6879' },
+  claimOptions: { gap: 6 },
+  claimOption: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: '#DCE4EE', backgroundColor: '#F8FAFD', padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  claimOptionActive: { backgroundColor: '#EDF5FF', borderColor: '#A7C2E8' },
+  claimNo: { fontSize: 13, fontWeight: '700', color: '#0B2149' },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  category: { width: '48%', flexGrow: 0, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: '#DCE4EE', backgroundColor: '#F8FAFD', flexDirection: 'row', alignItems: 'center', gap: 5, padding: 7, overflow: 'hidden' },
+  categoryLabel: { flex: 1, minWidth: 0, fontSize: 11, fontWeight: '600', color: '#475569' },
   priorityRow: { flexDirection: 'row', gap: 7 },
   priority: { flex: 1, minWidth: 0, minHeight: 36, borderRadius: 19, borderWidth: 1, borderColor: '#DCE4EE', backgroundColor: '#F8FAFD', flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 4 },
   priorityActive: { borderColor: '#164586', backgroundColor: '#12366F' },
