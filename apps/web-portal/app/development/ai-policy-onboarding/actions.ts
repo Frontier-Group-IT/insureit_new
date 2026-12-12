@@ -560,14 +560,37 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     &&queued.parser_id===null&&queued.checks_passed===0
     &&queued.exception_codes.length===1&&queued.exception_codes[0]==="extraction_failed"
     &&queued.last_error_code==="n8n_review_required";
-  // Source-only recovery for the five formerly unsupported layouts.
+  // The 10 Dec TUV300 T8 source was held *before* storing its parser ID
+  // or fingerprint. This error is ordinarily NOT a recovery permission.
+  // Admit only the exact historical intake/document and terminal source code
+  // to an explicitly confirmed one-intake READ/VERIFY path. Never bulk retry.
+  const magmaTuv300HistoricalSourceHold=id==="16808652-926e-4502-b4bb-4193398cdd66"
+    &&queued?.document_id==="bfd5c715-a73e-4eb3-87a9-2142e002fc55"
+    &&queued?.state==="exception"&&queued.parser_id===null
+    &&queued.checks_passed===0&&queued.exception_codes.length===1
+    &&queued.exception_codes[0]==="extraction_failed"
+    &&queued.last_error_code==="held_source_or_identity_unverified";
+  if(magmaTuv300HistoricalSourceHold){
+    // This path is NOT an authorization to replay a prior booking attempt or
+    // destroy a reviewer draft. The canonical engine still owns all writes.
+    const [booking,draft]=await Promise.all([
+      admin.from("policy_intake_ai_auto_booking_attempts")
+        .select("state").eq("intake_id",id).maybeSingle<{state:string}>(),
+      admin.from("policy_intake_onboarding_drafts")
+        .select("revision").eq("intake_id",id).maybeSingle<{revision:number}>(),
+    ]);
+    if(booking.error||draft.error||booking.data||draft.data)
+      return fail("Booking reconciliation","This legacy source recovery requires no earlier booking attempt or onboarding draft. Keep the existing record for review.");
+  }
+  // Source-only recovery for the previously held insurer layouts.
   // Exact unchanged current document and full source verification are required.
   const heldFailedSource=process.env.INSUREIT_ENABLE_HELD_INSURER_CANDIDATES==="1"
     &&queued?.state==="exception"&&queued.parser_id===null
     &&queued.checks_passed===0&&queued.exception_codes.length===1
     &&queued.exception_codes[0]==="extraction_failed"
     &&(queued.last_error_code==="n8n_review_required"
-      ||/^n8n_failed_checks__/.test(queued.last_error_code??""));
+      ||/^n8n_failed_checks__/.test(queued.last_error_code??"")
+      ||magmaTuv300HistoricalSourceHold);
   const uiicFailedSource=queued?.state==="exception"
     &&queued.parser_id===null&&queued.checks_passed===0
     &&queued.exception_codes.length===1&&queued.exception_codes[0]==="extraction_failed"
@@ -591,7 +614,16 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     &&extracted.preview.checksPassed===18
     &&extracted.preview.warnings.length===0
     &&extracted.preview.candidateCanonicalPremium
-    &&extracted.preview.commercialPremium);
+    &&extracted.preview.commercialPremium
+    &&(!magmaTuv300HistoricalSourceHold||(
+      extracted.preview.parserId==="magma_private_car_package_native_pdf"
+      &&extracted.preview.fields.some(f=>f.key==="policy_number"
+        &&f.value==="P0027100023/4101/108766")
+      &&extracted.preview.fields.some(f=>f.key==="vehicle_chassis_number"
+        &&f.value==="MA1NA2VZEG6L42176")
+      &&extracted.preview.fields.some(f=>f.key==="vehicle_registration_number"
+        &&f.value==="HR30R6830")
+    )));
   const reverifiedUiicExtraction=uiicFailedSource
     &&extracted.preview.documentId===queued.document_id
     &&(assessUiicPrivateCarDirectConversion({

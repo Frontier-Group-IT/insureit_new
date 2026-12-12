@@ -106,6 +106,48 @@ const orientalFakeDate=build("oriental");orientalFakeDate.fields.find(f=>f.key==
 assert.equal(admit(orientalFakeDate,ids).accepted,false,"Footer date not policy issue evidence");
 const magnaWrongTax=build("magma");magnaWrongTax.premium_components.cgst=900;
 assert.equal(admit(magnaWrongTax,ids).accepted,false);
+
+// This remains a separate, source-certified single vehicle model extension.
+// Evaluate the exact staged n8n candidate and pass its typed contract through
+// the unchanged cross-insurer admission function under the same source IDs.
+const stagedMagmaParser=fs.readFileSync(path.resolve(
+  here,"../../../infra/n8n-local/candidates/magma-tuv300-t8-n8n-candidate.js"),"utf8");
+const stagedMagmaPdf=fs.readFileSync(path.resolve(
+  here,"../../../infra/n8n-local/candidates/magma-tuv300-t8.synthetic.txt"),"utf8");
+const stagedMagmaOutput=new Function("$input",stagedMagmaParser)({
+  first:()=>({json:{text:stagedMagmaPdf}}),
+})[0].json;
+assert.equal(stagedMagmaOutput.ok,true,"Magma TUV300 source must independently pass 18/18");
+assert.equal(stagedMagmaOutput.premium_components.unnamedPa,350,
+  "Printed unnamed PA must remain a separately verified component");
+const certifiedTuv={...stagedMagmaOutput,...ids};
+const tuvAdmission=admit(certifiedTuv,ids);
+assert.equal(tuvAdmission.accepted,true,"TUV300 source-bound admission: "+tuvAdmission.reason);
+assert.equal(Number(tuvAdmission.canonicalPremium.tp),3816,
+  "TP canonical split includes unnamed passenger PA, excludes owner-driver CPA once");
+assert.equal(Number(tuvAdmission.canonicalPremium.cpa),450);
+assert.equal(Number(tuvAdmission.canonicalPremium.od),1882);
+const field=(x,key)=>x.fields.find(f=>f.key===key);
+for(const tamper of [
+  x=>{x.document_id="wrong";},
+  x=>{x.parser_id="magma_unknown_pdf";},
+  x=>{x.checks.tp_cpa_paid_driver_reconciled=false;},
+  x=>{x.fields.push({...field(x,"vehicle_model")});},
+  x=>{field(x,"vehicle_model").value="TUV300 T6";},
+  x=>{field(x,"vehicle_manufacturing_year").value="2018";},
+  x=>{field(x,"vehicle_capacity").value="1497";},
+  x=>{field(x,"vehicle_make").value="UNKNOWN";},
+  x=>{field(x,"vehicle_fuel_type").value="Petrol";},
+  x=>{field(x,"vehicle_fuel_type").evidence="Proposal checkbox list";},
+  x=>{delete x.premium_components.unnamedPa;},
+  x=>{x.premium_components.unnamedPa=0;},
+  x=>{x.premium_components.unnamedPa=250;},
+  x=>{x.premium_components.tp=3916;field(x,"tp_premium").value="3916";},
+  x=>{x.auto_finalize_allowed=true;},
+]){const bad=clone(certifiedTuv);tamper(bad);
+  assert.equal(admit(bad,ids).accepted,false,
+    "TUV300 variant/tax/PA/identity tampering must remain blocked");}
+
 console.log("Held new insurers: strict source response/CPA split/optional independent RTO/identity and premium negative gates passed");
 
 const handoff=fs.readFileSync(path.resolve(here,"../app/policy-intakes/handoff-actions.ts"),"utf8");

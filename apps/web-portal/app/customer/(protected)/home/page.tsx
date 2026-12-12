@@ -49,15 +49,15 @@ export default async function CustomerHomePage({ searchParams }: { searchParams?
           <h2 className="shrink-0 text-sm font-bold lg:border-r lg:border-[#E0EDF3] lg:pr-5 lg:py-4">Quick Actions</h2>
           <nav aria-label="Customer quick actions" className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
             {[
-              {title:"Renewal",href:"/customer/renewals",art:"renewals.png",tone:"#FFF4E4",count:renewals.total_pending},
-              {title:"Start New Claim",href:"/customer/start-claim",art:"claims.png",tone:"#E6F7EE"},
-              {title:"Exchange",href:"/customer/exchange",art:"vehicle_exchange.png",tone:"#EAF0FD"},
-              {title:"Get Quote",href:"/customer/insurance-quote",art:"insurance_quote.png",tone:"#EAF0FD"},
-              {title:"Pay Challan",href:"/customer/e-challan",art:"e_challan.png",tone:"#E5F7FC"},
-              {title:"My Vehicles",href:"/customer/vehicles",art:"my_vehicles.png",tone:"#EAF0FD"},
-              {title:"Support",href:"/customer/support",art:"help_and_support.png",tone:"#E6F7EE"},
-            ].map(({title,href,art,tone,count})=><Link key={href} href={href === "/customer/start-claim" ? { pathname: "/customer/start-claim", query: accountQuery } : { pathname: href, query: accountQuery }} aria-label={count ? `${title}: ${count} pending renewals` : title} className="customer-home-quick-link customer-home-art-action flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E0E7F0] bg-[#F6FAFC] px-1 py-2 text-center hover:border-[#B3CFEB] hover:bg-[#EAF3FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]">
-              <span className="customer-home-action-art relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{backgroundColor:tone}}>
+              {title:"Renewal",href:"/customer/renewals",art:"renewals.png",count:renewals.total_pending},
+              {title:"Start New Claim",href:"/customer/start-claim",art:"claims.png"},
+              {title:"Exchange",href:"/customer/exchange",art:"vehicle_exchange.png"},
+              {title:"Get Quote",href:"/customer/insurance-quote",art:"insurance_quote.png"},
+              {title:"Pay Challan",href:"/customer/e-challan",art:"e_challan.png"},
+              {title:"My Vehicles",href:"/customer/vehicles",art:"my_vehicles.png"},
+              {title:"Support",href:"/customer/support",art:"help_and_support.png"},
+            ].map(({title,href,art,count})=><Link key={href} href={href === "/customer/start-claim" ? { pathname: "/customer/start-claim", query: accountQuery } : { pathname: href, query: accountQuery }} aria-label={count ? `${title}: ${count} pending renewals` : title} className="customer-home-quick-link customer-home-art-action flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#E0E7F0] bg-[#F6FAFC] px-1 py-2 text-center hover:border-[#B3CFEB] hover:bg-[#EAF3FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0077C8]">
+              <span className="customer-home-action-art relative grid h-12 w-12 shrink-0 place-items-center bg-transparent">
                 <img src={`/assets/customer-3d-icons/${art}`} alt="" width={44} height={44} className="h-11 w-11 object-contain" />
                 {typeof count === "number" && count > 0 ? <span aria-hidden="true" className="customer-home-renewal-count absolute -right-2 -top-1 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D93648] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">{count}</span> : null}
               </span>

@@ -166,14 +166,32 @@ export function assessHeldInsurerCandidate(raw:unknown,
      &&get("vehicle_fuel_type")==="Petrol"
      &&fields.get("vehicle_fuel_type")?.evidence==="Manufacturer model-family: Magma original Honda Amaze 1.2 S MT PETROL SPECIAL EDITION schedule"
      &&fields.get("cpa_premium")?.evidence==="Magma original PDF: declared existing owner-driver PA cover in another policy; zero CPA charged";
+   // Preserve every legacy Petrol Magma profile and its original TP formula.
+   const legacyPetrolSplit=get("vehicle_fuel_type")==="Petrol"
+     &&fields.get("vehicle_fuel_type")?.evidence?.startsWith("Manufacturer model-family: ")
+     &&money(p.basicTp)&&money(p.paidDriver)
+     &&Math.abs(cent((p.basicTp as number)+(p.paidDriver as number)+cpa)-cent(tp))<=6;
+   // Only source-certified 2016 1493cc Mahindra TUV300 T8 Diesel, including
+   // the separately PRINTED unnamed passenger PA ₹350, can use this branch.
+   // An unselected fuel checkbox, a similar model or a missing PA row is never proof.
+   const certifiedTuv300Split=get("vehicle_make")==="MAHINDRA & MAHINDRA"
+     &&get("vehicle_model")==="TUV300 T8"
+     &&get("vehicle_manufacturing_year")==="2016"
+     &&get("vehicle_capacity")==="1493"
+     &&get("vehicle_fuel_type")==="Diesel"
+     &&fields.get("vehicle_fuel_type")?.evidence
+       ==="Government approved models 2015-16, entry 206: Mahindra TUV300 T8 Diesel; Magma printed model 1493cc / 2016"
+     &&p.unnamedPa===350
+     &&money(p.basicTp)&&money(p.paidDriver)&&money(p.unnamedPa)
+     &&Math.abs(cent((p.basicTp as number)+(p.paidDriver as number)+cpa
+       +(p.unnamedPa as number))-cent(tp))<=6;
+   const certifiedMagmaLiability=legacyPetrolSplit||certifiedTuv300Split;
    if(get("insurer_name")!=="Magma General Insurance Limited"
      ||get("policy_product")!=="Private Car Package"||get("vehicle_class")!=="Private Car"
      ||od<=0||tp<=0||(cpa<=0&&!certifiedHondaWaiver)||Number(get("idv"))<=0
      ||fields.get("policy_issuance_date")?.evidence!=="Magma PDF printed Date of Issue"
-     ||!fields.get("vehicle_fuel_type")?.evidence?.startsWith("Manufacturer model-family: ")
-     ||get("vehicle_fuel_type")!=="Petrol"
      ||!money(p.basicTp)||!money(p.paidDriver)
-     ||Math.abs(cent((p.basicTp as number)+(p.paidDriver as number)+cpa)-cent(tp))>6)
+     ||!certifiedMagmaLiability)
      return reject("held_magma_package_or_cpa_conflict");
    // Canonical Motor expects OD after NCB and *separate* insured OD add-ons.
    // The insurer PDF's total OD ALREADY includes add-ons. Split once in
