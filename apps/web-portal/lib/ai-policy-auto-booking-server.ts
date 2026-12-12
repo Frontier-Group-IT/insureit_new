@@ -11,7 +11,7 @@ import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyIntakeReviewer,requirePolicyIntakeFinalizer } from "@/lib/policy-intake-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 
-type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean;niaHandoffRecovery?:boolean;niaFinalizerAuthRecovery?:boolean;sbiSwiftVariantRecovery?:boolean;uiicMotorcycleClassRecovery?:boolean;uiicEf9191SecondStage?:boolean;uiicUk14LpkRecovery?:boolean;uiicPbTataRecovery?:boolean};
+type Claim={intake_id:string;document_id:string;extraction_fingerprint:string;digitB50ee3Once?:boolean;recovery?:boolean;stranded?:boolean;canonicalRecovery?:boolean;iciciRecovery?:boolean;iciciOdSecondStage?:boolean;iciciOdHttp502Retry?:boolean;reconciledDigit?:boolean;reconciledUiicTractor?:boolean;reconciledIciciUncertain?:boolean;uiicHaryanaReview?:boolean;digitUncertain20261126?:boolean;uiicHaryanaAuthRepair?:boolean;tataBhRepair?:boolean;niaHandoffRecovery?:boolean;niaFinalizerAuthRecovery?:boolean;sbiSwiftVariantRecovery?:boolean;uiicMotorcycleClassRecovery?:boolean;uiicEf9191SecondStage?:boolean;uiicUk14LpkRecovery?:boolean;uiicPbTataRecovery?:boolean};
 type FinalState="booked"|"review_required"|"uncertain";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HASH=/^[a-f0-9]{64}$/i;
@@ -93,7 +93,7 @@ function safeReason(fields:readonly {field:string;message?:string}[]):{state:Fin
 }
 async function finish(claim:Claim,state:FinalState,code:string|null,policyId:string|null){
   const admin=createSupabaseAdminClient();
-  const {data,error}=await admin.rpc(claim.uiicPbTataRecovery?"finish_ai_auto_booking_uiic_pb_tata_v1":claim.uiicUk14LpkRecovery?"finish_ai_auto_booking_uiic_uk14_lpk_v1":claim.uiicEf9191SecondStage?"finish_ai_auto_booking_uiic_ef9191_second_stage_v1":claim.uiicMotorcycleClassRecovery?"finish_ai_auto_booking_uiic_motorcycle_tp_class_recovery_v1":claim.sbiSwiftVariantRecovery?"finish_ai_auto_booking_sbi_swift_variant_recovery_v1":claim.niaFinalizerAuthRecovery?"finish_ai_auto_booking_nia_finalizer_auth_recovery_v1":claim.niaHandoffRecovery?"finish_ai_auto_booking_nia_handoff_recovery_v1":claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciOdHttp502Retry?"finish_ai_auto_booking_icici_od_http502_retry_v1":claim.iciciOdSecondStage?"finish_ai_auto_booking_icici_od_second_stage_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
+  const {data,error}=await admin.rpc(claim.digitB50ee3Once?"finish_ai_auto_booking_digit_b50ee3_once_v1":claim.uiicPbTataRecovery?"finish_ai_auto_booking_uiic_pb_tata_v1":claim.uiicUk14LpkRecovery?"finish_ai_auto_booking_uiic_uk14_lpk_v1":claim.uiicEf9191SecondStage?"finish_ai_auto_booking_uiic_ef9191_second_stage_v1":claim.uiicMotorcycleClassRecovery?"finish_ai_auto_booking_uiic_motorcycle_tp_class_recovery_v1":claim.sbiSwiftVariantRecovery?"finish_ai_auto_booking_sbi_swift_variant_recovery_v1":claim.niaFinalizerAuthRecovery?"finish_ai_auto_booking_nia_finalizer_auth_recovery_v1":claim.niaHandoffRecovery?"finish_ai_auto_booking_nia_handoff_recovery_v1":claim.tataBhRepair?"finish_ai_auto_booking_tata_bh_repair_v1":claim.uiicHaryanaAuthRepair?"finish_ai_auto_booking_uiic_haryana_auth_repair_v1":claim.digitUncertain20261126?"finish_ai_auto_booking_digit_uncertain_20261126_v1":claim.uiicHaryanaReview?"finish_ai_auto_booking_uiic_haryana_review_v1":claim.reconciledIciciUncertain?"finish_ai_auto_booking_icici_uncertain_v1":claim.reconciledUiicTractor?"finish_ai_auto_booking_uiic_tractor_v1":claim.reconciledDigit?"finish_ai_auto_booking_reconciled_digit_v1":claim.iciciOdHttp502Retry?"finish_ai_auto_booking_icici_od_http502_retry_v1":claim.iciciOdSecondStage?"finish_ai_auto_booking_icici_od_second_stage_v1":claim.iciciRecovery?"finish_ai_auto_booking_icici_recovery_v1":claim.canonicalRecovery
     ?"finish_ai_auto_booking_canonical_recovery_v1":claim.stranded
     ?"finish_ai_auto_booking_stranded_v1":claim.recovery
     ?"finish_ai_auto_booking_liberty_recovery_v1":"finish_ai_auto_booking_v1",{
@@ -214,6 +214,31 @@ export async function runAutoBookingBatch():Promise<{
   }else{
     for(const item of (canonicalRecovery.data??[]) as Claim[]){
       const claim={...item,canonicalRecovery:true};
+      claims.push(claim);
+      await processClaim(claim);
+    }
+  }
+  // The original Go Digit B50EE3 extraction_review was a deterministic
+  // pre-commit hold. This is a *separate, one-time* service-only claim:
+  // no reset/deletion of the immutable original booking attempt and no
+  // relaxation of any canonical PDF/identity/policy authorization checks.
+  // Its SQL strictly pins intake/document/source hash, 18-check parser,
+  // exact policy/chassis/premium, active operator and no previous bookings.
+  const digitB50ee3Once=await admin.rpc("claim_ai_auto_booking_digit_b50ee3_once_v1",{
+    p_operator_profile_id:operatorId,p_limit:1,
+  });
+  if(digitB50ee3Once.error){
+    const missing=["PGRST202","42883"].includes(digitB50ee3Once.error.code??"");
+    if(!missing){
+      const pgCode=typeof digitB50ee3Once.error.code==="string"
+        &&/^[0-9A-Z]{5}$/.test(digitB50ee3Once.error.code)
+        ?digitB50ee3Once.error.code:"unknown";
+      console.error("[ai-auto-booking] exact Digit recovery claim unavailable",{pgCode});
+      throw Error("auto_booking_digit_b50ee3_once_unavailable");
+    }
+  }else{
+    for(const item of (digitB50ee3Once.data??[]) as Claim[]){
+      const claim={...item,digitB50ee3Once:true};
       claims.push(claim);
       await processClaim(claim);
     }
