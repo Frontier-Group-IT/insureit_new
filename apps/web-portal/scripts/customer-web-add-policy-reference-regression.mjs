@@ -25,15 +25,17 @@ assert.equal((page.match(/<PolicyProductSearchField\/>/g)||[]).length,1);
 for(const value of ["Package","Third Party","SAOD","Bundled","Long Term Package","Long Term Third Party"]) assert.ok(selection.includes(value),value);
 
 // Reference layout: no hero banner, one full-width Select Vehicle above the 2x2 vehicle details,
-// artwork at the left with fixed matched desktop height, and only two timeline links.
+// artwork at the left with fixed matched desktop height, and no timeline links.
 assert.match(page, /<header className=\{styles.pageHeader\}>/);
 assert.match(page, /<div className=\{styles.topLayout\}>\s*<div className=\{styles.imageCard\}/);
 assert.match(page, /<div className=\{styles.topRightStack\}>\s*<section className=\{styles.selectCard\}>\s*<PolicyVehiclePicker\/>\s*<\/section>\s*<section id="policy-step-vehicle"/);
 assert.ok(page.indexOf('<PolicyHeroVehicle accountId={account.id}/>') < page.indexOf('<PolicyVehiclePicker/>'));
 assert.ok(page.indexOf('<PolicyVehiclePicker/>') < page.indexOf('<PolicyVehicleDetails/>'));
 assert.ok(!page.includes('href="#policy-step-vehicle"'), "Do not show Vehicle Details in timeline");
-assert.match(page, /<a href="#policy-step-details"><b>1<\/b>Policy Details<\/a>/);
-assert.match(page, /<a href="#policy-step-coverage"><b>2<\/b>Coverage &amp; Premium<\/a>/);
+assert.ok(!page.includes('aria-label="Policy form sections"'));
+assert.ok(!page.includes("styles.steps"));
+assert.ok(page.includes('src="/assets/customer-add-policy-blue-clipboard.svg"'));
+assert.ok(read("../public/assets/customer-add-policy-blue-clipboard.svg").includes("linearGradient"));
 assert.ok(css.includes('.topLayout{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:12px;height:350px'));
 assert.ok(css.includes('.topRightStack{display:grid;grid-template-rows:112px minmax(0,1fr)'));
 assert.ok(css.includes('.selectCard .selector{width:100%;height:100%;max-width:none'));
@@ -70,12 +72,12 @@ assert.match(page, /<div className=\{styles.insuranceAside\}>\s*<section id="pol
 assert.match(page, /<div id="policy-step-coverage" className=\{styles.productField\}><PolicyProductSearchField\/><\/div>/);
 // Keep insurance rows content-sized instead of stretching fields to the upload panel.
 assert.ok(css.includes('grid-template-rows:repeat(2,max-content);align-content:start;align-items:start;gap:10px 9px'));
-assert.ok(css.includes('gap:10px;align-items:start;padding:5px'));
-assert.ok(css.includes('font-size:clamp(23px,2.15vw,28px)'));
-assert.ok(css.includes('padding:6px 9px;font-size:13px;font-weight:800'));
+assert.ok(css.includes('gap:10px;align-items:stretch;padding:5px'));
+assert.ok(css.includes('font-size:clamp(20px,1.8vw,22px)'));
+assert.ok(css.includes('padding:6px 9px;font-size:12px;font-weight:800'));
 assert.ok(css.includes('.topLayout{height:350px;grid-template-columns:minmax(0,34fr)'));
 assert.ok(css.includes('background:#f5f9ff;padding:6px'));
-assert.ok(css.includes('.dropzone{min-height:140px;flex:1;'));
+assert.ok(css.includes('.dropzone{min-height:0;flex:1;'));
 assert.ok(fields.includes('name="copy"'));
 // Searchable Insurer and Policy Type overlays use the same existing provider + submitted select names.
 const floating=read("../app/customer/(protected)/add-policy/policy-floating-select.tsx");
@@ -89,7 +91,10 @@ assert.ok(floating.includes('onChange={setProduct}'));
 assert.ok(floating.includes('option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())'));
 assert.ok(floating.includes('aria-autocomplete="list"') && floating.includes('role="combobox"'));
 assert.ok(floating.includes('createPortal(') && floating.includes('document.body'));
-assert.ok(floating.includes('top: position.top') && floating.includes('rect.bottom + gap'));
+assert.ok(floating.includes('top: position.top') && floating.includes('bottom: position.bottom'));
+assert.ok(hero.includes('bottom:optionsPosition.bottom'));
+assert.ok(hero.includes('policyMenuPosition(rect, window.innerWidth, window.innerHeight, 260)'));
+assert.ok(floating.includes('policyMenuPosition(rect, window.innerWidth, window.innerHeight, 240)'));
 assert.ok(floating.includes('window.addEventListener("scroll", placeMenu, true)'));
 assert.ok(floating.includes('window.addEventListener("resize", placeMenu)'));
 assert.ok(floating.includes('document.addEventListener("pointerdown", outside)'));
@@ -101,3 +106,19 @@ assert.ok(css.includes('.productSearchInput{box-sizing:border-box;'));
 assert.ok(!floating.includes('setTimeout('));
 
 console.log("Customer Web Add Policy stacked vehicle and right-side upload regression passed");
+
+const placementBody = floating.match(/export function policyMenuPosition\([^\n]+\{\n([\s\S]*?)\n\}/);
+assert.ok(placementBody);
+const place = new Function("rect", "viewportWidth", "viewportHeight", "preferredHeight", placementBody[1]);
+const rect = (top, bottom, left=100, width=220)=>({top,bottom,left,width});
+assert.deepEqual(place(rect(100,140),1000,800,240), {left:100,width:220,maxHeight:240,top:145});
+assert.deepEqual(place(rect(680,720),1000,800,240), {left:100,width:220,maxHeight:240,bottom:125});
+assert.equal(place(rect(120,160),320,260,240).bottom,145);
+assert.equal(place(rect(120,160),320,260,240).maxHeight,107);
+assert.equal(place(rect(-60,-20),320,260,240).maxHeight,0);
+assert.equal(place(rect(250,290),320,260,240).maxHeight,0);
+assert.equal(place(rect(40,80,290,200),320,400,240).left,112);
+assert.ok(css.includes(".insuranceAside{min-width:0;display:flex;flex-direction:column;align-self:stretch;min-height:0"));
+assert.ok(css.includes(".dropzone{min-height:110px}"));
+assert.ok(!css.includes(".steps"));
+console.log("Add Policy no timeline, compact header, shared viewport placement and upload alignment contracts passed");
