@@ -1,3 +1,4 @@
+import { parseDriverInjury, readDriverInjury } from "@/lib/customer-spot-driver-injury";
 import { CustomerDateInput } from "@/components/customer-portal/customer-date-input";
 import "../claims/[id]/stage/[stage]/customer-claim-reference.css";
 import { redirect } from "next/navigation";
@@ -43,6 +44,7 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
   const detailsHref="/customer/claims/"+encodeURIComponent(claim.id)+"/stage/spot_intimation?account="+encodeURIComponent(account.id);
   if(editing && !eligible) redirect(detailsHref);
   const spotDetails=milestones.find(m=>m.milestone_key==="spot_intimation")?.details;
+  const injury=readDriverInjury(claim.customer_driver_injury,spotDetails);
   const description=claim.accident_description??"";
   const driverName=typeof spotDetails?.driver_name==="string"?spotDetails.driver_name:description.match(/Driver:\s*([^\n]+)/)?.[1]??"";
   const driverPhone=typeof spotDetails?.driver_phone==="string"?spotDetails.driver_phone:description.match(/Driver phone:\s*([^\n]+)/)?.[1]??"";
@@ -61,7 +63,7 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
     update.set("claim",String(form.get("claim")??""));
     update.set("accidentAt",String(form.get("accidentDate")??"")+"T"+String(form.get("accidentTime")??""));
     update.set("spotAt",String(form.get("spotDate")??"")+"T"+String(form.get("spotTime")??""));
-    for(const key of ["driver","phone","location"])update.set(key,String(form.get(key)??""));
+    for(const key of ["driver","phone","location","driverInjured","driverDeceased","driverInjuryRemarks"])update.set(key,String(form.get(key)??""));
     const result=await saveCustomerInternalSpotCorrection({error:null,saved:false},update);
     if(!result.saved)return {error:result.error??"Changes could not be saved."};
     return {error:null,destination:"/customer/claims/"+encodeURIComponent(String(form.get("claim")??""))+"/stage/spot_intimation?account="+encodeURIComponent(String(form.get("account")??""))};
@@ -89,6 +91,8 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
     const phone=String(form.get("phone")||"").trim();
     const location=String(form.get("location")||"").trim().slice(0,500);
     if(phone && !/^\+?[0-9 ]{10,15}$/.test(phone)) return {error:"Enter a valid driver phone number."};
+    let driverInjury: ReturnType<typeof parseDriverInjury>;
+    try { driverInjury=parseDriverInjury(form); } catch { return {error:"Enter injury remarks (up to 2,000 characters)."}; }
     let db: Awaited<ReturnType<typeof createCustomerServerSupabaseClient>>;
     try { db=await createCustomerServerSupabaseClient(); }
     catch (error) { console.error("Customer Spot Intimation database connection failed",error); return {error:"Unable to connect to claim service. Please try again."}; }
@@ -100,15 +104,16 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
           current_status:"Initial Documents Pending",accident_at:incident.toISOString(),
           spot_intimation_at:spot.toISOString(),accident_location:location||null,
           accident_description:[driver&&"Driver: "+driver,phone&&"Driver phone: "+phone].filter(Boolean).join("\n")||null,
+          customer_driver_injury:driverInjury,
         }).eq("id",owned.id).eq("customer_id",authorized.id).eq("current_status","Draft").eq("claim_service_mode","broker_managed").select("id").maybeSingle();
         if(brokerError || !brokerSaved?.id) {
           console.error("Customer broker-managed spot submission failed",{code:brokerError?.code,message:brokerError?.message});
           return {error:"Spot Intimation could not be saved for this claim. Please contact support if the problem persists."};
         }
       } else {
-      const {error}=await db.rpc("finalize_self_managed_external_claim_draft",{
+      const {error}=await db.rpc("finalize_self_managed_external_claim_draft_with_injury",{
         p_claim_id:owned.id,p_accident_at:incident.toISOString(),p_spot_intimation_at:spot.toISOString(),
-        p_driver_name:driver||null,p_driver_phone:phone||null,p_location:location||null,
+        p_driver_name:driver||null,p_driver_phone:phone||null,p_location:location||null,p_driver_injury:driverInjury,
       });
       if(error) return {error:"Spot Intimation could not be saved. Please try again."};
       }
@@ -119,6 +124,7 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
         current_status:"Initial Documents Pending",accident_at:incident.toISOString(),
         spot_intimation_at:spot.toISOString(),accident_location:location,
         accident_description:"Driver: "+driver+"\nDriver phone: "+phone,
+        customer_driver_injury:driverInjury,
       }).eq("id",owned.id).eq("customer_id",authorized.id).eq("current_status","Draft").select("id").single();
       if(error || !data?.id) return {error:"Claim submission could not be completed. Please check Claim Details before retrying."};
     }
@@ -150,7 +156,7 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
       :"—";
   return <div className="mx-auto w-full max-w-[90rem] space-y-3">
     <CustomerClaimStageStrip claimId={claim.id} accountId={account.id} centerSummaryIcons hideStageNav selectedKey="spot_intimation" currentKey="spot_intimation" completedKeys={editing?["spot_intimation"]:[]} claimSummary={{controlNo:claim.claim_no,policyNo:claim.policy_no,makeModel:[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" - ")||null,vehicleNo:claim.vehicle_no,status:claim.current_status,manufacturer:claim.vehicle_make,insurer:claim.insurer_name,policySource}}/>
-    <SpotIntimationSaveForm action={editing?submitCorrection:submit} editMode={editing} serverDraft={serverDraft} saveServerDraft={claim.current_status === "Draft" ? saveCustomerSpotDraft.bind(null, account.id, claim.id) : undefined} draftKey={account.id+":"+claim.id+(editing?":edit":"")} cancelHref={editing?detailsHref:`/customer/start-claim?account=${encodeURIComponent(account.id)}`} evidence={<CustomerClaimEvidenceWorkspace documents={documents} claimId={claim.id} accountId={account.id} stage="spot_intimation" canReusePolicyCopy={canReusePolicyCopy} returnToSpotIntimation compactPairedLayout voiceNote={<CustomerClaimVoiceRecorder claimId={claim.id} accountId={account.id} documents={documents} pairedLayout compactPairedLayout/>} />}>
+    <SpotIntimationSaveForm driverInjury={injury} action={editing?submitCorrection:submit} editMode={editing} serverDraft={serverDraft} saveServerDraft={claim.current_status === "Draft" ? saveCustomerSpotDraft.bind(null, account.id, claim.id) : undefined} draftKey={account.id+":"+claim.id+(editing?":edit":"")} cancelHref={editing?detailsHref:`/customer/start-claim?account=${encodeURIComponent(account.id)}`} evidence={<CustomerClaimEvidenceWorkspace documents={documents} claimId={claim.id} accountId={account.id} stage="spot_intimation" canReusePolicyCopy={canReusePolicyCopy} returnToSpotIntimation compactPairedLayout voiceNote={<CustomerClaimVoiceRecorder claimId={claim.id} accountId={account.id} documents={documents} pairedLayout compactPairedLayout/>} />}>
       <input type="hidden" name="account" value={account.id}/><input type="hidden" name="claim" value={claim.id}/>
       <div className="-mx-4 -mt-1 border-b border-[#D8E3F1] px-4 py-2 sm:-mx-5 sm:-mt-1 sm:px-5">
         <h2 className="text-[14px] font-bold text-[#112B51]">Accident &amp; Spot Intimation Details</h2>
