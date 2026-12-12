@@ -4,7 +4,9 @@ const source=readFileSync(new URL("../app/claims/claims-workspace.tsx",import.me
 assert.match(source,/flex min-h-\[calc\(100dvh-185px\)\] flex-col/, "Claims workspace fills available desktop viewport");
 assert.match(source,/min-h-\[400px\] flex-1 flex-col overflow-hidden rounded-xl border/, "Claim section grows with viewport even with one row");
 assert.match(source,/flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border/, "Table wrapper flexes to occupy claim section");
-assert.match(source,/min-h-0 flex-1 overflow-x-auto/, "Table body fills spare space without stretching rows");
+assert.match(source,/min-h-0 flex-1 flex-col overflow-x-auto/, "Table body fills spare space without stretching rows");
+assert.match(source,/w-full shrink-0 min-w-\[1120px\]/, "Populated table does not stretch rows");
+assert.match(source,/flex min-h-\[290px\] flex-1 items-center justify-center bg-white/, "Empty state fills and centers in spare table body");
 assert.match(source,/mt-auto flex items-center justify-between gap-4 border-t/, "Pagination stays at the card bottom");
 assert.match(source,/const visibleRows = rows\.slice\(start, start \+ pageSize\)/, "Claims pagination still limits visible rows");
 assert.match(source,/Showing \{rows\.length \? start \+ 1 : 0\}/, "Claim row count remains accurate");
