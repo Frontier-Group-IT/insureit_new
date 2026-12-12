@@ -24,7 +24,7 @@ assert.match(ui, /customerFixedBrandRow: \{ height: 58,/);
 
 assert.match(fraud, /<Screen title="Fraud Protection Centre" showTitleHeader=\{false\}>/);
 assert.match(fraud, /<View style=\{styles\.hero\}>/);
-assert.match(fraud, /<Text style=\{styles\.heroTitle\}>Stay protected<\/Text>/);
+assert.match(fraud, /<Text style=\{styles\.heroTitle\}>Stay Protected<\/Text>/);
 assert.match(fraud, /<Text style=\{styles\.heading\}>Insurance safety tips<\/Text>/);
 for (const name of ['Verify your policy', 'Keep your credentials private', 'Check payment requests', 'Be careful with calls and links', 'Respond to suspected fraud']) {
   assert.ok(fraud.includes(name), 'Preserve tip: ' + name);
@@ -34,3 +34,15 @@ assert.match(fraud, /router\.push\('\/customer\/support'\)/);
 assert.match(fraud, /router\.push\('\/customer\/legal\/fraud-detection-policy' as never\)/);
 assert.match(fraud, /A support report is not an emergency or police report\./);
 console.log('Fraud Protection hero scrolls with full content while fixed nav and actions stay unchanged.');
+
+assert.match(fraud, /<HeroArtwork\/>/);
+assert.match(fraud, /<TipArtwork index=\{index\}\/>/);
+assert.match(fraud, /backgroundColor:tipColors\[index\]/);
+assert.match(fraud, /<View style=\{styles\.cardDivider\}\/>/);
+assert.match(fraud, /const tipColors = \['#E2EEFD','#FFF0DF','#E5F5EC','#F0E9FC','#E5F0FB'\]/);
+assert.match(fraud, /heroCopy:\{flex:1,minWidth:0/);
+assert.match(fraud, /heroArtwork:\{width:'47%'/);
+assert.match(fraud, /<ArtworkDefs\/>/);
+assert.match(fraud, /Recognise suspicious insurance offers, payment requests and account activity\./);
+assert.match(fraud, /This centre provides safety guidance\. It does not automatically verify policies, monitor transactions or block fraudulent activity\./);
+console.log('Fraud Protection reference artwork, five pastel cards, original copy, navigation and scrolling contracts passed.');
