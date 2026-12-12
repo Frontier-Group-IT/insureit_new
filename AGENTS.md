@@ -417,6 +417,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-12 — Customer Policy Grid explicit theme parity:** IMPLEMENTED on `fix/customer-policy-grid-theme-20261212`. Remove OS-dependent Tailwind dark variants from grid and layout toggle; use existing customer theme scope and dark surface/text/border/status tokens, white insurer logo tile in both themes. Light grid matches list white surface; existing layout, links, scope, search, filters, counts, persistence and list unchanged. Existing regression extended; canonical Web CI and authenticated light/dark/system visual QA pending. No DB, API, mobile, merge or deployment authorized.
+
+
 - **2026-12-12 — Customer Web Policy Register compact Grid/List:** IMPLEMENTED on `ui/customer-policy-compact-grid-20261212`. List default and existing desktop table/mobile rows retained; accessible adjacent toggle remembers layout with policy-specific localStorage; grid uses same filtered authorized rows, leading existing insurer catalog logo/document fallback, policy/vehicle identity, status, validity and source, full-card scoped detail link. Responsive 1/2/3/4 columns with dark styles; no new API, database, mobile or business logic changes. Existing regression extended; canonical Web CI and authenticated visual QA pending. No merge or deployment authorized.
 
 

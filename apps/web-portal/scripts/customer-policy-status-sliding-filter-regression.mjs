@@ -68,3 +68,18 @@ assert.match(policyView, /localStorage\.setItem\(storageKey, next\)/);
 assert.match(policyView, /aria-pressed=\{view === value\}/);
 assert.match(policyView, /context\?\.view === "grid" \? grid : list/);
 console.log("Customer policy compact grid/list source contract passed");
+
+
+const policyThemeCss = read("app/customer/(protected)/customer-theme.css");
+const gridThemeMarkup = page.slice(page.indexOf("grid={"));
+const policyViewThemeMarkup = read(base + "customer-policy-view.tsx");
+assert.doesNotMatch(gridThemeMarkup, /\bdark:/, "Policy cards must not follow OS dark mode independently");
+assert.doesNotMatch(policyViewThemeMarkup, /\bdark:/, "Policy toggle must follow portal theme");
+for (const token of ["customer-policy-grid-card", "customer-policy-grid-primary", "customer-policy-grid-secondary", "customer-policy-grid-divider", "customer-policy-grid-logo", "customer-policy-grid-days", "customer-policy-grid-source"]) {
+  assert.ok(gridThemeMarkup.includes(token));
+  assert.ok(policyThemeCss.includes(token));
+}
+assert.ok(policyViewThemeMarkup.includes("customer-policy-view-toggle"));
+assert.match(policyThemeCss, /\.customer-compact\[data-customer-theme="dark"\] \.customer-policies-page :is\(\.customer-policy-grid-card,\.customer-policy-view-toggle\)\s*\{\s*background-color: var\(--customer-dark-surface\)/);
+assert.match(policyThemeCss, /\.customer-policy-grid-logo\s*\{\s*background-color: #fff !important/);
+console.log("Policy Grid explicit Customer theme source contract passed");
