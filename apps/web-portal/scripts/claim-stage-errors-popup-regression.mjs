@@ -32,7 +32,7 @@ assert.match(shared, /okRef\.current\?\.focus\(\)/, "Dialog must receive keyboar
 assert.match(claimPage, /<OperationsClaimStages/, "Internal and External claims must use the same operations journey");
 assert.match(claimPage, /externalCustomerMilestones/, "External claim stage support must remain");
 assert.match(stages, /<ClaimStageErrorDialog/, "Operations stage errors must use popup");
-assert.match(stages, /onInvalidCapture=\{\(event\) => \{ event\.preventDefault\(\); setErrorNotice/, "Other stage required-field validation must open popup");
+assert.match(stages, /onInvalidCapture=\{\(event\) => \{ event\.preventDefault\(\);[^}]*setErrorNotice\(invalid\?\?"Please complete all required fields before saving this stage\."\)/, "Other stage required-field validation must open popup");
 assert.match(stages, /onInvalidField=\{\(message\) => setErrorNotice\(message\)\}/, "Spot Intimation required-field validation must open popup");
 assert.doesNotMatch(stages, /<div className="fixed inset-0 z-\[1000\]/, "No duplicate embedded stage error dialog");
 
