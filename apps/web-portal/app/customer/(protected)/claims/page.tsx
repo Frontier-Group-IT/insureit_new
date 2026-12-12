@@ -154,7 +154,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
           </div>
         ) : (
           <div className="claims-motion-empty flex min-h-[310px] flex-col items-center justify-center px-4 py-8 text-center" role="status">
-            <RegisterEmptyState compact title={claims.length === 0 ? "No claims yet" : "No matching claims"} description={claims.length === 0 ? "Your claims will appear here once you start one." : "Try another search."} />
+            <RegisterEmptyState kind="claims" compact title={claims.length === 0 ? "No claims yet" : "No matching claims"} description={claims.length === 0 ? "Your claims will appear here once you start one." : "Try another search."} />
           </div>
         )}
 
