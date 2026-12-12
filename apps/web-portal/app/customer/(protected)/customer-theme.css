@@ -1051,3 +1051,33 @@
 }
 .customer-compact[data-customer-theme="dark"] .customer-experience-panel input[type="checkbox"] { color-scheme: dark; accent-color: #8b73f6; }
 .customer-compact[data-customer-theme="dark"] .customer-experience-panel :is(select,input,button):focus-visible { outline: 2px solid var(--customer-dark-accent); outline-offset: 2px; }
+
+
+/* Policy register grid follows the explicit customer preference, not OS dark mode. */
+.customer-compact[data-customer-theme="dark"] .customer-policies-page :is(.customer-policy-grid-card,.customer-policy-view-toggle) {
+  background-color: var(--customer-dark-surface) !important;
+  border-color: var(--customer-dark-border) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-card:is(:hover,:focus-visible) {
+  background-color: var(--customer-dark-tint) !important;
+  border-color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-primary { color: var(--customer-dark-text) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-secondary { color: var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-divider { border-color: var(--customer-dark-border) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-logo {
+  background-color: #fff !important;
+  border-color: var(--customer-dark-border) !important;
+  color: #506786 !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-logo img { filter: none !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-days[data-tone="expired"] { color: var(--customer-dark-danger) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-days[data-tone="active"] { color: var(--customer-dark-success) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-days[data-tone="due"] { color: var(--customer-dark-warning) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-grid-source {
+  background-color: var(--customer-dark-tint) !important;
+  color: var(--customer-dark-link) !important;
+}
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-view-toggle button[aria-pressed="false"] { color: var(--customer-dark-muted) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-view-toggle button[aria-pressed="false"]:hover { background-color: var(--customer-dark-tint) !important; }
+.customer-compact[data-customer-theme="dark"] .customer-policies-page .customer-policy-view-toggle button[aria-pressed="true"] { background-color: #2456a6 !important; color: #fff !important; }
