@@ -44,3 +44,13 @@ assert.equal(validation.surveyorContactError("surveyor_email",""),null,"Keep opt
 const contactSave = fs.readFileSync("app/claims/stage-actions.ts","utf8");
 assert.ok(contactSave.indexOf("const invalid = surveyorContactError") < contactSave.indexOf("await insertAuthorizedClaimStageDetail"),"Validate before persistence");
 assert.match(stages,/pattern=\{field.name==="surveyor_phone"\?SURVEYOR_PHONE_PATTERN/);
+
+const remarksPanel = fs.readFileSync("components/claim-stage-activity-remarks.tsx","utf8");
+assert.match(remarksPanel,/showSpotRemarks=false/, "Stage 1 remarks must be opt-in");
+assert.match(remarksPanel,/const hasRemarks=\(stage!=="spot_intimation" \|\| showSpotRemarks\) && Boolean\(value\)/, "Empty saved remarks hide tab");
+assert.match(remarksPanel,/aria-label="Edit stage remarks"/, "Accessible pencil control retained");
+assert.match(stages,/showSpotRemarks=\{operationsSpotRemarks\}/, "Only Operations opts in");
+assert.match(stages,/synchronizedRemarks=\{operationsSpotRemarks \? savedSpotRemark : undefined\}/, "Stage 1 form reads shared saved value");
+assert.match(stages,/onRemarksSave=\{operationsSpotRemarks \? persistSpotRemark : undefined\}/, "Stage 1 form shares persistence handler");
+assert.match(stages,/await saveOperationsSpotRemarks\(claimId, value\)/, "Reuse authorized Stage 1 persistence");
+assert.match(stages,/synchronizeSubmittedSpotRemark\(formData\)/, "Full stage saves update remarks panel");
