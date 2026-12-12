@@ -8,7 +8,7 @@ import { FittedVehicleArtwork } from "@/components/customer-portal/fitted-vehicl
 import { getVehicleBrandLogo } from "@/lib/vehicle-brand-logo";
 import { getInsurerLogo } from "@/lib/insurer-logo";
 import styles from "./add-policy-reference.module.css";
-import { FloatingPolicySelect } from "./policy-floating-select";
+import { FloatingPolicySelect, policyMenuPosition, type PolicyMenuPosition } from "./policy-floating-select";
 
 type Company = { id: string; name: string };
 const defaultArtwork = "/assets/exchange-vehicles/pcp-car.webp";
@@ -70,7 +70,7 @@ export function PolicyVehiclePicker() {
   const selectorRef = useRef<HTMLDivElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const optionsRef = useRef<HTMLDivElement>(null);
-  const [optionsPosition, setOptionsPosition] = useState<{top:number;left:number;width:number;maxHeight:number}|null>(null);
+  const [optionsPosition, setOptionsPosition] = useState<PolicyMenuPosition|null>(null);
   const vehicle = vehicles.find(v => v.id === selected);
   const normalize = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const filtered = vehicles.filter(v => normalize(v.vehicle_no).includes(normalize(query)) || [v.make,v.model].filter(Boolean).join(" ").toLowerCase().includes(query.toLowerCase()));
@@ -78,18 +78,7 @@ export function PolicyVehiclePicker() {
     const anchor = searchBoxRef.current;
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
-    const gap = 5;
-    const below = window.innerHeight - rect.bottom - gap - 8;
-    const above = rect.top - gap - 8;
-    const flip = below < 150 && above > below;
-    const maxHeight = Math.max(80, Math.min(260, flip ? above : below));
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8));
-    setOptionsPosition({
-      top: flip ? Math.max(8, rect.top - gap - maxHeight) : rect.bottom + gap,
-      left,
-      width: Math.min(rect.width, window.innerWidth - 16),
-      maxHeight,
-    });
+    setOptionsPosition(policyMenuPosition(rect, window.innerWidth, window.innerHeight, 260));
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -138,7 +127,7 @@ export function PolicyVehiclePicker() {
     <select ref={selectRef} className={styles.nativeSelection} aria-label="Selected vehicle" tabIndex={-1} name="vehicle" required value={selected} onChange={e=>setSelected(e.target.value)} onInvalid={()=>{setOpen(true);inputRef.current?.focus();}}>
       <option value="">Select a vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id} disabled={blocked.includes(v.id)}>{v.vehicle_no}</option>)}
     </select>
-    {open && optionsPosition && createPortal(<div ref={optionsRef} id={listId} role="listbox" aria-label="Registered vehicles" className={styles.vehicleOptions} style={{position:"fixed",top:optionsPosition.top,left:optionsPosition.left,width:optionsPosition.width,maxHeight:optionsPosition.maxHeight}} onKeyDown={e=>{
+    {open && optionsPosition && optionsPosition.maxHeight > 0 && createPortal(<div ref={optionsRef} id={listId} role="listbox" aria-label="Registered vehicles" className={styles.vehicleOptions} style={{position:"fixed",top:optionsPosition.top,bottom:optionsPosition.bottom,left:optionsPosition.left,width:optionsPosition.width,maxHeight:optionsPosition.maxHeight}} onKeyDown={e=>{
       if(e.key==="Escape"){e.preventDefault();setOpen(false);setQuery("");inputRef.current?.focus();}
       if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));const index=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(index+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length]?.focus();}
     }}>
