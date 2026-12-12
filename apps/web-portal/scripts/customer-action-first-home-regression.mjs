@@ -76,3 +76,14 @@ for (const [selector,color] of [["h1","#1C244A"],["h1 span","#7540D9"],["p","#50
 assert.match(darkStyles, /background-image:linear-gradient\(90deg,[^\n]+url\(\/assets\/customerdash\.jpeg\) !important;/, "Dark welcome artwork retains vehicles under navy gradient");
 assert.match(darkStyles, /\.customer-motion-home-hero > div\[aria-hidden="true"\]\s*\{\s*background:none !important;/, "Dark welcome disables white overlay");
 assert.ok(themeCss.includes('.customer-motion-home-hero h1 { color:var(--customer-dark-text) !important; }') && themeCss.includes('.customer-motion-home-hero p { color:var(--customer-dark-muted) !important; }'),"Global dark theme must agree with the welcome banner");
+
+// Quick actions: artwork directly on the card, with no separate icon backing.
+const quickSection = home.split('<section data-experience-widget="quick"')[1].split("</nav>")[0];
+assert.equal((quickSection.match(/art:"[^"]+\.png"/g)||[]).length, 7, "All seven artwork actions retained");
+assert.doesNotMatch(quickSection, /tone:|backgroundColor:tone/);
+assert.match(quickSection, /customer-home-action-art relative grid h-12 w-12 shrink-0 place-items-center bg-transparent/);
+assert.match(quickSection, /width=\{44\} height=\{44\}/);
+assert.match(quickSection, /customer-home-renewal-count/);
+assert.match(quickSection, /hover:bg-\[#EAF3FF\]/);
+assert.match(darkStyles, /\.customer-home-art-action > \.customer-home-action-art\s*\{\s*background:transparent !important;\s*box-shadow:none;/);
+assert.doesNotMatch(darkStyles, /\.customer-home-quick-link > span:first-child \{background:/);
