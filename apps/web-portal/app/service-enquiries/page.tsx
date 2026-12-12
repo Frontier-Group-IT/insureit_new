@@ -36,6 +36,11 @@ type ServiceEnquiryRow = {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+// Customer app feedback is stored as support_ticket with details.feedback=true.
+// Keep it stored, but exclude it from the operational register and all its counts.
+// Missing/null markers must remain visible for ordinary and legacy enquiries.
+const operationalEnquiryFilter = "service_type.neq.support_ticket,details->>feedback.is.null,details->>feedback.neq.true";
+
 type EnquirySection = "tickets" | "quotes";
 type PageProps = { searchParams: Promise<{ section?: string; status?: string; q?: string; page?: string }> };
 
@@ -66,7 +71,7 @@ export default async function ServiceEnquiriesPage({ searchParams }: PageProps) 
 
   // Server-side filters and exact counts avoid the previous 200-record cutoff.
   const countFor = async (types: string[], rowStatus?: string) => {
-    let builder = supabase.from("service_enquiries").select("id", { count: "exact", head: true }).in("service_type", types);
+    let builder = supabase.from("service_enquiries").select("id", { count: "exact", head: true }).in("service_type", types).or(operationalEnquiryFilter);
     if (rmScopeId) builder = builder.eq("assigned_to", rmScopeId);
     if (rowStatus) builder = builder.eq("status", rowStatus);
     const result = await builder;
@@ -90,7 +95,7 @@ export default async function ServiceEnquiriesPage({ searchParams }: PageProps) 
   }
 
   const columns = "id,enquiry_no,service_type,source,customer_id,guest_name,guest_phone,guest_email,vehicle_no,claim_id,category,priority,subject,description,details,status,consent_accepted,consent_accepted_at,consent_version,whatsapp_opt_in,created_at,customers(contact_name,phone,email,customer_code),vehicles(vehicle_no)";
-  let builder = supabase.from("service_enquiries").select(columns, { count: "exact" }).in("service_type", selectedServiceTypes);
+  let builder = supabase.from("service_enquiries").select(columns, { count: "exact" }).in("service_type", selectedServiceTypes).or(operationalEnquiryFilter);
   if (rmScopeId) builder = builder.eq("assigned_to", rmScopeId);
   if (status) builder = builder.eq("status", status);
   if (query) {

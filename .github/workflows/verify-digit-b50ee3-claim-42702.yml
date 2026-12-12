@@ -1,0 +1,22 @@
+name: Verify Go Digit one-time claim 42702 correction
+
+on:
+  pull_request:
+    paths:
+      - 'infra/sql/fix_digit_b50ee3_claim_conflict_42702_20261212.sql'
+      - 'apps/web-portal/scripts/go-digit-b50ee3-conflict-42702-regression.mjs'
+      - '.github/workflows/verify-digit-b50ee3-claim-42702.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safe-claim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node apps/web-portal/scripts/go-digit-b50ee3-conflict-42702-regression.mjs
