@@ -51,3 +51,7 @@ assert(saveForm.includes('input.checked = values[name] === "true"') && saveForm.
 assert(page.includes('customer_driver_injury:driverInjury') && page.includes('finalize_self_managed_external_claim_draft_with_injury'), 'Both broker and self-managed claim save paths persist injury');
 const injuryMigration=fs.readFileSync(new URL('../../../supabase/migrations/20261212063000_customer_spot_driver_injury.sql', import.meta.url),'utf8');
 assert(injuryMigration.includes('security invoker') && injuryMigration.includes('if not found then raise exception'), 'External finalization retains RLS and rolls back on failed milestone write');
+
+assert(saveForm.indexOf("{evidence}") < saveForm.indexOf("{activity}") && saveForm.indexOf("{activity}") < saveForm.indexOf('form="customer-spot-intimation-form"'), "Activity precedes the final save controls");
+assert(evidence.includes("lg:grid-cols-2 lg:items-start"),"Equal desktop columns in compact evidence");
+assert(page.includes("activity={<StandardActivityStatusCard"),"Customer activity uses scoped milestone data");
