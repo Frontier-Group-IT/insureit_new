@@ -48,6 +48,9 @@ assert.match(spotWorkspace, /Re-upload Pending/, "Stage 1 displays the pending r
 assert.match(stage3Workspace, /Re-upload Pending/, "Stage 3 displays the pending re-upload counter");
 
 for (const source of [stage1, stage3, billUpload]) {
-  assert.match(source, /<details\s[^>]*>[\s\S]*?<summary[^>]*>[^<]*View reason/, "Rejection reason must use a collapsed-by-default native disclosure");
-  assert.doesNotMatch(source, /<details\s+open(?:\s|=|>)/, "Reason must not default to expanded");
+  assert.match(source, /aria-expanded=\{(?:reasonOpen|openReasons\.has\(file\.id\))\}/, "Reason disclosure must expose accessible expansion state");
+  assert.match(source, /<ChevronDown aria-hidden="true"/, "Reason toggle is icon only");
+  assert.doesNotMatch(source, /<summary[^>]*>[^<]*View reason/, "No separate View reason label");
 }
+assert.match(stage1, /useState\(false\);\s*\n  const \[deletePending/, "Stage 1 reason defaults closed");
+assert.match(stage3, /useState\(false\);\s*\n  const \[deletePending/, "Stage 3 reason defaults closed");
