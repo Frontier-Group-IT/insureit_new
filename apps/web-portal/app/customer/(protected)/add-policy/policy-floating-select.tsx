@@ -6,6 +6,22 @@ import { Check, ChevronDown } from "lucide-react";
 import styles from "./add-policy-reference.module.css";
 import { usePolicySelection } from "@/components/customer-portal/customer-policy-selections";
 
+export type PolicyMenuPosition = { top?: number; bottom?: number; left: number; width: number; maxHeight: number };
+
+// Keep the overlay within the viewport and anchor short upward menus by their bottom edge.
+export function policyMenuPosition(rect: Pick<DOMRect, "top" | "bottom" | "left" | "width">, viewportWidth: number, viewportHeight: number, preferredHeight: number): PolicyMenuPosition {
+  const gap = 5;
+  const inset = 8;
+  const width = Math.max(0, Math.min(rect.width, viewportWidth - 2 * inset));
+  const left = Math.max(inset, Math.min(rect.left, viewportWidth - width - inset));
+  const below = Math.max(0, viewportHeight - rect.bottom - gap - inset);
+  const above = Math.max(0, rect.top - gap - inset);
+  const flip = below < preferredHeight && above > below;
+  const maxHeight = Math.min(preferredHeight, flip ? above : below);
+  if (rect.bottom <= inset || rect.top >= viewportHeight - inset || rect.top < inset || rect.bottom > viewportHeight - inset) return { left, width, maxHeight: 0 };
+  return { left, width, maxHeight, ...(flip ? { bottom: viewportHeight - rect.top + gap } : { top: rect.bottom + gap }) };
+}
+
 export type FloatingPolicyOption = { value: string; label: string };
 
 export function FloatingPolicySelect({
@@ -27,23 +43,14 @@ export function FloatingPolicySelect({
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [position, setPosition] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+  const [position, setPosition] = useState<PolicyMenuPosition | null>(null);
   const selectedLabel = options.find(option => option.value === value)?.label ?? "";
   const matches = options.filter(option => option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   const placeMenu = useCallback(() => {
     const rect = anchorRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const gap = 5;
-    const bottom = rect.bottom + gap;
-    const available = Math.max(0, window.innerHeight - bottom - 8);
-    const width = Math.min(rect.width, window.innerWidth - 16);
-    setPosition({
-      top: bottom,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-      width,
-      maxHeight: Math.min(240, available),
-    });
+    setPosition(policyMenuPosition(rect, window.innerWidth, window.innerHeight, 240));
   }, []);
 
   useEffect(() => {
@@ -128,7 +135,7 @@ export function FloatingPolicySelect({
         role="listbox"
         aria-label={label}
         className={styles.floatingOptions}
-        style={{ position: "fixed", top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}
+        style={{ position: "fixed", top: position.top, bottom: position.bottom, left: position.left, width: position.width, maxHeight: position.maxHeight }}
         onKeyDown={event => {
           if (event.key === "Escape") { event.preventDefault(); setOpen(false); setQuery(""); inputRef.current?.focus(); }
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
