@@ -207,23 +207,23 @@ export default async function CustomerPoliciesPage({
               const logo = getStaticInsurerLogo(policy.insurer_name);
               const href = `/customer/policies/${policy.id}?${new URLSearchParams({ account: account.id, source: policy.source })}`;
               return (
-                <Link key={`${policy.source}:${policy.id}`} href={href} aria-label={`View policy ${policy.policy_no}`} className="customer-policy-grid-card flex min-w-0 flex-col gap-2 rounded-xl border border-[#DFE6EF] bg-white p-3 text-left shadow-sm transition hover:border-[#A9C3E3] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#267AFF] dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-400">
+                <Link key={`${policy.source}:${policy.id}`} href={href} aria-label={`View policy ${policy.policy_no}`} className="customer-policy-grid-card flex min-w-0 flex-col gap-2 rounded-xl border border-[#DFE6EF] bg-white p-3 text-left shadow-sm transition hover:border-[#A9C3E3] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#267AFF]">
                   <div className="flex items-start gap-2">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5EBF3] bg-white p-1.5" title={policy.insurer_name || "Insurer unavailable"}>
+                    <span className="customer-policy-grid-logo flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5EBF3] bg-white p-1.5" title={policy.insurer_name || "Insurer unavailable"}>
                       {logo ? <img src={logo} alt={policy.insurer_name || "Insurer"} className="customer-register-logo h-full w-full object-contain"/> : <FileText aria-label={policy.insurer_name || "Insurer unavailable"} role="img" className="h-5 w-5 text-[#506786]"/>}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="break-words text-[13px] font-bold leading-4 text-[#14284A] dark:text-slate-100">{policy.vehicle_no || policy.business_line || "Policy"}</p>
-                      <p className="mt-0.5 break-words text-[11px] leading-4 text-[#536983] dark:text-slate-300">{policy.business_line || "Motor"} · {policy.policy_product || policy.policy_type || "Policy"}</p>
-                      <p className="break-all text-[10px] leading-4 text-[#65758D] dark:text-slate-400">{policy.policy_no}</p>
+                      <p className="customer-policy-grid-primary break-words text-[13px] font-bold leading-4 text-[#14284A]">{policy.vehicle_no || policy.business_line || "Policy"}</p>
+                      <p className="customer-policy-grid-secondary mt-0.5 break-words text-[11px] leading-4 text-[#536983]">{policy.business_line || "Motor"} · {policy.policy_product || policy.policy_type || "Policy"}</p>
+                      <p className="customer-policy-grid-secondary break-all text-[10px] leading-4 text-[#65758D]">{policy.policy_no}</p>
                     </div>
                     <span className="shrink-0"><StatusPill tone={status.tone}>{status.tone === "due" ? "Due" : status.tone}</StatusPill></span>
                   </div>
-                  <div className="mt-auto border-t border-[#E8EDF4] pt-2 dark:border-slate-600">
-                    <p className="text-[11px] font-medium leading-4 text-[#263B59] dark:text-slate-200">{formatCustomerDate(policy.start_date)} – {formatCustomerDate(policy.end_date)}</p>
+                  <div className="customer-policy-grid-divider mt-auto border-t border-[#E8EDF4] pt-2">
+                    <p className="customer-policy-grid-primary text-[11px] font-medium leading-4 text-[#263B59]">{formatCustomerDate(policy.start_date)} – {formatCustomerDate(policy.end_date)}</p>
                     <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
-                      <span className={`text-[10px] font-medium ${status.days < 0 ? "text-[#B64A4A] dark:text-red-300" : "text-[#16845B] dark:text-emerald-300"}`}>{status.days < 0 ? `${Math.abs(status.days)} days expired` : `${status.days} days left`}</span>
-                      <span className="rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[9px] font-bold uppercase text-[#23558D] dark:bg-slate-700 dark:text-blue-200">{policy.source === "external" ? "External" : "Internal"}</span>
+                      <span data-tone={status.tone} className={`customer-policy-grid-days text-[10px] font-medium ${status.days < 0 ? "text-[#B64A4A]" : "text-[#16845B]"}`}>{status.days < 0 ? `${Math.abs(status.days)} days expired` : `${status.days} days left`}</span>
+                      <span className="customer-policy-grid-source rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[9px] font-bold uppercase text-[#23558D]">{policy.source === "external" ? "External" : "Internal"}</span>
                     </div>
                   </div>
                 </Link>
