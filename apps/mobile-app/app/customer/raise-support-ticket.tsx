@@ -119,7 +119,7 @@ export default function RaiseSupportTicketScreen() {
   }
   if (loading) return <Screen title="Raise Ticket"><LoadingState label="Preparing your ticket" /></Screen>;
   return <Screen title="Raise Ticket" showTitleHeader={false} topSpacing="customer-register"><View style={styles.heading}><Text style={styles.title}>{reportKind ? reportTitle : "Raise a Support Ticket"}</Text></View>{message ? <Message type="error">{message}</Message> : null}
-    {reportKind === 'app' ? <View style={reportStyles.card}>
+    {reportKind ? <View style={reportStyles.card}>
       <View style={reportStyles.progress} accessibilityLabel={'Report progress: ' + reportSteps[reportStep]}>
         {reportSteps.map((label, index) => <View key={label} style={reportStyles.progressPart}>
           {index > 0 ? <View style={reportStyles.connector} /> : null}
@@ -146,7 +146,7 @@ export default function RaiseSupportTicketScreen() {
         <TextInput accessibilityLabel="Subject" value={subject} onChangeText={setSubject} onFocus={() => setReportStep(1)} placeholder="Enter a subject" placeholderTextColor="#8491A4" maxLength={120} style={reportStyles.subjectInput} />
         <Text style={reportStyles.inlineCounter}>{subject.length}/120</Text>
       </View>
-      <ReportSection icon="file-document-outline" title="3. Description" subtitle="Describe what happened and how to reproduce the issue" />
+      <ReportSection icon="file-document-outline" title="3. Description" subtitle={reportKind === 'fraud' ? "Describe the suspicious activity and what happened." : "Describe what happened and how to reproduce the issue"} />
       <View style={reportStyles.descriptionShell}>
         <TextInput accessibilityLabel="Description" value={description} onChangeText={setDescription} onFocus={() => setReportStep(2)} placeholder="Enter the details here..." placeholderTextColor="#8491A4" maxLength={2000} multiline textAlignVertical="top" style={reportStyles.descriptionInput} />
         <Text style={[reportStyles.inlineCounter, reportStyles.descriptionCounter]}>{description.length}/2000</Text>

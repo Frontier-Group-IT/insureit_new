@@ -78,7 +78,7 @@ function FloatingService({
         { top, opacity: reveal, transform: [{ translateX: slide }] },
       ]}
     >
-      <ArtworkIcon name={icon} size={compact ? 23 : 28} />
+      <ArtworkIcon name={icon} size={compact ? 28 : 33} />
       <Text style={[styles.floatingLabel, compact && styles.floatingLabelCompact]} numberOfLines={1}>
         {label}
       </Text>
@@ -216,29 +216,33 @@ export function PartnerOpeningAnimation({ onFinished }: { onFinished?: () => voi
 
   if (!show) return null;
 
-  // Both layers use the same untouched road photo at full original colour.
-  // Front (lower) road stays fully opaque. The upper road fades over it only
-  // while the lower road resets, avoiding washed-out white canvas flashes.
-  // No synthetic dashed markings or colour filters are drawn.
+  // Both views use the unchanged, full-opacity source photograph: no colour
+  // filters, synthetic lane markings or transparent gap exposing the white page.
+  // At the loop boundary the upper layer is fully opaque and continuous while
+  // the lower layer resets out of sight. At the halfway point the lower layer
+  // is opaque while the upper layer resets. Keep perspective travel restrained
+  // so the near-field centre stripe cannot inflate into a giant white block.
   const roadFrontScale = roadDrive.interpolate({
-    inputRange: [0, 0.49, 0.5, 1],
-    outputRange: [1.11, 1.20, 1.04, 1.11],
+    inputRange: [0, 0.01, 0.5, 1],
+    outputRange: [1.10, 1.045, 1.10, 1.10],
   });
   const roadBackScale = roadDrive.interpolate({
-    inputRange: [0, 0.01, 0.5, 1],
-    outputRange: [1.20, 1.04, 1.11, 1.20],
+    inputRange: [0, 0.5, 0.51, 1],
+    outputRange: [1.10, 1.10, 1.045, 1.10],
   });
   const roadFrontY = roadDrive.interpolate({
-    inputRange: [0, 0.49, 0.5, 1],
-    outputRange: [0, 17, 0, 0],
+    inputRange: [0, 0.01, 0.5, 1],
+    outputRange: [8, 0, 8, 8],
   });
   const roadBackY = roadDrive.interpolate({
-    inputRange: [0, 0.01, 0.5, 1],
-    outputRange: [17, 0, 0, 17],
+    inputRange: [0, 0.5, 0.51, 1],
+    outputRange: [8, 8, 0, 8],
   });
+  // Upper layer is always opaque when the lower one resets, and vice versa.
+  // Both ends match, preventing an abrupt jump at the Animated.loop boundary.
   const roadBackOpacity = roadDrive.interpolate({
-    inputRange: [0, 0.32, 0.49, 0.82, 0.99, 1],
-    outputRange: [0, 0, 1, 1, 0, 0],
+    inputRange: [0, 0.10, 0.28, 0.40, 0.62, 0.73, 0.88, 1],
+    outputRange: [1, 1, 0, 0, 0, 1, 1, 1],
   });
   const carouselX = slideIndex.interpolate({
     inputRange: [0, SERVICES.length - 1],
@@ -359,10 +363,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 7,
   },
   floatingCardCompact: { width: 68, minHeight: 83 },
-  floatLeft: { left: 8 },
-  floatRight: { right: 8 },
-  floatingLabel: { color: '#081E4A', fontSize: 11, fontWeight: '800', marginTop: 3, textAlign: 'center' },
-  floatingLabelCompact: { fontSize: 9 },
+  floatLeft: { left: 12 },
+  floatRight: { right: 12 },
+  floatingLabel: { color: '#081E4A', fontSize: 12, fontWeight: '800', marginTop: 3, textAlign: 'center' },
+  floatingLabelCompact: { fontSize: 10 },
   artwork: { alignItems: 'center', justifyContent: 'center' },
   artworkBackGlyph: { position: 'absolute', transform: [{ translateY: 2 }, { translateX: 1 }] },
   artworkFrontGlyph: { textShadowColor: 'rgba(8,53,138,0.26)', textShadowRadius: 3 },

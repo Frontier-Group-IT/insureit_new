@@ -9,7 +9,7 @@ const wrapper = read('components/customer-aware-ui.tsx');
 
 for (const [name, source] of [['Help & FAQs', faq], ['Raise a Support Ticket / Report a Problem', ticket], ['Support', support]]) {
   assert.equal((source.match(/topSpacing="customer-register"/g) || []).length, 1, name + ' must opt in to the existing compact Customer header');
-  assert.ok(source.includes('marginTop: 0, marginBottom: 6'), name + ' should compact the title-to-content gap');
+  if (name !== 'Support') assert.ok(source.includes('marginTop: 0, marginBottom: 6'), name + ' should compact the title-to-content gap');
   assert.ok(!source.includes('styles.sub}'), name + ' must not render heading subtitles');
 }
 assert.ok(faq.includes('<Text style={styles.title}>Help & FAQs</Text>'));
@@ -23,9 +23,10 @@ assert.ok(!ticket.includes('Describe the issue for INSUREIT support.'));
 assert.ok(ticket.includes('{reportKind ? <Text style={styles.privacyReminder}>Never include passwords, OTPs, payment PINs or unlock patterns. Review attachments for sensitive information.</Text> : null}'));
 assert.ok(ticket.includes("styles.uploadBox"));
 assert.ok(ticket.includes('disabled={submitting}'));
-assert.ok(support.includes('<Text style={styles.pageTitle}>Support</Text>'));
+assert.ok(support.includes('<View style={styles.contactActions}>'), 'Support uses compact contact action grid');
 assert.ok(!support.includes('Fast help for every mile.'));
-assert.ok(support.includes('<Text style={styles.heroTitle}>How can we help you today?</Text>'));
+assert.ok(support.includes('<Text style={styles.supportTitle}>Get Support</Text>'), 'Support uses the reference Get Support heading');
+assert.ok(!support.includes('styles.hero'), 'Remove oversized Support hero and promotional section');
 assert.ok(wrapper.includes("case 'customer-register':"));
 assert.ok(wrapper.includes('return 66;'));
 assert.ok(wrapper.includes('height: insets.top + 58'));
