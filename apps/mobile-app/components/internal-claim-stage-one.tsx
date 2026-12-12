@@ -1,3 +1,4 @@
+import {DriverInjuryFields,emptyInjury,readInjury,validInjury,type DriverInjury} from './claim-driver-injury';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
@@ -76,6 +77,7 @@ export default function InternalClaimStageOne() {
   const [intimationDate, setIntimationDate] = useState('');
   const [intimationTime, setIntimationTime] = useState('');
   const [driver, setDriver] = useState('');
+  const [injury,setInjury]=useState<DriverInjury>(emptyInjury);
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('');
   const [locationNotice, setLocationNotice] = useState<LocationNotice>(null);
@@ -120,13 +122,14 @@ export default function InternalClaimStageOne() {
       setInsurers(insurerResult.data ?? []);
 
       if (draftClaimId) {
-        const draftResult = await supabase.from('claims').select('id,customer_id,claim_no,vehicle_id,policy_id,current_status,created_at,spot_intimation_at').eq('id', draftClaimId).eq('current_status', 'Draft').maybeSingle();
+        const draftResult = await supabase.from('claims').select('id,customer_id,claim_no,vehicle_id,policy_id,current_status,created_at,spot_intimation_at,customer_driver_injury').eq('id', draftClaimId).eq('current_status', 'Draft').maybeSingle();
         const row = draftResult.data as any;
         if (row && ids.includes(row.customer_id)) {
           const draftVehicle = nextVehicles.find((item) => item.id === row.vehicle_id) ?? null;
           const draftPolicy = nextPolicies.find((item) => item.id === row.policy_id) ?? null;
           if (draftVehicle && (!row.policy_id || (draftPolicy && draftPolicy.vehicle_id === draftVehicle.id))) {
             setDraftClaim({ id: row.id, customerId: row.customer_id, controlNo: row.claim_no });
+            setInjury(readInjury(row.customer_driver_injury));
             setSelectedCustomerId(row.customer_id);
             setSelectedVehicleId(row.vehicle_id);
             const initialIntimation = localDateTimeParts(row.spot_intimation_at ?? row.created_at);
@@ -447,6 +450,7 @@ export default function InternalClaimStageOne() {
     if (!selectedVehicle || !selectedContext || saving || uploadingDocuments || voiceRecording) return;
     setMessage('');
     setValidationMessage('');
+    if(!validInjury(injury)) return setValidationMessage('Enter injury remarks (up to 2,000 characters).');
     const missingMandatoryFields = [!incidentDate ? 'Accident Date' : '', !incidentTime ? 'Accident Time' : '', !intimationDate ? 'Spot Intimation Date' : '', !intimationTime ? 'Spot Intimation Time' : '', !driver.trim() ? 'Driver Name' : '', !phone.trim() ? 'Driver Number' : '', !location.trim() ? 'Location' : ''].filter(Boolean);
     if (missingMandatoryFields.length) return setValidationMessage(`Please complete the required Stage 1 fields: ${missingMandatoryFields.join(', ')}.`);
     const incidentAt = parseDateTime(incidentDate, incidentTime);
@@ -473,6 +477,7 @@ export default function InternalClaimStageOne() {
         spot_intimation_at: spotIntimationAt.toISOString(),
         accident_location: location.trim() || null,
         accident_description: [driver.trim() ? `Driver: ${driver.trim()}` : '', phone.trim() ? `Driver phone: ${phone.trim()}` : '', policyExpiredBeforeIncident && selectedPolicy ? `Policy expiry warning: Policy expired on ${formatDate(selectedPolicy.end_date)} before incident date ${formatDate(incidentAt.toISOString())}.` : '', !selectedPolicy ? 'Policy status: not recorded; coverage verification required.' : ''].filter(Boolean).join('\n') || null,
+        customer_driver_injury: injury,
         estimated_loss: null,
         created_by: session.user.id,
       };
@@ -523,6 +528,7 @@ export default function InternalClaimStageOne() {
           <Pressable accessibilityRole="button" accessibilityLabel={locating ? 'Locating current location' : 'Use current location'} accessibilityState={{ disabled: locating }} hitSlop={8} disabled={locating} onPress={() => void captureCurrentLocation()} style={({ pressed }) => [styles.gpsLocationInlineAction, locating && styles.gpsLocationButtonDisabled, pressed && !locating && styles.gpsLocationInlineActionPressed]}><MaterialCommunityIcons name="crosshairs-gps" size={16} color="#0A43A3" /><Text style={styles.gpsLocationInlineText}>Use Current Location</Text></Pressable>
         </View>
         {locationNotice ? <View style={[styles.locationNotice, locationNotice.tone === 'error' && styles.locationNoticeError]}><MaterialCommunityIcons name={locationNotice.tone === 'error' ? 'alert-circle-outline' : 'check-circle-outline'} size={15} color={locationNotice.tone === 'error' ? '#B42318' : '#16764B'} /><Text style={[styles.locationNoticeText, locationNotice.tone === 'error' && styles.locationNoticeTextError]}>{locationNotice.text}</Text></View> : null}
+        <DriverInjuryFields value={injury} onChange={setInjury} onSave={async(value)=>{const target=await ensureDraftClaim();if(!target)return false;const {data,error}=await (supabase as any).from('claims').update({customer_driver_injury:value}).eq('id',target.id).eq('current_status','Draft').select('id').maybeSingle();return !error&&Boolean(data);}}/>
       </ClaimFormSection>
 
       <View style={styles.documentReadyCard}>
