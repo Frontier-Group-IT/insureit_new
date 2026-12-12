@@ -302,6 +302,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
           currentStatus={claim.current_status}
           insurerClaimNo={claim.insurer_claim_no}
           details={[...(stageRows ?? []), ...externalCustomerFallbackRows]}
+          activityContent={<ClaimActivityStatus claimId={claim.id}/>}
           accidentAt={claim.accident_at}
           spotIntimationAt={effectiveClaimWithSpotIntimation.spotIntimationAt}
           spotDetails={effectiveSpotDetails}
@@ -313,7 +314,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
           unrestrictedStageEditing={isExternalOperationsClaim}
         />
       </div>
-      <div className="mt-2"><ClaimActivityStatus claimId={claim.id}/></div>
+
     </ClaimManagerShell>
   );
 }

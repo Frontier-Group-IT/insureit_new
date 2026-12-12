@@ -23,3 +23,22 @@ assert.ok(group.includes(") : hasMultipleFiles ? ("), "Multi-file categories ret
 assert.ok(group.includes("if (hasMultipleFiles) setIsExpanded((expanded) => !expanded);"), "Expand/collapse controls affect multi-file categories only");
 assert.ok(group.includes("<ClaimDocumentCollapsedStatus") && group.includes("verifiedCount={verifiedFileCount}") && group.includes("pendingCount={pendingFileCount}"), "Collapsed RC Copy shows verification counts");
 console.log("Operations Claim Document Verification always-visible and all document categories collapsed-default regression passed");
+
+const unclassifiedDialog = readFileSync("components/spot-survey/unclassified-documents-dialog.tsx", "utf8");
+assert.match(unclassifiedDialog, /import \{ createPortal \} from "react-dom"/);
+assert.ok(unclassifiedDialog.includes("document.body) : null"), "Mount dialog outside transformed claim workspace");
+assert.ok(unclassifiedDialog.includes("fixed inset-0 z-[150] grid place-items-center"), "Center within viewport");
+assert.ok(unclassifiedDialog.includes("sm:max-h-[calc(100dvh-48px)]") && unclassifiedDialog.includes("overflow-y-auto overscroll-contain"), "Keep dialog within viewport with internal scrolling");
+assert.ok(unclassifiedDialog.includes("const visible = open && count > 0") && unclassifiedDialog.includes("[visible]"), "Restore scroll lock when last document disappears");
+assert.ok(unclassifiedDialog.includes('[role="alertdialog"][aria-modal="true"]'), "Nested confirmation owns keyboard interaction");
+assert.ok(component.includes("sm:grid-cols-[minmax(0,1fr)_136px_auto_auto]") && component.includes("col-span-3 min-w-0 truncate"), "Responsive file and action alignment");
+
+const stages = readFileSync("components/claim-manager/operations-claim-stages.tsx", "utf8");
+const spotActions = readFileSync("app/claims/internal-spot-intimation-actions.ts", "utf8");
+const spotReader = readFileSync("lib/internal-spot-intimation.ts", "utf8");
+assert.ok(stages.includes('onClick={() => void saveRemarksOnly()}') && stages.includes('aria-label="Edit remarks"'));
+assert.ok(stages.includes('readOnly={independentRemarks && (!editingRemarks || savingRemarks)}'));
+const remarksAction = spotActions.slice(spotActions.indexOf("export async function saveOperationsSpotRemarks"), spotActions.indexOf("function revalidateClaimPaths"));
+assert.ok(remarksAction.includes("requireClaimWorkflowAccess") && remarksAction.includes("insertAuthorizedClaimStageDetail") && remarksAction.includes("access.isPartner"));
+assert.ok(!remarksAction.includes('.update(') && !remarksAction.includes("claim_status_history"));
+assert.ok(spotReader.includes('item === row || item.details?.milestone_key === "spot_intimation_remarks"'));

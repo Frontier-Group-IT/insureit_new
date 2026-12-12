@@ -2,17 +2,21 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 
 export function UnclassifiedDocumentsDialog({ count, children }: { count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const visible = open && count > 0;
   useEffect(() => {
-    if (!open) return;
+    if (!visible) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
+      // A nested delete confirmation or error dialog owns keyboard interaction.
+      if (document.querySelector('[role="alertdialog"][aria-modal="true"]')) return;
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
@@ -40,7 +44,7 @@ export function UnclassifiedDocumentsDialog({ count, children }: { count: number
       document.removeEventListener("keydown", onKeyDown);
       triggerRef.current?.focus();
     };
-  }, [open]);
+  }, [visible]);
 
   if (!count) return null;
   return <>
@@ -55,12 +59,12 @@ export function UnclassifiedDocumentsDialog({ count, children }: { count: number
       <span>Unclassified Documents</span>
       <span className="rounded-full bg-red-100 px-2 py-0.5 tabular-nums">{count}</span>
     </button>
-    {open ? <div
-      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#071D49]/60 p-3 sm:p-6"
+    {visible && typeof document !== "undefined" ? createPortal(<div
+      className="fixed inset-0 z-[150] grid place-items-center overflow-hidden bg-[#071D49]/60 p-3 sm:p-6"
       onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}
     >
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="unclassified-documents-title"
-        className="flex w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-[#D9E3F0] bg-white shadow-2xl max-h-[calc(100dvh-24px)]">
+        className="flex w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-[#D9E3F0] bg-white shadow-2xl max-h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-48px)]">
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E6EDF7] px-4 py-3 sm:px-5">
           <div>
             <h2 id="unclassified-documents-title" className="text-[17px] font-bold text-[#071D49]">Unclassified Documents</h2>
@@ -70,8 +74,8 @@ export function UnclassifiedDocumentsDialog({ count, children }: { count: number
           <button type="button" aria-label="Close unclassified documents" onClick={() => setOpen(false)}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#D9E3F0] text-[#395476] hover:bg-[#F3F7FD]"><X size={18}/></button>
         </div>
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4 sm:p-5">{children}</div>
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">{children}</div>
       </div>
-    </div> : null}
+    </div>, document.body) : null}
   </>;
 }

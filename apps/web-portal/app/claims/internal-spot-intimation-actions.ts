@@ -212,6 +212,24 @@ export async function saveInternalSpotIntimationDetails(claimId: string, formDat
   revalidateClaimPaths(claimId);
 }
 
+// Append only the injury remark and its required checkbox context, never advance the claim.
+export async function saveOperationsSpotRemarks(claimId: string, value: string): Promise<{ok:boolean; message:string}> {
+  const remarks = typeof value === "string" ? value.trim() : "";
+  if (!remarks || remarks.length > 2000) return {ok:false,message:"Enter remarks of 1 to 2000 characters."};
+  try {
+    const access = await requireClaimWorkflowAccess(claimId);
+    if (access.isPartner) return {ok:false,message:"Action not allowed."};
+    const claim = await loadManagedClaim(claimId, access.supabase, access.isPartner);
+    await insertAuthorizedClaimStageDetail(access, {claim_id:claimId,stage:claim.current_status,created_by:access.profile.id,details:{
+      milestone_key:"spot_intimation_remarks", driver_injured:true, driver_deceased:true, driver_injury_remarks:remarks,
+    }});
+    revalidateClaimPaths(claimId);
+    return {ok:true,message:"Remarks saved."};
+  } catch {
+    return {ok:false,message:"Unable to save remarks. Please try again."};
+  }
+}
+
 function revalidateClaimPaths(claimId: string) {
   revalidatePath(`/claims/${claimId}`);
   revalidatePath(`/partner/claims/${claimId}`);

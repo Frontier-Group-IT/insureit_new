@@ -70,7 +70,7 @@ export function CustomerInternalCompletedJourney({
       // Do not append legacy milestone extras that duplicate accident details or
       // expose raw timestamps. All saved milestone data remains unchanged.
       const extra = stage.key === "spot_intimation" || stage.key === "claim_intimation" ? [] : Object.entries(details)
-        .filter(([key,value]) => present(value) && !((CUSTOMER_EXTERNAL_STAGE_FIELDS[stage.key] ?? []).some(field => field.key === key)) && ["string","number","boolean"].includes(typeof value))
+        .filter(([key,value]) => !["customer_visible_remarks","remarks","remark","stage_remarks","driver_injury_remarks"].includes(key) && present(value) && !((CUSTOMER_EXTERNAL_STAGE_FIELDS[stage.key] ?? []).some(field => field.key === key)) && ["string","number","boolean"].includes(typeof value))
         .map(([key,value]):[string,unknown] => [key.replace(/_/g," "),value]);
       return <section key={stage.key} className="border-b border-[#E5EBF4] last:border-b-0">
         <div className="flex items-center gap-3 px-4 py-3">

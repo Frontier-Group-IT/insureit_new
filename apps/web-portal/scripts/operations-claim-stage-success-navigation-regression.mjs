@@ -22,11 +22,14 @@ assert.match(fsActions, /driverDeceased && !driverInjuryRemarks/, "Server must r
 assert.match(fsActions, /driver_injured: driverInjured/, "Injury status is written with stage details");
 assert.match(fsActions, /driver_deceased: driverDeceased/, "Death status is written with stage details");
 assert.match(fsActions, /driver_injury_remarks: driverInjuryRemarks/, "Death remarks are written with stage details");
-assert.match(stored, /driver_injured: boolValue\(details.driver_injured\)/, "Saved injury status must be restored");
-assert.match(stored, /driver_deceased: boolValue\(details.driver_deceased\)/, "Saved death status must be restored");
+assert.match(stored, /driver_injured: boolValue\(injury.driver_injured\)/, "Saved injury status must be restored");
+assert.match(stored, /driver_deceased: boolValue\(injury.driver_deceased\)/, "Saved death status must be restored");
 assert.match(claimPage, /driver_injured: operations.driver_injured/, "External claims use the shared injury details");
 assert.match(claimPage, /driver_deceased: operations.driver_deceased/, "External claims use the shared death details");
 const partnerClaimOperations = fs.readFileSync("lib/partner-claim-operations.ts", "utf8");
 assert.match(partnerClaimOperations, /driver_injured: operations.driver_injured/, "Partner claim stage details retain driver injury");
 assert.match(partnerClaimOperations, /driver_deceased: operations.driver_deceased/, "Partner claim stage details retain driver death status");
 console.log("Operations Claim Journey immediate success navigation regression passed.");
+
+assert.match(stored, /item === row \|\| item.details\?\.milestone_key === "spot_intimation_remarks"/, "Newest independent injury event overlays only injury fields");
+assert.match(stored, /customerInjury\?\.driver_injured/, "Customer injury fallback remains available");

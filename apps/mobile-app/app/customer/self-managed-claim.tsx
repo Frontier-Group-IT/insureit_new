@@ -1,3 +1,4 @@
+import {DriverInjuryFields,emptyInjury,readInjury,validInjury,type DriverInjury} from '../../components/claim-driver-injury';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
@@ -89,6 +90,7 @@ export default function SelfManagedClaimScreen() {
   const [intimationDate, setIntimationDate] = useState('');
   const [intimationTime, setIntimationTime] = useState('');
   const [driver, setDriver] = useState('');
+  const [injury,setInjury]=useState<DriverInjury>(emptyInjury);
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('');
   const [locationNotice, setLocationNotice] = useState<LocationNotice>(null);
@@ -122,7 +124,7 @@ export default function SelfManagedClaimScreen() {
     void (async () => {
       if (editing) {
         const [claimResult, milestoneResult, documentResult] = await Promise.all([
-          (supabase as any).from('claims').select('id,claim_no,customer_id,vehicle_id,external_policy_id,accident_at,accident_location,claim_service_mode').eq('id', claimId).maybeSingle(),
+          (supabase as any).from('claims').select('id,claim_no,customer_id,vehicle_id,external_policy_id,accident_at,accident_location,claim_service_mode,customer_driver_injury').eq('id', claimId).maybeSingle(),
           (supabase as any).from('claim_milestones').select('*').eq('claim_id', claimId),
           (supabase as any).from('claim_documents').select('*').eq('claim_id', claimId).order('created_at', { ascending: false }),
         ]);
@@ -155,6 +157,7 @@ export default function SelfManagedClaimScreen() {
         setMilestones(nextMilestones);
         const spot = nextMilestones.find((item) => item.milestone_key === 'spot_intimation');
         const details = detailRecord(spot?.details);
+        setInjury(readInjury(typeof details.driver_injured==='boolean'?details:claim.customer_driver_injury));
         const incident = claim.accident_at ? new Date(claim.accident_at) : null;
         if (incident && !Number.isNaN(incident.getTime())) {
           setIncidentDate(toLocalDate(incident));
@@ -645,6 +648,7 @@ export default function SelfManagedClaimScreen() {
     if (incidentAt.getTime() > Date.now()) return setValidationMessage('Accident Date / Time cannot be in the future.');
     if (spotIntimationAt.getTime() > Date.now()) return setValidationMessage('Spot Intimation Date / Time cannot be in the future.');
     if (spotIntimationAt.getTime() < incidentAt.getTime()) return setValidationMessage('Spot Intimation Date / Time cannot be earlier than Accident Date / Time.');
+    if(!validInjury(injury)) return setValidationMessage('Enter injury remarks (up to 2,000 characters).');
     const chronology = validateStageChronology('spot_intimation', spotIntimationAt.toISOString(), milestones);
     if (chronology) return setValidationMessage(chronology);
 
@@ -652,6 +656,7 @@ export default function SelfManagedClaimScreen() {
     const details = {
       incident_at: incidentAt.toISOString(),
       spot_intimation_at: spotIntimationAt.toISOString(),
+      ...injury,
       driver_name: driver.trim() || null,
       driver_phone: phone.trim() || null,
       location: location.trim() || null,
@@ -687,17 +692,17 @@ export default function SelfManagedClaimScreen() {
       return;
     }
 
-    const { data, error } = await (supabase.rpc as any)('finalize_self_managed_external_claim_draft', {
+    const { data, error } = await (supabase.rpc as any)('finalize_self_managed_external_claim_draft_with_injury', {
       p_claim_id: draft.id,
       p_accident_at: incidentAt.toISOString(),
       p_spot_intimation_at: spotIntimationAt.toISOString(),
       p_driver_name: driver.trim() || null,
       p_driver_phone: phone.trim() || null,
       p_location: location.trim() || null,
+      p_driver_injury: injury,
     });
     if (error) { setSaving(false); return setMessage(error.message || 'We could not start claim tracking.'); }
-    const created = Array.isArray(data) ? data[0] : data;
-    if (!created?.claim_id) { setSaving(false); return setMessage('The claim was not created. Please try again.'); }
+    const created = {claim_id:draft.id,claim_no:draft.controlNo};
 
     const persisted = await persistPendingDocuments(created.claim_id, policy.customer_id);
     setSaving(false);
@@ -776,6 +781,7 @@ export default function SelfManagedClaimScreen() {
             <Text style={[styles.locationNoticeText, locationNotice.tone === 'error' && styles.locationNoticeTextError]}>{locationNotice.text}</Text>
           </View>
         ) : null}
+        <DriverInjuryFields value={injury} onChange={setInjury} onSave={async(value)=>{const target=await ensureUploadClaim();if(!target)return false;if(editing){const current=milestones.find(item=>item.milestone_key==='spot_intimation');if(!current)return false;const {data,error}=await (supabase as any).from('claim_milestones').update({details:{...detailRecord(current.details),...value}}).eq('claim_id',target.id).eq('milestone_key','spot_intimation').select('id').maybeSingle();return !error&&Boolean(data);}const {data,error}=await (supabase as any).from('claims').update({customer_driver_injury:value}).eq('id',target.id).eq('current_status','Draft').select('id').maybeSingle();return !error&&Boolean(data);}}/>
       </ClaimFormSection>
 
       <View style={styles.documentReadyCard} onLayout={(event) => { if (focusDocumentType && documentSectionY === null) setDocumentSectionY(event.nativeEvent.layout.y); }}>

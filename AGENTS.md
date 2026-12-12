@@ -415,6 +415,10 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-12 — Operations Spot Intimation remarks (PR #5860):** IMPLEMENTED inline Save Remarks then pencil edit, read-only after success, explicit independent authorized stage-history event containing remarks and required injury/death context only; no claim status, other accident details or verification writes. Reader overlays newer injury event on existing full details. Partner UI unchanged. Regression extended; CI and authenticated persistence/visual QA UNVERIFIED. No migration, merge or deployment authorized.
+- **2026-12-12 — Operations Unclassified Documents dialog alignment:** IMPLEMENTED on `fix/operations-unclassified-dialog-alignment-20261212`. Mount modal in document.body to avoid transformed workspace positioning, center in viewport with responsive height cap and internal scrolling, align filename/category/classify/delete columns and wrap on mobile. Preserve forms, permissions, nested confirmation and scroll/focus cleanup when final file disappears. Source regression extended; CI and authenticated visual QA UNVERIFIED. No DB changes, merge or deploy authorized.
+- **2026-12-12 — PR #5860:** Customer web/mobile hide all general remarks/activity, retain Stage 1 injury controls; Operations shared activity/remarks and unclassified dialog fixes retained. Main voice/document changes preserved. CI and device verification pending; no production release.
+
 - **2026-12-12 — Operations Life/Health Edit Policy compact header:** IMPLEMENTED on `ui/life-health-edit-policy-header-20261212`. Reference-inspired blue gradient/diagonal decoration, document icon, horizontal policy number/customer/type/issued status, responsive wrapping, existing gated endorsement action and rightmost Back link to `/policies` (same destination as Cancel). Existing conditional heading and form data bindings preserved; no change to save, permissions, history, Motor or database. Canonical endorsement regression extended; Web CI and authenticated visual QA pending. No merge or deployment authorized.
 
 
