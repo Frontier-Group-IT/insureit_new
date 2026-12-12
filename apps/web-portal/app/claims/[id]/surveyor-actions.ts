@@ -1,4 +1,5 @@
 "use server";
+import {surveyorContactError,SURVEYOR_PHONE_ERROR,SURVEYOR_EMAIL_ERROR} from "@/lib/surveyor-contact-validation";
 
 import { hasEffectiveCapability } from "@/lib/effective-permissions";
 
@@ -23,8 +24,8 @@ export async function deputeSpotSurveyor(formData: FormData): Promise<ActionResu
 
     if (!claimId) throw new Error("Missing claim id.");
     if (!surveyorName) throw new Error("Please enter surveyor name.");
-    if (!/^\d{10}$/.test(surveyorNumber)) throw new Error("Please enter a valid 10 digit surveyor mobile number.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(surveyorEmail)) throw new Error("Please enter a valid surveyor email address.");
+    if (!surveyorNumber || surveyorContactError("surveyor_phone",surveyorNumber)) throw new Error(SURVEYOR_PHONE_ERROR);
+    if (!surveyorEmail || surveyorContactError("surveyor_email",surveyorEmail)) throw new Error(SURVEYOR_EMAIL_ERROR);
 
     const profile = await currentProfile();
     const supabase = await createServerSupabaseClient();
