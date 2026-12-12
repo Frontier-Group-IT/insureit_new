@@ -1,0 +1,33 @@
+name: Verify GCV GVW source guard without parser changes
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web-portal/lib/policy-gcv-gvw-source-evidence.mjs'
+      - 'apps/web-portal/app/development/ai-policy-onboarding/actions.ts'
+      - 'apps/web-portal/scripts/policy-gcv-gvw-source-regression.mjs'
+      - '.github/workflows/verify-gcv-gvw-source-guard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-only-gcv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Source-labeled GVW and non-GCV invariance
+        run: node apps/web-portal/scripts/policy-gcv-gvw-source-regression.mjs
+      - name: Existing OCR onboarding mapper regression
+        run: node apps/web-portal/scripts/policy-ocr-onboarding-import-regression.mjs
+      - name: Existing insurer admission regression
+        run: node apps/web-portal/scripts/held-insurer-source-admission-regression.mjs
+      - name: Existing Go Digit new JCB regression
+        run: node apps/web-portal/scripts/policy-digit-new-jcb-package-handoff-regression.mjs
+      - name: Existing manufacturer alias regression
+        run: node apps/web-portal/scripts/final-four-manufacturer-alias-regression.mjs
