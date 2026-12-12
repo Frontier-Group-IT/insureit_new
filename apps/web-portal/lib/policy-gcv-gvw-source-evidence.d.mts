@@ -26,6 +26,7 @@ export declare function gcvGvwGuardMode(input?:{
   enforceAll?:boolean;
 }):"off"|"shadow"|"enforce";
 export declare function assessVerifiedGcvGvw(input:GcvGvwSourceInput):GcvGvwDecision;
+export declare function assessSourceBoundUiicGcvSchedule(input:GcvGvwSourceInput & {pages:readonly string[]}):GcvGvwDecision;
 export declare function draftMatchesCertifiedGcvSource(
   savedDraftCapacity:string,rawPdfCapacity:string,
   assessment:GcvGvwDecision|null,
