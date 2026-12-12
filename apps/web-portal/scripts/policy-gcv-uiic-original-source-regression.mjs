@@ -28,6 +28,22 @@ const accepted=assessSourceBoundUiicGcvSchedule(valid);
 assert.equal(accepted.status,"certified",JSON.stringify(accepted));
 assert.equal(accepted.gvwKg,35000);
 assert.equal(accepted.engineCc,6702);
+/** Anonymized line wrapping copied from a successful 18/18 United India
+ * GCV schedule: OPEN BODY / Diesel / 2026 6702 / 35000. IDs are synthetic.
+ * The current insurer parser deliberately returns CC=6702.
+ */
+const wrapped=schedule.replace(
+ "Type of Body / Fuel HP / Cubic Capacity GVW Seats Carrier",
+ "Type of Body / Fuel HP/Cubic\nCapacity\nGVW Vehicle Trailer",
+).replace(
+ "Fully Built / Diesel 6702 35000 2 Public",
+ "OPEN\nBODY /\nDiesel\n2026 6702\n35000",
+);
+const openBody=assessSourceBoundUiicGcvSchedule({...valid,pages:[wrapped]});
+assert.equal(openBody.status,"certified",JSON.stringify(openBody));
+assert.equal(openBody.gvwKg,35000,"Use the SECOND numeric vehicle column as kg GVW");
+assert.equal(openBody.engineCc,6702,"Keep first numeric column as engine CC");
+
 function rejected(candidate,reason){
   const result=assessSourceBoundUiicGcvSchedule(candidate);
   assert.equal(result.status,"review",JSON.stringify(result));
@@ -46,6 +62,12 @@ rejected({...valid,pages:[replace("MAT569065TAN31186","MAT00000000000001")]},"ui
 rejected({...valid,pages:[replace("GVW Seats","Weight Seats")]},"uiic_schedule_column_headings_unverified");
 rejected({...valid,pages:[replace("HP / Cubic Capacity","Engine CC")]},"uiic_schedule_column_headings_unverified");
 rejected({...valid,pages:[replace("6702 35000","6703 35000")]},"uiic_schedule_cc_gvw_value_conflict");
+rejected({...valid,pages:[wrapped.replace("2026 6702","2026 6703")]},"uiic_schedule_cc_gvw_value_conflict");
+rejected({...valid,pages:[wrapped.replace("2026 6702","6702")]},"uiic_schedule_cc_gvw_row_ambiguous");
+rejected({...valid,pages:[wrapped.replace("35000","999999")]},"uiic_schedule_cc_gvw_row_ambiguous");
+rejected({...valid,pages:[wrapped.replace("35000","6702")]},"uiic_schedule_cc_gvw_value_conflict");
+rejected({...valid,pages:[wrapped+"\nFully Built / Diesel 6702 40000 2 Public"]},"uiic_schedule_cc_gvw_row_ambiguous");
+
 rejected({...valid,pages:[replace("6702 35000","6702 6702")]},"uiic_schedule_cc_gvw_value_conflict");
 rejected({...valid,pages:[replace("35000 2 Public",
  "35000 2 Public\nFully Built / Diesel 6702 40000 2 Public")]},"uiic_schedule_cc_gvw_row_ambiguous");
