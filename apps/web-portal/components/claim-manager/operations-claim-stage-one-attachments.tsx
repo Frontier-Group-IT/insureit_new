@@ -114,7 +114,8 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
       return;
     }
     for (const file of files) {
-      const problem = mode === "final" && !voice && isVideo(file) ? "Select a document or image for final-stage upload." : checkFile(file, voice);
+      const problem = checkFile(file, voice);
+      if (mode === "final" && !voice && isVideo(file)) { setMessage({ ok: false, text: "Select a document or image for final-stage upload." }); return; }
       if (problem) { setMessage({ ok: false, text: problem }); return; }
     }
     uploadLock.current = true;
@@ -207,7 +208,7 @@ export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voi
     <div className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
       <ClaimStageErrorDialog message={bulkMessage && !bulkMessage.ok ? bulkMessage.text : voiceMessage && !voiceMessage.ok ? voiceMessage.text : null} onClose={() => { if (bulkMessage && !bulkMessage.ok) setBulkMessage(null); else setVoiceMessage(null); }} />
       <section aria-label="Upload multiple claim documents" className="min-w-0 h-full">
-        <input ref={bulkPicker} type="file" multiple accept={mode === "final" ? ".pdf,.jpg,.jpeg,.png,.webp,.heic" : acceptedDocuments} className="sr-only" aria-label="Select multiple claim documents" onChange={e => {
+        <input ref={bulkPicker} type="file" multiple accept={acceptedDocuments} className="sr-only" aria-label="Select multiple claim documents" onChange={e => {
           const files = Array.from(e.currentTarget.files || []); e.currentTarget.value = "";
           if (!files.length) return;
           // Choosing files starts the existing signed upload immediately.
