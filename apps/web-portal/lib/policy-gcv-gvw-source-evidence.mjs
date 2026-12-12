@@ -87,3 +87,88 @@ export function draftMatchesCertifiedGcvSource(saved,raw,assessment){
   const first=String(raw??"").replace(/,/g,"").match(/\d+(?:\.\d+)?/);
   return Boolean(first)&&String(saved??"").trim()===String(Number(first[0]));
 }
+
+
+/**
+ * READ-ONLY ORIGINAL PDF evidence adapter for ONE exact source layout.
+ * United India's existing parser extracts the first value in the
+ * "Fully Built / Diesel [CC] [GVW] [seats] Public" vehicle schedule.
+ * Verify the SECOND numeric value using original GVW column headings.
+ * Working n8n insurer parsing and the 18-check bridge remain unchanged.
+ * Other GCV layouts require independently certified adapters.
+ */
+export function assessSourceBoundUiicGcvSchedule(input) {
+  if (input?.parserId !== "united_india_gcv_native_pdf") {
+    return {status:"review",reason:"uiic_schedule_parser_not_certified"};
+  }
+  if (input.checksPassed !== 18 || !Array.isArray(input.warnings)
+      || input.warnings.length !== 0) {
+    return {status:"review",reason:"uiic_schedule_extraction_unverified"};
+  }
+  const fields=Array.isArray(input.fields)?input.fields:[];
+  const one=key=>fields.filter(f=>f.key===key);
+  if (one("vehicle_class").length!==1
+      || !isGcvVehicleClass(one("vehicle_class")[0].value)) {
+    return {status:"review",reason:"uiic_schedule_class_unverified"};
+  }
+  if (["vehicle_capacity","policy_number","vehicle_chassis_number"].some(k=>one(k).length!==1)) {
+    return {status:"review",reason:"uiic_schedule_source_identity_missing_or_duplicate"};
+  }
+  const cc=integer(one("vehicle_capacity")[0].value,100,30000);
+  const policyNo=String(one("policy_number")[0].value??"").trim().toUpperCase();
+  const chassis=String(one("vehicle_chassis_number")[0].value??"").trim().toUpperCase();
+  if (cc===null || !/^[A-Z0-9]{10,35}$/.test(policyNo)
+    || !/^[A-Z0-9]{12,28}$/.test(chassis)) {
+    return {status:"review",reason:"uiic_schedule_vehicle_identity_invalid"};
+  }
+  const pages=Array.isArray(input.pages)?input.pages:[];
+  if (!pages.length || pages.length>6
+    || pages.some(p=>typeof p!=="string" || p.length>80000)) {
+    return {status:"review",reason:"uiic_schedule_pdf_text_unavailable"};
+  }
+  const text=pages.join("\n").normalize("NFKC");
+  if (!/\bUNITED\s+INDIA\s+INSURANCE\s+COMPANY\b/i.test(text)) {
+    return {status:"review",reason:"uiic_schedule_insurer_source_mismatch"};
+  }
+  const policyClaims=[...text.matchAll(/\bPolicy\s*No\.?\s*:?\s*([A-Z0-9]{10,35})\b/gi)]
+    .map(match=>match[1].toUpperCase());
+  if (!policyClaims.includes(policyNo)) {
+    return {status:"review",reason:"uiic_schedule_policy_source_mismatch"};
+  }
+  const starts=[...text.matchAll(/Particulars\s+of\s+Vehicle\s+Insured/gi)];
+  if (starts.length!==1) {
+    return {status:"review",reason:"uiic_schedule_vehicle_table_ambiguous"};
+  }
+  const after=text.slice(starts[0].index,starts[0].index+6000);
+  const end=after.search(/Insured['’]s\s+Declared\s+Value/i);
+  const table=end>=0?after.slice(0,end):after;
+  const ids=table.toUpperCase().match(/[A-Z0-9]{12,28}/g)??[];
+  if (!ids.includes(chassis)) {
+    return {status:"review",reason:"uiic_schedule_chassis_source_mismatch"};
+  }
+  const row=/\bFully\s+Built\s*\/\s*Diesel\s+([\d,]{3,6})\s+([\d,]{4,7})\s+(\d{1,2})\s+Public\b/gi;
+  const matches=[...table.matchAll(row)];
+  if (matches.length!==1) {
+    return {status:"review",reason:"uiic_schedule_cc_gvw_row_ambiguous"};
+  }
+  const match=matches[0];
+  const before=table.slice(0,match.index);
+  const hasCcColumn=/\b(?:HP|H\.P\.)\s*\/\s*Cubic\s+Capacity\b/i.test(before);
+  const hasGvwColumn=/\b(?:GVW|G\.V\.W\.|Gross\s+Vehicle\s+Weight)\b/i.test(before);
+  if (!hasCcColumn || !hasGvwColumn) {
+    return {status:"review",reason:"uiic_schedule_column_headings_unverified"};
+  }
+  const rowCc=integer(match[1],100,30000);
+  const gvwKg=integer(match[2],700,120000);
+  const seats=integer(match[3],1,99);
+  if (rowCc===null || gvwKg===null || seats===null || rowCc!==cc
+      || rowCc===gvwKg) {
+    return {status:"review",reason:"uiic_schedule_cc_gvw_value_conflict"};
+  }
+  // Source, policy, chassis, headings, table row and numeric CC are bound.
+  // Exact current signed PDF and document ID are verified by the fetcher.
+  return {
+    status:"certified",reason:"uiic_original_pdf_schedule_gvw_verified",
+    gvwKg,engineCc:rowCc,
+  };
+}
