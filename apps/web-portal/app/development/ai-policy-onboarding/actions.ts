@@ -13,6 +13,7 @@ import { requirePolicyIntakeFinalizer, requirePolicyIntakeReviewer } from "@/lib
 import { loadPolicyIntakeDuplicateMatches, type PolicyIntakeDuplicateCandidate } from "@/lib/policy-intake-duplicate";
 import { buildPolicyOcrOnboardingUpdate, normalizeVerifiedMotorPowerKw } from "@/lib/policy-ocr-onboarding-apply";
 import { assessVerifiedGcvGvw, draftMatchesCertifiedGcvSource, gcvGvwGuardMode, isGcvVehicleClass } from "@/lib/policy-gcv-gvw-source-evidence.mjs";
+import { assessCurrentOriginalUiicGcvSchedule } from "@/lib/policy-gcv-gvw-original-pdf-server";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-direct-eligibility";
 import { mapVerifiedGoDigitCommercialPremium, mapVerifiedIffcoCommercialPremium, mapVerifiedNiaCommercialPremium, mapVerifiedUiicGcvCommercialPremium, mapVerifiedN8nMotorPremium, verifiedCpaSelectionMatches } from "@/lib/policy-n8n-onboarding-premium";
@@ -802,13 +803,27 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     canaryIntakeIds:process.env.INSUREIT_GCV_GVW_CANARY_INTAKE_IDS??"",
     enforceAll:process.env.INSUREIT_GCV_GVW_ENFORCE_ALL==="true",
   });
-  const gcvSourceEvidence=gcvGvwMode==="off"?null:assessVerifiedGcvGvw({
+  const gcvSourceInput={
     vehicleClass:pdfField("vehicle_class"),
     parserId:extracted.preview.parserId,
     checksPassed:extracted.preview.checksPassed,
     warnings:extracted.preview.warnings,
     fields:extracted.preview.fields,
-  });
+  };
+  let gcvSourceEvidence=gcvGvwMode==="off"?null:assessVerifiedGcvGvw(gcvSourceInput);
+  // Existing n8n UIIC schedule parser correctly extracts engine CC, not GVW.
+  // The ORIGINAL current PDF may also contain an independently labeled GVW
+  // column. Read that separate source only when the GCV flag is enabled and
+  // the generic extraction field could not already certify its printed GVW.
+  // Signed object is restricted to the exact queue document; the original
+  // PDF and saved OCR/draft remain untouched. No other classes or parsers read.
+  if(gcvGvwMode!=="off"&&isGcvVehicleClass(pdfField("vehicle_class"))
+    &&extracted.preview.parserId==="united_india_gcv_native_pdf"
+    &&gcvSourceEvidence?.status!=="certified"){
+    gcvSourceEvidence=await assessCurrentOriginalUiicGcvSchedule({
+      intakeId:id,currentDocumentId:queued.document_id,source:gcvSourceInput,
+    });
+  }
   if(gcvGvwMode==="shadow"&&gcvSourceEvidence?.status!=="not_gcv")
     console.info("[gcv-gvw-shadow]",{
       parserId:extracted.preview.parserId,
