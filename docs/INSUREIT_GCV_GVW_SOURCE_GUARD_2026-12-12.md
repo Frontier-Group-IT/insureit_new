@@ -24,6 +24,15 @@ The United India Signa GCV example contains a raw generic OCR `vehicle_capacity=
 
 **Important:** Existing current n8n outputs may say only generic `Native PDF policy schedule` with `6702`. This PR **does not manufacture GVW**; in shadow that case is reported as uncertified, and it cannot be automatically corrected in enforce mode. A *separate, insurer-layout-scoped extraction evidence enhancement* or certified VAHAN/RC input is needed before global enforcement. Do not enable `ENFORCE_ALL` based on this PR alone.
 
+## Real, read-only United India GCV parser replay (12 Dec 2026)
+- Retrieved the **already completed** local n8n original-PDF text extraction and 18/18 United India parser output, with **no retry, PDF mutation, database writes or new n8n execution**.
+- Verified multiline Signa table: `OPEN BODY / Diesel 2026 6702 35000`, physically labeled `HP/Cubic Capacity` and `GVW`. The new pure verifier returned **engine CC = 6702** and **GVW kg = 35000** after matching exact source policy number, chassis, vehicle class, insured schedule and manufacturing year.
+- Replayed a different successful 18/18 United India **ACE GOLD petrol** layout; the current Diesel-only verifier correctly returned **review** instead of guessing its GVW.
+- Regression fixtures use **synthetic policy, chassis and engine identifiers only**; no original PDF bytes, personal data or source identifiers were committed to GitHub.
+- Inspected the live canonical SQL booking function read-only. Its `{vehicle,grossWeight}` field maps into `vehicles.gvw_kg`, and `{vehicle,capacity}` maps into `policy_party_snapshots.capacity_value`. The new guard sets both to independently certified GVW only for enforced GCV intakes. No canonical SQL mutation is required.
+
+**Limitations:** This validates the extracted native text and existing n8n checks, not a successful end-to-end Next.js signed-URL download on a currently open intake. That authenticated original-PDF path remains a pre-release canary requirement. The new source verifier does not support United India ACE GOLD petrol or all other GCV insurer layouts. Unsupported layouts are held only when GCV enforcement is *explicitly enabled*, and default behavior is unchanged.
+
 ## Required QA before production
 1. Dedicated `policy-gcv-gvw-source-regression.mjs`: exact CC/GVW/GVW cases; wrong/inverted/contradictory/ambiguous values rejected; PCP/TWP/PCV/MISD/CPM unchanged; flags OFF and allowlist semantics.
 2. Existing portal parser, insurer, premium, original Policy Register and booking worker regression workflows must pass.
