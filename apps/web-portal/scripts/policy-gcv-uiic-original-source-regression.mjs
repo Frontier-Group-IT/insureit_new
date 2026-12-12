@@ -50,7 +50,7 @@ rejected({...valid,pages:[replace("6702 35000","6702 6702")]},"uiic_schedule_cc_
 rejected({...valid,pages:[replace("35000 2 Public",
  "35000 2 Public\nFully Built / Diesel 6702 40000 2 Public")]},"uiic_schedule_cc_gvw_row_ambiguous");
 rejected({...valid,pages:[schedule+"\nParticulars of Vehicle Insured"]},"uiic_schedule_vehicle_table_ambiguous");
-rejected({...valid,fields:vehicleFields.map(f=>f.key==="vehicle_capacity"?{...f,value:"35000"}:f)},"uiic_schedule_cc_gvw_value_conflict");
+rejected({...valid,fields:vehicleFields.map(f=>f.key==="vehicle_capacity"?{...f,value:"35000"}:f)},"uiic_schedule_vehicle_identity_invalid");
 rejected({...valid,pages:[]},"uiic_schedule_pdf_text_unavailable");
 rejected({...valid,pages:[""]},"uiic_schedule_insurer_source_mismatch");
 
