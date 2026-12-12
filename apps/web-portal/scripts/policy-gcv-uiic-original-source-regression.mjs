@@ -6,17 +6,17 @@ import {assessSourceBoundUiicGcvSchedule} from "../lib/policy-gcv-gvw-source-evi
 const vehicleFields=[
   {key:"vehicle_class",value:"Goods Carrying Vehicle"},
   {key:"vehicle_manufacturing_year",value:"2026"},
-  {key:"policy_number",value:"2230003126P114115665"},
-  {key:"vehicle_chassis_number",value:"MAT569065TAN31186"},
+  {key:"policy_number",value:"1234567890P000000001"},
+  {key:"vehicle_chassis_number",value:"MAT00000000000001"},
   {key:"vehicle_capacity",value:"6702",evidence:"Native PDF vehicle schedule"},
 ];
 const schedule=[
   "UNITED INDIA INSURANCE COMPANY LIMITED",
   "GCV PUBLIC CARRIER OTHER THAN 3 WHEELER PACKAGE POLICY",
-  "Policy No.: 2230003126P114115665",
+  "Policy No.: 1234567890P000000001",
   "Particulars of Vehicle Insured",
   "Registration No Engine No Chassis No Make/Model",
-  "NEW No B67B62320D15162L95611402 MAT569065TAN31186 TATA MOTORS LTD / SIGNA 3532",
+  "NEW No ENGSYNTHETIC000123 MAT00000000000001 TATA MOTORS LTD / SIGNA 3532",
   "Type of Body / Fuel HP / Cubic Capacity GVW Seats Carrier",
   "Fully Built / Diesel 6702 35000 2 Public",
   "Insured's Declared Value 5668043",
@@ -58,8 +58,8 @@ rejected({...valid,fields:vehicleFields.map(f=>f.key==="vehicle_class"?{...f,val
 rejected({...valid,fields:vehicleFields.filter(f=>f.key!=="policy_number")},"uiic_schedule_source_identity_missing_or_duplicate");
 rejected({...valid,fields:[...vehicleFields,vehicleFields[3]]},"uiic_schedule_source_identity_missing_or_duplicate");
 rejected({...valid,pages:[replace("UNITED INDIA","GENERAL INDIA")]},"uiic_schedule_insurer_source_mismatch");
-rejected({...valid,pages:[replace("2230003126P114115665","2230003126P000000001")]},"uiic_schedule_policy_source_mismatch");
-rejected({...valid,pages:[replace("MAT569065TAN31186","MAT00000000000001")]},"uiic_schedule_chassis_source_mismatch");
+rejected({...valid,pages:[replace("1234567890P000000001","1234567890P000000002")]},"uiic_schedule_policy_source_mismatch");
+rejected({...valid,pages:[replace("MAT00000000000001","MAT00000000000002")]},"uiic_schedule_chassis_source_mismatch");
 rejected({...valid,pages:[replace("GVW Seats","Weight Seats")]},"uiic_schedule_column_headings_unverified");
 rejected({...valid,pages:[replace("HP / Cubic Capacity","Engine CC")]},"uiic_schedule_column_headings_unverified");
 rejected({...valid,pages:[replace("6702 35000","6703 35000")]},"uiic_schedule_cc_gvw_value_conflict");
