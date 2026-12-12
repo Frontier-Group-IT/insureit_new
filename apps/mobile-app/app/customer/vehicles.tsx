@@ -202,8 +202,7 @@ export default function VehiclesScreen() {
         </Pressable>
       </View>
 
-      {vehicles.length ? (
-  <View style={styles.filterPanel}>
+      <View style={styles.filterPanel}>
     <View style={styles.globalSearch}>
       <MaterialCommunityIcons name="magnify" size={17} color="#0A43A3" />
       <CustomerAnimatedSearchInput
@@ -221,10 +220,9 @@ export default function VehiclesScreen() {
     </View>
     <CustomerSearchSuggestionList value={searchQuery} onSelect={setSearchQuery}
       suggestions={vehicles.flatMap(vehicle => [vehicle.vehicle_no,vehicle.make || "",vehicle.model || "",vehicle.chassis_no || "",vehicle.engine_no || "",...policies.filter(p => p.vehicle_id === vehicle.id).map(p => p.policy_no),...externalPolicies.filter(p => p.vehicle_id === vehicle.id).map(p => p.policy_no)])} />
-  </View>
-) : null}
+      </View>
 
-{vehicles.length === 0 ? <CustomerRegisterEmptyState kind="vehicles" /> : null}
+      {vehicles.length === 0 ? <CustomerRegisterEmptyState kind="vehicles" /> : null}
       {vehicles.length > 0 && filteredVehicles.length === 0 ? <EmptyState title="No matching vehicles" body="Try a different search." /> : null}
 
       {filteredVehicles.map((vehicle) => {
