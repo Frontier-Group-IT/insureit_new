@@ -4,8 +4,11 @@ on:
   pull_request:
     paths:
       - 'apps/web-portal/lib/policy-gcv-gvw-source-evidence.mjs'
+      - 'apps/web-portal/lib/policy-gcv-gvw-source-evidence.d.mts'
+      - 'apps/web-portal/lib/policy-gcv-gvw-original-pdf-server.ts'
       - 'apps/web-portal/app/development/ai-policy-onboarding/actions.ts'
       - 'apps/web-portal/scripts/policy-gcv-gvw-source-regression.mjs'
+      - 'apps/web-portal/scripts/policy-gcv-uiic-original-source-regression.mjs'
       - '.github/workflows/verify-gcv-gvw-source-guard.yml'
   workflow_dispatch:
 
@@ -28,6 +31,10 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Source-labeled GVW and non-GCV invariance
         run: node apps/web-portal/scripts/policy-gcv-gvw-source-regression.mjs
+      - name: Original United India source-bound GVW table and negative cases
+        run: node apps/web-portal/scripts/policy-gcv-uiic-original-source-regression.mjs
+      - name: Existing United India parser schedule regression
+        run: node --experimental-strip-types infra/n8n-local/tests/united-india-gcv-layout-regression.mjs
       - name: Existing OCR onboarding mapper regression
         run: node apps/web-portal/scripts/policy-ocr-onboarding-import-regression.mjs
       - name: Existing insurer admission regression
