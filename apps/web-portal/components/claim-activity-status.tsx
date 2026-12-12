@@ -81,5 +81,5 @@ export async function ClaimActivityStatus({claimId}:{claimId:string}){
     lastStage.set(group,{...before,...values});
   }
   events.sort((a,b)=>date(b.at)-date(a.at));
-  return <StandardActivityStatusCard items={events.slice(0,100)} emptyText="No recorded Claim activity yet." />;
+  return <StandardActivityStatusCard items={events.slice(0,100)} embedded emptyText="No recorded Claim activity yet." />;
 }
