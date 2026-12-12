@@ -7,7 +7,7 @@ import { CustomerClaimSavedVoiceNotes } from "./customer-claim-saved-voice-notes
 import { CustomerErrorDialog } from "./customer-error-dialog";
 import { uploadCustomerClaimDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/upload-action";
 
-export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [], allowUpload = true, pairedLayout = false }: { claimId: string; accountId: string; documents?: CustomerClaimFile[]; allowUpload?: boolean; pairedLayout?: boolean }) {
+export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [], allowUpload = true, pairedLayout = false, compactPairedLayout = false }: { claimId: string; accountId: string; documents?: CustomerClaimFile[]; allowUpload?: boolean; pairedLayout?: boolean; compactPairedLayout?: boolean }) {
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -88,12 +88,12 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     fileRef.current.files = transfer.files;
     formRef.current.requestSubmit();
   }
-  return <section className={`rounded-2xl border border-[#DBE4F0] bg-white shadow-sm ${pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-4 sm:p-5"}`}>
+  return <section className={`rounded-2xl border border-[#DBE4F0] bg-white shadow-sm ${pairedLayout && compactPairedLayout ? "min-h-[64px] p-2 flex flex-col justify-center" : pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-4 sm:p-5"}`}>
     <CustomerErrorDialog compact title="Voice note unavailable" message={error || uploadErrorNotice} onClose={() => {setError("");setUploadErrorNotice(null);}}/>
     <div className={pairedLayout ? "flex min-w-0 flex-wrap items-center justify-between gap-3" : ""}>
     <div className={pairedLayout ? "flex min-w-0 items-center gap-2" : "mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3"}>
       <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EDF4FF] text-[#2860AD]"><Mic className="h-5 w-5" /></span>
-      <h2 className="text-[17px] font-bold text-[#112B51]">Incident Voice Note</h2>
+      <h2 className={compactPairedLayout && pairedLayout ? "text-[14px] font-bold text-[#112B51]" : "text-[17px] font-bold text-[#112B51]"}>Incident Voice Note</h2>
     </div>
     {allowUpload ? <div className="flex flex-wrap items-center gap-2">
       {recording
