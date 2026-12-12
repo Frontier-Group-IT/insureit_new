@@ -41,8 +41,16 @@ console.log('Partner Customer Details UI-only compact overview and contact contr
 assert.match(screen, /activeTab === key \? <View pointerEvents="none" style=\{redesign\.tabContour\}>/);
 assert.match(screen, /redesign\.tabCurveLeft/);
 assert.match(screen, /redesign\.tabCurveRight/);
-assert.match(screen, /borderBottomRightRadius: 9/);
-assert.match(screen, /borderBottomLeftRadius: 9/);
+assert.match(screen, /borderBottomRightRadius: 8/);
+assert.match(screen, /borderBottomLeftRadius: 8/);
+// Crown strokes must end at the lower curve tangent, not extend to the baseline.
+assert.match(screen, /tabCrown: \{ position: 'absolute', top: 0, bottom: 8, left: 7, right: 7/);
+assert.match(screen, /tabBase: \{ position: 'absolute', bottom: 0, height: 8, left: 7, right: 7, backgroundColor: '#FFFFFF' \}/);
+assert.match(screen, /tabCurve: \{ position: 'absolute', bottom: 0, width: 8, height: 8/);
+assert.match(screen, /tabCurveCutout: \{ position: 'absolute', width: 16, height: 16, top: -8/);
+assert.match(screen, /<View style=\{redesign\.tabBase\} \/>\s*<View style=\{redesign\.tabCrown\} \/>\s*<View style=\{\[redesign\.tabCurve, redesign\.tabCurveLeft\]\}/);
+assert.match(screen, /tabCurveLeft: \{ left: 0 \}/);
+assert.match(screen, /tabCurveRight: \{ right: 0 \}/);
 assert.match(screen, /redesign\.tabDash, activeTab === key && redesign\.activeTabDash/);
 assert.match(screen, /tabDash: \{ position: 'absolute', bottom: -7, width: 22/);
 assert.match(screen, /onPress=\{\(\) => setActiveTab\(key\)\}/);
