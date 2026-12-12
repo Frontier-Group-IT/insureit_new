@@ -86,3 +86,11 @@ assert.ok(active.includes('localStyles.stickyStack, (vehicleDetailPage || whiteR
 assert.match(empty, /section: \{[^\n]*backgroundColor: '#FFFFFF'/);
 assert.doesNotMatch(empty, /waveTop|waveBottom|#EEF7FF/);
 console.log('White register backgrounds and decoration removal verified.');
+
+// Vehicle search must remain a direct pinned child even when the register is empty.
+const vehicles = read('app/customer/vehicles.tsx');
+assert.match(vehicles, /<\/Pressable>\s*<\/View>\s*<View style=\{styles\.filterPanel\}>/);
+assert.doesNotMatch(vehicles, /\{vehicles\.length\s*\?\s*\(\s*<View style=\{styles\.filterPanel\}>/);
+assert.match(vehicles, /<\/View>\s*\{vehicles\.length === 0 \? <CustomerRegisterEmptyState kind="vehicles"/);
+assert.match(active, /normalizedPath === '\/customer\/vehicles'\) stickyCount = 2/);
+console.log('Vehicle search remains pinned with zero or populated records.');
