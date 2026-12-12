@@ -17,8 +17,8 @@ function match(type:string, expected:string) {
     (expected==="Accident Photo"&&["spotphoto","accidentphotos"].includes(normalize(type)));
 }
 
-export function CustomerClaimEvidenceWorkspace({documents,claimId,accountId,stage,returnToSpotIntimation=false,allowUpload=true,onlyUploaded=false,canReusePolicyCopy=false,reuploadDocumentType,reuploadRequestId,voiceNote}:{
-documents:CustomerClaimFile[];claimId:string;accountId:string;stage:string;returnToSpotIntimation?:boolean;allowUpload?:boolean;onlyUploaded?:boolean;canReusePolicyCopy?:boolean;reuploadDocumentType?:string|null;reuploadRequestId?:string|null;voiceNote?:ReactNode
+export function CustomerClaimEvidenceWorkspace({documents,claimId,accountId,stage,returnToSpotIntimation=false,allowUpload=true,onlyUploaded=false,canReusePolicyCopy=false,reuploadDocumentType,reuploadRequestId,voiceNote,compactPairedLayout=false}:{
+documents:CustomerClaimFile[];claimId:string;accountId:string;stage:string;returnToSpotIntimation?:boolean;allowUpload?:boolean;onlyUploaded?:boolean;canReusePolicyCopy?:boolean;reuploadDocumentType?:string|null;reuploadRequestId?:string|null;voiceNote?:ReactNode;compactPairedLayout?:boolean
 }) {
   // Bulk uploads are stored as Other Document; category-specific uploads stay in their own cards.
   const multipleDocuments = documents.filter(doc => normalize(doc.document_type) === "otherdocument");
@@ -30,9 +30,9 @@ documents:CustomerClaimFile[];claimId:string;accountId:string;stage:string;retur
         <CustomerClaimCompactDocument label={reuploadDocumentType} type={reuploadDocumentType} documents={documents.filter(doc=>match(doc.document_type,reuploadDocumentType))}
           claimId={claimId} accountId={accountId} stage={stage} reuploadTarget reuploadRequestId={reuploadRequestId} allowUpload/> : null}
     </div>
-    <div className={voiceNote ? "grid min-w-0 gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch" : "px-3 pb-3"}>
+    <div className={compactPairedLayout && voiceNote ? "grid min-w-0 gap-2 px-3 pb-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start" : voiceNote ? "grid min-w-0 gap-3 px-3 pb-3 lg:grid-cols-2 lg:items-stretch" : "px-3 pb-3"}>
       {(allowUpload || multipleDocuments.length > 0) ? <div id={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? "claim-reupload-target" : undefined} className="min-w-0 h-full">
-        <CustomerClaimMultipleUpload documents={multipleDocuments} claimId={claimId} accountId={accountId} stage={stage} allowUpload={allowUpload || Boolean(reuploadRequestId && reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument")} reuploadRequestId={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? reuploadRequestId : null} returnToSpotIntimation={returnToSpotIntimation} pairedLayout={Boolean(voiceNote)}/>
+        <CustomerClaimMultipleUpload documents={multipleDocuments} claimId={claimId} accountId={accountId} stage={stage} allowUpload={allowUpload || Boolean(reuploadRequestId && reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument")} reuploadRequestId={reuploadDocumentType && normalize(reuploadDocumentType)==="otherdocument" ? reuploadRequestId : null} returnToSpotIntimation={returnToSpotIntimation} pairedLayout={Boolean(voiceNote)} compactPairedLayout={compactPairedLayout}/>
       </div> : null}
       {voiceNote ? <div className="min-w-0 h-full">{voiceNote}</div> : null}
     </div>
