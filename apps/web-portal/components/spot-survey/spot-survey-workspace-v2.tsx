@@ -240,11 +240,11 @@ function UnclassifiedAttachments({ claimId, documents }: { claimId: string; docu
   return (
     <div className="space-y-2">
         {documents.map((document) => (
-          <form key={document.id} action={classifySpotSurveyAttachmentForm} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-100 bg-white px-3 py-2">
-            {document.signedUrl ? <Link href={document.signedUrl} target="_blank" rel="noopener noreferrer" title={document.file_name} className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#174EA6] underline-offset-2 hover:underline focus-visible:underline">{document.file_name}</Link> : <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#071D49]">{document.file_name}</span>}
+          <form key={document.id} action={classifySpotSurveyAttachmentForm} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg border border-amber-100 bg-white px-3 py-2 sm:grid-cols-[minmax(0,1fr)_136px_auto_auto]">
+            {document.signedUrl ? <Link href={document.signedUrl} target="_blank" rel="noopener noreferrer" title={document.file_name} className="col-span-3 min-w-0 truncate text-[12px] sm:col-span-1 font-semibold text-[#174EA6] underline-offset-2 hover:underline focus-visible:underline">{document.file_name}</Link> : <span className="col-span-3 min-w-0 truncate text-[12px] sm:col-span-1 font-semibold text-[#071D49]">{document.file_name}</span>}
             <input type="hidden" name="claimId" value={claimId} />
             <input type="hidden" name="documentId" value={document.id} />
-            <select name="documentType" defaultValue="" required className="h-8 rounded-md border border-[#B8C5D6] bg-white px-2 text-[11px] font-medium text-[#071D49]">
+            <select name="documentType" defaultValue="" required className="h-8 w-full min-w-0 rounded-md border border-[#B8C5D6] bg-white px-2 text-[11px] font-medium text-[#071D49]">
               <option value="" disabled>Assign category</option>
               {categories.map((category) => <option key={category} value={category}>{category}</option>)}
             </select>
