@@ -220,6 +220,6 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
       </div>
     ) : null}
     {selected.key==="claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claim.id} accountId={account.id} stage={selected.key} showSaveDetails={false} allowUpload={editMode && external && canEditStage} reuploadDocumentType={selectedRequest?.documentType} reuploadRequestId={selectedRequest?.id} canReusePolicyCopy={canReusePolicyCopy} /> : null}
-    <ClaimStageActivityRemarks key={selected.key} stage={selected.key} remarks={milestone?.details?.customer_visible_remarks} activity={milestone ? <p className="text-[12px] text-[#536781]">{milestone.milestone_status.replaceAll("_"," ")}</p> : undefined}/>
+    <ClaimStageActivityRemarks hideActivity key={selected.key} stage={selected.key} remarks={milestone?.details?.customer_visible_remarks}/>
   </div>;
 }
