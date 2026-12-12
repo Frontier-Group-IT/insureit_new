@@ -146,8 +146,18 @@ export function assessSourceBoundUiicGcvSchedule(input) {
   if (!ids.includes(chassis)) {
     return {status:"review",reason:"uiic_schedule_chassis_source_mismatch"};
   }
-  const row=/\bFully\s+Built\s*\/\s*Diesel\s+([\d,]{3,6})\s+([\d,]{4,7})\s+(\d{1,2})\s+Public\b/gi;
-  const matches=[...table.matchAll(row)];
+  // Two *separately source-certified* United India schedule variants:
+  // (1) Fully Built / Diesel [CC] [GVW] [seats] Public
+  // (2) OPEN BODY / Diesel [year] [CC] [GVW], as printed in the real
+  //     18/18-verified UIIC Tata Signa 3532 PDF. The values can be wrapped
+  //     across multiple lines by the PDF text reader.
+  // No general regex for arbitrary engine/fuel/model numbers is allowed.
+  const rowFullyBuilt=/\bFully\s+Built\s*\/\s*Diesel\s+([\d,]{3,6})\s+([\d,]{4,7})\s+(\d{1,2})\s+Public\b/gi;
+  const rowOpenBody=/\bOpen\s+Body\s*\/\s*Diesel\s+(20\d{2})\s+([\d,]{3,6})\s+([\d,]{4,7})\b/gi;
+  const matches=[
+    ...[...table.matchAll(rowFullyBuilt)].map(m=>({index:m.index,cc:m[1],gvw:m[2],seats:m[3],kind:"fully_built"})),
+    ...[...table.matchAll(rowOpenBody)].map(m=>({index:m.index,cc:m[2],gvw:m[3],year:m[1],kind:"open_body"})),
+  ];
   if (matches.length!==1) {
     return {status:"review",reason:"uiic_schedule_cc_gvw_row_ambiguous"};
   }
@@ -158,11 +168,13 @@ export function assessSourceBoundUiicGcvSchedule(input) {
   if (!hasCcColumn || !hasGvwColumn) {
     return {status:"review",reason:"uiic_schedule_column_headings_unverified"};
   }
-  const rowCc=integer(match[1],100,30000);
-  const gvwKg=integer(match[2],700,120000);
-  const seats=integer(match[3],1,99);
-  if (rowCc===null || gvwKg===null || seats===null || rowCc!==cc
-      || rowCc===gvwKg) {
+  const rowCc=integer(match.cc,100,30000);
+  const gvwKg=integer(match.gvw,700,120000);
+  const seats=match.kind==="fully_built"?integer(match.seats,1,99):null;
+  if (rowCc===null || gvwKg===null
+      || (match.kind==="fully_built"&&seats===null)
+      || (match.kind==="open_body"&&!/^20\d{2}$/.test(match.year??""))
+      || rowCc!==cc || rowCc===gvwKg) {
     return {status:"review",reason:"uiic_schedule_cc_gvw_value_conflict"};
   }
   // Source, policy, chassis, headings, table row and numeric CC are bound.
