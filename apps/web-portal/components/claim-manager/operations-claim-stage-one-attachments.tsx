@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { Files, Mic, Play, Plus, Square, Trash2, Upload } from "lucide-react";
@@ -40,7 +40,7 @@ function checkFile(file: File, voice: boolean): string | null {
   return null;
 }
 
-export function OperationsClaimStageOneAttachments({ claimId }: { claimId: string }) {
+export function OperationsClaimStageOneAttachments({ claimId, mode = "spot", voiceVerification }: { claimId: string; mode?: "spot" | "final"; voiceVerification?: ReactNode }) {
   const router = useRouter();
   const bulkPicker = useRef<HTMLInputElement>(null);
   // Synchronous lock prevents two picker/Retry events from submitting the same batch.
@@ -77,9 +77,9 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
   }, []);
 
   async function uploadOne(file: File, voice: boolean): Promise<void> {
-    const type = voice ? "Incident Voice Note" : isVideo(file) ? "Accident Video" : "Spot Intimation Attachment";
+    const type = voice ? "Incident Voice Note" : mode === "final" ? "Other Document" : isVideo(file) ? "Accident Video" : "Spot Intimation Attachment";
     const metadata = { name: file.name, size: file.size, type: file.type };
-    const video = !voice && isVideo(file);
+    const video = mode === "spot" && !voice && isVideo(file);
     const prepared = video
       ? await prepareSpotSurveyMediaUpload(claimId, [metadata])
       : await prepareClaimDocumentUpload(claimId, type, metadata);
@@ -114,7 +114,7 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
       return;
     }
     for (const file of files) {
-      const problem = checkFile(file, voice);
+      const problem = mode === "final" && !voice && isVideo(file) ? "Select a document or image for final-stage upload." : checkFile(file, voice);
       if (problem) { setMessage({ ok: false, text: problem }); return; }
     }
     uploadLock.current = true;
@@ -207,7 +207,7 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
     <div className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
       <ClaimStageErrorDialog message={bulkMessage && !bulkMessage.ok ? bulkMessage.text : voiceMessage && !voiceMessage.ok ? voiceMessage.text : null} onClose={() => { if (bulkMessage && !bulkMessage.ok) setBulkMessage(null); else setVoiceMessage(null); }} />
       <section aria-label="Upload multiple claim documents" className="min-w-0 h-full">
-        <input ref={bulkPicker} type="file" multiple accept={acceptedDocuments} className="sr-only" aria-label="Select multiple claim documents" onChange={e => {
+        <input ref={bulkPicker} type="file" multiple accept={mode === "final" ? ".pdf,.jpg,.jpeg,.png,.webp,.heic" : acceptedDocuments} className="sr-only" aria-label="Select multiple claim documents" onChange={e => {
           const files = Array.from(e.currentTarget.files || []); e.currentTarget.value = "";
           if (!files.length) return;
           // Choosing files starts the existing signed upload immediately.
@@ -259,6 +259,7 @@ export function OperationsClaimStageOneAttachments({ claimId }: { claimId: strin
           <button type="button" aria-label="Remove selected audio" onClick={() => setAudioFile(null)} className="rounded-md p-2 text-red-600"><Trash2 className="h-4 w-4" /></button>
           <button type="button" disabled={busy || recording} onClick={() => { if (audioFile) submitFiles([audioFile], true); }} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Upload voice note</button>
         </div>}
+        {voiceVerification ? <div className="mt-3 border-t border-[#E4EAF4] pt-3" aria-label="Uploaded voice note verification">{voiceVerification}</div> : null}
         {voiceMessage?.ok ? <p role="status" className="mt-2 text-xs text-emerald-700">{voiceMessage.text}</p> : null}
       </section>
     </div>
