@@ -35,3 +35,12 @@ assert(uploads.includes('setExpanded(false);\n        router.refresh()'), 'Bulk 
 assert(uploads.includes('sm:grid-cols-2 xl:grid-cols-4'), 'Expanded bulk documents should show four columns on large screens.');
 
 console.log('Customer portal Spot Intimation reference layout regression checks passed.');
+
+const saveForm = fs.readFileSync(new URL('../app/customer/(protected)/spot-intimation/spot-intimation-save-form.tsx', import.meta.url), 'utf8');
+const evidence = fs.readFileSync(new URL('../components/customer-portal/customer-claim-evidence-workspace.tsx', import.meta.url), 'utf8');
+const voice = fs.readFileSync(new URL('../components/customer-portal/customer-claim-voice-recorder.tsx', import.meta.url), 'utf8');
+assert(saveForm.indexOf('</form>') < saveForm.indexOf('{evidence}') && saveForm.indexOf('{evidence}') < saveForm.indexOf('form="customer-spot-intimation-form"'), 'Independent document forms precede the final save controls');
+assert(page.includes('returnToSpotIntimation compactPairedLayout voiceNote=') && page.includes('pairedLayout compactPairedLayout/>'), 'Compact evidence is opted in only on Spot Intimation editor');
+assert(evidence.includes('compactPairedLayout && voiceNote') && evidence.includes('gap-2 px-3 pb-3') && evidence.includes('lg:items-start'), 'Compact evidence row has tighter spacing and independent natural heights');
+assert(uploads.includes('min-h-[64px] p-2') && voice.includes('min-h-[64px] p-2'), 'Both upload panels use compact minimum height');
+assert(uploads.includes('compactPairedLayout=false') && voice.includes('compactPairedLayout = false'), 'Other evidence consumers retain previous layout');
