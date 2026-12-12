@@ -247,7 +247,8 @@ assert(operationsClaimsWorkspace.includes('from "@/lib/insurer-logo"'), "Operati
 assert(!operationsClaimsWorkspace.includes(">Sr. No.</th>"), "Operations Claims must not render the serial-number column");
 assert(operationsClaimsWorkspace.includes("getInsurerLogo(insurerName)"), "Operations Claims Customer / Mobile column must resolve insurer logos");
 assert(operationsClaimsWorkspace.includes("Insurance company"), "Operations Claims insurer logo must keep accessible fallback alt text");
-assert(operationsClaimsWorkspace.includes("colSpan={10}"), "Operations Claims empty state must match the 10-column table");
+assert(/<\/table>\s*\{!visibleRows\.length \? <div className="flex min-h-\[290px\] flex-1 items-center justify-center bg-white"><RegisterEmptyState kind="claims" prominent/.test(operationsClaimsWorkspace), "Operations Claims empty state must fill the table body beneath all ten column headers");
+assert((operationsClaimsWorkspace.match(/<th className=/g) || []).length === 10, "Preserve all ten Operations Claims column headers");
 
 const partnerClaimsPortfolio = read("app/partner/claims/claims-portfolio.tsx");
 assert(!partnerClaimsPortfolio.includes("Sr. No."), "Partner Claims must not show the Sr. No. column");

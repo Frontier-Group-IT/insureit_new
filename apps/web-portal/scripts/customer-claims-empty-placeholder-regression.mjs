@@ -8,7 +8,7 @@ const shared = read("../components/shared/register-empty-state.tsx");
 
 assert.match(page, /rows\.length \? \(/, "Existing claim cards must remain the populated state.");
 assert.match(page, /claims-motion-empty/, "Empty results must display the illustrated placeholder.");
-assert.match(page, /<RegisterEmptyState kind="claims" compact/, "Use the shared claim-specific empty-state illustration.");
+assert.match(page, /<RegisterEmptyState kind="claims" prominent/, "Use the shared claim-specific empty-state illustration.");
 assert.match(page, /claims\.length === 0 \? "No claims yet" : "No matching claims"/, "Distinguish no claims from a search/filter with no matches.");
 assert.match(page, /Try another search\./, "Keep search guidance for nonmatching searches.");
 assert.match(page, /Showing \{filtered\.length/, "Keep pagination results and counts unchanged.");
