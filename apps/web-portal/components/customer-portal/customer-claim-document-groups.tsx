@@ -55,7 +55,7 @@ export function CustomerClaimDocumentGroups({documents,claimId,accountId,stage,s
   useEffect(() => { if (requestedGroup >= 0) setActive(requestedGroup); }, [requestedGroup]);
   const expectedTypes = new Set(groups.flatMap(group => group.types.map(item => normalized(item.type))));
   const uploadedTypes = new Set(documents.filter(doc => expectedTypes.has(normalized(doc.document_type))).map(doc => normalized(doc.document_type)));
-  const legacyDocuments = documents.filter(doc => !expectedTypes.has(normalized(doc.document_type)));
+  const legacyDocuments = documents.filter(doc => !expectedTypes.has(normalized(doc.document_type)) && !["otherdocument","incidentvoicenote","audio","voicenote","incidentaudio"].includes(normalized(doc.document_type)));
   const orderedTypes = [...groups[active].types].sort((left,right)=>Number(uploadedTypes.has(normalized(right.type)))-Number(uploadedTypes.has(normalized(left.type))));
   const otherDocuments = documents.filter(doc => normalized(doc.document_type) === "otherdocument");
   return <section className="customer-claim-ref-docs rounded-2xl border border-[#DCE5F3] bg-white p-4">
