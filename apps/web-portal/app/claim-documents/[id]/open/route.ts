@@ -32,10 +32,29 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Document not found." }, { status: 404 });
   }
 
+  // Storage metadata can outlive or diverge from claim ownership. Never authorize
+  // an admin-signed URL using only the document's denormalized customer_id.
+  const { data: parentClaim, error: parentClaimError } = await admin
+    .from("claims")
+    .select("id, customer_id")
+    .eq("id", document.claim_id)
+    .maybeSingle<{ id: string; customer_id: string }>();
+  if (parentClaimError || !parentClaim || parentClaim.customer_id !== document.customer_id) {
+    return NextResponse.json({ error: "Document not found." }, { status: 404 });
+  }
+
   const employeeAllowed = await hasEffectiveCapability(profile, "view_claims")
-    && await canAccessCustomer(profile.id, profile.role, document.customer_id, "view_claims");
+    && await canAccessCustomer(profile.id, profile.role, parentClaim.customer_id, "view_claims");
   const partnerAllowed = profile.role === "intermediary" && await canOpenClaimWorkflowResource(document.claim_id);
   if (!employeeAllowed && !partnerAllowed) {
+    return NextResponse.json({ error: "Document not found." }, { status: 404 });
+  }
+
+  // Signed URLs minted with an admin client bypass Storage RLS. A compromised
+  // document row must not redirect this endpoint to an unrelated private bucket.
+  // All three buckets are present in the current claim_documents records.
+  const allowedClaimBuckets = new Set(["claim-documents", "policy-documents", "customer-documents"]);
+  if (!allowedClaimBuckets.has(document.storage_bucket) || !document.storage_path) {
     return NextResponse.json({ error: "Document not found." }, { status: 404 });
   }
 

@@ -42,6 +42,25 @@ async function createCustomerWebSession(session: { access_token: string; refresh
     }),
   });
   if (!response.ok) throw new Error("Your account was created, but the secure Customer Web session could not be started. Please login.");
+  // The server rotates the refresh token while verifying ownership. Persist the
+  // rotated pair in the browser SDK, otherwise its next refresh reuses a spent token.
+  const rotated = (await response.json()) as {
+    session?: { access_token?: string; refresh_token?: string };
+  };
+  if (!rotated.session?.access_token || !rotated.session.refresh_token) {
+    await fetch("/api/customer/auth/session", { method: "DELETE" });
+    throw new Error("Secure Customer Web session was incomplete. Please log in again.");
+  }
+  const supabase = createClient();
+  const { error: sessionSyncError } = await supabase.auth.setSession({
+    access_token: rotated.session.access_token,
+    refresh_token: rotated.session.refresh_token,
+  });
+  if (sessionSyncError) {
+    await fetch("/api/customer/auth/session", { method: "DELETE" });
+    await supabase.auth.signOut();
+    throw new Error("Could not synchronize the secure Customer Web session. Please log in again.");
+  }
 }
 
 export function CustomerSignupForm() {
