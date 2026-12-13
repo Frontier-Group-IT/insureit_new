@@ -1,0 +1,25 @@
+name: Verify Go Digit B50EE3 read-only recovery preflight
+
+on:
+  pull_request:
+    paths:
+      - 'infra/sql/diagnose_go_digit_b50ee3_readonly.sql'
+      - 'apps/web-portal/scripts/go-digit-b50ee3-readonly-regression.mjs'
+      - '.github/workflows/verify-go-digit-b50ee3-readonly.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-readonly-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify no mutation and exact-source recovery safeguards
+        run: node apps/web-portal/scripts/go-digit-b50ee3-readonly-regression.mjs
