@@ -28,3 +28,6 @@ tools/backup-manager/dr.config.local.json
 tools/backup-manager/*.clixml
 tools/backup-manager/_work/
 tools/backup-manager/backups/
+
+# Agent D disposable local Auth/DB metadata, source PDFs and credentials
+.agent-d-disposable/
