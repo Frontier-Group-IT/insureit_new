@@ -44,6 +44,7 @@ type ClaimDetail = SpotSurveyClaim & {
 type ClaimDocument = SpotSurveyDocument & {
   storage_bucket: string;
   storage_path: string;
+  replacement_at: string | null;
 };
 
 type StageDetailRow = {
@@ -142,7 +143,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   const [{ data: documents }, { data: verificationRows }, { data: stageRows, error: stageRowsError }] = await Promise.all([
     admin
       .from("claim_documents")
-      .select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at")
+      .select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at, replacement_at")
       .eq("claim_id", id)
       .order("created_at", { ascending: false })
       .returns<ClaimDocument[]>(),
@@ -201,7 +202,11 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     });
 
   const surveyorDetails = extractSurveyorDetails(stageRows ?? []);
-  const mergedVerifications = [...(verificationRows ?? []), ...stageVerifications];
+  const replacementTimes = new Map((documents ?? []).map(document => [document.id, document.replacement_at]));
+  const mergedVerifications = [...(verificationRows ?? []), ...stageVerifications].filter(row => {
+    const replacedAt = row.document_id ? replacementTimes.get(row.document_id) : null;
+    return !replacedAt || Date.parse(row.created_at) >= Date.parse(replacedAt);
+  });
   const spotDetails = readInternalSpotIntimationDetails(stageRows ?? [], claim);
   const claimWithSpotIntimation = {
     ...claimForVerification,

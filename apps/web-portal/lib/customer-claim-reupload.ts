@@ -19,6 +19,7 @@ export type ClaimReuploadDocument = {
 export type ClaimReuploadRequest = {
   id: string;
   documentType: string;
+  documentId: string;
   reason: string;
   stage: "spot_intimation" | "claim_intimation" | "billing";
   status: "action_required" | "awaiting_verification";
@@ -55,7 +56,7 @@ export function resolveClaimReuploadRequests(
   events: ClaimReuploadEvent[],
   documents: ClaimReuploadDocument[],
 ): ClaimReuploadRequest[] {
-  const seenTypes = new Set<string>();
+  const seenDocuments = new Set<string>();
   const sortedEvents = [...events].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   return sortedEvents.flatMap((event): ClaimReuploadRequest[] => {
     // The trigger also writes "Replacement document received" events; only
@@ -68,22 +69,20 @@ export function resolveClaimReuploadRequests(
     // A real document from this customer-scoped claim must anchor every request.
     const original = documents.find(doc => doc.id === documentId && sameClaimDocumentType(doc.document_type, type));
     if (!type || !original) return [];
-    const family = normalizeClaimDocumentType(type);
-    if (seenTypes.has(family)) return [];
-    seenTypes.add(family);
+    if (seenDocuments.has(documentId)) return [];
+    seenDocuments.add(documentId);
     if (original.verification_status !== "rejected") return [];
     const resolvedId = typeof event.metadata?.resolved_by_document_id === "string"
       ? event.metadata.resolved_by_document_id : "";
-    const replacement = documents.find(doc => doc.id === resolvedId && sameClaimDocumentType(doc.document_type, type))
-      ?? documents.filter(doc => doc.id !== original.id && sameClaimDocumentType(doc.document_type, type)
-        && Date.parse(doc.created_at) > Date.parse(event.created_at))
-        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+    // Never infer an exact replacement from an unrelated newer file of the same category.
+    const replacement = documents.find(doc => doc.id === resolvedId && sameClaimDocumentType(doc.document_type, type));
     if (replacement?.verification_status === "verified") return [];
     if (event.event_type === "claim_document_reupload_resolved" && !replacement) return [];
     if (event.event_type === "claim_document_reupload_resolved" && replacement?.verification_status === "rejected") return [];
     return [{
       id: event.id,
       documentType: type,
+      documentId,
       reason: event.message?.trim() || "Operations could not verify this file. Please upload a clearer replacement.",
       stage: claimReuploadStage(type),
       status: replacement && replacement.verification_status !== "rejected"
