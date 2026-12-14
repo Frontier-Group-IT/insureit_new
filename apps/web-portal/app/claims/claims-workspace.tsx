@@ -52,7 +52,7 @@ export function ClaimsWorkspace({ rows, initialParams, loadError, canAddClaim }:
   const externalRows = visibleRows.filter(isExternalClaim).sort((left, right) => Number(right.assistance_status === "requested") - Number(left.assistance_status === "requested"));
   const activeRows = activeMode === "external" ? externalRows : internalRows;
   const assistanceRequested = externalRows.filter((claim) => claim.claim_service_mode === "self_managed" && claim.assistance_status === "requested").length;
-  return <div className="flex min-h-[calc(100dvh-185px)] flex-col sm:min-h-[calc(100dvh-150px)]">
+  return <div className="flex min-h-[calc(100dvh-185px)] flex-col md:min-h-[calc(100dvh-83px)]">
     <div className="mb-2 border-b border-[#E5ECF5] bg-[#F8FAFC] px-4 py-3 sm:px-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-3">

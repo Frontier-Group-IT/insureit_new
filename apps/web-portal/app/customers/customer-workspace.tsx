@@ -164,7 +164,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
           {!pageRows.length ? <RegisterEmpty title="No matching customers" description="Adjust the search or saved view." /> : null}
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden overflow-x-auto md:block md:flex-1">
           <table className="w-full min-w-[820px] table-fixed text-left text-[11px] text-[#1E293B]">
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
               <tr>
