@@ -748,10 +748,10 @@ async function preparePolicyIntakeHandoffInternal(
   const intermediaryType=intake.lead_source_type==="posp"?"POSP":intake.lead_source_type==="misp"?"MISP":"SIBL / Partner";
   // Resolve the active intermediary assignment from master data, not from PDF.
   // Failed/ambiguous assignments remain blank and block booking diagnostics.
-  const rmSource=await resolveRmName(admin,intake.lead_source_code??"",intake.lead_source_type);
+  const rmSource=verified?await resolveRmName(admin,intake.lead_source_code??"",intake.lead_source_type):null;
   const draft:PolicyIntakeDraft={
     registrationMode:mapped.registrationMode,
-    issuanceDate:verified?(verifiedIssuanceDate||approvedSigningDate):"",rmName:rmSource.ok?rmSource.rmName:"",intermediaryType,leadSource:intake.lead_source_name,intermediaryCode:intake.lead_source_code??"",businessLine:"Motor",
+    issuanceDate:verified?(verifiedIssuanceDate||approvedSigningDate):"",rmName:rmSource?.ok?rmSource.rmName:"",intermediaryType,leadSource:intake.lead_source_name,intermediaryCode:intake.lead_source_code??"",businessLine:"Motor",
     registrationNo:mapped.next.registrationNo,insuredName:customerName,phoneNo:intake.customer_mobile,vehicleClass:mapped.next.vehicleClass,make:mapped.next.make,model:mapped.next.model,fuelType:mapped.next.fuelType,capacity:mapped.next.capacity,manufacturingYear:mapped.next.manufacturingYear,chassisNo:mapped.next.chassisNo,engineNo:mapped.next.engineNo,rtoState:mapped.next.rtoState,rtoName:mapped.next.rtoName,
     policyProduct:certifiedDigitPackage||mapped.next.policyProduct,idv:mapped.next.idv,
     od:verifiedPremium?.od??mapped.next.od,
