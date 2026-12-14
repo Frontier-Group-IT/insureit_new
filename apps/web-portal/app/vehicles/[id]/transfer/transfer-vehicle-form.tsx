@@ -7,6 +7,7 @@ export type TransferCustomerOption = {
   id: string;
   customerCode: string;
   name: string;
+  contactName: string;
   phone: string;
 };
 
@@ -20,15 +21,15 @@ export function TransferVehicleForm({
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const selected = customers.find((customer) => customer.id === selectedId) ?? null;
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return customers.slice(0, 12);
+    if (!needle) return customers;
     return customers
       .filter((customer) =>
-        [customer.customerCode, customer.name, customer.phone].some((value) => value.toLowerCase().includes(needle)),
-      )
-      .slice(0, 20);
+        [customer.customerCode, customer.name, customer.contactName, customer.phone].some((value) => value.toLowerCase().includes(needle)),
+      );
   }, [customers, query]);
+  const filtered = matches.slice(0, query.trim() ? 20 : 12);
 
   const action = transferVehicleCustomer.bind(null, vehicleId);
 
@@ -41,7 +42,7 @@ export function TransferVehicleForm({
         <div className="mt-2 rounded-xl border border-[#DCE5EF] bg-white p-3">
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setSelectedId(""); }}
             placeholder="Search by customer name, code or phone"
             className="h-10 w-full rounded-lg border border-[#CBD5E1] px-3 text-[12px] text-[#0F172A] outline-none focus:border-[#315B9A]"
           />
@@ -51,10 +52,12 @@ export function TransferVehicleForm({
                 <p className="text-[11px] font-semibold text-[#0F172A]">{selected.name}</p>
                 <p className="text-[9.5px] text-[#64748B]">{selected.customerCode} · {selected.phone || "No phone"}</p>
               </div>
-              <button type="button" onClick={() => setSelectedId("")} className="text-[9.5px] font-bold text-[#315B9A]">Change</button>
+              <button type="button" onClick={() => { setSelectedId(""); setQuery(""); }} className="text-[9.5px] font-bold text-[#315B9A]">Change</button>
             </div>
           ) : (
-            <div className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-[#E2E8F0]">
+            <div className="mt-2">
+              <p aria-live="polite" className="mb-1 text-[10px] text-[#64748B]">{query.trim() ? `${matches.length} matching customers` : `${customers.length} eligible customers`} {matches.length > filtered.length ? `· Showing ${filtered.length}, type to narrow results` : ""}</p>
+              <div className="max-h-52 overflow-y-auto rounded-lg border border-[#E2E8F0]">
               {filtered.length ? filtered.map((customer) => (
                 <button
                   key={customer.id}
@@ -72,8 +75,9 @@ export function TransferVehicleForm({
                   <span className="text-[9.5px] text-[#64748B]">{customer.phone || "—"}</span>
                 </button>
               )) : (
-                <p className="px-3 py-4 text-[10px] text-[#64748B]">No accessible customer found.</p>
+                <p className="px-3 py-4 text-[10px] text-[#64748B]">{query.trim() ? "No matching eligible customer found." : "No eligible customer available."}</p>
               )}
+              </div>
             </div>
           )}
         </div>
