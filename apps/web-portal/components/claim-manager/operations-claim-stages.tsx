@@ -219,6 +219,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
   );
   const [selectedKey, setSelectedKey] = useState(() => stages.some((stage) => stage.key === initialStageKey) ? initialStageKey! : active?.key ?? stages[0].key);
   const selected = stages.find((stage) => stage.key === selectedKey) ?? stages[0];
+  const selectedStageSharedRemark = details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find((value): value is string => typeof value === "string" && Boolean(value.trim()));
   const selectedIndex = stages.findIndex((stage) => stage.key === selected.key);
   const externalSelectedCompleted = hasExternalVisualProgress && externalVisualCompletedKeys.has(selected.key);
   const selectedAvailable = unrestrictedStageEditing || journeyComplete || selectedIndex <= activeIndex || externalSelectedCompleted;
@@ -538,7 +539,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find(value => typeof value === "string" && value.trim())} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable ? persistSpotRemark : undefined) : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
+      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
