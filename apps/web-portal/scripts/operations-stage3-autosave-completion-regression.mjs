@@ -60,4 +60,14 @@ assert.match(customerStart, /className="h-\[34px\] w-full rounded-\[4px\]/, "Cus
 assert.match(operationsStart, /const inputClass = "h-\[34px\] w-full/, "Operations Claim Onboarding inputs must be 34px.");
 assert.match(customerStage, /whitespace-nowrap text-\[9px\] font-semibold uppercase/, "Customer stage labels stay compact.");
 assert.match(stage3, /saveFinalDealershipDetails\(stageDetailsForm\(snapshot\)\)/, "Both internal and external Operations stages preserve autosave.");
-console.log("Operations Stage 3 autosave and completed-stage styling regression passed.");
+
+const claimPage = read("../app/claims/[id]/page.tsx");
+assert.match(claimPage, /showClaimNumberPrompt=\{claim\.policy_service_source !== "external" && !claim\.insurer_claim_no\?\.trim\(\)\}/, "Only internal claims missing insurer number are eligible.");
+const completedSave = stage3.slice(stage3.indexOf("if (!allowStageAdvance) {", stage3.indexOf("function saveAndContinue()")), stage3.indexOf("const formData = new FormData();", stage3.indexOf("function saveAndContinue()")));
+assert.match(completedSave, /if \(showClaimNumberPrompt\) \{\s*setClaimNumberError\(""\);\s*setAdvanceAfterClaimNumber\(false\);\s*setClaimNumberPromptOpen\(true\);\s*\} else \{\s*router\.refresh\(\);\s*\}\s*return;/, "Completed claims must prompt after successful save without advancing.");
+assert.match(stage3, /disabled=\{isPending \|\| \(!allowStageAdvance && !detailsDirty && !showClaimNumberPrompt\)\}/, "Missing claim number keeps Save Details available even without edits.");
+assert.match(stage3, /if \(!saved\.ok\) \{[\s\S]*?return;[\s\S]*?if \(!allowStageAdvance\)/, "Failed saves cannot open the prompt.");
+assert.match(stage3, /if \(showClaimNumberPrompt\) \{\s*setClaimNumberError\(""\);\s*setAdvanceAfterClaimNumber\(true\);\s*setClaimNumberPromptOpen\(true\);/, "Normal advancing flow retains the existing prompt and navigation.");
+assert.match(stage3, /function closeClaimNumberPrompt[\s\S]*?if \(advanceToWorkApproval\) \{[\s\S]*?router\.replace\([\s\S]*?return;\s*\}\s*router\.refresh\(\);/, "Completed claim prompt closes without stage navigation.");
+
+console.log("Operations Stage 3 autosave, claim number prompt and completed-stage styling regression passed.");

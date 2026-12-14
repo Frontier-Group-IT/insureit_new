@@ -114,6 +114,6 @@ assert.match(stages, /disabled=\{trackChanges && !spotCurrentEditable && !spotDi
 assert.match(stages, /claimFormSignature\(form\) !== baselineRef.current/);
 assert.match(stages, /onClick=\{cancelStage\}/);
 assert.doesNotMatch(stages, /disabled=\{spotSubmitting\}[\s\S]{0,80}onClick=\{cancelStage\}/);
-assert.match(claimIntimation, /disabled=\{isPending \|\| \(!allowStageAdvance && !detailsDirty\)\}/);
+assert.match(claimIntimation, /disabled=\{isPending \|\| \(!allowStageAdvance && !detailsDirty && !showClaimNumberPrompt\)\}/, "Completed claims stay save-only and require edits unless a missing internal insurer claim number needs the existing prompt.");
 assert.match(claimIntimation, /if \(!allowStageAdvance \|\| !dirtyDetailFieldsRef.current.size\) return/);
 console.log("Completed Operations PDF parity, save-only dirty state and Cancel navigation contracts passed.");
