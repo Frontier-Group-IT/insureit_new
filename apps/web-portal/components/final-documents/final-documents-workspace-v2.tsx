@@ -74,6 +74,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
   const [verificationLoadError, setVerificationLoadError] = useState("");
   const dirtyDetailFieldsRef = useRef<Set<keyof ClaimIntimationDetails>>(new Set());
   const draftKey = `insureit:operations:final-documents:stage-details:${claimId}`;
+  const [savedDetailsSignature, setSavedDetailsSignature] = useState<string | null>(null);
   const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [autoSaveError, setAutoSaveError] = useState("");
   const lastSavedSignatureRef = useRef("");
@@ -86,6 +87,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
     gate_in_date: "",
     estimate_amount: ""
   });
+  const detailsDirty = savedDetailsSignature !== null && JSON.stringify(details) !== savedDetailsSignature;
   const visibleRows = rows.filter((row) => row.groupIndex === activeTab);
   const missingDetails = requiredStageDetails.filter(([key]) => !details[key].trim());
   const invalidDetail = (key: keyof ClaimIntimationDetails) => validateDetails && missingDetails.some(([missingKey]) => missingKey === key);
@@ -129,6 +131,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
     loadFinalClaimIntimationDetails(claimId).then((detailsResponse) => {
       if (cancelled || !detailsResponse.ok || !detailsResponse.details) return;
       const loadedDetails = detailsResponse.details;
+      setSavedDetailsSignature(JSON.stringify(loadedDetails));
       setDetails((current) => {
         const next = { ...current };
         (Object.keys(loadedDetails) as (keyof ClaimIntimationDetails)[]).forEach((key) => {
@@ -261,6 +264,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
           const response = await saveFinalDealershipDetails(stageDetailsForm(snapshot));
           if (!response.ok) throw new Error(response.message || "Unable to save stage details.");
           lastSavedSignatureRef.current = signature;
+          setSavedDetailsSignature(signature);
           // Only clear the draft that actually reached the server.
           if (JSON.stringify(latestDetailsRef.current) === signature) {
             try { window.sessionStorage.removeItem(draftKey); } catch {}
@@ -339,6 +343,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
         return;
       }
 
+      setSavedDetailsSignature(JSON.stringify(details));
       if (!allowStageAdvance) {
         setPendingAction(null);
         setResult(null);
@@ -470,7 +475,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
           <div className="mt-3 rounded-xl border border-[#E2EAF4] bg-[#FBFCFE] px-4 py-5 text-center text-[11px] font-semibold text-[#68758A]">{verificationLoadError ? "Unable to load documents. Please retry or refresh the claim." : "Loading documents..."}</div>
         )}
 
-        <div className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" disabled={isPending} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
+        <div className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" onClick={() => { try { window.sessionStorage.removeItem(draftKey); } catch {} router.push("/claims"); }} className="rounded-lg border border-[#B9CBE2] bg-white px-4 py-2 text-[12px] font-semibold text-[#174A87]">Cancel</button><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" disabled={isPending || (!allowStageAdvance && !detailsDirty)} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
       </section>
 
       <ClaimStageErrorDialog
