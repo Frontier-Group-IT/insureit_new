@@ -59,12 +59,12 @@ export function CustomerInternalCompletedJourney({
   const selectedStage = INTERNAL_JOURNEY_STAGES.find(stage => stage.key === selectedKey) ?? INTERNAL_JOURNEY_STAGES[0];
   return <div className={allNineCompleted ? "customer-completed-claim-body grid min-w-0 gap-3 lg:grid-cols-[minmax(210px,250px)_minmax(0,1fr)]" : "min-w-0"}>
     {allNineCompleted ? <nav aria-label="Completed claim stages" className="customer-completed-claim-nav min-w-0 rounded-xl border border-[#DCE5F1] bg-white p-3">
-      <h2 className="mb-3 text-[14px] font-bold text-[#132D54]">Claim Stages</h2>
-      <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+      <h2 className="mb-2 text-[14px] font-bold text-[#132D54]">Claim Stages</h2>
+      <ol className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
         {INTERNAL_JOURNEY_STAGES.map(stage => <li key={stage.key} className="min-w-0">
-          <Link prefetch={false} href={{ pathname: `/customer/claims/${encodeURIComponent(claimId)}/stage/${stage.key}`, query: { account: accountId } }} aria-current={selectedStage.key === stage.key ? "page" : undefined} className={`flex min-h-11 items-center gap-2 rounded-md border px-2.5 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#155BAA] ${selectedStage.key === stage.key ? "border-[#BDD2F2] bg-[#E8F0FF]" : "border-transparent bg-[#F5F7FA] hover:bg-[#EDF2FA]"}`}>
+          <Link prefetch={false} href={{ pathname: `/customer/claims/${encodeURIComponent(claimId)}/stage/${stage.key}`, query: { account: accountId } }} aria-current={selectedStage.key === stage.key ? "page" : undefined} className={`flex min-h-9 items-center gap-2 rounded-md border px-2 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#155BAA] ${selectedStage.key === stage.key ? "border-[#BDD2F2] bg-[#E8F0FF]" : "border-transparent bg-[#F5F7FA] hover:bg-[#EDF2FA]"}`}>
             <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#188460] text-white"><Check className="h-3.5 w-3.5" aria-hidden="true"/></span>
-            <span className="min-w-0"><span className="block text-[12px] font-semibold text-[#132D54]">{stage.label}</span><span className="block text-[10px] text-[#536782]">Completed</span></span>
+            <span className="min-w-0"><span className="block text-[12px] font-semibold text-[#132D54]">{stage.label}</span><span className="block text-[10px] leading-tight text-[#188460]">Completed</span></span>
           </Link>
         </li>)}
       </ol>
@@ -91,7 +91,7 @@ export function CustomerInternalCompletedJourney({
         <div className="flex items-center gap-3 px-4 py-3">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#188460] text-white"><Check className="h-4 w-4"/></span>
           <span className="min-w-0 flex-1 text-[14px] font-bold text-[#132D54]">{stage.label}</span>
-          {allNineCompleted ? <span className="text-[11px] text-[#536782]">Stage {INTERNAL_JOURNEY_STAGES.findIndex(item => item.key === stage.key) + 1} of {INTERNAL_JOURNEY_STAGES.length} · Completed</span> : null}
+          {allNineCompleted ? <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F7EC] px-2 py-1 text-[11px] font-semibold text-[#188460]"><Check className="h-3 w-3" aria-hidden="true"/>Stage {INTERNAL_JOURNEY_STAGES.findIndex(item => item.key === stage.key) + 1} of {INTERNAL_JOURNEY_STAGES.length} · Completed</span> : null}
           {milestone?.completed_at ? <span className="hidden text-[11px] text-[#536782] sm:inline">{new Date(milestone.completed_at).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric"})}</span> : null}
           {stage.key === "spot_intimation" && !stageTwoLocked ? <Link href={`/customer/spot-intimation?account=${encodeURIComponent(accountId)}&id=${encodeURIComponent(claimId)}&mode=edit`} aria-label="Edit Spot Intimation" title="Edit Spot Intimation" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-transparent text-[#17365D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155BAA]"><Pencil className="h-4 w-4" aria-hidden="true" /></Link> : null}
         </div>
@@ -100,9 +100,9 @@ export function CustomerInternalCompletedJourney({
           {fields.length || extra.length ? <div className="min-w-0">
             <div className={!allNineCompleted && stage.key === "work_approval" ? "min-w-0 overflow-x-auto" : "min-w-0"}>
             <div className={`grid gap-3 ${allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5" : stage.key === "work_approval" ? "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[900px]" : stage.key === "spot_status" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"}`}>
-              {[...fields,...extra].map(([label,value]) => <div key={label} className="min-w-0">
+              {[...fields,...extra].map(([label,value]) => <div key={label} className={`min-w-0 ${allNineCompleted ? "completed-claim-reference-field" : ""}`}>
                 <p className="mb-1 text-[10px] font-semibold uppercase text-[#5673B0]">{label}</p>
-                <div className={allNineCompleted ? "min-w-0 break-words text-[13px] font-medium text-[#18345C]" : "flex min-h-9 items-center rounded-md border border-[#D9E3F0] bg-[#F4F6FA] px-3 py-2 text-[12px] font-medium text-[#18345C] break-words"}>{present(value) ? (allNineCompleted && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split("-").reverse().join("/") : allNineCompleted && /amount$/i.test(label) && (typeof value === "number" || typeof value === "string") && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(Number(value)) : display(value)) : "Not provided"}</div>
+                <div className={allNineCompleted ? "min-w-0 break-words text-[13px] font-bold text-[#18345C]" : "flex min-h-9 items-center rounded-md border border-[#D9E3F0] bg-[#F4F6FA] px-3 py-2 text-[12px] font-medium text-[#18345C] break-words"}>{present(value) ? (allNineCompleted && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split("-").reverse().join("/") : allNineCompleted && /\bamount\b/i.test(label) && (typeof value === "number" || typeof value === "string") && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(Number(value)) : display(value)) : "Not provided"}</div>
               </div>)}
             </div>
             </div>
