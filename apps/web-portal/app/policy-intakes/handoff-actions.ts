@@ -8,6 +8,7 @@ import { certifiedDigitNewJcbProduct } from "@/lib/policy-digit-new-jcb-package-
 import { selectPolicyIntakeCustomerMatch, type PolicyIntakeCustomerIdentityCandidate } from "@/lib/policy-intake-customer-match";
 import { requirePolicyIntakeFinalizer, requirePolicyIntakeReviewer } from "@/lib/policy-intake-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { resolveRmName } from "@/lib/policy-intake-rm-source";
 import { requireCapability } from "@/lib/master-data-server";
 import { requirePolicyCreator } from "@/lib/policy-access-server";
 import { isAutomaticPolicyBooking } from "@/lib/ai-policy-auto-booking-context";
@@ -745,9 +746,12 @@ async function preparePolicyIntakeHandoffInternal(
     ? (verifiedIdentity?.matchedCustomerId??null)
     : await resolveConfirmedIntakeCustomerId(admin,intake.customer_mobile,customerName);
   const intermediaryType=intake.lead_source_type==="posp"?"POSP":intake.lead_source_type==="misp"?"MISP":"SIBL / Partner";
+  // Resolve the active intermediary assignment from master data, not from PDF.
+  // Failed/ambiguous assignments remain blank and block booking diagnostics.
+  const rmSource=verified?await resolveRmName(admin,intake.lead_source_code??"",intake.lead_source_type):null;
   const draft:PolicyIntakeDraft={
     registrationMode:mapped.registrationMode,
-    issuanceDate:verified?(verifiedIssuanceDate||approvedSigningDate):"",rmName:"",intermediaryType,leadSource:intake.lead_source_name,intermediaryCode:intake.lead_source_code??"",businessLine:"Motor",
+    issuanceDate:verified?(verifiedIssuanceDate||approvedSigningDate):"",rmName:rmSource?.ok?rmSource.rmName:"",intermediaryType,leadSource:intake.lead_source_name,intermediaryCode:intake.lead_source_code??"",businessLine:"Motor",
     registrationNo:mapped.next.registrationNo,insuredName:customerName,phoneNo:intake.customer_mobile,vehicleClass:mapped.next.vehicleClass,make:mapped.next.make,model:mapped.next.model,fuelType:mapped.next.fuelType,capacity:mapped.next.capacity,manufacturingYear:mapped.next.manufacturingYear,chassisNo:mapped.next.chassisNo,engineNo:mapped.next.engineNo,rtoState:mapped.next.rtoState,rtoName:mapped.next.rtoName,
     policyProduct:certifiedDigitPackage||mapped.next.policyProduct,idv:mapped.next.idv,
     od:verifiedPremium?.od??mapped.next.od,
@@ -804,7 +808,7 @@ Third Party period: ${tpStart||"unavailable"} to ${tpExpiry||"unavailable"}. ${v
     // legacy drafts, so correcting the issue date simply exposed another
     // booking error. Complete ONLY blank fields from this reverified PDF.
     const fillable:(keyof PolicyIntakeDraft)[]=[
-      "insuredName","vehicleClass","make","model","fuelType","capacity",
+      "rmName","insuredName","vehicleClass","make","model","fuelType","capacity",
       "rtoState","rtoName","policyProduct","manufacturingYear","issuanceDate",
       "registrationNo","chassisNo","engineNo","policyNo","insurerId",
       "validFrom","validUpto","tpValidUpto","idv","od","addOnPremium","tp","cpa",
