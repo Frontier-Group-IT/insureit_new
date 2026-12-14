@@ -16,9 +16,6 @@ export function CustomerClaimSavedVoiceNotes({ documents, accountId, claimId, al
   return <div className={compact ? "min-w-0 flex-[1_1_240px] space-y-1" : "mt-3 space-y-2"} aria-label="Uploaded voice notes">
     {audioDocs.map(file => <div key={file.id} className={`flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-[#D8E4F0] bg-[#F8FAFC] ${compact ? "px-2 py-1" : "px-3 py-2"}`}>
       <div className="min-w-0 flex-1">
-        <p className="mb-1 truncate text-[11px] font-semibold text-[#18345C]" title={file.file_name || "Voice note"}>
-          {file.file_name || "Voice note"}
-        </p>
         <audio controls preload="metadata" className="h-9 w-full max-w-[360px]" onLoadedMetadata={event => { const audio = event.currentTarget; if (audio.duration === Infinity && audio.paused) { const restore = () => { if (!Number.isFinite(audio.duration)) return; audio.removeEventListener("durationchange", restore); if (audio.paused) audio.currentTime = 0; }; audio.addEventListener("durationchange", restore); try { audio.currentTime = Number.MAX_SAFE_INTEGER; } catch { audio.removeEventListener("durationchange", restore); } } }}
           aria-label={file.file_name || "Uploaded voice note"}
           src={`/customer/claim-documents/${encodeURIComponent(file.id)}/open?account=${encodeURIComponent(accountId)}&claim=${encodeURIComponent(claimId)}`}/>
