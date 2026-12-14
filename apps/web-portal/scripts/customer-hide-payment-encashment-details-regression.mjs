@@ -61,3 +61,16 @@ for (const name of ["body","nav","panel","stage","details"]) assert.ok(completed
 assert.ok(layoutCss.includes(".customer-navigation-content:has(.customer-completed-claim-page) { height:100dvh; }"));
 assert.ok(layoutCss.includes(".customer-completed-claim-details { flex:1 1 0; min-height:0; overflow-y:auto; }"));
 assert.ok(layoutCss.includes("@media (min-width:1024px) and (min-height:650px)"));
+
+// Completed-only reference header retains saved values and existing artwork.
+assert.ok(header.includes('const completedReference = allNineCompleted && Boolean(completedFinancialSummary)'));
+assert.ok(header.includes('completedFinancialSummary?.claimNumber'));
+assert.ok(stagePage.includes('estimate: milestoneAmount("claim_intimation", "estimate_amount")'));
+assert.ok(stagePage.includes('claimNumber: claim.insurer_claim_no?.trim() || null'));
+assert.ok(header.includes('Track your claim progress'));
+assert.ok(header.includes('h-10 w-10 shrink-0 place-items-center rounded-full'));
+assert.ok(header.includes('xl:grid-cols-4'));
+assert.ok(header.includes('/assets/customer-3d-icons/claims.png'));
+assert.ok(header.includes('CustomerClaimLogo'));
+assert.ok(layoutCss.includes('.completed-claim-reference-header'));
+assert.ok(layoutCss.includes('.completed-claim-reference-field:not(:nth-child(5n))'));
