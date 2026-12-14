@@ -1,6 +1,10 @@
+- **2026-12-14 — PR #5903 synchronization:** Prior Web Portal CI passed. Preserve five-column and full-height completed Customer Claim Journey changes alongside concurrent audio improvements on main; fresh CI required before authorized merge. Authenticated browser QA pending; production deployment not authorized.
+
 - **2026-12-14 — Completed Customer Claim Journey full-height panel:** PR #5903 extends the five-column completed internal layout to the available desktop viewport using the existing customer shell flex sizing, with independent scroll for long stage content and navigation. Header, alerts, field rows and mobile document scrolling remain natural; partial and external journeys unchanged. Regression extended; CI and authenticated visual QA pending. No database, merge or deployment changes.
 
 - **2026-12-14 — Customer completed Claim Journey five-column details:** all-nine-completed internal Customer Web stage details now use one column on narrow screens, two at small widths and five at extra-large desktop widths. Partial claims, header, stage navigation, documents and permissions unchanged. Existing regression extended; CI and authenticated visual QA pending. No DB, merge or deployment changes.
+
+- **2026-12-14 — Operations saved Audio compact row:** branch `fix/operations-audio-single-row-20261214` removes outer card and heading for one saved Operations Audio file, appends existing microphone and Verify/Reverify controls after the three file actions, keeps playback underneath and recording draft/footer available. Multiple-file category grouping and empty uploader unchanged, actions wrap on narrow screens. Applies to Internal/External Operations only; no database changes. CI and authenticated browser QA pending.
 
 - **2026-12-14 — PR #5900 synchronization:** Preserve latest main claim header changes and all Operations full-width/stacked Audio changes; reconcile documentation histories. Merge authorized; fresh CI and authenticated browser QA pending.
 
