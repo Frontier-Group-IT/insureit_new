@@ -1,8 +1,11 @@
+"use client";
+
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import Link from "next/link";
 import { CarFront } from "lucide-react";
-import type { ReactNode } from "react";
+import { startTransition, useRef, useState, type ReactNode } from "react";
 import headerStyles from "./claim-journey-header.module.css";
 import { OperationsClaimStageOneAttachments } from "@/components/claim-manager/operations-claim-stage-one-attachments";
 import { BulkDocumentVerificationGroup, type BulkDocumentGroupItem } from "./bulk-document-verification-group";
@@ -10,8 +13,9 @@ import { ReusePolicyCopyButton } from "./reuse-policy-copy-button";
 import { SurveyDoneButton } from "./survey-done-button";
 import { SurveyorDeputationForm } from "./surveyor-deputation-form";
 import { FinalizeInitialDocumentVerificationButton } from "./finalize-initial-document-verification-button";
-import { classifySpotSurveyAttachmentForm } from "@/app/claims/[id]/spot-survey-actions";
+import { classifySpotSurveyAttachmentFast } from "@/app/claims/[id]/spot-survey-actions";
 import { ClassifySubmitButton } from "./classify-submit-button";
+import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { DeleteUnclassifiedDocumentButton } from "./delete-unclassified-document-button";
 import { UnclassifiedDocumentsDialog } from "./unclassified-documents-dialog";
 import type { InternalSpotIntimationDetails } from "@/lib/internal-spot-intimation";
@@ -94,10 +98,45 @@ export function SpotClaimHeader({ claim, heading = "Operations claim journey", h
 }
 
 export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false, inlineStageOneAttachments = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean; inlineStageOneAttachments?: boolean }) {
-  const allItems = buildDocumentItems(documents);
+  const router = useRouter();
+  const lock = useRef(false);
+  const [pendingDocumentId, setPendingDocumentId] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<{ claimId: string; categories: Record<string, string> }>({ claimId: claim.id, categories: {} });
+  const [classificationError, setClassificationError] = useState<string | null>(null);
+  const categories = confirmed.claimId === claim.id ? confirmed.categories : {};
+  // Only overlay confirmed changes while the server snapshot still has the old category.
+  const currentDocuments = documents.map(document => {
+    const category = categories[document.id];
+    return category && (isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document")
+      ? { ...document, document_type: category } : document;
+  });
+  async function classify(formData: FormData) {
+    if (lock.current) return;
+    const documentId = String(formData.get("documentId") ?? "");
+    lock.current = true;
+    setPendingDocumentId(documentId);
+    setClassificationError(null);
+    try {
+      const result = await classifySpotSurveyAttachmentFast(formData);
+      if (!result.ok || !result.documentType) {
+        setClassificationError(result.message || "Classification failed. Please try again.");
+        return;
+      }
+      const category = result.documentType;
+      setConfirmed(previous => ({ claimId: claim.id, categories: { ...(previous.claimId === claim.id ? previous.categories : {}), [documentId]: category } }));
+      if (result.auditWarning) setClassificationError(result.auditWarning);
+      startTransition(() => router.refresh());
+    } catch {
+      setClassificationError("Unable to confirm classification. Refresh the claim before retrying.");
+    } finally {
+      lock.current = false;
+      setPendingDocumentId(null);
+    }
+  }
+  const allItems = buildDocumentItems(currentDocuments);
   const audioItem = allItems.find(item=>item.key==="audio");
   const items = inlineStageOneAttachments ? allItems.filter(item=>item.key!=="audio").sort((a,b)=>Number(b.documents.length>0)-Number(a.documents.length>0)) : allItems;
-  const unclassifiedAttachments = documents.filter((document) =>
+  const unclassifiedAttachments = currentDocuments.filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
   const reuploadCount = reuploadPendingCount(Array.from(new Map(allItems.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));
@@ -112,11 +151,12 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
     <div className="mx-auto max-w-[1440px] space-y-2 pb-4">
       {showContext ? <SpotClaimHeader claim={claim} /> : null}
       {showSpotDetails ? <SpotSurveyDetailsPanel driverName={driverName} driverMobile={driverMobile} lossLocation={lossLocation} /> : null}
+      <ClaimStageErrorDialog message={classificationError} onClose={() => setClassificationError(null)} title="Document classification" />
       <section data-claim-document-verification="true" className="rounded-2xl border border-[#DFE8F4] bg-white px-4 py-3 shadow-[0_10px_24px_rgba(7,29,73,0.04)]">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#071D49]">Document Verification</h2>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            {unclassifiedAttachments.length ? <UnclassifiedDocumentsDialog count={unclassifiedAttachments.length}><UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} /></UnclassifiedDocumentsDialog> : null}
+            {unclassifiedAttachments.length ? <UnclassifiedDocumentsDialog count={unclassifiedAttachments.length}><UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} onClassify={classify} pendingDocumentId={pendingDocumentId} /></UnclassifiedDocumentsDialog> : null}
             {reuploadCount > 0 ? <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-red-700">Re-upload Pending {reuploadCount}</div> : null}
             <div className="flex items-center gap-1.5 rounded-lg bg-[#F4F7FC] px-2.5 py-1.5">
               <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#68758A]">Documents Verified</span>
@@ -127,7 +167,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
         </div>
-        {inlineStageOneAttachments ? <OperationsClaimStageOneAttachments claimId={claim.id} savedVoiceCount={audioItem?.documents.length ?? 0} bulkContent={unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments}/> : null} voiceGroup={audioItem ? { item: audioItem, claim, verifications } : undefined} /> : null}
+        {inlineStageOneAttachments ? <OperationsClaimStageOneAttachments claimId={claim.id} savedVoiceCount={audioItem?.documents.length ?? 0} bulkContent={unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} onClassify={classify} pendingDocumentId={pendingDocumentId}/> : null} voiceGroup={audioItem ? { item: audioItem, claim, verifications } : undefined} /> : null}
         {allDocumentsVerified ? (
           claim.current_status === "Surveyor Appointed" ? <SurveyorAssignedNotice claimId={claim.id} details={surveyorDetails} /> :
           claim.current_status === "Initial Documents Verified" || claim.current_status === "Claim Intimated" ? <SurveyorDeputationForm claimId={claim.id} /> :
@@ -242,21 +282,21 @@ function StripDetail({ icon, label, value, href, isLocation = false }: { icon: s
   return <div className={className}>{content}</div>;
 }
 
-function UnclassifiedAttachments({ claimId, documents }: { claimId: string; documents: SpotSurveyDocument[] }) {
+function UnclassifiedAttachments({ claimId, documents, onClassify, pendingDocumentId }: { claimId: string; documents: SpotSurveyDocument[]; onClassify: (data: FormData) => Promise<void>; pendingDocumentId: string | null }) {
   const categories = ["Accident Photo", "Accident Video", "RC Copy", "Insurance Copy", "Driver Licence", "GR / Load Bill"];
   return (
     <div className="space-y-2">
         {documents.map((document) => (
-          <form key={document.id} action={classifySpotSurveyAttachmentForm} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg border border-amber-100 bg-white px-3 py-2 sm:grid-cols-[minmax(0,1fr)_136px_auto_auto]">
+          <form key={document.id} onSubmit={event => { event.preventDefault(); if (pendingDocumentId === null) void onClassify(new FormData(event.currentTarget)); }} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg border border-amber-100 bg-white px-3 py-2 sm:grid-cols-[minmax(0,1fr)_136px_auto_auto]">
             {document.signedUrl ? <Link href={document.signedUrl} target="_blank" rel="noopener noreferrer" title={document.file_name} className="col-span-3 min-w-0 truncate text-[12px] sm:col-span-1 font-semibold text-[#174EA6] underline-offset-2 hover:underline focus-visible:underline">{document.file_name}</Link> : <span className="col-span-3 min-w-0 truncate text-[12px] sm:col-span-1 font-semibold text-[#071D49]">{document.file_name}</span>}
             <input type="hidden" name="claimId" value={claimId} />
             <input type="hidden" name="documentId" value={document.id} />
-            <select name="documentType" defaultValue="" required className="h-8 w-full min-w-0 rounded-md border border-[#B8C5D6] bg-white px-2 text-[11px] font-medium text-[#071D49]">
+            <select name="documentType" defaultValue="" required disabled={pendingDocumentId !== null} className="h-8 w-full min-w-0 rounded-md border border-[#B8C5D6] bg-white px-2 text-[11px] font-medium text-[#071D49]">
               <option value="" disabled>Assign category</option>
               {categories.map((category) => <option key={category} value={category}>{category}</option>)}
             </select>
-            <ClassifySubmitButton />
-            <DeleteUnclassifiedDocumentButton claimId={claimId} documentId={document.id} fileName={document.file_name} />
+            <ClassifySubmitButton pendingOverride={pendingDocumentId === document.id} disabled={pendingDocumentId !== null} />
+            <DeleteUnclassifiedDocumentButton claimId={claimId} documentId={document.id} fileName={document.file_name} disabled={pendingDocumentId !== null} />
           </form>
         ))}
     </div>

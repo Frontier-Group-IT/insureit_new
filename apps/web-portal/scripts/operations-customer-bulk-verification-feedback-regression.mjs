@@ -13,7 +13,7 @@ const legacyVerificationModal = read("../components/spot-survey/document-verific
 
 // Customer-uploaded Other Document files are visible and can be explicitly categorized.
 // Classification does not bypass document verification or expand categories/permissions.
-assert.match(spot, /const unclassifiedAttachments = documents\.filter/, "Customer and Operations uploads share one classification list.");
+assert.match(spot, /const unclassifiedAttachments = currentDocuments\.filter/, "Customer and Operations uploads share one classification list.");
 assert.match(spot, /document_type\?\.trim\(\)\.toLowerCase\(\) === "other document"/);
 assert.match(spot, /<UnclassifiedAttachments claimId=\{claim\.id\} documents=\{unclassifiedAttachments\}/, "Only the combined classification section renders.");
 assert.doesNotMatch(spot, /title="Customer Multiple Documents"/, "Do not show a second customer-only section.");
@@ -26,7 +26,7 @@ assert.doesNotMatch(spot, />Preview<\/Link>/, "Remove redundant Preview text.");
 assert.match(spot, /<DeleteUnclassifiedDocumentButton claimId=\{claimId\} documentId=\{document\.id\} fileName=\{document\.file_name\}/, "Every unclassified row must have its own delete control.");
 const deletion = read("../components/spot-survey/delete-unclassified-document-button.tsx");
 assert.doesNotMatch(deletion, /window\.confirm\(/, "Unclassified deletion must not show a browser-native popup.");
-assert.match(deletion, /<ClaimDocumentDeleteConfirmation filename=\{fileName\} pending=\{pending\}/, "Require the existing styled confirmation dialog before deleting.");
+assert.match(deletion, /<ClaimDocumentDeleteConfirmation filename=\{fileName\} pending=\{pending \|\| disabled\}/, "Require the existing styled confirmation dialog before deleting.");
 assert.match(deletion, /onConfirm=\{removeDocument\}/, "Only confirmation may invoke the delete action.");
 assert.match(deletion, /deleteVerifiedSpotSurveyDocument\(claimId, documentId\)/, "Use existing scoped deletion action.");
 assert.match(deletion, /type="button"/, "Delete must not accidentally submit classification form.");

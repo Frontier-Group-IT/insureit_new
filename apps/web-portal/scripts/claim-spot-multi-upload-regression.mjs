@@ -48,7 +48,7 @@ assert.match(unclassifiedDialog, /role="dialog" aria-modal="true"/, "Operations 
 assert.match(unclassifiedDialog, /motion-safe:animate-pulse/, "Unclassified Documents matches the Verify attention pulse and respects reduced-motion preferences.");
 assert.match(unclassifiedDialog, /ring-1 ring-red-300 shadow-\[0_0_12px_rgba\(239,68,68,0\.28\)\]/, "Unclassified Documents uses the same red attention ring and glow as Verify.");
 assert.match(unclassifiedDialog, /\{count\} file/, "File count must remain visible in the classification popup.");
-assert.match(workspace, /<form key=\{document\.id\} action=\{classifySpotSurveyAttachmentForm\}/, "Expanding must preserve exact-file classification.");
+assert.match(workspace, /<form key=\{document\.id\} onSubmit=\{event => \{ event\.preventDefault\(\); if \(pendingDocumentId === null\) void onClassify\(new FormData\(event\.currentTarget\)\);/, "Expanding must preserve exact-file classification.");
 assert.match(workspace, /<DeleteUnclassifiedDocumentButton claimId=\{claimId\} documentId=\{document\.id\}/, "Expanding must preserve document delete actions.");
 assert.match(workspace, /<section data-claim-document-verification="true"/, "Main Operations Document Verification must remain permanently expanded.");
 assert.doesNotMatch(workspace, /<details data-claim-document-verification="true"/, "Never collapse the main verification grid.");
@@ -230,9 +230,12 @@ assert.match(headerCss, /\.header\s*\{[^}]*border: 0;/s, "Operations claim heade
 assert.match(bulkVerificationGroup, /motionStyles\.card/, "Document groups must use motion styling");
 assert.match(motionCss, /prefers-reduced-motion: reduce/, "Document animation must respect reduced-motion preference");
 assert.doesNotMatch(unclassifiedDeleteButton, /window\.confirm\(/, "Unclassified delete must not use the browser-native confirmation.");
-assert.match(unclassifiedDeleteButton, /<ClaimDocumentDeleteConfirmation filename=\{fileName\} pending=\{pending\}/, "Unclassified document delete must reuse the shared confirmation modal.");
+assert.match(unclassifiedDeleteButton, /<ClaimDocumentDeleteConfirmation filename=\{fileName\} pending=\{pending \|\| disabled\}/, "Unclassified document delete must reuse the shared confirmation modal.");
 assert.match(unclassifiedDeleteButton, /onConfirm=\{removeDocument\}/, "Document deletion must only occur after modal confirmation.");
 assert.match(unclassifiedDeleteButton, /deleteVerifiedSpotSurveyDocument\(claimId, documentId\)/, "Preserve exact claim/document-scoped deletion action.");
 assert.match(sharedDeleteConfirmation, /Delete Document\?/, "Shared dialog must retain the approved title.");
 assert.match(sharedDeleteConfirmation, /role="alertdialog"/, "Shared dialog must retain accessible confirmation semantics.");
 console.log("Claim spot upload, scoped Partner authorization, bulk verification, direct storage, exact replacement and insurance validity regression passed.");
+
+assert.match(workspace, /<input type="hidden" name="documentId" value=\{document\.id\}/, "Keep exact document identity in each submitted form");
+assert.match(workspace, /await classifySpotSurveyAttachmentFast\(formData\)/, "Use authorized fast classification action");
