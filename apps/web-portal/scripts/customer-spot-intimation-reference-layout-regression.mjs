@@ -56,5 +56,5 @@ assert(saveForm.indexOf("{evidence}") < saveForm.indexOf('form="customer-spot-in
 assert(!saveForm.includes("{activity}"), "Customer Spot Intimation must not render Activity Status");
 assert(evidence.includes("lg:grid-cols-2 lg:items-start"),"Equal desktop columns in compact evidence");
 assert(!page.includes("StandardActivityStatusCard"), "Customer Spot Intimation must not render Activity Status");
-const customerStagePage = fs.readFileSync("app/customer/(protected)/claims/[id]/stage/[stage]/page.tsx","utf8");
+const customerStagePage = fs.readFileSync(new URL('../app/customer/(protected)/claims/[id]/stage/[stage]/page.tsx', import.meta.url), 'utf8');
 assert(!customerStagePage.includes("StandardActivityStatusCard"), "Customer claim stage must not render Activity Status");
