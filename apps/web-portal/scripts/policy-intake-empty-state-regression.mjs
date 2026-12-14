@@ -4,8 +4,8 @@ const page = readFileSync(new URL("../components/policy-intake-workspace.tsx", i
 const empty = readFileSync(new URL("../components/policy-intake-empty-state.tsx", import.meta.url), "utf8");
 const shared = readFileSync(new URL("../components/shared/register-empty-state.tsx", import.meta.url), "utf8");
 assert.ok(page.includes('import { PolicyIntakeEmptyState } from "@/components/policy-intake-empty-state"'));
-assert.equal(page.split('!pageRows.length ? <PolicyIntakeEmptyState />').length-1,1,"Mobile empty rows must use illustrated placeholder");
-assert.match(page,/!pageRows\.length \? <div className="flex flex-1 flex-col justify-center"><PolicyIntakeEmptyState \/><\/div>/,"Desktop empty state must appear below table headings");
+assert.equal(page.split('<PolicyIntakeEmptyState />').length-1,1,"Use one illustrated empty state at every viewport");
+assert.match(page,/!pageRows\.length \? <div className="flex flex-1 flex-col justify-center"><PolicyIntakeEmptyState \/><\/div>/,"Table empty state must appear below table headings");
 assert.ok(page.includes('<thead className="sticky top-0'),"Keep desktop table headings");
 assert.ok(page.includes('<RegisterPagination'),"Keep pagination");
 assert.ok(page.includes('flex w-full min-w-0 min-h-[calc(100dvh-140px)]'), "Queue section must fill available width and tall viewport");
