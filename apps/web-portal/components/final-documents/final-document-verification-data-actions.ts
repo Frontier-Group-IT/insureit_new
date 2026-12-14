@@ -22,6 +22,7 @@ export type FinalVerificationDocument = {
   verification_status: "pending" | "verified" | "rejected";
   rejection_reason: string | null;
   created_at: string | null;
+  replacement_at?: string | null;
   signedUrl: string;
 };
 
@@ -71,7 +72,7 @@ export async function loadFinalDocumentVerificationData(claimId: string): Promis
     }
 
     const [{ data: documents, error: documentsError }, { data: verifications, error: verificationsError }] = await Promise.all([
-      admin.from("claim_documents").select("id, document_type, file_name, verification_status, rejection_reason, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<Array<Omit<FinalVerificationDocument, "signedUrl">>>(),
+      admin.from("claim_documents").select("id, document_type, file_name, verification_status, rejection_reason, created_at, replacement_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<Array<Omit<FinalVerificationDocument, "signedUrl">>>(),
       admin.from("claim_document_verifications").select("id, claim_id, document_id, document_type, verification_type, incident_date, is_valid, invalid_reason, details, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<FinalVerificationRow[]>(),
     ]);
     if (documentsError) throw new Error(documentsError.message);
@@ -82,7 +83,10 @@ export async function loadFinalDocumentVerificationData(claimId: string): Promis
       data: {
         claim: { id: claim.id, customer_id: claim.customer_id, accident_at: claim.accident_at, policies: policyDates },
         documents: (documents ?? []).map((document) => ({ ...document, file_name: document.file_name || "Unnamed claim document", signedUrl: `/claim-documents/${document.id}/open` })),
-        verifications: verifications ?? [],
+        verifications: (verifications ?? []).filter(row => {
+          const replacedAt = documents?.find(document => document.id === row.document_id)?.replacement_at;
+          return !replacedAt || Date.parse(row.created_at) >= Date.parse(replacedAt);
+        }),
       },
     };
   } catch (error) {

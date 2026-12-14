@@ -73,3 +73,25 @@ assert.match(action, /Completed claims accept only replacement of an unverified 
 assert.match(action, /replacementDocumentId/, "Only the selected pending bill can authorize replacement on a completed claim.");
 assert.doesNotMatch(stagePage, /update\(\{\s*current_status/, "Navigation must not modify claim completion.");
 console.log("Customer Portal re-upload warning, exact-document navigation, and server guard contracts passed");
+
+const migration = read("../../../supabase/migrations/20261214080000_exact_customer_claim_document_replacement.sql");
+const operationsPage = read("../app/claims/[id]/page.tsx");
+const finalLoader = read("../components/final-documents/final-document-verification-data-actions.ts");
+assert.match(resolver, /documentId: string/);
+assert.match(resolver, /seenDocuments\.has\(documentId\)/);
+assert.doesNotMatch(resolver, /documents\.filter\(doc => doc\.id !== original\.id/, "Do not guess replacements by category.");
+assert.equal((action.match(/db\.rpc\("replace_customer_claim_requested_document"/g) ?? []).length, 2, "Normal and signed-video replacements both use exact-record RPC.");
+assert.match(action, /replacementRequest && files\.length !== 1/);
+assert.match(action, /requestId && !replacementRequest/);
+assert.match(migration, /for update/i);
+assert.match(migration, /v_old\.verification_status <> 'rejected'/);
+assert.match(migration, /metadata->>'document_id'=p_document_id::text/);
+assert.match(migration, /update public\.claim_documents set/);
+assert.doesNotMatch(migration, /insert into public\.claim_documents/i);
+assert.match(migration, /verification_status='pending', rejection_reason=null, verified_by=null, verified_at=null/);
+assert.match(migration, /previous_storage_path/);
+assert.match(migration, /revoke all[\s\S]*?from public, anon, authenticated/);
+assert.match(operationsPage, /Date\.parse\(row\.created_at\) >= Date\.parse\(replacedAt\)/);
+assert.match(finalLoader, /Date\.parse\(row\.created_at\) >= Date\.parse\(replacedAt\)/);
+assert.match(bill, /replacingDocumentId !== result\.uploaded\.id/);
+console.log("Exact document replacement and history isolation source contracts passed");

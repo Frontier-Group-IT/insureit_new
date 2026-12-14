@@ -69,12 +69,12 @@ export function CustomerClaimCompactDocument({label,type,documents,accountId,cla
   const [recentUploads,setRecentUploads]=useState<CustomerClaimFile[]>([]);
   const [deletedIds,setDeletedIds]=useState<string[]>([]);
   const [errorNotice,setErrorNotice]=useState<string|null>(null);
-  const shownUploadId=useRef<string|null>(null);
+  const shownUploadId=useRef<CustomerClaimFile|null>(null);
   useEffect(()=>{if(uploadState.error)setErrorNotice(uploadState.error);},[uploadState.error]);
   useEffect(()=>{
-    if(uploadState.uploaded && !uploadState.error && shownUploadId.current!==uploadState.uploaded.id){
-      shownUploadId.current=uploadState.uploaded.id;
-      setRecentUploads(current=>current.some(doc=>doc.id===uploadState.uploaded!.id)?current:[uploadState.uploaded!,...current]);
+    if(uploadState.uploaded && !uploadState.error && shownUploadId.current!==uploadState.uploaded){
+      shownUploadId.current=uploadState.uploaded;
+      setRecentUploads(current=>[uploadState.uploaded!,...current.filter(doc=>doc.id!==uploadState.uploaded!.id)]);
       if(input.current)input.current.value="";
       router.refresh(); // Sync the consolidated uploaded-document count after a category upload.
     }
