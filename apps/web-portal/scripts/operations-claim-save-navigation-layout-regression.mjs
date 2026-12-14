@@ -97,3 +97,23 @@ assert.ok(stages.includes('className="rounded-xl border border-[#D9E6F7] bg-whit
 assert.ok(stages.includes('operations-claim-motion-nav grid grid-cols-9'));
 assert.ok(stages.includes('bg-[#EAF2FF] p-2'), "Keep stage-navigation blue.");
 assert.doesNotMatch(stages,/bg-\[#F8FBFF\] p-[34]/);
+
+const pdfPage = read("app/claims/[id]/page.tsx");
+const pdfRoute = read("app/claims/[id]/download/route.ts");
+const pdfEligibility = read("lib/operations-completed-claim.ts");
+assert.match(pdfPage, /operationsClaimPdfReady\(claim.current_status, pdfMilestones/);
+assert.match(pdfRoute, /operationsClaimPdfReady\(claim.current_status, milestones, history\)/);
+assert.match(pdfRoute, /canAccessCustomer\(profile.id, profile.role, claim.customer_id, "view_claims"\)/);
+assert.match(pdfEligibility, /if \(!\["Claim Complete", "Settled", "Closed"\].includes\(status\)\) return false/);
+assert.match(pdfEligibility, /if \(conflicting\) return false/);
+assert.match(pdfEligibility, /completed.has\(stage.key\) \|\| recorded.has\(stage.key\)/);
+assert.match(pdfRoute, /legacyPdfStageFields\(row.details\)/);
+assert.match(heading, /\{headerActions\}[\s\S]*?href="\/claims"[^\n]*>Back/);
+assert.match(stages, /disabled=\{trackChanges && selectedSaveOnly && !formDirty\}/);
+assert.match(stages, /disabled=\{trackChanges && !spotCurrentEditable && !spotDirty\}/);
+assert.match(stages, /claimFormSignature\(form\) !== baselineRef.current/);
+assert.match(stages, /onClick=\{cancelStage\}/);
+assert.doesNotMatch(stages, /disabled=\{spotSubmitting\}[\s\S]{0,80}onClick=\{cancelStage\}/);
+assert.match(claimIntimation, /disabled=\{isPending \|\| \(!allowStageAdvance && !detailsDirty\)\}/);
+assert.match(claimIntimation, /if \(!allowStageAdvance \|\| !dirtyDetailFieldsRef.current.size\) return/);
+console.log("Completed Operations PDF parity, save-only dirty state and Cancel navigation contracts passed.");

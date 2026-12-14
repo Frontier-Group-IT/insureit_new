@@ -463,6 +463,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-14 — Operations completed claim PDF and save controls:** branch `fix/operations-claim-completed-pdf-save-cancel-20261214`. SIBL/1164 verified read-only: terminal Claim Complete, all nine stage keys in history, only spot_status milestone. Header and authorized PDF endpoint share strict legacy fallback (terminal status + all stages evidenced + no contradictory milestone); legacy PDF particulars allowlisted. Cancel beside save returns to register, completed/save-only forms gate save on changed values, active advancement remains available, completed Stage 3 no longer autosaves; active Stage 3 autosave retained. No DB mutations, native builds or deployments. CI and authenticated interaction QA pending.
+
+
 - **2026-12-14 — Customer claim re-upload warning border:** branch `fix/customer-claim-reupload-yellow-border-20261214` gives action-required notice a uniform 1px yellow `#EAB308` border on all sides, retaining white background and rounded corners. Awaiting-verification blue border and replacement workflow unchanged. Visual QA and CI pending; no database, native, merge or deployment changes.
 
 

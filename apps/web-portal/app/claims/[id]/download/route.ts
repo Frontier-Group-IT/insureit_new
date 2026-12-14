@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
+import { legacyPdfStageFields, operationsClaimPdfReady } from "@/lib/operations-completed-claim";
 import { requireCapability } from "@/lib/master-data-server";
 import { canAccessCustomer } from "@/lib/employee-access-scope";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -20,15 +20,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!(await canAccessCustomer(profile.id, profile.role, claim.customer_id, "view_claims")))
     return NextResponse.json({ error: "Claim not found." }, { status: 404 });
 
-  const [milestoneResult, documentResult] = await Promise.all([
+  const [milestoneResult, documentResult, historyResult] = await Promise.all([
     admin.from("claim_milestones").select("milestone_key,milestone_status,details").eq("claim_id", claim.id),
     admin.from("claim_documents").select("document_type").eq("claim_id", claim.id),
+    admin.from("claim_stage_details").select("details").eq("claim_id", claim.id).order("created_at", { ascending: false }),
   ]);
-  if (milestoneResult.error || documentResult.error)
+  if (milestoneResult.error || documentResult.error || historyResult.error)
     return NextResponse.json({ error: "Could not verify completed claim stages." }, { status: 503 });
   const milestones = milestoneResult.data ?? [];
-  const completedKeys = new Set(milestones.filter(m => m.milestone_status === "completed" || m.milestone_status === "not_applicable").map(m => m.milestone_key));
-  if (!INTERNAL_JOURNEY_STAGES.every(stage => completedKeys.has(stage.key)))
+  const history = historyResult.data ?? [];
+  if (!operationsClaimPdfReady(claim.current_status, milestones, history))
     return NextResponse.json({ error: "The claim form is available after all nine stages are completed." }, { status: 409 });
 
   const isExternal = claim.policy_service_source === "external" || Boolean(claim.external_policy_id);
@@ -64,7 +65,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     accident_location: claim.accident_location,
   };
   try {
-    return await renderCompletedClaimPdf(detail, milestones.map(milestone => ({
+    return await renderCompletedClaimPdf(detail, [...milestones, ...history.map(row => ({ details: legacyPdfStageFields(row.details) }))].map(milestone => ({
       details: milestone.details && typeof milestone.details === "object" && !Array.isArray(milestone.details)
         ? milestone.details as Record<string, unknown> : null,
     })), documentResult.data ?? [], new URL(request.url).searchParams.get("preview") === "1");
