@@ -80,7 +80,7 @@ export function CustomerClaimMultipleUpload({claimId,accountId,stage,documents,a
       }
       // Successfully registered files are never automatically retried.
       if(complete) {
-        setRecentUploads(previous=>[...confirmed.filter(file=>!previous.some(existing=>existing.id===file.id)),...previous]);
+        setRecentUploads(previous=>[...confirmed,...previous.filter(existing=>!confirmed.some(file=>file.id===existing.id))]);
         // Keep bulk documents collapsed after every successful upload, across Start Claim and all claim journeys.
         setExpanded(false);
         router.refresh();

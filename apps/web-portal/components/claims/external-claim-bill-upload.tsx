@@ -54,8 +54,8 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
           form.set("file", file);
           const result = await uploadCustomerClaimDocument({ error: null }, form);
           if (result.error) throw new Error(result.error);
-          if (result.uploaded) setRecent(previous => [result.uploaded!, ...previous]);
-          if (replacingDocumentId && result.uploaded) {
+          if (result.uploaded) setRecent(previous => [result.uploaded!, ...previous.filter(doc => doc.id !== result.uploaded!.id)]);
+          if (replacingDocumentId && result.uploaded && replacingDocumentId !== result.uploaded.id) {
             const removed = await deleteCustomerClaimStageDocument(accountId, claimId, replacingDocumentId, "billing");
             if (removed.ok) setDeletedIds(previous => [...previous, replacingDocumentId]);
             else setMessage("New bill uploaded, but the previous bill could not be removed. " + removed.message);
