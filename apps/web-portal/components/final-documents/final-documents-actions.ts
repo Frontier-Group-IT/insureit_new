@@ -2,6 +2,7 @@
 
 import { matchesClaimIntimationDocument } from "@insureit/claim-journey";
 import { revalidatePath } from "next/cache";
+import { operationsClaimPdfReady } from "@/lib/operations-completed-claim";
 import { requireClaimWorkflowAccess } from "@/lib/claim-workflow-access";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -146,24 +147,33 @@ export async function saveOperationsInsurerClaimNumber(formData: FormData): Prom
     const claimNumber = clean(formData.get("insurer_claim_no"));
     if (!claimId) throw new Error("Missing claim id.");
     if (!claimNumber || claimNumber.length > 120) throw new Error("Enter a valid insurer claim number (up to 120 characters).");
-    const { supabase } = await requireClaimWorkflowAccess(claimId, "You do not have permission to update this claim.");
+    const { supabase, isPartner } = await requireClaimWorkflowAccess(claimId, "You do not have permission to update this claim.");
+    const completedHeader = formData.get("completedHeader") === "1";
+    if (completedHeader && isPartner) throw new Error("You do not have permission to update this claim.");
     const { data: claim, error: readError } = await supabase
       .from("claims")
-      .select("id, insurer_claim_no, policy_service_source")
+      .select("id, insurer_claim_no, policy_service_source, current_status")
       .eq("id", claimId)
-      .single<{ id: string; insurer_claim_no: string | null; policy_service_source: string | null }>();
+      .single<{ id: string; insurer_claim_no: string | null; policy_service_source: string | null; current_status: string }>();
     if (readError || !claim) throw new Error(readError?.message ?? "Claim not found.");
-    if (claim.policy_service_source === "external") throw new Error("This action is only available for Internal Claims.");
+    if (completedHeader) {
+      const [milestones, history] = await Promise.all([
+        supabase.from("claim_milestones").select("milestone_key,milestone_status").eq("claim_id", claimId),
+        supabase.from("claim_stage_details").select("details").eq("claim_id", claimId),
+      ]);
+      if (milestones.error || history.error || !operationsClaimPdfReady(claim.current_status, milestones.data ?? [], history.data ?? [])) throw new Error("Complete all nine claim stages before adding the claim number here.");
+    } else if (claim.policy_service_source === "external") throw new Error("This action is only available for Internal Claims.");
     if (claim.insurer_claim_no?.trim()) throw new Error("An insurer claim number is already recorded. Refresh to view it.");
-    const { data: updated, error } = await supabase.from("claims")
+    let update = supabase.from("claims")
       .update({ insurer_claim_no: claimNumber })
-      .eq("id", claimId)
-      .is("insurer_claim_no", null)
-      .select("id")
+      .eq("id", claimId);
+    update = claim.insurer_claim_no === null ? update.is("insurer_claim_no", null) : update.eq("insurer_claim_no", claim.insurer_claim_no);
+    const { data: updated, error } = await update.select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!updated) throw new Error("The insurer claim number was already updated. Refresh the claim.");
     revalidateClaimPaths(claimId);
+    revalidatePath(`/customer/claims/${claimId}`, "layout");
     return { ok: true, message: "Insurer claim number saved." };
   } catch (error) {
     console.error("saveOperationsInsurerClaimNumber failed", error);
