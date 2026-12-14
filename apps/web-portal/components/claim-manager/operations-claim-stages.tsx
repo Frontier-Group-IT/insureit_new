@@ -17,6 +17,19 @@ import { FormSubmitButton } from "@/components/form-submit-button";
 import { managerTransitions, type ClaimStatus } from "@/lib/claim-workflow";
 import type { InternalSpotIntimationDetails } from "@/lib/internal-spot-intimation";
 
+
+// Compare actual editable values, not action metadata or upload controls.
+function claimFormSignature(form: HTMLFormElement) {
+  const entries: [string, string][] = [];
+  for (const element of Array.from(form.elements)) {
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) || !element.name) continue;
+    if (element instanceof HTMLInputElement && ["hidden", "file", "submit", "button"].includes(element.type)) continue;
+    if (element instanceof HTMLInputElement && ["radio", "checkbox"].includes(element.type) && !element.checked) continue;
+    entries.push([element.name, element.value]);
+  }
+  return JSON.stringify(entries.sort(([a], [b]) => a.localeCompare(b)));
+}
+
 type StageDetail = { stage?: string | null; details: Record<string, unknown> | null; created_at: string };
 type StageField = { name: string; label: string; type?: string };
 type StageFields = Record<string, StageField[]>;
@@ -222,12 +235,32 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
   const [spotSubmitting, setSpotSubmitting] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
+  const stageFormRef = useRef<HTMLFormElement>(null);
+  const baselineRef = useRef<string | null>(null);
+  const [formDirty, setFormDirty] = useState(false);
+  const [spotDirty, setSpotDirty] = useState(false);
+  const trackChanges = !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne;
+  useEffect(() => {
+    const form = stageFormRef.current;
+    baselineRef.current = form ? claimFormSignature(form) : null;
+    setFormDirty(false);
+    setSpotDirty(false);
+  }, [claimId, selected.key]);
+  function updateFormDirty(form: HTMLFormElement) {
+    setFormDirty(baselineRef.current !== null && claimFormSignature(form) !== baselineRef.current);
+  }
+  function cancelStage() {
+    try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
+    setErrorNotice(null);
+    router.push(partnerManagedJourney ? "/partner/claims" : "/claims");
+  }
+
   function synchronizeSubmittedSpotRemark(formData: FormData) {
     if (!operationsSpotRemarks) return;
     const value = formData.get("driver_injury_remarks");
     setSpotRemarkOverride({ claimId, value: typeof value === "string" && formData.get("driver_injured") === "true" && formData.get("driver_deceased") === "true" ? value.trim() : "" });
   }
-  const [state, formAction] = useActionState(
+  const [state, formAction, stageSubmitting] = useActionState(
     async (_previous: ActionState, formData: FormData): Promise<ActionState> => {
       try {
         const milestoneKey = formData.get("milestone_key");
@@ -258,7 +291,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
     { ok: false, message: "", advanced: false, nextStageKey: null },
   );
 
-  const [spotState, spotFormAction] = useActionState(
+  const [spotState, spotFormAction, spotActionPending] = useActionState(
     async (_previous: { ok: boolean; message: string }, formData: FormData) => {
       try {
         const saved = await saveInternalSpotIntimationDetailsWithFeedback(claimId, formData);
@@ -290,6 +323,9 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
 
   useEffect(() => {
     if (!state.ok) return;
+    if (stageFormRef.current) baselineRef.current = claimFormSignature(stageFormRef.current);
+    setFormDirty(false);
+    setSpotDirty(false);
     // Navigate on confirmed success without showing a lingering success overlay.
     try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
     if (state.completedFinalStage) {
@@ -314,6 +350,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
 
   useEffect(() => {
     if (!spotState.ok) return;
+    setSpotDirty(false);
     try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
     // Successful Save Details should open the next accessible step immediately.
     // This is navigation only: the server still owns stage advancement and verification.
@@ -380,6 +417,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               formAction={spotCurrentEditable && !partnerInternalStageOne ? formAction : spotFormAction}
               standalone={!spotCurrentEditable || partnerInternalStageOne}
               independentRemarks={!partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney}
+              onDirtyChange={setSpotDirty}
               onSubmitStart={() => setSpotSubmitting(true)}
               onInvalidField={(message) => setErrorNotice(message)}
             />
@@ -389,19 +427,15 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             {!inlineStageOneAttachments ? (            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
-                disabled={spotSubmitting}
-                onClick={() => {
-                  try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
-                  setErrorNotice(null);
-                  router.push(partnerManagedJourney ? "/partner/claims" : "/claims");
-                }}
+                onClick={cancelStage}
                 className="rounded-lg border border-[#B8C5D6] bg-white px-4 py-2 text-[11px] font-semibold text-[#071D49] disabled:opacity-50"
               >Cancel</button>
               <FormSubmitButton
                 form="spot-intimation-form"
                 label="Save Details"
                 pendingLabel="Saving..."
-                forcePending={spotSubmitting}
+                forcePending={spotSubmitting || spotActionPending || stageSubmitting}
+                disabled={trackChanges && !spotCurrentEditable && !spotDirty}
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>) : null}
@@ -427,7 +461,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
           </div>
         ) : null}
         {stageEditable ? (
-          <form action={formAction} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3">
+          <form ref={stageFormRef} action={formAction} onInput={(event) => updateFormDirty(event.currentTarget)} onChange={(event) => updateFormDirty(event.currentTarget)} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3">
             <input type="hidden" name="milestone_key" value={selected.key} />
             <input type="hidden" name="next_status" value={stageTarget ?? ""} />
             <input type="hidden" name="save_only" value={partnerManagedJourney || selectedSaveOnly ? "true" : "false"} />
@@ -491,10 +525,11 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             </div>
 
             <div className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
-              {selected.key === "work_approval" ? <button type="button" onClick={() => router.push(partnerManagedJourney ? "/partner/claims" : "/claims")} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] bg-white px-4 text-[12px] font-semibold text-[#174A87]">Cancel</button> : null}
+              {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] bg-white px-4 text-[12px] font-semibold text-[#174A87]">Cancel</button> : null}
               <FormSubmitButton
                 label={selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
                 pendingLabel="Saving..."
+                disabled={trackChanges && selectedSaveOnly && !formDirty}
                 className={selected.key === "work_approval" ? "inline-flex min-h-9 min-w-[148px] items-center justify-center rounded-lg bg-[#1253A7] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60" : "inline-flex min-h-9 items-center justify-center rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60"}
               />
             </div>
@@ -508,19 +543,15 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
-                disabled={spotSubmitting}
-                onClick={() => {
-                  try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
-                  setErrorNotice(null);
-                  router.push(partnerManagedJourney ? "/partner/claims" : "/claims");
-                }}
+                onClick={cancelStage}
                 className="rounded-lg border border-[#B8C5D6] bg-white px-4 py-2 text-[11px] font-semibold text-[#071D49] disabled:opacity-50"
               >Cancel</button>
               <FormSubmitButton
                 form="spot-intimation-form"
                 label="Save Details"
                 pendingLabel="Saving..."
-                forcePending={spotSubmitting}
+                forcePending={spotSubmitting || spotActionPending || stageSubmitting}
+                disabled={trackChanges && !spotCurrentEditable && !spotDirty}
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div></div> : null}
@@ -597,7 +628,7 @@ function formatDisplayDate(value: string) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
-function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void }) {
+function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField, onDirtyChange }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [location, setLocation] = useState(spotDetails?.location ?? "");
   const [driverInjured, setDriverInjured] = useState(spotDetails?.driver_injured === true);
   const [driverDeceased, setDriverDeceased] = useState(spotDetails?.driver_deceased === true);
@@ -613,6 +644,10 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
     setEditingRemarks(!synchronizedRemarks.trim());
   }, [synchronizedRemarks]);
   const formRef = useRef<HTMLFormElement>(null);
+  const initialSpotSignature = useRef<string | null>(null);
+  useEffect(() => { if (formRef.current) initialSpotSignature.current = claimFormSignature(formRef.current); }, [claimId]);
+  function updateSpotDirty() { if (formRef.current && initialSpotSignature.current !== null) onDirtyChange?.(claimFormSignature(formRef.current) !== initialSpotSignature.current); }
+  useEffect(() => { updateSpotDirty(); }, [location, driverInjured, driverDeceased, driverInjuryRemarks]);
   const draftKey = `insureit:spot-intimation-draft:${claimId}`;
   const draftFields = ["incident_at", "incident_time", "spot_intimation_at", "spot_intimation_time", "driver_name", "driver_phone", "location"];
 
@@ -646,6 +681,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
   }, [draftKey]);
 
   function preserveDraft() {
+    updateSpotDirty();
     const form = formRef.current;
     if (!form) return;
     const draft: Record<string, string> = {};
