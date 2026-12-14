@@ -245,7 +245,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
   // existing claim-specific session draft until they can pass server validation.
   // Serialize writes so an older request cannot finish after a newer edit.
   useEffect(() => {
-    if (!dirtyDetailFieldsRef.current.size) return;
+    if (!allowStageAdvance || !dirtyDetailFieldsRef.current.size) return;
     const snapshot = { ...details };
     latestDetailsRef.current = snapshot;
     const complete = Object.values(snapshot).every((value) => value.trim().length > 0);
@@ -279,7 +279,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
       });
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [claimId, details, draftKey]);
+  }, [claimId, details, draftKey, allowStageAdvance]);
 
   function closeClaimNumberPrompt(advanceToWorkApproval = advanceAfterClaimNumber) {
     setClaimNumberPromptOpen(false);
