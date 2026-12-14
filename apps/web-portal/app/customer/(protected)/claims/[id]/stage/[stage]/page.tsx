@@ -64,6 +64,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   // External claims retain their existing stage navigation and edit/upload workflow.
   const completedInternalStages = !external ? (internal_projection?.completedStageCount ?? 0) : 0;
   if (!external && completedInternalStages > 0) {
+    const allNineCompleted = completedInternalStages === INTERNAL_JOURNEY_STAGES.length;
+    const milestoneAmount = (stage: string, field: string) => milestones.find(item => item.milestone_key === stage)?.details?.[field];
     return <div className="customer-claim-ref-page space-y-3">
       <CustomerClaimReuploadNotice requests={reuploadRequests} accountId={account.id} claimId={claim.id}/>
       <CustomerClaimReuploadFocus requestId={selectedRequest?.id ?? null}/>
@@ -74,6 +76,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         currentKey={INTERNAL_JOURNEY_STAGES[currentIndex]?.key || "spot_intimation"}
         completedKeys={INTERNAL_JOURNEY_STAGES.slice(0,completedInternalStages).map(stage=>stage.key)}
         hideStageNav
+        completedFinancialSummary={allNineCompleted ? { bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount") } : undefined}
         claimSummary={{
           controlNo:claim.claim_no,
           policyNo:claim.policy_no,
@@ -89,6 +92,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         claimId={claim.id}
         accountId={account.id}
         completedCount={completedInternalStages}
+        selectedKey={selected.key}
         milestones={milestones}
         documents={documents}
         reuploadDocumentType={selectedRequest?.documentType}
