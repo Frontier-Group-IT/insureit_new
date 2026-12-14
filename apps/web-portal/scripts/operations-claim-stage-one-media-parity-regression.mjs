@@ -80,4 +80,6 @@ assert.match(verificationGroup, /const integratedAudio = item\.key === "audio" &
 assert.ok(verificationGroup.indexOf("integratedAudio ? audioControls?.actions : null") < verificationGroup.indexOf("allVerified && hasMultipleFiles ? ("), "Microphone and upload precede verification controls.");
 assert.match(verificationGroup, /integratedAudio \? audioControls\?\.footer : null/, "Keep recording preview and status in the same saved audio card.");
 assert.match(verificationGroup, /target\.closest\("button, a, input, label, select, textarea, audio"\)/, "Audio playback must not toggle the document group.");
-assert.match(controls, /<Mic className="h-4 w-4" \/>.*\n.*<label title="Choose audio"/, "Microphone precedes the upload control.");
+assert.match(controls, /<Mic className="h-4 w-4" \/>.*\n.*\{!savedVoiceCount \? <label title="Choose audio"/, "Microphone precedes the upload control when no audio is saved.");
+assert.match(controls, /\{!savedVoiceCount \? <label title="Choose audio"[\s\S]*?<\/label> : null\}/, "Hide header audio picker after a saved voice note exists.");
+assert.match(verificationGroup, /<RequestCustomerDocumentReuploadButton claimId=\{claim.id\} documentId=\{document.id\}/, "Retain the saved file red re-upload request action.");
