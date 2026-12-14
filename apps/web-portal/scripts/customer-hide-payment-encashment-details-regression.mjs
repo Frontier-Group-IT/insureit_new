@@ -74,3 +74,17 @@ assert.ok(header.includes('/assets/customer-3d-icons/claims.png'));
 assert.ok(header.includes('CustomerClaimLogo'));
 assert.ok(layoutCss.includes('.completed-claim-reference-header'));
 assert.ok(layoutCss.includes('.completed-claim-reference-field:not(:nth-child(5n))'));
+
+// Shared reference injury display: retain saved data, original conditional behavior and artwork.
+const injuryStrip = read("../components/claim-driver-injury-strip.tsx");
+assert.ok(completed.includes("<ClaimDriverInjurySummary injury={spot.injury}"));
+assert.ok(stagePage.includes("<ClaimDriverInjurySummary injury={injury}"));
+assert.ok(injuryStrip.includes("/assets/customer-3d-icons/claims.png"));
+assert.ok(injuryStrip.includes("bg-[#E6EEFC]"));
+assert.ok(injuryStrip.includes('value ? "Yes" : "No"'));
+assert.ok(injuryStrip.includes("injury.driver_injured ?"));
+assert.ok(injuryStrip.includes("injury.driver_deceased"));
+assert.ok(injuryStrip.includes("injury.driver_injury_remarks"));
+const injuryEdit = read("../app/customer/(protected)/spot-intimation/spot-intimation-save-form.tsx");
+const injuryOps = read("../components/claim-manager/operations-claim-stages.tsx");
+for (const source of [injuryEdit, injuryOps]) { assert.ok(source.includes("<ClaimDriverInjuryArtwork />")); assert.ok(source.includes("bg-[#E6EEFC]")); }
