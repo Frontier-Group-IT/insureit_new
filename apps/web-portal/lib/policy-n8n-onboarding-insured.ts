@@ -55,6 +55,8 @@ export function selectVerifiedN8nInsuredDraftIdentity(
     // exact insurer label. Without it, the handoff treats the insured as
     // unverified and can retain a conflicting lead/master name.
     liberty_two_wheeler_tp_native_pdf: "Liberty Insured row",
+    // Strict 19/19 Royal Sundaram Car Shield source label, page:null.
+    royal_sundaram_private_car_package_native_pdf: "Royal Sundaram original PDF: Insured Name",
     // Source-verified UIIC motorcycle liability-only extraction uses this exact
     // original-PDF insured label. Keep the customer-master match independent.
     united_india_motorcycle_tp_native_pdf: "UIIC original insured name",
