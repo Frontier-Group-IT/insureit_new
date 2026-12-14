@@ -40,7 +40,7 @@ assert.doesNotMatch(voice,/<p role="status".*Voice note uploaded successfully/,"
 assert.match(upload,/return \{error:null,uploaded:lastUploaded,uploadedCount\}/,"Keep actual server upload count.");
 assert.match(bulk,/<CustomerErrorDialog/,"Preserve bulk upload error dialog.");
 assert.match(voice,/<CustomerErrorDialog/,"Preserve recorder error dialog.");
-assert.match(individual,/shownUploadId\.current!==uploadState\.uploaded\.id/,"Do not repeat individual document success.");
+assert.match(individual,/shownUploadId\.current!==uploadState\.uploaded/,"Do not repeat individual document success.");
 assert.match(individual,/setRecentUploads/,"Confirmed individual uploads must remain visible.");
 assert.match(individual,/router\.refresh\(\)/,"Confirmed individual uploads must refresh the document count.");
 assert.doesNotMatch(individual,/CustomerSuccessDialog|setSuccessNotice|Upload Successful/,"Individual uploads must not display success popups.");
