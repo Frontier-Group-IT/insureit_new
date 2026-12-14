@@ -105,3 +105,6 @@ assert.ok(customerVoice.includes('const inlineSavedVoice = pairedLayout && hasSa
 assert.ok(customerVoice.includes('{inlineSavedVoice ? savedVoiceNotes : null}') && customerVoice.includes('{!inlineSavedVoice ? savedVoiceNotes : null}'), "Render uploaded voice notes only once");
 assert.ok(savedVoice.includes('min-w-0 flex-[1_1_240px] space-y-1') && savedVoice.includes('preload="metadata"'), "Compact saved audio wraps when necessary and loads duration");
 assert.ok(customerMultiple.includes('h-full min-h-[64px] p-2'), "Paired multi-document card has compact minimum height");
+
+assert.doesNotMatch(savedVoice, /<p[^>]*title=\{file\.file_name/, "Saved customer audio must not display filename above player");
+assert.match(savedVoice, /aria-label=\{file\.file_name \|\| "Uploaded voice note"\}/, "Retain accessible audio identity");
