@@ -88,3 +88,5 @@ assert.ok(injuryStrip.includes("injury.driver_injury_remarks"));
 const injuryEdit = read("../app/customer/(protected)/spot-intimation/spot-intimation-save-form.tsx");
 const injuryOps = read("../components/claim-manager/operations-claim-stages.tsx");
 for (const source of [injuryEdit, injuryOps]) { assert.ok(source.includes("<ClaimDriverInjuryArtwork />")); assert.ok(source.includes("bg-[#E6EEFC]")); }
+
+assert.ok(header.includes('label:"Delivery Order",value:completedFinancialSummary.deliveryOrder,icon:"/assets/Custom-Icons/optimized-128/claim-intimation.png"'), "Delivery Order must use the existing visible claim document artwork");
