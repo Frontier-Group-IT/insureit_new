@@ -134,6 +134,8 @@ export function trainedN8nParserProfile(parserId: string | null): {
   if (parserId==="united_india_motorcycle_tp_native_pdf") return {checks:17,family:"commercial"};
   if (parserId==="united_india_private_car_bundled_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="sbi_general_private_car_package_native_pdf") return {checks:20,family:"commercial"};
+  // Separate 19-check admission; do not change global registry fingerprint.
+  if (parserId==="royal_sundaram_private_car_package_native_pdf") return {checks:19,family:"commercial"};
   if (parserId==="hdfc_ergo_two_wheeler_tp_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="zurich_kotak_private_car_tp_native_pdf") return {checks:16,family:"commercial"};
   if (parserId==="go_digit_two_wheeler_od_native_pdf"

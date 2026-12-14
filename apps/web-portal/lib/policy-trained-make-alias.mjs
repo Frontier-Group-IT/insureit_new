@@ -12,6 +12,15 @@ export function verifiedPolicyManufacturerBrand(input){
    if(make==="BAJAJ AUTO LTD"&&["DISCOVER","PLATINA"].includes(model))return "BAJAJ";
    return null;
  }
+ // Royal Sundaram Car Shield: the original schedule prints the legal OEM
+ // HONDA MOTORS LTD. for a CITY 5TH GEN V BSVI private car. Only this
+ // 19/19 source-verified model family maps to the active Honda brand.
+ if(input.parserId==="royal_sundaram_private_car_package_native_pdf"){
+   if(input.checksPassed!==19||!Array.isArray(input.warnings)||input.warnings.length)return null;
+   const make=String(input.make||"").trim().replace(/\s+/g," ").toUpperCase();
+   const model=String(input.model||"").trim().replace(/\s+/g," ").toUpperCase();
+   return make==="HONDA MOTORS LTD."&&model==="CITY 5TH GEN V BSVI"?"Honda":null;
+ }
  if(input.checksPassed!==18)return null;
  const make=input.make.trim().replace(/\s+/g," ").toUpperCase();
  const model=input.model.trim().replace(/\s+/g," ").toUpperCase();

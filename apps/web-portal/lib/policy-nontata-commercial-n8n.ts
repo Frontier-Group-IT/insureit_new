@@ -18,7 +18,7 @@ import { certifyNiaRajasthanRtoOnlyPrefix, NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDE
 import {certifyMagmaHondaWaiverSource} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 
 type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
-type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf";
+type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf" | "royal_sundaram_private_car_package_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
 type Insurer = ExistingInsurer | NewProductVariant | HeldInsurer | "national_gcv_package_native_pdf" | "go_digit_jcb_new_unregistered_native_pdf" | "united_india_misc_fire_brigade_native_source_v1";
@@ -26,7 +26,7 @@ const HELD_INSURERS = new Set<string>([
   "magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",
   "oriental_private_car_standalone_od_native_pdf","oriental_gccv_package_native_pdf",
 ]);
-const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf","go_digit_two_wheeler_od_native_pdf","united_india_tractor_tp_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","united_india_motorcycle_tp_native_pdf","united_india_private_car_bundled_native_pdf"]);
+const NEW_VARIANTS = new Set<Insurer>(["zurich_kotak_private_car_tp_native_pdf","go_digit_two_wheeler_od_native_pdf","united_india_tractor_tp_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","united_india_motorcycle_tp_native_pdf","united_india_private_car_bundled_native_pdf","royal_sundaram_private_car_package_native_pdf"]);
 type OcrField = { key: string; label: string; value: string; confidence: null; page: number | null; evidence: string };
 export type NonTataCommercialRead = {
   parserId: Insurer;
@@ -164,6 +164,9 @@ function insurerForText(head: string): Insurer | null {
   if (/SBI General Insurance Company Limited/i.test(issuer)
       && /Private Car Insurance Policy\s*-\s*Package/i.test(product))
     matches.push("sbi_general_private_car_package_native_pdf");
+  if (/Royal Sundaram General Insurance Co\.? Limited/i.test(issuer)
+      && /Car Shield Private Car Package Policy/i.test(product))
+    matches.push("royal_sundaram_private_car_package_native_pdf");
   // An explicit disabled-by-default switch keeps old insurer routes intact
   // until isolated n8n branches and downstream handoff pass original-PDF tests.
   if (process.env.INSUREIT_ENABLE_HELD_INSURER_CANDIDATES === "1") {
@@ -343,6 +346,13 @@ export async function recognizeNonTataCommercialPdf(file: File): Promise<Insurer
 
 
 const NEW_VARIANT_CHECKS: Record<NewProductVariant, string[]> = {
+  royal_sundaram_private_car_package_native_pdf:[
+    "insurer_and_product_verified","policy_number_three_sources","insured_name_printed",
+    "issuance_and_invoice_date_consistent","coverage_dates_consistent","registration_verified",
+    "engine_chassis_verified","make_model_printed","fuel_and_capacity_printed",
+    "year_and_rto_printed","idv_printed","od_items_printed","ncb_printed",
+    "od_reconciled","liability_reconciled","net_reconciled","gst_reconciled",
+    "gross_reconciled","invoice_gross_reconciled"],
   united_india_motorcycle_tp_native_pdf:[
     "issue_receipt_evidenced","printed_engine_chassis","zero_od","tp_reconciled",
     "taxes_reconciled","gross_reconciled","stamp_separately_printed","cpa_disposition_printed",
@@ -475,7 +485,16 @@ function validateNewVariant(
  }
  if((byKey.get("policy_end_date")||"")<(byKey.get("policy_start_date")||""))
    throw new Error("n8n_extension_invalid_coverage");
- if(insurer==="sbi_general_private_car_package_native_pdf"){
+ if(insurer==="royal_sundaram_private_car_package_native_pdf"){
+    if(byKey.get("insurer_name")!=="Royal Sundaram General Insurance Co. Limited"
+      ||byKey.get("policy_product")!=="Package"||byKey.get("vehicle_class")!=="Private Car"
+      ||byKey.get("vehicle_make")!=="HONDA MOTORS LTD."
+      ||byKey.get("vehicle_model")!=="CITY 5TH GEN V BSVI"
+      ||byKey.get("vehicle_fuel_type")!=="Petrol"||byKey.get("vehicle_capacity")!=="1498"
+      ||!(Number(byKey.get("idv"))>0)||!(Number(byKey.get("cpa_premium"))>0)
+      ||!byKey.get("vehicle_manufacturing_year"))
+      throw new Error("n8n_extension_royal_source_identity_invalid");
+  }else if(insurer==="sbi_general_private_car_package_native_pdf"){
    if(byKey.get("policy_product")!=="Package"
      ||byKey.get("vehicle_class")!=="Private Car"
      ||!byKey.get("vehicle_manufacturing_year")
@@ -550,9 +569,10 @@ function validateNewVariant(
    throw new Error("n8n_extension_premium_shape_invalid");
  const {od,tp,net,gst,gross}=p as {od:number,tp:number,net:number,gst:number,gross:number};
  const sbi=insurer==="sbi_general_private_car_package_native_pdf";
+ const royal=insurer==="royal_sundaram_private_car_package_native_pdf";
  const liberty=insurer==="liberty_two_wheeler_tp_native_pdf";
- const cpa=sbi||liberty||uiicBundled?p.cpa:0,
-  addOn=sbi||uiicBundled?p.addOn:0,odBasic=sbi||uiicBundled?p.odBasic:0;
+ const cpa=sbi||liberty||uiicBundled||royal?p.cpa:0,
+  addOn=sbi||uiicBundled||royal?p.addOn:0,odBasic=sbi||uiicBundled||royal?p.odBasic:0;
  if(liberty&&(!isMoney(cpa)||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)))
    throw new Error("n8n_extension_liberty_cpa_missing_or_mismatch");
  if(uiicBundled&&(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
@@ -565,8 +585,8 @@ function validateNewVariant(
    ||Math.abs(cents((p.cgst as number)+(p.sgst as number))-cents(gst))>1
    ||cents(od)!==0||cents(Number(byKey.get("cpa_premium")))!==0))
    throw new Error("n8n_extension_uiic_tp_tax_or_cpa_invalid");
- const ncbPercent=sbi?p.ncbPercent:0,ncbDiscount=sbi?p.ncbDiscount:0;
- const effectiveOd=sbi?p.odBasicAfterNcb:0;
+ const ncbPercent=sbi||royal?p.ncbPercent:0,ncbDiscount=sbi||royal?p.ncbDiscount:0;
+ const effectiveOd=sbi||royal?p.odBasicAfterNcb:0;
  if(sbi&&(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
     ||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)
     ||!isMoney(ncbPercent)||!isMoney(ncbDiscount)||!isMoney(effectiveOd)
@@ -575,7 +595,23 @@ function validateNewVariant(
     ||Math.abs(cents((odBasic as number)-(ncbDiscount as number))-cents(effectiveOd as number))>1
     ||Math.abs(cents((effectiveOd as number)+(addOn as number))-cents(od))>1))
    throw new Error("n8n_extension_sbi_financial_split_invalid");
- if(Math.abs(cents(od+tp+(sbi||liberty?(cpa as number):0))-cents(net))>6
+ if(royal){
+   const addonValues=p.addons;
+   if(!isMoney(cpa)||!isMoney(addOn)||!isMoney(odBasic)
+      ||!isMoney(ncbPercent)||!isMoney(ncbDiscount)||!isMoney(effectiveOd)
+      ||!Array.isArray(addonValues)||addonValues.length!==7
+      ||!addonValues.every(isMoney)||!isMoney(p.basic_od)||!isMoney(p.liability)
+      ||!isMoney(p.igst)||typeof p.ncb!=="number"||!Number.isFinite(p.ncb)||p.ncb>=0
+      ||cents(Number(byKey.get("cpa_premium")))!==cents(cpa)
+      ||Math.abs((p.basic_od as number)+addonValues.reduce((a:number,b:number)=>a+b,0)+(p.ncb as number)-od)>.21
+      ||Math.abs((odBasic as number)-(ncbDiscount as number)-(effectiveOd as number))>.21
+      ||Math.abs((effectiveOd as number)+(addOn as number)-od)>.01
+      ||Math.abs((odBasic as number)*(ncbPercent as number)/100-(ncbDiscount as number))>.02
+      ||cents(p.liability as number)!==cents(tp+(cpa as number))
+      ||cents(p.igst as number)!==cents(gst))
+       throw new Error("n8n_extension_royal_cpa_ncb_premium_invalid");
+ }
+ if(Math.abs(cents(od+tp+(sbi||liberty||royal?(cpa as number):0))-cents(net))>6
     ||Math.abs(cents(net+gst)-cents(gross))>50
     ||cents(Number(byKey.get("od_premium")))!==cents(od)
     ||cents(Number(byKey.get("tp_premium")))!==cents(tp)
@@ -585,7 +621,7 @@ function validateNewVariant(
  // supplied phone is handled by canonical booking identity/duplicate checks.
  return {parserId:insurer,parserVersion:"insureit-product-extension-v1",
    fields,warnings:[],checksPassed:expected.length,
-   premium:{od,tp,net,gst,gross,...(liberty||uiicBundled?{cpa:cpa as number}:{}),...(uiicTp?{cpa:0,cgst:p.cgst as number,sgst:p.sgst as number,taxRegime:p.taxRegime as string}:{}),...(uiicBundled?{addOn:addOn as number,odBasic:odBasic as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
+   premium:{od,tp,net,gst,gross,...(liberty||uiicBundled||royal?{cpa:cpa as number}:{}),...(uiicTp?{cpa:0,cgst:p.cgst as number,sgst:p.sgst as number,taxRegime:p.taxRegime as string}:{}),...(uiicBundled||royal?{addOn:addOn as number,odBasic:odBasic as number}:{}),...(royal?{ncbPercent:ncbPercent as number,ncbDiscount:ncbDiscount as number,odBasicAfterNcb:effectiveOd as number}:{}),...(sbi?{cpa:cpa as number,addOn:addOn as number,odBasic:odBasic as number,ncbPercent:ncbPercent as number,
       ncbDiscount:ncbDiscount as number,odBasicAfterNcb:effectiveOd as number}:{})}};
 }
 

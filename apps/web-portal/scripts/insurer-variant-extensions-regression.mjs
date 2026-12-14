@@ -47,7 +47,8 @@ function fixture(parser,overrides={},premium={od:0,tp:3416,net:3416,gst:614.88,g
 const kotak="zurich_kotak_private_car_tp_native_pdf";
 const united="united_india_tractor_tp_native_pdf";
 const digit="go_digit_two_wheeler_od_native_pdf";
-assert.equal(PRODUCT_VARIANT_PARSERS.size,7);
+assert.equal(PRODUCT_VARIANT_PARSERS.size,8);
+assert.equal(PRODUCT_VARIANT_PARSERS.has("royal_sundaram_private_car_package_native_pdf"),true);
 assert.equal(PRODUCT_VARIANT_PARSERS.has("united_india_motorcycle_tp_native_pdf"),true);
 assert.equal(assessProductVariantDirectConversion(fixture(kotak)).eligible,true);
 assert.equal(assessProductVariantDirectConversion(fixture(united,

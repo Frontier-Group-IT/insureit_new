@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Royal Sundaram Car Shield source, CPA and NCB regression
+        run: node --experimental-strip-types scripts/policy-royal-sundaram-source-contract-regression.mjs
       - name: Claims full-height layout regression
         run: node scripts/claims-viewport-height-regression.mjs
       - name: External Policy onboarding footer actions regression
