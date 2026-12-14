@@ -790,14 +790,22 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
             </label>
           ) : null}
           {driverInjured && driverDeceased ? (
-            <div className="min-w-[220px] flex-[1_1_350px] text-[10px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]">
-              <label htmlFor="spot-injury-remarks">Remarks / Description<span className="ml-1 text-rose-600">*</span></label>
-              <div className="mt-1 flex items-center gap-2">
-              <textarea id="spot-injury-remarks" readOnly={independentRemarks && (!editingRemarks || savingRemarks)} name="driver_injury_remarks" value={driverInjuryRemarks}
+            <div className={independentRemarks ? "min-w-0 max-w-full text-[9px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]" : "min-w-[220px] flex-[1_1_350px] text-[10px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]"}>
+              <label htmlFor="spot-injury-remarks" className={independentRemarks ? stageOneLabelClassName : undefined}>{independentRemarks ? "Description" : "Remarks / Description"}<span className="ml-1 text-rose-600">*</span></label>
+              <div className={independentRemarks ? "mt-[3px] flex min-w-0 max-w-full items-center gap-2" : "mt-1 flex min-w-0 max-w-full items-center gap-2"}>
+              {independentRemarks ? <div className="relative min-w-0 max-w-full shrink">
+                <span aria-hidden="true" className="invisible block h-[34px] min-w-[100px] max-w-full overflow-hidden whitespace-pre border border-transparent px-2.5 text-[12px] font-semibold normal-case tracking-normal">{driverInjuryRemarks.replace(/[\r\n]+/g, " ") || "Enter description..."}</span>
+                <input id="spot-injury-remarks" type="text" readOnly={independentRemarks && (!editingRemarks || savingRemarks)} value={driverInjuryRemarks.replace(/[\r\n]+/g, " ")}
+                  onChange={(event) => { const value = event.target.value; const payload = event.currentTarget.form?.elements.namedItem("driver_injury_remarks"); if (payload instanceof HTMLTextAreaElement) payload.value = value; setDriverInjuryRemarks(value); }} required maxLength={2000}
+                  placeholder="Enter description..."
+                  className="absolute inset-0 h-[34px] w-full min-w-0 rounded-[4px] border border-[#CEDBEC] bg-white px-2.5 text-[12px] font-semibold normal-case tracking-normal text-[#071D49] outline-none focus:border-[#2F80ED]"
+                  onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
+                <textarea hidden readOnly name="driver_injury_remarks" value={driverInjuryRemarks} />
+              </div> : <textarea id="spot-injury-remarks" readOnly={independentRemarks && (!editingRemarks || savingRemarks)} name="driver_injury_remarks" value={driverInjuryRemarks}
                 onChange={(event) => setDriverInjuryRemarks(event.target.value)}
                 required maxLength={2000} rows={2}
                 placeholder="Enter details about the incident..."
-                className="block min-h-[46px] min-w-0 flex-1 resize-y rounded-md border border-[#CEDBEC] bg-white px-2.5 py-1.5 text-[12px] font-medium normal-case tracking-normal text-[#071D49] outline-none focus:border-[#2F80ED]" />
+                className="block min-h-[46px] min-w-0 flex-1 resize-y rounded-md border border-[#CEDBEC] bg-white px-2.5 py-1.5 text-[12px] font-medium normal-case tracking-normal text-[#071D49] outline-none focus:border-[#2F80ED]" />}
               {independentRemarks ? editingRemarks ? <button type="button" disabled={savingRemarks} onClick={() => void saveRemarksOnly()} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#1253A7] px-3 text-[11px] font-semibold normal-case text-white disabled:opacity-60"><Save size={14}/>{savingRemarks ? "Saving..." : "Save Remarks"}</button> : <button type="button" aria-label="Edit remarks" title="Edit remarks" onClick={() => setEditingRemarks(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#CEDBEC] bg-white text-[#1253A7]"><Pencil size={16}/></button> : null}
               </div>
             </div>
