@@ -1,3 +1,5 @@
+- **2026-12-14 — Operations Claim Portfolio full available height:** Both internal and external claim tabs extend the existing flex section to the desktop viewport minus the shell header (67px) and padding (16px), removing the unnecessary bottom gap without changing width, row sizing, search, filters, pagination or artwork. Mobile sizing retained. Shared empty-state regression extended. CI and authenticated viewport QA pending; no DB/native changes, merge or deployment authorized.
+
 - **2026-12-14 — PR #5904 second synchronization:** Web Portal CI passed on prior head; preserve compact Description implementation and latest main Customer changes. Fresh CI and authenticated browser QA pending; merge authorized.
 
 - **2026-12-14 — PR #5904 synchronization:** Preserve compact Description implementation and regression changes, reconcile documentation with latest main. Fresh CI and browser QA pending; merge authorized. No deployment or database changes performed.

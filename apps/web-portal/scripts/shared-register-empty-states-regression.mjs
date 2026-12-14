@@ -40,6 +40,8 @@ for(const page of [
 assert.match(read("../components/broker-register.tsx"),/return <RegisterEmptyState title=\{title\} description=\{description\}/);
 assert.match(read("../app/intermediaries/groups/[id]/associate-accounts/group-register-tabs.tsx"),/colSpan=\{allowRemoval \? 8 : 7\}/,"Partner empty row must span all columns");
 const claims = read("../app/claims/claims-workspace.tsx");
+assert.match(claims, /md:min-h-\[calc\(100dvh-83px\)\]/, "Desktop claim portfolio fills the viewport minus the 67px shell header and 16px shell padding.");
+assert.match(claims, /mt-auto flex items-center justify-between/, "Pagination stays at the bottom of the expanding section.");
 assert.match(claims, /flex min-h-0 flex-1 flex-col overflow-x-auto/);
 assert.match(claims, /<\/table>\s*\{!visibleRows\.length \? <div className="flex min-h-\[290px\] flex-1 items-center justify-center bg-white"><RegisterEmptyState kind="claims" prominent/, "Empty block fills the body below table headers and above pagination");
 assert.match(claims, /<tbody>\{visibleRows\.map/, "Keep actual rows inside the table");
