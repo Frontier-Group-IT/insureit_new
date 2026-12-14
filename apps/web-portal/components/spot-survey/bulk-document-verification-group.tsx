@@ -96,72 +96,8 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
     toggleExpanded();
   };
 
-  const documentRows = (
-    <>
-      {item.documents.length ? (
-        showDocumentRows ? (
-          <div id={contentId} className="space-y-2">
-            {item.documents.map((document) => {
-              const verified = isDocumentVerified(document, verifications);
-              const rejected = document.verification_status === "rejected" && !isLegacyAdditionalUpload(document);
-              const selected = selectedIds.has(document.id);
-              return (
-                <DocumentFileRow
-                  key={document.id}
-                  item={item}
-                  claim={claim}
-                  document={document}
-                  verified={verified}
-                  rejected={rejected}
-                  selected={selected}
-                  showAudioPlayer={showAudioPlayer}
-                  onToggle={() => setSelectedIds((previous) => { const next = new Set(previous); if (next.has(document.id)) next.delete(document.id); else next.add(document.id); return next; })}
-                />
-              );
-            })}
-          </div>
-        ) : hasMultipleFiles ? (
-          <div id={contentId}>
-            <ClaimDocumentCollapsedStatus
-              verifiedCount={verifiedFileCount}
-              pendingCount={pendingFileCount}
-              rejectedCount={rejectedFileCount}
-              showLabels={item.key === "spot" || item.key === "insurance"}
-            />
-          </div>
-        ) : null
-      ) : null}
-    </>
-  );
-
-  return (
-    <article
-      onClick={handleCardClick}
-      className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""} ${integratedAudio ? "min-w-0 h-full" : ""}`}
-    >
-      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows ? "mb-2" : ""}`}>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <DocumentCategoryIcon category={item.key} directArtwork={operationsArtwork || integratedAudio} />
-          {hasMultipleFiles ? (
-            <>
-            <span className="shrink-0 rounded-md bg-[#EAF2FF] px-1.5 py-0.5 text-[10px] font-bold text-[#174EA6]">{item.documents.length} {hasSingleFile ? "file" : "files"}</span>
-            <button
-              type="button"
-              onClick={(event) => { event.stopPropagation(); toggleExpanded(); }}
-              aria-expanded={isExpanded}
-              aria-controls={contentId}
-              aria-label={`${isExpanded ? "Collapse" : "Expand"} ${item.title}`}
-              className="min-w-0 truncate rounded-lg text-left text-[13px] font-semibold leading-tight text-[#071D49] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
-            >{item.title} {isExpanded ? "−" : "+"}</button>
-            </>
-          ) : (
-            <h2 className="truncate text-[13px] font-semibold leading-tight text-[#071D49]">{item.title}</h2>
-          )}
-
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          {!hideUpload ? <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly /> : null}
-          {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
+  const compactSavedAudio = integratedAudio && hasSingleFile;
+  const verificationControls = <>
           {integratedAudio ? audioControls?.actions : null}
           {allVerified && hasMultipleFiles ? (
             <button
@@ -199,6 +135,78 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
               prefillDetails={groupPrefillVerification?.details ?? null}
             />
           )}
+  </>;
+
+  const documentRows = (
+    <>
+      {item.documents.length ? (
+        showDocumentRows ? (
+          <div id={contentId} className="space-y-2">
+            {item.documents.map((document) => {
+              const verified = isDocumentVerified(document, verifications);
+              const rejected = document.verification_status === "rejected" && !isLegacyAdditionalUpload(document);
+              const selected = selectedIds.has(document.id);
+              return (
+                <DocumentFileRow
+                  key={document.id}
+                  item={item}
+                  claim={claim}
+                  document={document}
+                  verified={verified}
+                  rejected={rejected}
+                  selected={selected}
+                  showAudioPlayer={showAudioPlayer}
+                  trailingActions={compactSavedAudio ? verificationControls : undefined}
+                  onToggle={() => setSelectedIds((previous) => { const next = new Set(previous); if (next.has(document.id)) next.delete(document.id); else next.add(document.id); return next; })}
+                />
+              );
+            })}
+          </div>
+        ) : hasMultipleFiles ? (
+          <div id={contentId}>
+            <ClaimDocumentCollapsedStatus
+              verifiedCount={verifiedFileCount}
+              pendingCount={pendingFileCount}
+              rejectedCount={rejectedFileCount}
+              showLabels={item.key === "spot" || item.key === "insurance"}
+            />
+          </div>
+        ) : null
+      ) : null}
+    </>
+  );
+
+  if (compactSavedAudio) return <div className="min-w-0 h-full" aria-label="Audio">{documentRows}{audioControls?.footer}</div>;
+
+  return (
+    <article
+      onClick={handleCardClick}
+      className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""} ${integratedAudio ? "min-w-0 h-full" : ""}`}
+    >
+      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows ? "mb-2" : ""}`}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <DocumentCategoryIcon category={item.key} directArtwork={operationsArtwork || integratedAudio} />
+          {hasMultipleFiles ? (
+            <>
+            <span className="shrink-0 rounded-md bg-[#EAF2FF] px-1.5 py-0.5 text-[10px] font-bold text-[#174EA6]">{item.documents.length} {hasSingleFile ? "file" : "files"}</span>
+            <button
+              type="button"
+              onClick={(event) => { event.stopPropagation(); toggleExpanded(); }}
+              aria-expanded={isExpanded}
+              aria-controls={contentId}
+              aria-label={`${isExpanded ? "Collapse" : "Expand"} ${item.title}`}
+              className="min-w-0 truncate rounded-lg text-left text-[13px] font-semibold leading-tight text-[#071D49] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
+            >{item.title} {isExpanded ? "−" : "+"}</button>
+            </>
+          ) : (
+            <h2 className="truncate text-[13px] font-semibold leading-tight text-[#071D49]">{item.title}</h2>
+          )}
+
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {!hideUpload ? <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly /> : null}
+          {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
+          {verificationControls}
         </div>
       </div>
 
@@ -208,7 +216,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
   );
 }
 
-function DocumentFileRow({ item, claim, document, verified, rejected, selected, onToggle, showAudioPlayer = false }: { item: BulkDocumentGroupItem; claim: ClaimContext; document: DocumentRow; verified: boolean; rejected: boolean; selected: boolean; onToggle: () => void; showAudioPlayer?:boolean }) {
+function DocumentFileRow({ item, claim, document, verified, rejected, selected, onToggle, showAudioPlayer = false, trailingActions }: { item: BulkDocumentGroupItem; claim: ClaimContext; document: DocumentRow; verified: boolean; rejected: boolean; selected: boolean; onToggle: () => void; showAudioPlayer?:boolean; trailingActions?: ReactNode }) {
   const router = useRouter();
   const [reasonOpen, setReasonOpen] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
@@ -245,15 +253,16 @@ function DocumentFileRow({ item, claim, document, verified, rejected, selected, 
       ) : (
         <div className="grid h-8 w-8 place-items-center">{rejected ? <ShieldX aria-hidden="true" className="h-5 w-5 text-red-600" /> : <DocumentVerificationIcon verified={verified} />}</div>
       )}
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className={`flex min-w-0 flex-1 items-center gap-2 ${trailingActions ? "flex-wrap" : ""}`}>
         {document.signedUrl ? <Link href={document.signedUrl} target="_blank" className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#071D49] hover:text-[#174EA6]" title={document.file_name}>{document.file_name}</Link> : <span className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#071D49]" title={document.file_name}>{document.file_name}</span>}
         <span className="sr-only">{verified ? "Verified" : statusLabel(documentStatus)} — {item.documentType}</span>
-        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+        <div className={`flex shrink-0 items-center justify-end gap-1 ${trailingActions ? "ml-auto max-w-full flex-wrap" : "sm:gap-2"}`}>
           <button type="button" disabled={deletePending} aria-label="Delete document" title="Delete document" className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-50" onClick={() => setDeleteOpen(true)}>
             <Trash2 aria-hidden="true" size={16} strokeWidth={2} />
           </button>
           <RequestCustomerDocumentReuploadButton claimId={claim.id} documentId={document.id} fileName={document.file_name} />
           <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentId={document.id} documentType={item.documentType} label={item.title} actionLabel="Replace" iconOnly />
+          {trailingActions}
           {isReuploadRejected(document) ? <button type="button" aria-label={reasonOpen ? "Hide rejection reason" : "View rejection reason"} title={reasonOpen ? "Hide reason" : "View reason"} aria-expanded={reasonOpen} aria-controls={`rejection-reason-${document.id}`} onClick={(event)=>{event.stopPropagation();setReasonOpen(previous=>!previous);}} className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-red-700 hover:bg-red-100 focus-visible:outline focus-visible:outline-2"><ChevronDown aria-hidden="true" size={16} className={reasonOpen ? "rotate-180" : ""}/></button> : null}
 
         </div>
