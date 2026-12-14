@@ -9,6 +9,7 @@ import { FinalDocumentsWorkspaceV2, type DealershipDetailsV2, type FinalDocument
 import { SpotClaimHeader, SpotSurveyWorkspace, type SpotSurveyClaim, type SpotSurveyDocument, type SpotSurveyVerification, type SurveyorDetails } from "@/components/spot-survey/spot-survey-workspace-v2";
 import { matchesClaimIntimationDocument } from "@insureit/claim-journey";
 import { type ClaimStatus } from "@/lib/claim-workflow";
+import { hasEffectiveCapability } from "@/lib/effective-permissions";
 import { canAccessCustomer } from "@/lib/employee-access-scope";
 import { requireCapability } from "@/lib/master-data-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -226,6 +227,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   const { data: pdfMilestones, error: pdfMilestonesError } = await admin
     .from("claim_milestones").select("milestone_key,milestone_status").eq("claim_id", claim.id);
   const allNineCompletedForPdf = !pdfMilestonesError && !stageRowsError && operationsClaimPdfReady(claim.current_status, pdfMilestones ?? [], stageRows ?? []);
+  const canAddClaimNumber = allNineCompletedForPdf && !claim.insurer_claim_no?.trim() && await hasEffectiveCapability(profile, "manage_claims", "edit") && await canAccessCustomer(profile.id, profile.role, claim.customer_id, "manage_claims");
   const pdfUrl = `/claims/${encodeURIComponent(claim.id)}/download`;
   const claimPdfActions = allNineCompletedForPdf ? (
     <div className="flex flex-wrap items-center justify-end gap-2" aria-label="Completed claim PDF actions">
@@ -290,7 +292,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   return (
     <ClaimManagerShell title={title} backHref={backHref}>
       <div>
-        <SpotClaimHeader headerActions={claimPdfActions} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} />
+        <SpotClaimHeader headerActions={claimPdfActions} canAddClaimNumber={canAddClaimNumber} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} />
       </div>
       <div className="mt-[6px]">
         <OperationsClaimStages

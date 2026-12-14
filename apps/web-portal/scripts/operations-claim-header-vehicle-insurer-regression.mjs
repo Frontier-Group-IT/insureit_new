@@ -41,4 +41,13 @@ assert.match(header, /return <InfoStrip claim=\{claim\} heading=\{heading\} head
 assert.match(header, /\{headerActions\}\s*<Link prefetch=\{false\} href="\/claims"/, "PDF controls appear immediately to the left of Back");
 assert.match(claimPage, /pdfUrl \+ "\?preview=1"[^]*?target="_blank" rel="noopener noreferrer"/, "Preview link remains a new-tab action");
 assert.match(claimPage, /<FileDown className="h-4 w-4" \/> Download PDF/, "Download link remains unchanged");
-console.log("Operations Claim Journey vehicle/model columns and insurer icon regression passed.");
+const actions = read("../components/final-documents/final-documents-actions.ts");
+const button = read("../components/claim-manager/claim-number-header-button.tsx");
+assert.ok(claimPage.includes('allNineCompletedForPdf && !claim.insurer_claim_no?.trim() && await hasEffectiveCapability(profile, "manage_claims", "edit")'));
+assert.ok(header.includes('canAddClaimNumber && !claim.insurer_claim_no?.trim()'));
+assert.ok(button.includes('data.set("completedHeader", "1")'));
+assert.ok(actions.includes('completedHeader && isPartner'));
+assert.ok(actions.includes('operationsClaimPdfReady(claim.current_status, milestones.data ?? [], history.data ?? [])'));
+assert.ok(actions.includes('else if (claim.policy_service_source === "external")'));
+assert.ok(actions.includes('update.eq("insurer_claim_no", claim.insurer_claim_no)'));
+console.log("Operations Claim Journey header and completed claim number regression passed.");
