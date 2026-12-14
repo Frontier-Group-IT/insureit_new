@@ -1,5 +1,6 @@
 "use client";
 
+import { ClaimDriverInjuryArtwork } from "@/components/claim-driver-injury-strip";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -176,12 +177,13 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
     }
   }} onInput={(event) => { if (event.target === highlightedElement.current || highlightedElement.current?.contains(event.target as Node)) clearInvalidHighlight(); queueSync(); }} onChange={queueSync} onBlurCapture={() => { if (syncTimer.current) clearTimeout(syncTimer.current); syncDraft(); }} aria-busy={pending} className="rounded-2xl border border-[#DBE4F0] bg-white p-4 shadow-[0_6px_24px_rgba(20,58,100,.04)] sm:p-5">
     {children}
-    <div className="mt-1 flex min-h-14 flex-col gap-3 rounded-lg border border-[#D9E3F0] bg-[#F5F7FB] px-3 py-2.5 lg:flex-row lg:items-center">
+    <div className="mt-1 flex min-h-12 flex-col gap-3 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2 lg:flex-row lg:items-center">
+      <ClaimDriverInjuryArtwork />
       <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51]">
         <input name="driverInjured" type="checkbox" value="true" defaultChecked={driverInjury?.driver_injured === true} onChange={event=>{setInjuryVisible(event.currentTarget.checked); if(!event.currentTarget.checked){const death=formRef.current?.elements.namedItem("driverDeceased");const remarks=formRef.current?.elements.namedItem("driverInjuryRemarks");if(death instanceof HTMLInputElement)death.checked=false;if(remarks instanceof HTMLTextAreaElement)remarks.value="";}}} className="h-4 w-4 accent-[#6552D9]"/> Is the driver injured?
       </label>
       <div className={injuryVisible ? "flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:items-center" : "hidden"}>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51] lg:border-l lg:border-[#D9E3F0] lg:pl-4">
+        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51] lg:border-l lg:border-[#B8CBE6] lg:pl-3">
           <input name="driverDeceased" type="checkbox" value="true" defaultChecked={driverInjury?.driver_deceased === true} className="h-4 w-4 accent-[#6552D9]"/> Death
         </label>
         <label className="min-w-0 flex-1">
