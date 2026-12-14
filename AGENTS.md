@@ -1,3 +1,5 @@
+- **2026-12-14 — Completed Customer Claim Journey full-height panel:** PR #5903 extends the five-column completed internal layout to the available desktop viewport using the existing customer shell flex sizing, with independent scroll for long stage content and navigation. Header, alerts, field rows and mobile document scrolling remain natural; partial and external journeys unchanged. Regression extended; CI and authenticated visual QA pending. No database, merge or deployment changes.
+
 - **2026-12-14 — Customer completed Claim Journey five-column details:** all-nine-completed internal Customer Web stage details now use one column on narrow screens, two at small widths and five at extra-large desktop widths. Partial claims, header, stage navigation, documents and permissions unchanged. Existing regression extended; CI and authenticated visual QA pending. No DB, merge or deployment changes.
 
 - **2026-12-14 — PR #5900 synchronization:** Preserve latest main claim header changes and all Operations full-width/stacked Audio changes; reconcile documentation histories. Merge authorized; fresh CI and authenticated browser QA pending.
