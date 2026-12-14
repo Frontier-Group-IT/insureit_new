@@ -71,3 +71,16 @@ test("legal Honda Motors Ltd. source maps only the 19-check Royal City family",(
  assert.equal(verifiedPolicyManufacturerBrand({...original,warnings:["source conflict"]}),null);
  assert.equal(verifiedPolicyManufacturerBrand({...original,parserId:"another_insurer"}),null);
 });
+
+test("verified handoff uses CPA-aware source equation for Royal Sundaram",()=>{
+ const handoff=readFileSync(path.join(ROOT,"app/policy-intakes/handoff-actions.ts"),"utf8");
+ const scope=handoff.slice(handoff.indexOf("const commercialChecksOk="),handoff.indexOf("const acceptableCommercialWarning="));
+ assert.match(scope,/royal_sundaram_private_car_package_native_pdf/);
+ const eligibleParsers=/\["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","royal_sundaram_private_car_package_native_pdf"\]/;
+ assert.match(scope,eligibleParsers);
+ // Printed OD + TP excludes separately charged CPA. This must NOT trigger
+ // the fallback OD + TP = Net gate in verified reparse.
+ assert.equal(commercialPremium.od+commercialPremium.tp,10110);
+ assert.equal(commercialPremium.od+commercialPremium.tp+commercialPremium.cpa,commercialPremium.net);
+ assert.equal(assessProductVariantDirectConversion(fixture()).eligible,true);
+});
