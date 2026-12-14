@@ -1,6 +1,10 @@
+- **2026-12-14 — PR #5917 second synchronization:** Prior Web Portal CI passed; preserve concurrent Operations Vehicle Register insurance changes and both Claim Journey fixes. Fresh CI required; authenticated visual QA pending. Merge authorized, deployment not authorized.
+
 - **2026-12-14 — PR #5917 synchronization:** Preserve completed Claim Journey white background from PR #5914 and Delivery Order artwork correction; fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
 
 - **2026-12-14 — Completed Customer Claim Delivery Order icon:** replace the blank-rendering fleet artwork in the financial banner only with existing claim-intimation document artwork, verified present in repository and visible in the supplied header screenshot. Preserve all values, card dimensions and other icons. CI and authenticated visual QA pending; no DB, merge or deployment changes.
+
+- **2026-12-14 — Operations Vehicle Register insurance columns — IMPLEMENTED (branch `ui/vehicle-register-insurance-validity-20261214`):** seven desktop columns (Vehicle, Customer, Make / model, Registration, Insurance Status, Insurance Valid Until, Next action); existing artwork, width, row sizing, filters and pagination retained. Server summarizes scoped linked motor policy dates, separates OD/TP expiry, excludes cancelled/superseded policies, and evaluates open claims first for Next Action. Uninsured means no usable started coverage recorded, not independent legal verification; generic external records do not establish an OD/TP renewal. Mobile cards show the summary; specialized backoffice register unchanged. Regression coverage added; CI and authenticated visual QA UNVERIFIED. No database mutation, migration, merge or deployment.
 
 - **2026-12-14 — PR #5914 synchronization:** preserve pure white completed Claim Journey background, blue financial banner and concurrent driver-injury artwork and customer register changes. Fresh CI required before authorized merge; authenticated browser QA pending. No deployment authorized.
 

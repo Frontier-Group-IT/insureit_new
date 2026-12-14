@@ -143,3 +143,25 @@ const gateway = fs.readFileSync(path.join(repoRoot, "infrastructure/icall-gatewa
 assert.match(gateway, /const bharatSeries = \/\^\\d\{2\}BH/);
 
 console.log("Vehicle registration regression passed, including legacy USK5073, standard and BH-series formats, scoped Vehicle Master access, RM read-only vehicle details and RM Reports access.");
+
+import { summarizeVehicleInsurance } from "../lib/vehicle-register-insurance.ts";
+const coverageToday = "2026-12-14";
+const packagePolicy = { policy_type: "Package", start_date: "2026-01-01", end_date: "2027-01-01" };
+const bundled = { policy_type: "Bundled", start_date: "2025-12-01", end_date: "2026-11-30", tp_valid_upto: "2028-11-30" };
+assert.equal(summarizeVehicleInsurance([packagePolicy], coverageToday).status, "Due Soon");
+assert.equal(summarizeVehicleInsurance([bundled], coverageToday).status, "Expired");
+assert.equal(summarizeVehicleInsurance([bundled], coverageToday).validUntil, "2026-11-30");
+assert.equal(summarizeVehicleInsurance([bundled, { policy_type: "SAOD", start_date: "2026-12-01", end_date: "2027-11-30" }], coverageToday).status, "Insured");
+assert.equal(summarizeVehicleInsurance([{ ...packagePolicy, start_date: "2027-01-01", end_date: "2028-01-01" }], coverageToday).status, "Uninsured");
+assert.equal(summarizeVehicleInsurance([{ ...packagePolicy, status: "cancelled" }], coverageToday).status, "Uninsured");
+assert.equal(summarizeVehicleInsurance([{ ...packagePolicy, superseded_by_policy_id: "replacement" }], coverageToday).status, "Uninsured");
+assert.equal(summarizeVehicleInsurance([], coverageToday).validUntil, null);
+assert.equal(summarizeVehicleInsurance([{ ...packagePolicy, end_date: coverageToday }], coverageToday).status, "Due Soon");
+assert.equal(summarizeVehicleInsurance([{ ...packagePolicy, end_date: "2027-01-14" }], coverageToday).status, "Insured");
+assert.equal(summarizeVehicleInsurance([{ policy_type: "Motor", start_date: "2026-01-01", end_date: "2027-05-01" }], coverageToday).status, "Insured");
+assert.equal(summarizeVehicleInsurance([bundled, { policy_type: "Motor", start_date: "2026-12-01", end_date: "2027-11-30" }], coverageToday).status, "Expired");
+assert.equal(summarizeVehicleInsurance([{ ...packagePolicy, business_line: "Health" }], coverageToday).status, "Uninsured");
+assert.match(vehicleWorkspace, />Insurance Status<\/th>/);
+assert.match(vehicleWorkspace, />Insurance Valid Until<\/th>/);
+assert.match(vehicleWorkspace, /view === "uninsured" && row\.insurance\.status === "Uninsured"/);
+assert.match(vehicleWorkspace, /if \(vehicle\.hasOpenClaim\)/);
