@@ -1,3 +1,5 @@
+- **2026-12-14 — Customer completed internal Claim Journey dashboard:** IMPLEMENTED on `ui/customer-completed-claim-journey-20261214`. All nine completed stages only: existing gradient header and scoped PDF actions retained, milestone bill/DO/received amounts and 100% summary added; accessible scoped stage links show one stage at a time with responsive layout and plain read-only values. Existing evidence/re-upload components retained; partial internal and external editable journeys unchanged. Existing regression extended; canonical CI and authenticated visual/re-upload QA UNVERIFIED. No DB, merge, deploy or native changes.
+
 - **2026-12-14 — PR #5891 second synchronization:** Both CI checks green on prior head; six new main commits preserved, documentation histories reconciled; fresh CI required before authorized merge. No live latency QA yet.
 
 - **2026-12-14 — PR #5891 synchronization:** Web Portal and claim permission RLS CI passed before synchronization; preserve all seven implementation/regression blobs and both documentation histories. Fresh CI required; authenticated latency QA pending. Merge authorized.
