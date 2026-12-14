@@ -50,3 +50,11 @@ assert.match(shared, /prominent \? "text-\[18px\] sm:text-\[20px\]"/);
 assert.match(shared, /prominent \? "gap-1 py-6"/);
 assert.match(read("../app/customer/(protected)/policies/page.tsx"),/canAddFirstPolicy \? "Add Policy"/,"Preserve customer policy empty-state action");
 console.log("Shared web portal 3D no-result illustration, access, responsive variants and register coverage verified.");
+
+const customerRegisterPage = read("../app/customers/page.tsx");
+const customerWorkspace = read("../app/customers/customer-workspace.tsx");
+const brokerRegister = read("../components/broker-register.tsx");
+assert.match(customerRegisterPage, /md:flex md:min-h-\[calc\(100dvh-83px\)\] md:flex-col/);
+assert.match(brokerRegister, /customerSegmentRegister \? "md:flex md:w-full md:flex-1 md:flex-col"/);
+assert.match(customerWorkspace, /hidden overflow-x-auto md:block md:flex-1/);
+assert.match(customerWorkspace, /<tr key=\{customer.id\} className=\{\x60h-9/);
