@@ -14,6 +14,7 @@ import { SurveyDoneButton } from "./survey-done-button";
 import { SurveyorDeputationForm } from "./surveyor-deputation-form";
 import { FinalizeInitialDocumentVerificationButton } from "./finalize-initial-document-verification-button";
 import { classifySpotSurveyAttachmentFast } from "@/app/claims/[id]/spot-survey-actions";
+import { ClassifySubmitButton } from "./classify-submit-button";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { DeleteUnclassifiedDocumentButton } from "./delete-unclassified-document-button";
 import { UnclassifiedDocumentsDialog } from "./unclassified-documents-dialog";
@@ -294,8 +295,8 @@ function UnclassifiedAttachments({ claimId, documents, onClassify, pendingDocume
               <option value="" disabled>Assign category</option>
               {categories.map((category) => <option key={category} value={category}>{category}</option>)}
             </select>
-            <button type="submit" disabled={pendingDocumentId !== null} aria-disabled={pendingDocumentId !== null} className="h-8 min-w-[78px] rounded-md bg-[#071D49] px-3 text-[11px] font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-[#A9B4C5] disabled:text-white/85">{pendingDocumentId === document.id ? "Classifying..." : "Classify"}</button>
-            <DeleteUnclassifiedDocumentButton claimId={claimId} documentId={document.id} fileName={document.file_name} />
+            <ClassifySubmitButton pendingOverride={pendingDocumentId === document.id} disabled={pendingDocumentId !== null} />
+            <DeleteUnclassifiedDocumentButton claimId={claimId} documentId={document.id} fileName={document.file_name} disabled={pendingDocumentId !== null} />
           </form>
         ))}
     </div>
