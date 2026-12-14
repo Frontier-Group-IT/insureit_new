@@ -1,5 +1,6 @@
 "use client";
 
+import { formatIndianDate } from "@/lib/indian-date";
 import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
 import Link from "next/link";
@@ -28,6 +29,7 @@ type CustomerRow = {
   vehicles: { count: number }[];
   policies: { count: number }[];
   claims: { count: number }[];
+  next_renewal?: string | null;
 };
 
 type ViewKey = "all" | "active" | "inactive";
@@ -160,7 +162,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
         ) : null}
 
         <div className="mobile-card-list p-3 md:hidden">
-          {pageRows.map((customer) => <CustomerMobileCard key={customer.id} customer={customer} selected={selectedIds.has(customer.id)} onToggle={() => toggleRow(customer.id)} />)}
+          {pageRows.map((customer) => <CustomerMobileCard key={customer.id} customer={customer} external={customerType === "External"} selected={selectedIds.has(customer.id)} onToggle={() => toggleRow(customer.id)} />)}
           {!pageRows.length ? <RegisterEmpty title="No matching customers" description="Adjust the search or saved view." /> : null}
         </div>
 
@@ -170,10 +172,11 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
               <tr>
                 <th className="w-9 px-2.5 py-2"><input aria-label="Select all customers on this page" type="checkbox" checked={allPageSelected} ref={(element) => { if (element) element.indeterminate = somePageSelected && !allPageSelected; }} onChange={toggleCurrentPage} className="h-4 w-4" /></th>
                 <th className="w-[230px] px-2.5 py-2">Customer</th>
-                <th className="w-[180px] px-2.5 py-2">Customer Type</th>
+                {customerType === "External" ? <th className="w-[100px] px-2.5 py-2">City</th> : <th className="w-[180px] px-2.5 py-2">Customer Type</th>}
                 <th className="w-[130px] px-2.5 py-2">Mobile</th>
                 <th className="w-[90px] px-2.5 py-2 text-center">Fleet Size</th>
                 <th className="w-[100px] px-2.5 py-2 text-center">Total Policies</th>
+                {customerType === "External" ? <th className="w-[100px] px-2.5 py-2">Next Renewal</th> : null}
                 <th className="w-[120px] px-2.5 py-2">Status</th>
                 <th className="w-[60px] px-2.5 py-2 text-center">More</th>
               </tr>
@@ -185,10 +188,11 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
                   <td className="px-2.5">
                     <Link prefetch={false} href={`/customers/${customer.id}/edit`} className="block truncate text-[12px] font-normal text-[#0F172A] hover:text-[#17365D]">{properCase(customer.contact_name)}</Link>
                   </td>
-                  <td className="px-2.5"><p className="truncate text-[#334155]">{customerType}</p></td>
+                  <td className="px-2.5"><p className="truncate text-[#334155]">{customerType === "External" ? customer.city?.trim() || "—" : customerType}</p></td>
                   <td className="px-2.5 tabular-nums">{customer.phone}</td>
                   <td className="px-2.5 text-center font-medium tabular-nums">{vehicleCount(customer)}</td>
                   <td className="px-2.5 text-center font-medium tabular-nums">{policyCount(customer)}</td>
+                  {customerType === "External" ? <td className="px-2.5 tabular-nums whitespace-nowrap">{renewalDate(customer.next_renewal)}</td> : null}
                   <td className="px-2.5"><CustomerStatus status={customer.onboarding_status} /></td>
                   <td className="px-2.5 text-center"><RowActions customer={customer} /></td>
                 </tr>
@@ -204,7 +208,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
   );
 }
 
-function CustomerMobileCard({ customer, selected, onToggle }: { customer: CustomerRow; selected: boolean; onToggle: () => void }) {
+function CustomerMobileCard({ customer, external, selected, onToggle }: { customer: CustomerRow; external: boolean; selected: boolean; onToggle: () => void }) {
   return (
     <article className={`mobile-record-card ${selected ? "border-[#8b7fff] bg-[#f7f5ff]" : ""}`}>
       <div className="flex items-start gap-3">
@@ -225,7 +229,7 @@ function CustomerMobileCard({ customer, selected, onToggle }: { customer: Custom
             </div>
             <div className="grid grid-cols-2 gap-2">
               <span className="rounded-xl bg-[#f7f9fc] px-3 py-2 font-semibold">{policyCount(customer)} policies</span>
-              <span className="rounded-xl bg-[#f7f9fc] px-3 py-2 font-semibold">{claimCount(customer)} claims</span>
+              <span className="rounded-xl bg-[#f7f9fc] px-3 py-2 font-semibold">{external ? `Next renewal: ${renewalDate(customer.next_renewal)}` : `${claimCount(customer)} claims`}</span>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -269,6 +273,7 @@ function CustomerStatus({ status }: { status: string }) {
 function properCase(value: string) {
   return value.toLocaleLowerCase("en-IN").replace(/(^|[\s.'’\-/])([a-z])/g, (_match, separator: string, letter: string) => `${separator}${letter.toLocaleUpperCase("en-IN")}`);
 }
+function renewalDate(value?: string | null) { const formatted = formatIndianDate(value); return formatted ? `${formatted.slice(0, 6)}${formatted.slice(-2)}` : "—"; }
 function vehicleCount(row: CustomerRow) { return row.vehicles?.[0]?.count ?? 0; }
 function policyCount(row: CustomerRow) { return row.policies?.[0]?.count ?? 0; }
 function claimCount(row: CustomerRow) { return row.claims?.[0]?.count ?? 0; }
