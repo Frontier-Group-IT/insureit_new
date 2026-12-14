@@ -88,3 +88,9 @@ assert.doesNotMatch(claimActivity, /notes.*return|\.changes:.*notes/, "Claim sta
 assert.match(claimPage, /<ClaimActivityStatus claimId=\{claim.id\}/, "Claim Activity Status should appear only after authorized claim lookup");
 
 console.log("Activity change details regression passed.");
+
+const claimHeader = read("../components/claim-stage-activity-remarks.tsx");
+assert.match(claimHeader, /<button type="button" aria-label=\{hideActivity[\s\S]*?aria-expanded=\{open\} onClick=\{\(\)=>setOpen\(v=>!v\)\} className="absolute inset-0 w-full cursor-pointer/, "Entire claim activity header is a native keyboard-accessible toggle");
+assert.match(claimHeader, /setTab\("activity"\);setOpen\(v=>selected==="activity"\?!v:true\)/, "Active Activity tab toggles; inactive tab opens");
+assert.match(claimHeader, /setTab\("remarks"\);setOpen\(v=>selected==="remarks"\?!v:true\)/, "Remarks tab preserves selection and toggles when active");
+assert.match(claimHeader, /<span aria-hidden="true" className="pointer-events-none relative ml-auto/, "Arrow is decorative and clicks pass to full row toggle");
