@@ -1,3 +1,5 @@
+- **2026-12-14 — Operations Remarks on all nine stages:** branch `fix/operations-remarks-all-stages-20261214` enables the existing Activity Status / Remarks tabs across both Internal and External Operations claims, including empty states. Show saved Spot Intimation remark as fallback or alongside distinct stage-specific shared remarks; existing authorized edit action targets the corresponding saved remark, not a new customer-visible remark. Partner and Customer defaults unchanged; no schema, claim progression, deployment or mobile changes. Existing regression extended; CI and authenticated browser QA pending.
+
 - **2026-12-14 — PR #5891 second synchronization:** Both CI checks green on prior head; six new main commits preserved, documentation histories reconciled; fresh CI required before authorized merge. No live latency QA yet.
 
 - **2026-12-14 — PR #5891 synchronization:** Web Portal and claim permission RLS CI passed before synchronization; preserve all seven implementation/regression blobs and both documentation histories. Fresh CI required; authenticated latency QA pending. Merge authorized.
