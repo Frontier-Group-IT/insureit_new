@@ -1,4 +1,5 @@
 "use client";
+import { ClaimDriverInjuryArtwork } from "@/components/claim-driver-injury-strip";
 import {surveyorContactError,SURVEYOR_PHONE_PATTERN,SURVEYOR_EMAIL_PATTERN} from "@/lib/surveyor-contact-validation";
 
 import type { ReactNode } from "react";
@@ -768,7 +769,8 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
             );
           })}
         </div>
-        <div data-driver-injury-fields className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[#DFE8F4] bg-[#F8FAFD] px-3 py-2">
+        <div data-driver-injury-fields className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2">
+          <ClaimDriverInjuryArtwork />
           <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-[11px] font-semibold text-[#071D49]">
             <input name="driver_injured" type="checkbox" value="true" checked={driverInjured} disabled={savingRemarks}
               onChange={(event) => {
