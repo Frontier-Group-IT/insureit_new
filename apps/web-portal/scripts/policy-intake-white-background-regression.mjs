@@ -15,6 +15,6 @@ assert.match(page, /data-register-status="duplicate"/, "Duplicate must have dist
 for (const hex of ["#FFF7E6","#F3D38A","#9A6700","#D89B00"]) {
   assert.ok(page.includes(hex), "Missing Duplicate badge color " + hex);
 }
-assert.equal(page.split('<IntakeStatusBadge row={row} />').length - 1, 2, "Use consistent Duplicate badge on mobile and desktop");
+assert.equal(page.split('<IntakeStatusBadge row={row} />').length - 1, 1, "Use the same canonical table badge at every viewport");
 assert.ok(page.includes('<RegisterStatusPill tone={statusTone(row)}>{statusLabel(row)}</RegisterStatusPill>'), "Other status badges remain unchanged");
 console.log("Policy Intake white background and amber Duplicate pill, status indicators and retry actions verified.");

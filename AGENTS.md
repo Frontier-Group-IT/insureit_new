@@ -1,3 +1,5 @@
+- **2026-12-14 — PR #5888 merge synchronization:** Reconcile latest main; update obsolete customer Start Claim regression requiring the removed Activity Status slot while retaining evidence and original save/cancel targets. Merge authorized; fresh CI and browser QA pending. No production deployment authorized.
+
 - **2026-12-14 — PR #5888 Operations Audio header refinement:** User approved hiding only the blue Choose audio upload control when savedVoiceCount is nonzero. Empty Audio retains Choose audio; microphone/recording preview, per-file red re-upload request, yellow replacement, delete, playback and Verify remain unchanged. Existing Operations media regression extended. CI and authenticated browser QA pending; no merge, deploy or database changes authorized.
 
 - **2026-12-14 — Customer claim Activity Status removal:** branch `fix/customer-hide-claim-activity-status-20261214` removes reintroduced StandardActivityStatusCard from Customer Web Spot Intimation and claim-stage routes and removes unused form slot. Keeps evidence, save controls, injury fields, milestone logic and Operations/Partner UI. Reviewed existing mobile internal/self-managed claim screens and Stage 1 component: no Activity Status rendered, so no mobile runtime changes. Web regression updated; CI, authenticated browser and installed-device verification pending. No merge, deploy, OTA or database changes authorized.
@@ -454,6 +456,9 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-14 — Operations Policy Intake always-table layout:** IMPLEMENTED on `fix/policy-intake-always-table-20261214`. Remove responsive stacked-card duplicate and retain existing ten-column table at all viewport widths/zoom levels, with width-constrained horizontal scrolling. Preserve original table sizing, row styling, actions, filters, counts, pagination and illustrated empty state; update existing regressions to enforce the single table. No business logic, DB, mobile, merge or deployment changes. Canonical Web CI and authenticated browser zoom QA pending.
+
 
 - **2026-12-12 — Customer Policy Grid explicit theme parity:** IMPLEMENTED on `fix/customer-policy-grid-theme-20261212`. Remove OS-dependent Tailwind dark variants from grid and layout toggle; use existing customer theme scope and dark surface/text/border/status tokens, white insurer logo tile in both themes. Light grid matches list white surface; existing layout, links, scope, search, filters, counts, persistence and list unchanged. Existing regression extended; canonical Web CI and authenticated light/dark/system visual QA pending. No DB, API, mobile, merge or deployment authorized.
 
