@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { ExternalLink, FileDown } from "lucide-react";
-import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
+import { operationsClaimPdfReady } from "@/lib/operations-completed-claim";
 import { ClaimManagerShell } from "@/components/claim-manager/claim-manager-shell";
 import { ClaimActivityStatus } from "@/components/claim-activity-status";
 import { OperationsClaimStages } from "@/components/claim-manager/operations-claim-stages";
@@ -138,7 +138,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     policies: linkedPolicy
   };
 
-  const [{ data: documents }, { data: verificationRows }, { data: stageRows }] = await Promise.all([
+  const [{ data: documents }, { data: verificationRows }, { data: stageRows, error: stageRowsError }] = await Promise.all([
     admin
       .from("claim_documents")
       .select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at")
@@ -225,10 +225,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   // Keep Customer and Operations PDF availability identical: nine persisted stages.
   const { data: pdfMilestones, error: pdfMilestonesError } = await admin
     .from("claim_milestones").select("milestone_key,milestone_status").eq("claim_id", claim.id);
-  const completedPdfKeys = new Set((pdfMilestones ?? [])
-    .filter(item => item.milestone_status === "completed" || item.milestone_status === "not_applicable")
-    .map(item => item.milestone_key));
-  const allNineCompletedForPdf = !pdfMilestonesError && INTERNAL_JOURNEY_STAGES.every(stage => completedPdfKeys.has(stage.key));
+  const allNineCompletedForPdf = !pdfMilestonesError && !stageRowsError && operationsClaimPdfReady(claim.current_status, pdfMilestones ?? [], stageRows ?? []);
   const pdfUrl = `/claims/${encodeURIComponent(claim.id)}/download`;
   const claimPdfActions = allNineCompletedForPdf ? (
     <div className="flex flex-wrap items-center justify-end gap-2" aria-label="Completed claim PDF actions">
