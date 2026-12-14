@@ -210,14 +210,14 @@ export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 
           {recording
             ? <button type="button" onClick={stopRecording} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white"><Square className="h-4 w-4" />Stop recording</button>
             : <button type="button" disabled={busy} onClick={beginRecording} aria-label="Record Voice" title="Record another voice note" className={savedVoiceCount ? "grid h-8 w-8 place-items-center rounded-md text-[#1253A7] hover:bg-[#EDF4FF]" : "inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"}><Mic className="h-4 w-4" />{!savedVoiceCount ? "Record Voice" : null}</button>}
-          <label title="Choose audio" className={savedVoiceCount ? "grid h-8 w-8 cursor-pointer place-items-center rounded-md text-[#174A87] hover:bg-[#EDF4FF]" : "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"}>
-            <Upload className="h-4 w-4" />{!savedVoiceCount ? " Choose audio" : null}
+          {!savedVoiceCount ? <label title="Choose audio" className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]">
+            <Upload className="h-4 w-4" /> Choose audio
             <input ref={audioPicker} aria-label="Choose audio" disabled={busy||recording} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg,.m4a,.webm,.ogg" className="sr-only" onChange={e => {
               setAudioFile(e.currentTarget.files?.[0] || null);
               e.currentTarget.value = "";
               setVoiceMessage(null);
             }} />
-          </label>
+          </label> : null}
         </div>
   );
   const voiceFooter = (

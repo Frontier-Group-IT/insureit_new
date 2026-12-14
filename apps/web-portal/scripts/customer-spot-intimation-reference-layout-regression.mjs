@@ -52,6 +52,9 @@ assert(page.includes('customer_driver_injury:driverInjury') && page.includes('fi
 const injuryMigration=fs.readFileSync(new URL('../../../supabase/migrations/20261212063000_customer_spot_driver_injury.sql', import.meta.url),'utf8');
 assert(injuryMigration.includes('security invoker') && injuryMigration.includes('if not found then raise exception'), 'External finalization retains RLS and rolls back on failed milestone write');
 
-assert(saveForm.indexOf("{evidence}") < saveForm.indexOf("{activity}") && saveForm.indexOf("{activity}") < saveForm.indexOf('form="customer-spot-intimation-form"'), "Activity precedes the final save controls");
+assert(saveForm.indexOf("{evidence}") < saveForm.indexOf('form="customer-spot-intimation-form"'), "Evidence precedes final save controls");
+assert(!saveForm.includes("{activity}"), "Customer Spot Intimation must not render Activity Status");
 assert(evidence.includes("lg:grid-cols-2 lg:items-start"),"Equal desktop columns in compact evidence");
-assert(page.includes("activity={<StandardActivityStatusCard"),"Customer activity uses scoped milestone data");
+assert(!page.includes("StandardActivityStatusCard"), "Customer Spot Intimation must not render Activity Status");
+const customerStagePage = fs.readFileSync(new URL('../app/customer/(protected)/claims/[id]/stage/[stage]/page.tsx', import.meta.url), 'utf8');
+assert(!customerStagePage.includes("StandardActivityStatusCard"), "Customer claim stage must not render Activity Status");
