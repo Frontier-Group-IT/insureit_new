@@ -42,3 +42,20 @@ const remarksAction = spotActions.slice(spotActions.indexOf("export async functi
 assert.ok(remarksAction.includes("requireClaimWorkflowAccess") && remarksAction.includes("insertAuthorizedClaimStageDetail") && remarksAction.includes("access.isPartner"));
 assert.ok(!remarksAction.includes('.update(') && !remarksAction.includes("claim_status_history"));
 assert.ok(spotReader.includes('item === row || item.details?.milestone_key === "spot_intimation_remarks"'));
+
+const classificationActions = readFileSync("app/claims/[id]/spot-survey-actions.ts", "utf8");
+const classification = classificationActions.slice(classificationActions.indexOf("async function classifySpotSurveyAttachmentInternal"), classificationActions.indexOf("export async function replaceSpotSurveyDocument"));
+assert.match(classification, /await context\(claimId\)/, "Classification retains canonical authorization");
+assert.match(classification, /\.eq\("id", documentId\)\.eq\("claim_id", claimId\)\.eq\("document_type", document\.document_type\)\.select\("id, document_type"\)/, "Conditional update must return the changed document");
+assert.match(classification, /if \(!updated \|\| updated\.id !== documentId \|\| updated\.document_type !== documentType\)/, "Never report a zero-row or conflicting update as success");
+assert.match(classification, /claim_status_history[\s\S]*?auditWarning/, "Keep audit insert and surface failure");
+assert.match(classification, /if \(refreshPaths\) revalidateClaimPaths\(claimId\)/, "Legacy action retains revalidation");
+assert.match(classification, /classifySpotSurveyAttachmentFast[\s\S]*?classifySpotSurveyAttachmentInternal\(formData, false\)/, "Fast action does not block on route revalidation");
+assert.match(component, /if \(lock\.current\) return;/, "Guard repeated submissions across both classification lists");
+assert.match(component, /if \(!result\.ok \|\| !result\.documentType\)[\s\S]*?return;[\s\S]*?setConfirmed\(/, "Only confirmed server success updates local categories");
+assert.match(component, /setConfirmed\([\s\S]*?startTransition\(\(\) => router\.refresh\(\)\)/, "Update local view before current-route refresh");
+assert.match(component, /buildDocumentItems\(currentDocuments\)/, "Category cards use confirmed document data");
+assert.match(component, /unclassifiedAttachments = currentDocuments\.filter/, "Both lists and counter use confirmed data");
+assert.match(component, /pendingOverride=\{pendingDocumentId === document\.id\} disabled=\{pendingDocumentId !== null\}/, "Pending label and controls remain scoped");
+assert.match(component, /finally \{\s*lock\.current = false;\s*setPendingDocumentId\(null\)/, "Clear pending state on all outcomes");
+assert.match(component, /<ClaimStageErrorDialog message=\{classificationError\}/, "Show actionable classification errors");
