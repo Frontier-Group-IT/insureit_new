@@ -88,9 +88,13 @@ assert.match(verificationGroup, /<audio controls preload="metadata" src=\{docume
 assert.match(verificationGroup, /audio\.duration === Infinity && audio\.paused/, "Handle recorded WebM without finite duration metadata");
 assert.match(verificationGroup, /if \(audio\.paused\) audio\.currentTime = 0/, "Restore initial position when duration becomes known");
 
-assert.ok(verificationGroup.includes('const inlineAudio = integratedAudio && hasSingleFile'), "Single saved Operations voice note uses compact inline layout");
-assert.ok(verificationGroup.includes('{inlineAudio ? <div className="min-w-0 flex-[1_1_240px]">{documentRows}</div> : null}'), "Place saved player alongside heading");
-assert.ok(verificationGroup.includes('{!inlineAudio ? documentRows : null}'), "Do not duplicate audio or change multiple-file expansion");
+assert.doesNotMatch(verificationGroup, /const inlineAudio|\{inlineAudio \?/, "Saved Operations Audio must not place its player in the header");
+assert.ok(verificationGroup.includes('{documentRows}') && verificationGroup.indexOf('{documentRows}') > verificationGroup.indexOf('integratedAudio ? audioControls?.actions : null'), "Render file rows below the Audio header");
+assert.equal(verificationGroup.split('{documentRows}').length - 1, 1, "Render document rows only once");
+assert.ok(workspace.includes('inlineStageOneAttachments ? "" : "mx-auto max-w-[1440px]"'), "Only Operations embedded document verification uses full width");
+assert.match(workspace, /grid gap-3 sm:grid-cols-2 lg:grid-cols-3/, "Keep three equal desktop category columns");
+assert.match(verificationGroup, /unoptimized=\{directArtwork\}/, "Operations artwork bypasses image optimizer");
+assert.match(verificationGroup, /onError=\{directArtwork \? \(\) => setFailedImage\(image\)/, "Operations artwork has an accessible glyph fallback");
 const savedVoice = read("../components/customer-portal/customer-claim-saved-voice-notes.tsx");
 assert.ok(customerVoice.includes('const inlineSavedVoice = pairedLayout && hasSavedVoice'), "Paired read-only and editable voice cards use inline saved audio");
 assert.ok(customerVoice.includes('{inlineSavedVoice ? savedVoiceNotes : null}') && customerVoice.includes('{!inlineSavedVoice ? savedVoiceNotes : null}'), "Render uploaded voice notes only once");

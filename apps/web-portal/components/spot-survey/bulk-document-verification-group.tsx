@@ -56,7 +56,7 @@ type ClaimContext = {
   policies: { start_date?: string | null; end_date?: string | null } | null;
 };
 
-export function BulkDocumentVerificationGroup({ item, claim, verifications, hideUpload = false, showAudioPlayer = false, audioControls }: { item: BulkDocumentGroupItem; claim: ClaimContext; verifications: VerificationRow[]; hideUpload?:boolean; showAudioPlayer?:boolean; audioControls?: { actions: ReactNode; footer: ReactNode } }) {
+export function BulkDocumentVerificationGroup({ item, claim, verifications, hideUpload = false, showAudioPlayer = false, operationsArtwork = false, audioControls }: { item: BulkDocumentGroupItem; claim: ClaimContext; verifications: VerificationRow[]; hideUpload?:boolean; showAudioPlayer?:boolean; operationsArtwork?:boolean; audioControls?: { actions: ReactNode; footer: ReactNode } }) {
   const integratedAudio = item.key === "audio" && showAudioPlayer && Boolean(audioControls);
   const selectableIds = useMemo(
     () => item.documents
@@ -85,7 +85,6 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
   const hasSingleFile = item.documents.length === 1;
   const hasMultipleFiles = item.documents.length > 1;
   const showDocumentRows = hasSingleFile || (hasMultipleFiles && isExpanded);
-  const inlineAudio = integratedAudio && hasSingleFile;
   const contentId = `claim-document-group-${claim.id}-${item.key}`;
   const toggleExpanded = () => {
     if (hasMultipleFiles) setIsExpanded((expanded) => !expanded);
@@ -140,9 +139,9 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
       onClick={handleCardClick}
       className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""} ${integratedAudio ? "min-w-0 h-full" : ""}`}
     >
-      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows && !inlineAudio ? "mb-2" : ""}`}>
-        <div className={`flex items-center gap-2 ${inlineAudio ? "shrink-0" : "min-w-0 flex-1"}`}>
-          <DocumentCategoryIcon category={item.key} />
+      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows ? "mb-2" : ""}`}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <DocumentCategoryIcon category={item.key} directArtwork={operationsArtwork || integratedAudio} />
           {hasMultipleFiles ? (
             <>
             <span className="shrink-0 rounded-md bg-[#EAF2FF] px-1.5 py-0.5 text-[10px] font-bold text-[#174EA6]">{item.documents.length} {hasSingleFile ? "file" : "files"}</span>
@@ -160,7 +159,6 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
           )}
 
         </div>
-        {inlineAudio ? <div className="min-w-0 flex-[1_1_240px]">{documentRows}</div> : null}
         <div className="flex shrink-0 items-center gap-0.5">
           {!hideUpload ? <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly /> : null}
           {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
@@ -204,7 +202,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
         </div>
       </div>
 
-      {!inlineAudio ? documentRows : null}
+      {documentRows}
       {integratedAudio ? audioControls?.footer : null}
     </article>
   );
@@ -277,12 +275,15 @@ const categoryArtwork: Record<string, string> = {
   gr: "/assets/customer-claim/document-icons/glossy_orange_delivery_document_icon.png",
   video: "/assets/customer-claim/document-icons/glossy_red_video_document_icon.png",
 };
-function DocumentCategoryIcon({ category }: { category: string }) {
+function DocumentCategoryIcon({ category, directArtwork = false }: { category: string; directArtwork?: boolean }) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const image = categoryArtwork[category];
   return category === "video"
     ? <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#F21E38] text-white ${motionStyles.videoIcon}`}><Video className="h-4 w-4 fill-current" /></span>
-    : image
-    ? <Image src={image} alt="" aria-hidden="true" width={25} height={25} className="h-[25px] w-[25px] shrink-0 object-contain" />
+    : image && !(directArtwork && failedImage === image)
+    ? <Image src={image} alt="" aria-hidden="true" width={25} height={25} unoptimized={directArtwork} onError={directArtwork ? () => setFailedImage(image) : undefined} className="h-[25px] w-[25px] shrink-0 object-contain" />
+    : image && directArtwork
+    ? <Shield aria-hidden="true" className="h-[25px] w-[25px] shrink-0 text-[#2563EB]" />
     : <Mic aria-hidden="true" className="h-5 w-5 shrink-0 text-[#2563EB]" strokeWidth={2.1} />;
 }
 

@@ -1,3 +1,7 @@
+- **2026-12-14 — PR #5900 synchronization:** Preserve latest main claim header changes and all Operations full-width/stacked Audio changes; reconcile documentation histories. Merge authorized; fresh CI and authenticated browser QA pending.
+
+- **2026-12-14 — Operations Stage 1 document layout repair:** branch `fix/operations-document-full-width-20261214` removes the embedded Operations workspace 1440px cap only, restores stacked Audio header/file/player layout, preserves three desktop category columns and equal Multi Document/Audio columns. Operations category artwork uses direct static URLs with a glyph fallback on load error; actual production image failure cause and header artwork not verified. Existing upload, verification, audio metadata and Customer/Partner layouts unchanged. Regression extended; CI and browser QA pending. No database or deployment changes.
+
 - **2026-12-14 — PR #5899 second synchronization:** Both CI gates passed on prior head; preserve claim-number header changes and concurrent Operations Stage 3 popup fix. Fresh CI required before authorized merge. Authenticated QA pending; no production deployment authorized.
 
 - **2026-12-14 — PR #5899 synchronization:** Web Portal and claim effective permission RLS CI passed on prior head. Preserve all claim-number implementation and regression changes and concurrent main history; fresh CI required before authorized merge. Authenticated UI/save QA pending; production deployment not authorized.
