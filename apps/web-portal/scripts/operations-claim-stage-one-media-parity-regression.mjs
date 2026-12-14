@@ -81,3 +81,7 @@ assert.ok(verificationGroup.indexOf("integratedAudio ? audioControls?.actions : 
 assert.match(verificationGroup, /integratedAudio \? audioControls\?\.footer : null/, "Keep recording preview and status in the same saved audio card.");
 assert.match(verificationGroup, /target\.closest\("button, a, input, label, select, textarea, audio"\)/, "Audio playback must not toggle the document group.");
 assert.match(controls, /<Mic className="h-4 w-4" \/>.*\n.*<label title="Choose audio"/, "Microphone precedes the upload control.");
+
+assert.match(verificationGroup, /<audio controls preload="metadata" src=\{document\.signedUrl\}/, "Saved voice notes load duration metadata without autoplay");
+assert.match(verificationGroup, /audio\.duration === Infinity && audio\.paused/, "Handle recorded WebM without finite duration metadata");
+assert.match(verificationGroup, /if \(audio\.paused\) audio\.currentTime = 0/, "Restore initial position when duration becomes known");
