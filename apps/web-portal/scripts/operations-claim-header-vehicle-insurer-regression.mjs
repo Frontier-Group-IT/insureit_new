@@ -33,7 +33,7 @@ assert.match(claimPage, /insurance_companies\(name, contact_email, contact_phone
 assert.match(claimPage, /<SpotClaimHeader/, "Same header is used by claim journey");
 assert.match(header, /export function SpotClaimHeader/, "Internal and external flows share component");
 // Completed PDF actions belong beside Back inside the blue Operations claim header.
-assert.match(claimPage, /const allNineCompletedForPdf = !pdfMilestonesError && INTERNAL_JOURNEY_STAGES\.every/, "PDF still requires all nine persisted milestones");
+assert.match(claimPage, /const allNineCompletedForPdf = !pdfMilestonesError && !stageRowsError && operationsClaimPdfReady\(/, "PDF requires verified completion via shared eligibility");
 assert.match(claimPage, /const claimPdfActions = allNineCompletedForPdf \? \(/, "PDF actions remain completion-gated");
 assert.match(claimPage, /<SpotClaimHeader headerActions=\{claimPdfActions\}/, "Pass PDF actions into the blue claim header");
 assert.doesNotMatch(claimPage, /\{claimPdfActions\}\s*<div>/, "No separate PDF action row above header");
