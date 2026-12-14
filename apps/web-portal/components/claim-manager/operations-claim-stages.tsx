@@ -796,7 +796,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
               {independentRemarks ? <div className="relative min-w-0 max-w-full shrink">
                 <span aria-hidden="true" className="invisible block h-[34px] min-w-[100px] max-w-full overflow-hidden whitespace-pre border border-transparent px-2.5 text-[12px] font-semibold normal-case tracking-normal">{driverInjuryRemarks.replace(/[\r\n]+/g, " ") || "Enter description..."}</span>
                 <input id="spot-injury-remarks" type="text" readOnly={independentRemarks && (!editingRemarks || savingRemarks)} value={driverInjuryRemarks.replace(/[\r\n]+/g, " ")}
-                  onChange={(event) => setDriverInjuryRemarks(event.target.value)} required maxLength={2000}
+                  onChange={(event) => { const value = event.target.value; const payload = event.currentTarget.form?.elements.namedItem("driver_injury_remarks"); if (payload instanceof HTMLTextAreaElement) payload.value = value; setDriverInjuryRemarks(value); }} required maxLength={2000}
                   placeholder="Enter description..."
                   className="absolute inset-0 h-[34px] w-full min-w-0 rounded-[4px] border border-[#CEDBEC] bg-white px-2.5 text-[12px] font-semibold normal-case tracking-normal text-[#071D49] outline-none focus:border-[#2F80ED]"
                   onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
