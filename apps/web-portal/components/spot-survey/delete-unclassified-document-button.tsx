@@ -8,11 +8,12 @@ import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-er
 import { ClaimDocumentDeleteConfirmation } from "@/components/claim-manager/claim-document-delete-confirmation";
 
 export function DeleteUnclassifiedDocumentButton({
-  claimId, documentId, fileName,
+  claimId, documentId, fileName, disabled = false,
 }: {
   claimId: string;
   documentId: string;
   fileName: string;
+  disabled?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -20,7 +21,7 @@ export function DeleteUnclassifiedDocumentButton({
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   function removeDocument() {
-    if (pending) return;
+    if (pending || disabled) return;
     startTransition(async () => {
       try {
         const result = await deleteVerifiedSpotSurveyDocument(claimId, documentId);
@@ -43,13 +44,13 @@ export function DeleteUnclassifiedDocumentButton({
       type="button"
       aria-label={`Delete ${fileName}`}
       title={`Delete ${fileName}`}
-      disabled={pending}
+      disabled={pending || disabled}
       onClick={() => setConfirmOpen(true)}
       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-red-600 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-wait disabled:opacity-50"
     >
       <Trash2 aria-hidden="true" className="h-4 w-4" />
     </button>
-    {confirmOpen ? <ClaimDocumentDeleteConfirmation filename={fileName} pending={pending} onCancel={() => setConfirmOpen(false)} onConfirm={removeDocument} /> : null}
+    {confirmOpen ? <ClaimDocumentDeleteConfirmation filename={fileName} pending={pending || disabled} onCancel={() => setConfirmOpen(false)} onConfirm={removeDocument} /> : null}
     <ClaimStageErrorDialog message={error} onClose={() => setError(null)} title="Delete document failed" />
   </>;
 }
