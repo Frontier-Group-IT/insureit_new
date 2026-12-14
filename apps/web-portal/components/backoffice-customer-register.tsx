@@ -15,7 +15,7 @@ export function BackofficeCustomerRegister({ rows, title = "Customer Register" }
   const customerType = title.startsWith("External") ? "External" : "Internal";
   const activeCount = rows.filter((row) => row.onboarding_status === "active").length;
   const filtered = useMemo(() => { const value = query.trim().toLowerCase(); return rows.filter((row) => (view === "all" || (view === "active" ? row.onboarding_status === "active" : row.onboarding_status !== "active")) && (!value || [row.customer_code,row.contact_name,row.company_name,row.phone,row.city].filter(Boolean).join(" ").toLowerCase().includes(value))); }, [query, rows, view]);
-  return <div className="mx-auto max-w-[1480px] overflow-hidden rounded-2xl border border-[#D9E2EE] bg-white shadow-sm">
+  return <div className="mx-auto max-w-[1480px] overflow-hidden rounded-2xl md:w-full md:flex-1 border border-[#D9E2EE] bg-white shadow-sm">
     <div className="flex flex-wrap items-center gap-3 border-b border-[#E6EBF2] bg-[#F8FAFC] px-4 py-3">
       <h1 className="shrink-0 text-[16px] font-semibold text-[#17365D]">{title}</h1>
       <label className="relative block min-w-[210px] max-w-[410px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"/><OperationsSearchAutocomplete label="Search customers" value={query} onChange={setQuery} options={rows.flatMap(r => [r.contact_name,r.customer_code,r.company_name || "",r.phone,r.city || ""])} placeholder="Search customer, code, mobile or city" hints={["Search customer…","Search mobile…","Search city…"]} className="h-10 w-full rounded-xl border border-[#D8E0EA] bg-white pl-9 pr-3 text-[10.5px] outline-none"/></label>

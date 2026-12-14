@@ -55,7 +55,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     });
     return (
       <AppShell title={registerTitle}>
-        {profile.role === "backoffice_executive" ? <div className="mx-auto max-w-[1480px]"><BackofficeCustomerRegister key={registerTitle} rows={[]} title={registerTitle} /></div> : <><DealershipEntryActivator /><div className="mx-auto max-w-[1480px]"><CustomerWorkspace key={registerTitle} rows={[]} title={registerTitle} /></div></>}
+        {profile.role === "backoffice_executive" ? <div className="mx-auto max-w-[1480px] md:flex md:min-h-[calc(100dvh-83px)] md:flex-col"><BackofficeCustomerRegister key={registerTitle} rows={[]} title={registerTitle} /></div> : <><DealershipEntryActivator /><div className="mx-auto max-w-[1480px] md:flex md:min-h-[calc(100dvh-83px)] md:flex-col"><CustomerWorkspace key={registerTitle} rows={[]} title={registerTitle} /></div></>}
       </AppShell>
     );
   }
@@ -104,7 +104,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <AppShell title={registerTitle}>
       {profile.role !== "backoffice_executive" ? <DealershipEntryActivator /> : null}
-      <div className="mx-auto max-w-[1480px]">
+      <div className="mx-auto max-w-[1480px] md:flex md:min-h-[calc(100dvh-83px)] md:flex-col">
         {profile.role === "it_super_user" && !customersResult.error ? (
           <ItSuperUserDeletePanel
             entity="customer"
