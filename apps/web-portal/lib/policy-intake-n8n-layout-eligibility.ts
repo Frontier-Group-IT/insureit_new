@@ -37,7 +37,10 @@ export async function isTrainedLocalN8nMotorPdf(blob: Blob, mimeType: string): P
         && /COMMERCIAL VEHICLE CERTIFICATE/i.test(beginning.slice(0, 5000)))
       || (/Go Digit General Insurance/i.test(head)
         && /Digit Commercial Vehicle Insurance/i.test(beginning.slice(0, 5000)));
-    return icici3005 || tataAig || commercial;
+    const royalSundaram = /Royal Sundaram General Insurance Co\.? Limited/i.test(head)
+      && /Car Shield Private Car Package Policy/i.test(beginning.slice(0, 5000))
+      && /Policy No\.\s*:\s*VPC[A-Z0-9]{10,22}/i.test(beginning.slice(0, 6500));
+    return icici3005 || tataAig || commercial || royalSundaram;
   } catch {
     return false;
   }
