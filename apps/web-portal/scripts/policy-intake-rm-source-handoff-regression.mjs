@@ -21,8 +21,8 @@ test("RM source resolves a single active intermediary and active Sales employee"
 test("diagnostics and PDF handoff use the identical canonical RM resolver",()=>{
  assert.match(actions,/import \{ resolveRmName \} from "@\/lib\/policy-intake-rm-source"/);
  assert.match(handoff,/import \{ resolveRmName \} from "@\/lib\/policy-intake-rm-source"/);
- assert.match(handoff,/const rmSource=await resolveRmName\(admin,intake\.lead_source_code\?\?"",intake\.lead_source_type\)/);
- assert.match(handoff,/rmName:rmSource\.ok\?rmSource\.rmName:""/);
+ assert.match(handoff,/const rmSource=verified\?await resolveRmName\(admin,intake\.lead_source_code\?\?"",intake\.lead_source_type\):null/);
+ assert.match(handoff,/rmName:rmSource\?\.ok\?rmSource\.rmName:""/);
  assert.doesNotMatch(handoff,/issuanceDate:verified\?\(verifiedIssuanceDate\|\|approvedSigningDate\):"",rmName:""/);
 });
 
