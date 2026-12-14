@@ -76,7 +76,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         currentKey={INTERNAL_JOURNEY_STAGES[currentIndex]?.key || "spot_intimation"}
         completedKeys={INTERNAL_JOURNEY_STAGES.slice(0,completedInternalStages).map(stage=>stage.key)}
         hideStageNav
-        completedFinancialSummary={allNineCompleted ? { bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount") } : undefined}
+        completedFinancialSummary={allNineCompleted ? { estimate: milestoneAmount("claim_intimation", "estimate_amount"), claimNumber: claim.insurer_claim_no?.trim() || null, bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount") } : undefined}
         claimSummary={{
           controlNo:claim.claim_no,
           policyNo:claim.policy_no,
