@@ -1,3 +1,5 @@
+- **2026-12-14 — PR #5891 synchronization:** Web Portal and claim permission RLS CI passed before synchronization; preserve all seven implementation/regression blobs and both documentation histories. Fresh CI required; authenticated latency QA pending. Merge authorized.
+
 - **2026-12-14 — Claim classification fast feedback:** branch `fix/claim-classification-fast-feedback-20261214` confirms scoped conditional category update via returned row, retains claim authorization and audit insert, surfaces independent audit failure without falsely reporting an uncommitted category, uses one locked client submission shared across popup and bulk list, applies confirmed category to document cards/counters and closes empty popup before scheduling one current-route refresh. Legacy action retains five-route invalidation; fast workspace avoids it. No schema or storage changes. Existing regression extended; canonical CI and authenticated latency/concurrency QA pending. User approved implementation and merge; production deployment not performed.
 
 - **2026-12-14 — PR #5888 merge synchronization:** Reconcile latest main; update obsolete customer Start Claim regression requiring the removed Activity Status slot while retaining evidence and original save/cancel targets. Merge authorized; fresh CI and browser QA pending. No production deployment authorized.
@@ -458,6 +460,15 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-14 — Compact paired claim evidence (PR #5889):** Saved audio is inline beside Incident Voice Note on paired Customer/read-only cards and single-file Operations audio group, wrapping at narrow widths; paired Multi Document minimum height reduced to 64px. Existing permissions, upload/delete/playback and multi-file expansion preserved; Customer saved audio also preloads metadata with indefinite WebM fallback. Source regression extended. CI and authenticated viewport/audio QA pending; no database, native, merge or deployment changes.
+
+
+- **2026-12-14 — Claims uploaded voice note duration (PR #5889):** IMPLEMENTED on `fix/claim-activity-full-row-toggle-20261214`; saved Operations audio players preload metadata and attempt duration discovery for indefinite WebM while paused, restoring position to zero when finite duration becomes available. Existing signed URLs, native controls and delete/upload logic unchanged. Regression extended; Web CI and actual browser/audio verification pending. No DB, merge or deployment.
+
+
+- **2026-12-14 — Claim Activity Status full-row toggle:** IMPLEMENTED on `fix/claim-activity-full-row-toggle-20261214`. Existing claim activity/remarks header has full-width native toggle, active tab toggles and inactive tab selects/opens; decorative arrow preserves appearance. Activity and remark data/save behavior unchanged. Existing regression extended; Web CI and authenticated browser interaction QA pending. No DB, native build, merge or deployment.
+
 
 - **2026-12-14 — Operations Policy Intake always-table layout:** IMPLEMENTED on `fix/policy-intake-always-table-20261214`. Remove responsive stacked-card duplicate and retain existing ten-column table at all viewport widths/zoom levels, with width-constrained horizontal scrolling. Preserve original table sizing, row styling, actions, filters, counts, pagination and illustrated empty state; update existing regressions to enforce the single table. No business logic, DB, mobile, merge or deployment changes. Canonical Web CI and authenticated browser zoom QA pending.
 

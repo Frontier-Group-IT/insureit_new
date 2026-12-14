@@ -92,10 +92,12 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
     fileRef.current.files = transfer.files;
     formRef.current.requestSubmit();
   }
-  return <section className={`rounded-2xl border border-[#DBE4F0] bg-white shadow-sm ${pairedLayout && compactPairedLayout ? "min-h-[64px] p-2 flex flex-col justify-center" : pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-4 sm:p-5"}`}>
+  const inlineSavedVoice = pairedLayout && hasSavedVoice;
+  const savedVoiceNotes = <CustomerClaimSavedVoiceNotes documents={[...recentVoiceNotes,...documents.filter(doc=>!recentVoiceNotes.some(note=>note.id===doc.id))]} accountId={accountId} claimId={claimId} allowDelete={allowUpload} onDeleted={id=>setDeletedVoiceIds(previous=>[...previous,id])} compact={inlineSavedVoice}/>;
+  return <section className={`rounded-2xl border border-[#DBE4F0] bg-white shadow-sm ${pairedLayout && (compactPairedLayout || inlineSavedVoice) ? "min-h-[64px] p-2 flex flex-col justify-center" : pairedLayout ? "h-full min-h-[104px] p-3 flex flex-col justify-center" : "p-4 sm:p-5"}`}>
     <CustomerErrorDialog compact title="Voice note unavailable" message={error || uploadErrorNotice} onClose={() => {setError("");setUploadErrorNotice(null);}}/>
-    <div className={pairedLayout ? "flex min-w-0 flex-wrap items-center justify-between gap-3" : ""}>
-    <div className={pairedLayout ? "flex min-w-0 items-center gap-2" : "mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3"}>
+    <div className={pairedLayout ? "flex min-w-0 flex-wrap items-center justify-between gap-2" : ""}>
+    <div className={pairedLayout ? "flex shrink-0 items-center gap-2" : "mb-3 flex items-center gap-2 border-b border-[#E5EDF6] pb-3"}>
       <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EDF4FF] text-[#2860AD]"><Mic className="h-5 w-5" /></span>
       <h2 className={compactPairedLayout && pairedLayout ? "text-[14px] font-bold text-[#112B51]" : "text-[17px] font-bold text-[#112B51]"}>Incident Voice Note</h2>
     </div>
@@ -105,13 +107,14 @@ export function CustomerClaimVoiceRecorder({ claimId, accountId, documents = [],
         : <button type="button" onClick={start} disabled={uploadPending} aria-label="Record Voice" title="Record another voice note" className={hasSavedVoice ? "grid h-8 w-8 place-items-center rounded-md text-[#1253A7] hover:bg-[#EDF4FF]" : "inline-flex items-center gap-2 rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white"}><Mic className="h-4 w-4" />{!hasSavedVoice ? " Record Voice" : null}</button>}
       <label title="Choose audio" className={hasSavedVoice ? "grid h-8 w-8 cursor-pointer place-items-center rounded-md text-[#174A87] hover:bg-[#EDF4FF]" : "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#B9CBE2] px-4 py-2 text-xs font-semibold text-[#174A87]"}><Upload className="h-4 w-4" />{!hasSavedVoice ? " Choose audio" : null}<input aria-label="Choose audio" disabled={recording||uploadPending} type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/webm,audio/ogg" className="sr-only" onChange={event => { const file=event.target.files?.[0]; if (file) setAudioFile(file); }} /></label>
     </div> : null}
+    {inlineSavedVoice ? savedVoiceNotes : null}
     </div>
     {allowUpload && audioUrl && <div className="mt-3 flex flex-wrap items-center gap-2">
       <audio controls src={audioUrl} className="h-9 max-w-full" />
       <button type="button" onClick={() => setAudioFile(null)} aria-label="Delete recorded audio" className="rounded-md p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
       <button type="button" onClick={upload} disabled={uploadPending} className="rounded-lg bg-[#1253A7] px-4 py-2 text-xs font-semibold text-white">Upload voice note</button>
     </div>}
-    <CustomerClaimSavedVoiceNotes documents={[...recentVoiceNotes,...documents.filter(doc=>!recentVoiceNotes.some(note=>note.id===doc.id))]} accountId={accountId} claimId={claimId} allowDelete={allowUpload} onDeleted={id=>setDeletedVoiceIds(previous=>[...previous,id])}/>
+    {!inlineSavedVoice ? savedVoiceNotes : null}
     <form action={uploadAction} ref={formRef} className="hidden">
       <input type="hidden" name="account" value={accountId} />
       <input type="hidden" name="claim" value={claimId} />
