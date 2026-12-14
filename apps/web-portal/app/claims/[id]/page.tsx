@@ -285,7 +285,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     spotDetails: effectiveSpotDetails,
   };
   const isExternalOperationsClaim = claim.policy_service_source === "external";
-  const canAdvanceClaimIntimation = !isExternalOperationsClaim || claimIntimationStageStatuses.includes(claim.current_status);
+  const canAdvanceClaimIntimation = !["Claim Complete", "Settled", "Closed"].includes(claim.current_status) && (!isExternalOperationsClaim || claimIntimationStageStatuses.includes(claim.current_status));
 
   return (
     <ClaimManagerShell title={title} backHref={backHref}>
