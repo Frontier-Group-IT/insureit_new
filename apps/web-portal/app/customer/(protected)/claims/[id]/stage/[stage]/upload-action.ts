@@ -38,10 +38,15 @@ export async function uploadCustomerClaimDocument(_previous:CustomerClaimUploadS
   const requestId = String(form.get("reupload_request") || "");
   const replacementDocumentId = String(form.get("replacement_document_id") || "");
   // The bypass is claim/account/document/stage scoped, not a general completed-claim unlock.
-  const authorizedReplacement = Boolean(requestId && reuploadRequests.some(request =>
+  const replacementRequest = reuploadRequests.find(request =>
     request.id === requestId && request.status === "action_required"
     && request.stage === String(form.get("stage") || "")
-    && sameClaimDocumentType(request.documentType, type)));
+    && sameClaimDocumentType(request.documentType, type));
+  const authorizedReplacement = Boolean(replacementRequest);
+  if (requestId && !replacementRequest) return {error:"This replacement request is no longer available. Refresh the claim."};
+  if (replacementRequest && files.length !== 1) return {error:"Select one replacement file for this request."};
+  if (replacementRequest && replacementDocumentId && replacementDocumentId !== replacementRequest.documentId) return {error:"Select the exact rejected document requested by Operations."};
+  if (!replacementRequest && reuploadRequests.some(request => request.status === "action_required" && sameClaimDocumentType(request.documentType, type))) return {error:"Use Replace now to replace the exact document requested by Operations."};
   if (!documentTypes.includes(type) && !authorizedReplacement) return {error:"Unsupported claim document category."};
   if (type==="Final Workshop Bill") {
     if (String(form.get("stage") || "") !== "billing" || !isExternalCustomerClaim(claim)) {
@@ -89,6 +94,16 @@ export async function uploadCustomerClaimDocument(_previous:CustomerClaimUploadS
       console.error("Customer claim storage upload failed",{claimId:claim.id,message:uploaded.error.message});
       return {error:"Unable to upload "+file.name+"; "+uploadedCount+" previous file(s) saved.",uploadedCount};
     }
+    if (replacementRequest) {
+      const saved = await db.rpc("replace_customer_claim_requested_document", {
+        p_request_id: replacementRequest.id, p_document_id: replacementRequest.documentId,
+        p_claim_id: claim.id, p_customer_id: account.id, p_uploaded_by: session.user.id,
+        p_file_name: file.name.slice(0,180), p_storage_path: path, p_mime_type: file.type, p_file_size: file.size,
+      });
+      // On an ambiguous transport error retain the object: the DB may have committed.
+      if (saved.error || !saved.data) return {error:"Unable to confirm replacement. Refresh the claim before retrying."};
+      return {error:null,uploaded:saved.data as CustomerClaimUploadState["uploaded"],uploadedCount:1};
+    }
     const saved=await db.from("claim_documents").insert({
       claim_id:claim.id,customer_id:account.id,document_type:type,
       file_name:file.name.slice(0,180),storage_bucket:"claim-documents",storage_path:path,
@@ -119,9 +134,12 @@ export async function prepareCustomerClaimBulkVideo(accountId:string,claimId:str
       throw new Error("Select a supported video file no larger than 50 MB.");
     const {account}=await resolveCustomerWebScope(accountId);
     const {claim,milestones,internal_projection,reuploadRequests}=await loadCustomerClaimDetail(account.id,claimId);
-    const authorizedReplacement=Boolean(reuploadRequestId && reuploadRequests.some(request =>
+    const replacementRequest=reuploadRequests.find(request =>
       request.id===reuploadRequestId && request.status==="action_required"
-      && request.stage===stage && sameClaimDocumentType(request.documentType,"Other Document")));
+      && request.stage===stage && sameClaimDocumentType(request.documentType,"Other Document"));
+    const authorizedReplacement=Boolean(replacementRequest);
+    if(reuploadRequestId&&!replacementRequest)throw new Error("This replacement request is no longer available. Refresh the claim.");
+    if(!replacementRequest&&reuploadRequests.some(request=>request.status==="action_required"&&sameClaimDocumentType(request.documentType,"Other Document")))throw new Error("Use Replace now for the requested document.");
     if(claim.claim_service_mode==="broker_managed"&&!claim.external_policy_id &&
       ((internal_projection?.completedStageCount??0)>=2||milestones.some(item=>item.milestone_key==="claim_intimation"&&["completed","not_applicable"].includes(item.milestone_status)))&&!authorizedReplacement)
       throw new Error("Claim Intimation (Stage 2) is complete. Stage 1 documents are locked.");
@@ -142,9 +160,12 @@ export async function finalizeCustomerClaimBulkVideo(accountId:string,claimId:st
     if(stage!=="spot_intimation")throw new Error("Invalid upload stage.");
     const {account}=await resolveCustomerWebScope(accountId);
     const {claim,milestones,internal_projection,reuploadRequests}=await loadCustomerClaimDetail(account.id,claimId);
-    const authorizedReplacement=Boolean(reuploadRequestId && reuploadRequests.some(request =>
+    const replacementRequest=reuploadRequests.find(request =>
       request.id===reuploadRequestId && request.status==="action_required"
-      && request.stage===stage && sameClaimDocumentType(request.documentType,"Other Document")));
+      && request.stage===stage && sameClaimDocumentType(request.documentType,"Other Document"));
+    const authorizedReplacement=Boolean(replacementRequest);
+    if(reuploadRequestId&&!replacementRequest)throw new Error("This replacement request is no longer available. Refresh the claim.");
+    if(!replacementRequest&&reuploadRequests.some(request=>request.status==="action_required"&&sameClaimDocumentType(request.documentType,"Other Document")))throw new Error("Use Replace now for the requested document.");
     if(claim.claim_service_mode==="broker_managed"&&!claim.external_policy_id &&
       ((internal_projection?.completedStageCount??0)>=2||milestones.some(item=>item.milestone_key==="claim_intimation"&&["completed","not_applicable"].includes(item.milestone_status)))&&!authorizedReplacement)
       throw new Error("Claim Intimation (Stage 2) is complete. Stage 1 documents are locked.");
@@ -164,6 +185,15 @@ export async function finalizeCustomerClaimBulkVideo(accountId:string,claimId:st
     if(!Number.isFinite(actualSize)||actualSize!==file.size)throw new Error("Uploaded video size does not match the selected file.");
     const exists=await db.from("claim_documents").select("id").eq("claim_id",claim.id).eq("customer_id",account.id).eq("storage_path",path).maybeSingle();
     if(exists.error||exists.data)throw new Error("Video already registered or cannot be checked.");
+    if(replacementRequest) {
+      const saved=await db.rpc("replace_customer_claim_requested_document", {
+        p_request_id:replacementRequest.id,p_document_id:replacementRequest.documentId,
+        p_claim_id:claim.id,p_customer_id:account.id,p_uploaded_by:session.user.id,
+        p_file_name:file.name.slice(0,180),p_storage_path:path,p_mime_type:file.type,p_file_size:actualSize,
+      });
+      if(saved.error||!saved.data)throw new Error("Unable to confirm replacement. Refresh the claim before retrying.");
+      return {ok:true,uploaded:saved.data as NonNullable<CustomerClaimUploadState["uploaded"]>};
+    }
     const saved=await db.from("claim_documents").insert({
       claim_id:claim.id,customer_id:account.id,document_type:"Other Document",
       file_name:file.name.slice(0,180),storage_bucket:"claim-documents",storage_path:path,
