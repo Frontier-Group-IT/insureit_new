@@ -121,3 +121,20 @@
   .customer-completed-claim-stage > :first-child { flex:0 0 auto; }
   .customer-completed-claim-details { flex:1 1 0; min-height:0; overflow-y:auto; }
 }
+
+/* Approved completed internal header: reuse original icon sources and scoped links. */
+.completed-claim-reference-header { background:linear-gradient(128deg,#F0F7FF 0%,#E1EDFC 48%,#D8E9FD 48.2%,#EDF6FF 76%); padding:8px; }
+.completed-claim-reference-header .customer-claim-ref-journey-header { background:transparent; padding:2px 4px 8px; }
+.completed-claim-reference-header .customer-claim-ref-journey-header h2 { color:#132D54; font-size:18px; }
+.completed-claim-reference-header a[data-completed-download="true"] { background:#0759E8; color:white; border-color:#0759E8; }
+.completed-claim-reference-header .customer-claim-review-grid { background:transparent; border:0; gap:6px; }
+.completed-claim-reference-header .customer-claim-review-grid > div { background:#fff; border:1px solid #E2EBF7; border-radius:9px; padding:6px; gap:6px; }
+.completed-claim-reference-header .customer-claim-review-grid > div > span { background:#F0F6FD; box-shadow:none; }
+.completed-claim-reference-header .customer-claim-review-grid > div p:first-child { color:#536B92; }
+.completed-claim-reference-header .customer-claim-review-grid > div p:last-child { color:#142D55; font-size:11px; line-height:1.25; }
+.completed-claim-reference-header [data-claim-summary-label="Claim Status"] p:last-child { color:#188460 !important; }
+.completed-claim-financial-banner { margin-top:8px; }
+@media (min-width:1280px) {
+  .completed-claim-reference-header .customer-claim-review-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr) repeat(4,minmax(0,1fr)); }
+  .completed-claim-reference-field:not(:nth-child(5n)) { border-right:1px solid #E6EDF7; padding-right:8px; }
+}
