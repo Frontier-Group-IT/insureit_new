@@ -123,7 +123,7 @@
 }
 
 /* Approved completed internal header: reuse original icon sources and scoped links. */
-.completed-claim-reference-header { background:linear-gradient(128deg,#F0F7FF 0%,#E1EDFC 48%,#D8E9FD 48.2%,#EDF6FF 76%); padding:8px; }
+.completed-claim-reference-header { background:#fff; padding:8px; }
 .completed-claim-reference-header .customer-claim-ref-journey-header { background:transparent; padding:2px 4px 8px; }
 .completed-claim-reference-header .customer-claim-ref-journey-header h2 { color:#132D54; font-size:18px; }
 .completed-claim-reference-header a[data-completed-download="true"] { background:#0759E8; color:white; border-color:#0759E8; }

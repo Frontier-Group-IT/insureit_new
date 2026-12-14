@@ -1,4 +1,10 @@
+- **2026-12-14 — PR #5917 synchronization:** Preserve completed Claim Journey white background from PR #5914 and Delivery Order artwork correction; fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
+
 - **2026-12-14 — Completed Customer Claim Delivery Order icon:** replace the blank-rendering fleet artwork in the financial banner only with existing claim-intimation document artwork, verified present in repository and visible in the supplied header screenshot. Preserve all values, card dimensions and other icons. CI and authenticated visual QA pending; no DB, merge or deployment changes.
+
+- **2026-12-14 — PR #5914 synchronization:** preserve pure white completed Claim Journey background, blue financial banner and concurrent driver-injury artwork and customer register changes. Fresh CI required before authorized merge; authenticated browser QA pending. No deployment authorized.
+
+- **2026-12-14 — Completed Customer Claim Journey white header section:** Replace the completed journey outer background gradient with pure white (#fff), preserve blue financial strip, existing cards, PDF controls and incomplete journey styling. Source regression extended; CI and authenticated visual QA pending. No database/native changes, merge or deployment authorized.
 
 - **2026-12-14 — Driver injury artwork correction (PR #5915):** replace generic Claim Journey artwork in shared injury strip with the user-supplied accident car/red warning triangle crop (67×51 WebP). Reuse across all existing affected web read/edit paths, maintain layout and controls; CI and authenticated visual QA pending. No database, native, merge or deployment changes.
 
