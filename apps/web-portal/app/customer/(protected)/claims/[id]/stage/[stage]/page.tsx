@@ -1,3 +1,4 @@
+import { ClaimDriverInjurySummary } from "@/components/claim-driver-injury-strip";
 import { readDriverInjury } from "@/lib/customer-spot-driver-injury";
 import "./customer-claim-reference.css";
 import Link from "next/link";
@@ -157,7 +158,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
               </div>}
             </div>;
           })}
-          {injury ? <div className="flex flex-wrap items-start gap-3 rounded-lg border border-[#D9E3F0] bg-[#F5F7FB] p-3 md:col-span-2 min-[1440px]:col-span-5 text-[12px] text-[#193659]"><span>Is the driver injured? <strong>{injury.driver_injured?"Yes":"No"}</strong></span>{injury.driver_injured?<><span>Death: <strong>{injury.driver_deceased?"Yes":"No"}</strong></span><span className="min-w-0 flex-1 whitespace-pre-wrap break-words">Remarks / Description: {injury.driver_injury_remarks??"—"}</span></>:null}</div>:null}
+          {injury ? <ClaimDriverInjurySummary injury={injury} className="md:col-span-2 min-[1440px]:col-span-5" /> : null}
         </div>
       ):(
         <div className={selected.key==="delivery_order"||selected.key==="work_approval"?"overflow-x-auto p-4":"p-4"}>
