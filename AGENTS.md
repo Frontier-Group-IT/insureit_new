@@ -457,6 +457,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 - **2026-12-14 — Claim Activity Status full-row toggle:** IMPLEMENTED on `fix/claim-activity-full-row-toggle-20261214`. Existing claim activity/remarks header has full-width native toggle, active tab toggles and inactive tab selects/opens; decorative arrow preserves appearance. Activity and remark data/save behavior unchanged. Existing regression extended; Web CI and authenticated browser interaction QA pending. No DB, native build, merge or deployment.
 
 
+- **2026-12-14 — Operations Policy Intake always-table layout:** IMPLEMENTED on `fix/policy-intake-always-table-20261214`. Remove responsive stacked-card duplicate and retain existing ten-column table at all viewport widths/zoom levels, with width-constrained horizontal scrolling. Preserve original table sizing, row styling, actions, filters, counts, pagination and illustrated empty state; update existing regressions to enforce the single table. No business logic, DB, mobile, merge or deployment changes. Canonical Web CI and authenticated browser zoom QA pending.
+
+
 - **2026-12-12 — Customer Policy Grid explicit theme parity:** IMPLEMENTED on `fix/customer-policy-grid-theme-20261212`. Remove OS-dependent Tailwind dark variants from grid and layout toggle; use existing customer theme scope and dark surface/text/border/status tokens, white insurer logo tile in both themes. Light grid matches list white surface; existing layout, links, scope, search, filters, counts, persistence and list unchanged. Existing regression extended; canonical Web CI and authenticated light/dark/system visual QA pending. No DB, API, mobile, merge or deployment authorized.
 
 
