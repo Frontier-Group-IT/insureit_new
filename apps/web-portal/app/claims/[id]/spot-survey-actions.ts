@@ -351,28 +351,46 @@ export async function uploadSpotSurveyMedia(formData: FormData): Promise<ActionR
   }
 }
 
-export async function classifySpotSurveyAttachment(formData: FormData): Promise<ActionResult> {
+async function classifySpotSurveyAttachmentInternal(formData: FormData, refreshPaths: boolean): Promise<ActionResult & { documentType?: string; auditWarning?: string }> {
   try {
     const claimId = String(formData.get("claimId") ?? "").trim();
     const documentId = String(formData.get("documentId") ?? "").trim();
     const documentType = String(formData.get("documentType") ?? "").trim();
     const allowedTypes = new Set(["Accident Photo", "Accident Video", "RC Copy", "Insurance Copy", "Driver Licence", "GR / Load Bill"]);
     if (!claimId || !documentId || !allowedTypes.has(documentType)) throw new Error("Choose a valid document category.");
-    const { profile, claim, supabase, isPartner } = await context(claimId);
+    const { profile, claim, supabase } = await context(claimId);
     const { data: document, error: documentError } = await supabase.from("claim_documents").select("id, document_type, file_name").eq("id", documentId).eq("claim_id", claimId).maybeSingle<{ id: string; document_type: string; file_name: string }>();
     if (documentError || !document) throw new Error(documentError?.message ?? "Document not found.");
     // Customer bulk uploads use "Other Document"; Operations bulk uploads use "Spot Intimation Attachment".
     // Both must be explicitly classified before per-category verification; never update a reviewed category.
     if (!["Spot Intimation Attachment", "Other Document"].includes(document.document_type)) throw new Error("This attachment has already been classified.");
-    const { error: updateError } = await supabase.from("claim_documents").update({ document_type: documentType }).eq("id", documentId).eq("claim_id", claimId).eq("document_type", document.document_type);
+    const { data: updated, error: updateError } = await supabase.from("claim_documents").update({ document_type: documentType }).eq("id", documentId).eq("claim_id", claimId).eq("document_type", document.document_type).select("id, document_type").maybeSingle<{ id: string; document_type: string }>();
     if (updateError) throw new Error(updateError.message);
-    await supabase.from("claim_status_history").insert({ claim_id: claimId, from_status: claim.current_status, to_status: claim.current_status, notes: `${document.file_name} classified as ${documentType} during spot verification.`, changed_by: profile.id });
-    revalidateClaimPaths(claimId);
-    return { ok: true, message: "Attachment classified successfully." };
+    if (!updated || updated.id !== documentId || updated.document_type !== documentType) throw new Error("The document changed before classification. Refresh the claim and try again.");
+    // The category is committed. Never report it as unsaved if the independent audit insert fails.
+    let auditWarning: string | undefined;
+    try {
+      const { error: auditError } = await supabase.from("claim_status_history").insert({ claim_id: claimId, from_status: claim.current_status, to_status: claim.current_status, notes: `${document.file_name} classified as ${documentType} during spot verification.`, changed_by: profile.id });
+      if (auditError) throw auditError;
+    } catch (auditError) {
+      console.error("claim classification audit insert failed", auditError);
+      auditWarning = "Document classified, but activity history could not be recorded. Please contact support.";
+    }
+    if (refreshPaths) revalidateClaimPaths(claimId);
+    return { ok: true, message: "Attachment classified successfully.", documentType: updated.document_type, auditWarning };
   } catch (error) {
     console.error("classifySpotSurveyAttachment failed", error);
     return { ok: false, message: error instanceof Error ? error.message : "Attachment classification failed." };
   }
+}
+
+export async function classifySpotSurveyAttachment(formData: FormData): Promise<ActionResult> {
+  return classifySpotSurveyAttachmentInternal(formData, true);
+}
+
+// The claim workspace applies the confirmed result locally, then refreshes the current route.
+export async function classifySpotSurveyAttachmentFast(formData: FormData): Promise<ActionResult & { documentType?: string; auditWarning?: string }> {
+  return classifySpotSurveyAttachmentInternal(formData, false);
 }
 
 export async function classifySpotSurveyAttachmentForm(formData: FormData): Promise<void> {
