@@ -451,6 +451,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-14 — Claims uploaded voice note duration (PR #5889):** IMPLEMENTED on `fix/claim-activity-full-row-toggle-20261214`; saved Operations audio players preload metadata and attempt duration discovery for indefinite WebM while paused, restoring position to zero when finite duration becomes available. Existing signed URLs, native controls and delete/upload logic unchanged. Regression extended; Web CI and actual browser/audio verification pending. No DB, merge or deployment.
+
+
 - **2026-12-14 — Claim Activity Status full-row toggle:** IMPLEMENTED on `fix/claim-activity-full-row-toggle-20261214`. Existing claim activity/remarks header has full-width native toggle, active tab toggles and inactive tab selects/opens; decorative arrow preserves appearance. Activity and remark data/save behavior unchanged. Existing regression extended; Web CI and authenticated browser interaction QA pending. No DB, native build, merge or deployment.
 
 
