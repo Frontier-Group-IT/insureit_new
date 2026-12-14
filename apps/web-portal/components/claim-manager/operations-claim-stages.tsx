@@ -244,7 +244,6 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
     const form = stageFormRef.current;
     baselineRef.current = form ? claimFormSignature(form) : null;
     setFormDirty(false);
-    setSpotDirty(false);
   }, [claimId, selected.key]);
   function updateFormDirty(form: HTMLFormElement) {
     setFormDirty(baselineRef.current !== null && claimFormSignature(form) !== baselineRef.current);
@@ -341,7 +340,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       return;
     }
     router.refresh();
-  }, [claimId, router, state.completedFinalStage, state.nextStageKey, state.ok]);
+  }, [claimId, router, state]);
 
   useEffect(() => {
     if (!initialStageKey || !stages.some((stage) => stage.key === initialStageKey)) return;
@@ -362,7 +361,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       return;
     }
     router.refresh();
-  }, [claimId, router, spotState.ok, unrestrictedStageEditing, journeyComplete, activeIndex, hasExternalVisualProgress]);
+  }, [claimId, router, spotState, unrestrictedStageEditing, journeyComplete, activeIndex, hasExternalVisualProgress]);
 
   return (
     <section className="operations-claim-motion overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.035)]">
