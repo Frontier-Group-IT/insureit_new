@@ -89,8 +89,13 @@ assert.match(verificationGroup, /audio\.duration === Infinity && audio\.paused/,
 assert.match(verificationGroup, /if \(audio\.paused\) audio\.currentTime = 0/, "Restore initial position when duration becomes known");
 
 assert.doesNotMatch(verificationGroup, /const inlineAudio|\{inlineAudio \?/, "Saved Operations Audio must not place its player in the header");
-assert.ok(verificationGroup.includes('{documentRows}') && verificationGroup.indexOf('{documentRows}') > verificationGroup.indexOf('integratedAudio ? audioControls?.actions : null'), "Render file rows below the Audio header");
-assert.equal(verificationGroup.split('{documentRows}').length - 1, 1, "Render document rows only once");
+assert.ok(verificationGroup.includes('{documentRows}') && verificationGroup.indexOf('{documentRows}') > verificationGroup.indexOf('integratedAudio ? audioControls?.actions : null'), "Keep file rows after verification controls are defined");
+assert.match(verificationGroup, /const compactSavedAudio = integratedAudio && hasSingleFile/, "Only a single saved Operations audio file loses the outer card");
+assert.match(verificationGroup, /if \(compactSavedAudio\) return <div className="min-w-0 h-full" aria-label="Audio">\{documentRows\}\{audioControls\?\.footer\}<\/div>/, "Render single saved audio without a surrounding card or header");
+assert.match(verificationGroup, /trailingActions=\{compactSavedAudio \? verificationControls : undefined\}/, "Move recording and verification actions into the saved row");
+assert.ok(verificationGroup.indexOf("{trailingActions}") > verificationGroup.indexOf('actionLabel="Replace" iconOnly'), "Append audio actions after existing file controls");
+assert.ok(verificationGroup.indexOf("{trailingActions}") < verificationGroup.indexOf("<audio controls"), "Keep player beneath the file controls");
+assert.equal(verificationGroup.split('{documentRows}').length - 1, 2, "Mutually exclusive compact and regular render paths");
 assert.ok(workspace.includes('inlineStageOneAttachments ? "" : "mx-auto max-w-[1440px]"'), "Only Operations embedded document verification uses full width");
 assert.match(workspace, /grid gap-3 sm:grid-cols-2 lg:grid-cols-3/, "Keep three equal desktop category columns");
 assert.match(verificationGroup, /unoptimized=\{directArtwork\}/, "Operations artwork bypasses image optimizer");
