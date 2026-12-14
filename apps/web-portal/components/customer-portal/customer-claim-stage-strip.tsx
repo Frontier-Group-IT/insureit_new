@@ -1,10 +1,11 @@
 import Image from "next/image";
+import { ClaimNumberHeaderButton } from "@/components/claim-manager/claim-number-header-button";
 import Link from "next/link";
 import { Check, LockKeyhole, ExternalLink, FileDown } from "lucide-react";
 import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
 import { CustomerClaimLogo } from "@/components/customer-portal/customer-claim-logo";
 
-export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, completedKeys, currentKey, editMode = false, hideStageNav = false, centerSummaryIcons = false, claimSummary, completedFinancialSummary }: {
+export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, completedKeys, currentKey, editMode = false, hideStageNav = false, centerSummaryIcons = false, claimSummary, completedFinancialSummary, externalClaimNumber }: {
   claimId: string;
   accountId: string;
   selectedKey: string;
@@ -14,6 +15,7 @@ export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, compl
   hideStageNav?: boolean;
   centerSummaryIcons?: boolean;
   completedFinancialSummary?: { bill: unknown; deliveryOrder: unknown; received: unknown };
+  externalClaimNumber?: { value: string | null; canAdd: boolean };
   claimSummary?: { controlNo: string | null; policyNo: string | null; makeModel: string | null; vehicleNo: string | null; status: string | null; manufacturer: string | null; insurer: string | null; policySource: string };
 }) {
   const activeIndex = INTERNAL_JOURNEY_STAGES.findIndex(stage => stage.key === currentKey);
@@ -36,7 +38,7 @@ export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, compl
           {!allNineCompleted ? <Link href={{ pathname: "/customer/claims", query: { account: accountId } }} aria-label="Back to claims" className="group inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-white/35 bg-white/15 px-3 text-[11px] font-semibold text-white transition-all duration-200 hover:border-white/70 hover:bg-white/25 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-white motion-safe:hover:-translate-y-0.5">Back</Link> : null}
         </div>
       </div>
-      {claimSummary ? <div className="customer-claim-review-grid grid grid-cols-2 border-b border-white/20 bg-[linear-gradient(102deg,#173876_0%,#175da8_55%,#2189ad_100%)] text-white sm:grid-cols-3 xl:grid-cols-6">
+      {claimSummary ? <div className={`customer-claim-review-grid grid grid-cols-2 border-b border-white/20 bg-[linear-gradient(102deg,#173876_0%,#175da8_55%,#2189ad_100%)] text-white sm:grid-cols-3 ${externalClaimNumber ? "xl:grid-cols-7" : "xl:grid-cols-6"} `}>
         {([
           {label:"Control No.",value:claimSummary.controlNo,icon:"/assets/Custom-Icons/optimized-128/tasks-work-queue.png"},
           {label:"Policy No.",value:claimSummary.policyNo,icon:"/assets/Custom-Icons/optimized-128/policy.png"},
@@ -44,7 +46,8 @@ export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, compl
           {label:"Vehicle No.",value:claimSummary.vehicleNo,icon:"/assets/customer-3d-icons/vehicle_register.png"},
           {label:"Claim Status",value:claimSummary.status,icon:"/assets/Custom-Icons/optimized-128/claim-approval.png"},
           {label:"Policy Source",value:claimSummary.policySource,icon:"/assets/customer-3d-icons/policy_related.png"},
-        ]).map(({label,value,icon})=><div key={label} className="group flex min-w-0 items-center gap-2 border-b border-white/10 px-3 py-2.5 transition-colors duration-200 hover:bg-white/10 sm:border-b-0 xl:border-r xl:border-white/15 xl:last:border-r-0"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[#17365D] shadow-[0_2px_6px_rgba(0,12,42,.14)] transition-transform duration-200 motion-safe:group-hover:scale-105 ${centerSummaryIcons && (label === "Vehicle No." || label === "Policy Source") ? "self-center" : ""}`}>{label === "Vehicle No." && claimSummary.manufacturer ? <CustomerClaimLogo value={claimSummary.manufacturer} kind="vehicle" size={32} /> : label === "Policy Source" && claimSummary.insurer ? <CustomerClaimLogo value={claimSummary.insurer} kind="insurer" size={32} /> : label === "Policy No." && claimSummary.insurer ? <CustomerClaimLogo value={claimSummary.insurer} kind="insurer" size={32} /> : label === "Make & Model" && claimSummary.manufacturer ? <CustomerClaimLogo value={claimSummary.manufacturer} kind="vehicle" size={32} /> : <img src={icon} alt="" aria-hidden="true" width={32} height={32} className="h-8 w-8 object-contain" />}</span><div className="min-w-0 flex-1"><p className="mb-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.05em] text-white/80">{label}</p><p className="truncate whitespace-nowrap text-[12px] font-bold leading-5 text-white" title={value||"—"} aria-label={`${label}: ${value||"—"}`}>{value||"—"}</p></div></div>)} 
+          ...(externalClaimNumber ? [{label:"Claim No.",value:externalClaimNumber.value,icon:"/assets/Custom-Icons/optimized-128/claim-intimation.png"}] : []),
+        ]).map(({label,value,icon})=><div key={label} className="group flex min-w-0 items-center gap-2 border-b border-white/10 px-3 py-2.5 transition-colors duration-200 hover:bg-white/10 sm:border-b-0 xl:border-r xl:border-white/15 xl:last:border-r-0"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[#17365D] shadow-[0_2px_6px_rgba(0,12,42,.14)] transition-transform duration-200 motion-safe:group-hover:scale-105 ${centerSummaryIcons && (label === "Vehicle No." || label === "Policy Source") ? "self-center" : ""}`}>{label === "Vehicle No." && claimSummary.manufacturer ? <CustomerClaimLogo value={claimSummary.manufacturer} kind="vehicle" size={32} /> : label === "Policy Source" && claimSummary.insurer ? <CustomerClaimLogo value={claimSummary.insurer} kind="insurer" size={32} /> : label === "Policy No." && claimSummary.insurer ? <CustomerClaimLogo value={claimSummary.insurer} kind="insurer" size={32} /> : label === "Make & Model" && claimSummary.manufacturer ? <CustomerClaimLogo value={claimSummary.manufacturer} kind="vehicle" size={32} /> : <img src={icon} alt="" aria-hidden="true" width={32} height={32} className="h-8 w-8 object-contain" />}</span><div className="min-w-0 flex-1"><p className="mb-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.05em] text-white/80">{label}</p>{label === "Claim No." && externalClaimNumber?.canAdd && !value?.trim() ? <ClaimNumberHeaderButton key={claimId} claimId={claimId} accountId={accountId}/> : <p className="truncate whitespace-nowrap text-[12px] font-bold leading-5 text-white" title={value||"—"} aria-label={`${label}: ${value||"—"}`}>{value||"—"}</p>}</div></div>)} 
       </div> : null}
       {allNineCompleted && completedFinancialSummary ? <div className="bg-[linear-gradient(102deg,#173876_0%,#175da8_55%,#2189ad_100%)] px-3 pb-3 pt-2 text-white">
         <div className="grid items-center gap-3 rounded-lg bg-[#102D57]/45 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(200px,1.4fr)_repeat(3,minmax(0,1fr))]">
