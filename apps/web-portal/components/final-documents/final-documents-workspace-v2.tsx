@@ -348,7 +348,13 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
         setPendingAction(null);
         setResult(null);
         setSuccessNotice("Stage details saved.");
-        router.refresh();
+        if (showClaimNumberPrompt) {
+          setClaimNumberError("");
+          setAdvanceAfterClaimNumber(false);
+          setClaimNumberPromptOpen(true);
+        } else {
+          router.refresh();
+        }
         return;
       }
 
@@ -475,7 +481,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
           <div className="mt-3 rounded-xl border border-[#E2EAF4] bg-[#FBFCFE] px-4 py-5 text-center text-[11px] font-semibold text-[#68758A]">{verificationLoadError ? "Unable to load documents. Please retry or refresh the claim." : "Loading documents..."}</div>
         )}
 
-        <div className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" onClick={() => { try { window.sessionStorage.removeItem(draftKey); } catch {} router.push("/claims"); }} className="rounded-lg border border-[#B9CBE2] bg-white px-4 py-2 text-[12px] font-semibold text-[#174A87]">Cancel</button><button type="button" disabled={isPending || (!allowStageAdvance && !detailsDirty)} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
+        <div className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" onClick={() => { try { window.sessionStorage.removeItem(draftKey); } catch {} router.push("/claims"); }} className="rounded-lg border border-[#B9CBE2] bg-white px-4 py-2 text-[12px] font-semibold text-[#174A87]">Cancel</button><button type="button" disabled={isPending || (!allowStageAdvance && !detailsDirty && !showClaimNumberPrompt)} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
       </section>
 
       <ClaimStageErrorDialog
