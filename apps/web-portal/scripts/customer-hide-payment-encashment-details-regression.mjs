@@ -53,3 +53,11 @@ assert.ok(header.includes('currency:"INR"'));
 assert.ok(header.includes(' : "—"'));
 assert.ok(completed.includes('allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5"'), "Fully completed stages must fit five detail fields in one desktop row while preserving responsive stacking.");
 console.log("Customer completed journey compact labels, five-column dashboard and Payment Encashment regression passed");
+
+// Only fully completed internal claims consume the remaining desktop workspace.
+const layoutCss = read("../app/customer/(protected)/claims/[id]/stage/[stage]/customer-claim-reference.css");
+assert.ok(stagePage.includes('allNineCompleted ? "customer-completed-claim-page" : "space-y-3"'));
+for (const name of ["body","nav","panel","stage","details"]) assert.ok(completed.includes("customer-completed-claim-" + name));
+assert.ok(layoutCss.includes(".customer-navigation-content:has(.customer-completed-claim-page) { height:100dvh; }"));
+assert.ok(layoutCss.includes(".customer-completed-claim-details { flex:1 1 0; min-height:0; overflow-y:auto; }"));
+assert.ok(layoutCss.includes("@media (min-width:1024px) and (min-height:650px)"));
