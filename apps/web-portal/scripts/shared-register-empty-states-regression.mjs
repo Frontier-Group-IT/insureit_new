@@ -40,6 +40,8 @@ for(const page of [
 assert.match(read("../components/broker-register.tsx"),/return <RegisterEmptyState title=\{title\} description=\{description\}/);
 assert.match(read("../app/intermediaries/groups/[id]/associate-accounts/group-register-tabs.tsx"),/colSpan=\{allowRemoval \? 8 : 7\}/,"Partner empty row must span all columns");
 const claims = read("../app/claims/claims-workspace.tsx");
+assert.match(claims, /md:min-h-\[calc\(100dvh-83px\)\]/, "Desktop claim portfolio fills the viewport minus the 67px shell header and 16px shell padding.");
+assert.match(claims, /mt-auto flex items-center justify-between/, "Pagination stays at the bottom of the expanding section.");
 assert.match(claims, /flex min-h-0 flex-1 flex-col overflow-x-auto/);
 assert.match(claims, /<\/table>\s*\{!visibleRows\.length \? <div className="flex min-h-\[290px\] flex-1 items-center justify-center bg-white"><RegisterEmptyState kind="claims" prominent/, "Empty block fills the body below table headers and above pagination");
 assert.match(claims, /<tbody>\{visibleRows\.map/, "Keep actual rows inside the table");
@@ -48,3 +50,11 @@ assert.match(shared, /prominent \? "text-\[18px\] sm:text-\[20px\]"/);
 assert.match(shared, /prominent \? "gap-1 py-6"/);
 assert.match(read("../app/customer/(protected)/policies/page.tsx"),/canAddFirstPolicy \? "Add Policy"/,"Preserve customer policy empty-state action");
 console.log("Shared web portal 3D no-result illustration, access, responsive variants and register coverage verified.");
+
+const customerRegisterPage = read("../app/customers/page.tsx");
+const customerWorkspace = read("../app/customers/customer-workspace.tsx");
+const brokerRegister = read("../components/broker-register.tsx");
+assert.match(customerRegisterPage, /md:flex md:min-h-\[calc\(100dvh-83px\)\] md:flex-col/);
+assert.match(brokerRegister, /customerSegmentRegister \? "md:flex md:w-full md:flex-1 md:flex-col"/);
+assert.match(customerWorkspace, /hidden overflow-x-auto md:block md:flex-1/);
+assert.match(customerWorkspace, /<tr key=\{customer.id\} className=\{\x60h-9/);
