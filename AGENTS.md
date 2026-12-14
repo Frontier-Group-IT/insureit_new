@@ -457,6 +457,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-14 — Customer claim re-upload warning border:** branch `fix/customer-claim-reupload-yellow-border-20261214` gives action-required notice a uniform 1px yellow `#EAB308` border on all sides, retaining white background and rounded corners. Awaiting-verification blue border and replacement workflow unchanged. Visual QA and CI pending; no database, native, merge or deployment changes.
+
+
 - **2026-12-14 — Compact paired claim evidence (PR #5889):** Saved audio is inline beside Incident Voice Note on paired Customer/read-only cards and single-file Operations audio group, wrapping at narrow widths; paired Multi Document minimum height reduced to 64px. Existing permissions, upload/delete/playback and multi-file expansion preserved; Customer saved audio also preloads metadata with indefinite WebM fallback. Source regression extended. CI and authenticated viewport/audio QA pending; no database, native, merge or deployment changes.
 
 
