@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { operationsClaimPdfReady } from "@/lib/operations-completed-claim";
+import { legacyPdfStageFields, operationsClaimPdfReady } from "@/lib/operations-completed-claim";
 import { requireCapability } from "@/lib/master-data-server";
 import { canAccessCustomer } from "@/lib/employee-access-scope";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -65,7 +65,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     accident_location: claim.accident_location,
   };
   try {
-    return await renderCompletedClaimPdf(detail, [...history.filter(row => row.details && typeof row.details === "object" && !Array.isArray(row.details) && typeof (row.details as Record<string, unknown>).milestone_key === "string"), ...milestones].map(milestone => ({
+    return await renderCompletedClaimPdf(detail, [...milestones, ...history.map(row => ({ details: legacyPdfStageFields(row.details) }))].map(milestone => ({
       details: milestone.details && typeof milestone.details === "object" && !Array.isArray(milestone.details)
         ? milestone.details as Record<string, unknown> : null,
     })), documentResult.data ?? [], new URL(request.url).searchParams.get("preview") === "1");
