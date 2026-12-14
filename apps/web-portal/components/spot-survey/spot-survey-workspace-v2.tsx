@@ -148,7 +148,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
   const lossLocation = claim.spotDetails?.location ?? claim.accident_location;
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-2 pb-4">
+    <div className={`w-full min-w-0 space-y-2 pb-4 ${inlineStageOneAttachments ? "" : "mx-auto max-w-[1440px]"}`}>
       {showContext ? <SpotClaimHeader claim={claim} /> : null}
       {showSpotDetails ? <SpotSurveyDetailsPanel driverName={driverName} driverMobile={driverMobile} lossLocation={lossLocation} /> : null}
       <ClaimStageErrorDialog message={classificationError} onClose={() => setClassificationError(null)} title="Document classification" />
@@ -165,7 +165,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
           </div>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
+          {items.map((item) => <div key={item.key} className="space-y-1.5"><BulkDocumentVerificationGroup item={item} claim={claim} verifications={verifications} operationsArtwork={inlineStageOneAttachments} />{item.key === "insurance" && canReusePolicyCopy ? <ReusePolicyCopyButton claimId={claim.id} /> : null}</div>)}
         </div>
         {inlineStageOneAttachments ? <OperationsClaimStageOneAttachments claimId={claim.id} savedVoiceCount={audioItem?.documents.length ?? 0} bulkContent={unclassifiedAttachments.length ? <UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} onClassify={classify} pendingDocumentId={pendingDocumentId}/> : null} voiceGroup={audioItem ? { item: audioItem, claim, verifications } : undefined} /> : null}
         {allDocumentsVerified ? (
