@@ -69,6 +69,17 @@ begin
     and not exists (select 1 from public.policy_intake_ai_canonical_recovery_attempts x where x.intake_id=i.id)
     and not exists (select 1 from public.policy_intake_ai_sbi_swift_variant_recovery_attempts x where x.intake_id=i.id)
     and not exists (select 1 from public.policy_intake_ai_stranded_claim_recovery x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_digit_20261126_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_digit_b50ee3_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_icici_od_http502_recovery x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_icici_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_icici_uncertain_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_nia_finalizer_auth_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_nia_handoff_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_reconciled_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_uiic_pb_tata_booking_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_uiic_tractor_recovery_attempts x where x.intake_id=i.id)
+    and not exists (select 1 from public.policy_intake_ai_uiic_uk14_lpk_recovery_attempts x where x.intake_id=i.id)
     and not exists (select 1 from public.policy_intake_ai_royal_sundaram_recovery_attempts x where x.intake_id=i.id)
   order by i.created_at,i.id limit p_limit for update of q skip locked
  ), inserted as (
