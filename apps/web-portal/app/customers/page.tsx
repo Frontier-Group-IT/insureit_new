@@ -25,6 +25,8 @@ type CustomerRow = {
   policies: { count: number }[];
   external_policies: { count: number }[];
   claims: { count: number }[];
+  upcoming_policy?: { end_date: string }[];
+  next_renewal?: string | null;
 };
 
 export const dynamic = "force-dynamic";
@@ -58,13 +60,21 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     );
   }
 
+  const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const datePart = (type: string) => dateParts.find(part => part.type === type)?.value;
+  const today = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+  const showRenewal = profile.role !== "backoffice_executive";
   const customersResult = await fetchAllPages<CustomerRow, unknown>((from, to) => {
     let request = admin
       .from("customers")
-      .select("id, customer_code, partner_type, company_name, contact_name, phone, city, fleet_size_band, onboarding_status, vehicles:vehicles!vehicles_customer_id_fkey(count), policies(count), external_policies:external_policies!external_policies_customer_id_fkey(count), claims(count)")
+      .select("id, customer_code, partner_type, company_name, contact_name, phone, city, fleet_size_band, onboarding_status, vehicles:vehicles!vehicles_customer_id_fkey(count), policies(count), external_policies:external_policies!external_policies_customer_id_fkey(count), claims(count)" + (showRenewal ? isExternalRegister ? ", upcoming_policy:external_policies!external_policies_customer_id_fkey(end_date)" : ", upcoming_policy:policies(end_date)" : ""))
       .order("created_at", { ascending: false })
       .range(from, to);
     if (accessibleIds !== null) request = request.in("id", accessibleIds);
+    if (showRenewal) {
+      request = request.gte("upcoming_policy.end_date", today).order("end_date", { referencedTable: "upcoming_policy", ascending: true }).limit(1, { referencedTable: "upcoming_policy" });
+      if (!isExternalRegister) request = request.is("upcoming_policy.superseded_by_policy_id", null).or("status.is.null,status.not.in.(superseded,cancelled,canceled,rejected,void)", { referencedTable: "upcoming_policy" });
+    }
     return request.returns<CustomerRow[]>();
   });
   const finishedAt = performance.now();
@@ -85,6 +95,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     .map((customer) => ({
     ...customer,
     policies: isExternalRegister ? customer.external_policies : customer.policies,
+    next_renewal: customer.upcoming_policy?.[0]?.end_date ?? null,
     phone: profile.role === "relationship_manager"
       ? customer.phone.replace(/\d(?=\d{4,})/g, "•")
       : customer.phone,
