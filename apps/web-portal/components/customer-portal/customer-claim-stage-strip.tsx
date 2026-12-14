@@ -4,7 +4,7 @@ import { Check, LockKeyhole, ExternalLink, FileDown } from "lucide-react";
 import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
 import { CustomerClaimLogo } from "@/components/customer-portal/customer-claim-logo";
 
-export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, completedKeys, currentKey, editMode = false, hideStageNav = false, centerSummaryIcons = false, claimSummary }: {
+export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, completedKeys, currentKey, editMode = false, hideStageNav = false, centerSummaryIcons = false, claimSummary, completedFinancialSummary }: {
   claimId: string;
   accountId: string;
   selectedKey: string;
@@ -13,12 +13,14 @@ export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, compl
   editMode?: boolean;
   hideStageNav?: boolean;
   centerSummaryIcons?: boolean;
+  completedFinancialSummary?: { bill: unknown; deliveryOrder: unknown; received: unknown };
   claimSummary?: { controlNo: string | null; policyNo: string | null; makeModel: string | null; vehicleNo: string | null; status: string | null; manufacturer: string | null; insurer: string | null; policySource: string };
 }) {
   const activeIndex = INTERNAL_JOURNEY_STAGES.findIndex(stage => stage.key === currentKey);
   const selected = INTERNAL_JOURNEY_STAGES.find(stage => stage.key === selectedKey);
   const allNineCompleted = INTERNAL_JOURNEY_STAGES.every(stage => completedKeys.includes(stage.key));
   const pdfUrl = `/customer/claims/${encodeURIComponent(claimId)}/download?account=${encodeURIComponent(accountId)}`;
+  const formatAmount = (value: unknown) => (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value)) : "—";
   return (
     <div className="customer-workflow customer-claim-ref-journey overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.035)]">
       <div className="customer-claim-ref-journey-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
@@ -43,6 +45,15 @@ export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, compl
           {label:"Claim Status",value:claimSummary.status,icon:"/assets/Custom-Icons/optimized-128/claim-approval.png"},
           {label:"Policy Source",value:claimSummary.policySource,icon:"/assets/customer-3d-icons/policy_related.png"},
         ]).map(({label,value,icon})=><div key={label} className="group flex min-w-0 items-center gap-2 border-b border-white/10 px-3 py-2.5 transition-colors duration-200 hover:bg-white/10 sm:border-b-0 xl:border-r xl:border-white/15 xl:last:border-r-0"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[#17365D] shadow-[0_2px_6px_rgba(0,12,42,.14)] transition-transform duration-200 motion-safe:group-hover:scale-105 ${centerSummaryIcons && (label === "Vehicle No." || label === "Policy Source") ? "self-center" : ""}`}>{label === "Vehicle No." && claimSummary.manufacturer ? <CustomerClaimLogo value={claimSummary.manufacturer} kind="vehicle" size={32} /> : label === "Policy Source" && claimSummary.insurer ? <CustomerClaimLogo value={claimSummary.insurer} kind="insurer" size={32} /> : label === "Policy No." && claimSummary.insurer ? <CustomerClaimLogo value={claimSummary.insurer} kind="insurer" size={32} /> : label === "Make & Model" && claimSummary.manufacturer ? <CustomerClaimLogo value={claimSummary.manufacturer} kind="vehicle" size={32} /> : <img src={icon} alt="" aria-hidden="true" width={32} height={32} className="h-8 w-8 object-contain" />}</span><div className="min-w-0 flex-1"><p className="mb-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.05em] text-white/80">{label}</p><p className="truncate whitespace-nowrap text-[12px] font-bold leading-5 text-white" title={value||"—"} aria-label={`${label}: ${value||"—"}`}>{value||"—"}</p></div></div>)} 
+      </div> : null}
+      {allNineCompleted && completedFinancialSummary ? <div className="bg-[linear-gradient(102deg,#173876_0%,#175da8_55%,#2189ad_100%)] px-3 pb-3 pt-2 text-white">
+        <div className="grid items-center gap-3 rounded-lg bg-[#102D57]/45 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(200px,1.4fr)_repeat(3,minmax(0,1fr))]">
+          <div className="flex min-w-0 items-center gap-3">
+            <div role="img" aria-label="100 percent complete" className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-[3px] border-[#69DBB9] text-[13px] font-bold">100%</div>
+            <div><p className="text-[13px] font-bold">Claim completed</p><p className="text-[11px] text-white/80">{INTERNAL_JOURNEY_STAGES.length} of {INTERNAL_JOURNEY_STAGES.length} stages completed</p></div>
+          </div>
+          {([{label:"Bill amount",value:completedFinancialSummary.bill},{label:"Delivery order",value:completedFinancialSummary.deliveryOrder},{label:"Amount received",value:completedFinancialSummary.received}]).map(({label,value})=><div key={label} className="min-w-0"><p className="text-[11px] text-white/80">{label}</p><p className={`break-words text-[20px] font-bold tabular-nums ${label === "Amount received" ? "text-[#79E5BA]" : "text-white"}`}>{formatAmount(value)}</p></div>)}
+        </div>
       </div> : null}
       {!hideStageNav ? <nav aria-label="Nine-stage claim journey" className="customer-claim-stage-nav w-full overflow-x-auto">
         <ol className="customer-claim-ref-stage-grid grid w-full min-w-0 grid-cols-9 gap-1.5 border-y border-[#D5E3F7] bg-[#EAF2FF] p-2">
