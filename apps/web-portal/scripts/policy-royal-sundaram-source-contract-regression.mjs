@@ -5,6 +5,7 @@ import {fileURLToPath} from "node:url";
 import test from "node:test";
 import {assessProductVariantDirectConversion, mapVerifiedProductVariantPremium}
   from "../lib/policy-product-variant-direct-eligibility.ts";
+import {verifiedPolicyManufacturerBrand} from "../lib/policy-trained-make-alias.mjs";
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const source=readFileSync(path.join(ROOT,"lib/policy-nontata-commercial-n8n.ts"),"utf8");
@@ -59,4 +60,14 @@ test("never confuse future coverage with issuance",()=>{
   x.key==="policy_issuance_date"?{...x,value:"2026-12-21"}:x)})).eligible,true);
  assert.equal(assessProductVariantDirectConversion(fixture({fields:fields.map(x=>
   x.key==="policy_issuance_date"?{...x,value:"not verified"}:x)})).eligible,false);
+});
+
+test("legal Honda Motors Ltd. source maps only the 19-check Royal City family",()=>{
+ const original={parserId:parser,checksPassed:19,warnings:[],
+  make:"HONDA MOTORS LTD.",model:"CITY 5TH GEN V BSVI"};
+ assert.equal(verifiedPolicyManufacturerBrand(original),"Honda");
+ assert.equal(verifiedPolicyManufacturerBrand({...original,checksPassed:18}),null);
+ assert.equal(verifiedPolicyManufacturerBrand({...original,model:"UNKNOWN VEHICLE"}),null);
+ assert.equal(verifiedPolicyManufacturerBrand({...original,warnings:["source conflict"]}),null);
+ assert.equal(verifiedPolicyManufacturerBrand({...original,parserId:"another_insurer"}),null);
 });
