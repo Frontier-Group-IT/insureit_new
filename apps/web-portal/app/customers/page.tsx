@@ -25,6 +25,8 @@ type CustomerRow = {
   policies: { count: number }[];
   external_policies: { count: number }[];
   claims: { count: number }[];
+  upcoming_external_policy?: { end_date: string }[];
+  next_renewal?: string | null;
 };
 
 export const dynamic = "force-dynamic";
@@ -58,13 +60,15 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     );
   }
 
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const customersResult = await fetchAllPages<CustomerRow, unknown>((from, to) => {
     let request = admin
       .from("customers")
-      .select("id, customer_code, partner_type, company_name, contact_name, phone, city, fleet_size_band, onboarding_status, vehicles:vehicles!vehicles_customer_id_fkey(count), policies(count), external_policies:external_policies!external_policies_customer_id_fkey(count), claims(count)")
+      .select("id, customer_code, partner_type, company_name, contact_name, phone, city, fleet_size_band, onboarding_status, vehicles:vehicles!vehicles_customer_id_fkey(count), policies(count), external_policies:external_policies!external_policies_customer_id_fkey(count), claims(count)" + (isExternalRegister ? ", upcoming_external_policy:external_policies!external_policies_customer_id_fkey(end_date)" : ""))
       .order("created_at", { ascending: false })
       .range(from, to);
     if (accessibleIds !== null) request = request.in("id", accessibleIds);
+    if (isExternalRegister) request = request.gte("upcoming_external_policy.end_date", today).order("end_date", { referencedTable: "upcoming_external_policy", ascending: true }).limit(1, { referencedTable: "upcoming_external_policy" });
     return request.returns<CustomerRow[]>();
   });
   const finishedAt = performance.now();
@@ -85,6 +89,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     .map((customer) => ({
     ...customer,
     policies: isExternalRegister ? customer.external_policies : customer.policies,
+    next_renewal: isExternalRegister ? customer.upcoming_external_policy?.[0]?.end_date ?? null : null,
     phone: profile.role === "relationship_manager"
       ? customer.phone.replace(/\d(?=\d{4,})/g, "•")
       : customer.phone,
