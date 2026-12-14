@@ -60,3 +60,16 @@ assertIncludes(onboardingAction, "Vehicle ownership cannot be transferred during
 assertIncludes(onboardingForm, "Open Vehicle Transfer", "onboarding full-transfer route");
 
 console.log("vehicle full customer transfer regression passed");
+
+// Search the complete authorized active-destination dataset locally, not a truncated first page.
+assertIncludes(page, "fetchAllPages<CustomerRow, { message: string }>", "complete destination pagination");
+assertIncludes(page, '.range(from, to)', "destination page range");
+assertIncludes(page, '.order("id", { ascending: true })', "stable destination ordering");
+assertIncludes(page, '.eq("status", "active")', "active destination guard");
+assertIncludes(page, '.neq("id", vehicle.customer_id)', "exclude current owner");
+assertIncludes(page, 'customerQuery.in("id", destinationIds)', "destination scope guard");
+assertIncludes(page, 'destinationIds?.length === 0', "empty restricted scope");
+if (page.includes(".limit(1000)")) throw new Error("Transfer search must not truncate customers");
+assertIncludes(form, '[customer.customerCode, customer.name, customer.contactName, customer.phone]', "local search across customer fields");
+assertIncludes(form, 'matches.slice(0, query.trim() ? 20 : 12)', "limit display only after matching");
+assertIncludes(form, 'setQuery(event.target.value); setSelectedId("");', "clear stale selection");

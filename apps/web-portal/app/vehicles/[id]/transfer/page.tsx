@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { ArrowRightLeft, ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/shell";
 import { getAccessibleCustomerIds } from "@/lib/employee-access-scope";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { requireCapability } from "@/lib/master-data-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { displayVehicleRegistrationNumber } from "@/lib/vehicle-registration";
@@ -53,31 +54,29 @@ export default async function VehicleTransferPage({
   const { data: vehicle } = await vehicleQuery.maybeSingle<VehicleRow>();
   if (!vehicle) redirect("/access-denied");
 
-  let customerQuery = admin
-    .from("customers")
-    .select("id,customer_code,company_name,contact_name,phone")
-    .eq("status", "active")
-    .neq("id", vehicle.customer_id)
-    .order("company_name", { ascending: true, nullsFirst: false })
-    .order("contact_name", { ascending: true })
-    .limit(1000);
-
-  if (accessibleCustomerIds !== null) {
-    const destinationIds = accessibleCustomerIds.filter((customerId) => customerId !== vehicle.customer_id);
-    if (!destinationIds.length) {
-      customerQuery = customerQuery.in("id", ["00000000-0000-0000-0000-000000000000"]);
-    } else {
-      customerQuery = customerQuery.in("id", destinationIds);
-    }
-  }
-
-  const { data: customerRows, error: customerError } = await customerQuery.returns<CustomerRow[]>();
+  const destinationIds = accessibleCustomerIds?.filter((customerId) => customerId !== vehicle.customer_id);
+  const { data: customerRows, error: customerError } = destinationIds?.length === 0
+    ? { data: [] as CustomerRow[], error: null }
+    : await fetchAllPages<CustomerRow, { message: string }>((from, to) => {
+        let customerQuery = admin
+          .from("customers")
+          .select("id,customer_code,company_name,contact_name,phone")
+          .eq("status", "active")
+          .neq("id", vehicle.customer_id)
+          .order("company_name", { ascending: true, nullsFirst: false })
+          .order("contact_name", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to);
+        if (destinationIds) customerQuery = customerQuery.in("id", destinationIds);
+        return customerQuery.returns<CustomerRow[]>();
+      });
   if (customerError) throw new Error(`Unable to load transfer customers: ${customerError.message}`);
 
   const customers: TransferCustomerOption[] = (customerRows ?? []).map((customer) => ({
     id: customer.id,
     customerCode: customer.customer_code,
     name: customer.company_name?.trim() || customer.contact_name,
+    contactName: customer.contact_name ?? "",
     phone: customer.phone ?? "",
   }));
 
