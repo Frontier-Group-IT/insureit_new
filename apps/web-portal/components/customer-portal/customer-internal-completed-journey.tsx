@@ -57,8 +57,8 @@ export function CustomerInternalCompletedJourney({
   const stageTwoLocked = completedStages >= 2 || milestones.some(item => item.milestone_key === "claim_intimation" && (item.milestone_status === "completed" || item.milestone_status === "not_applicable"));
   const allNineCompleted = completedStages === INTERNAL_JOURNEY_STAGES.length;
   const selectedStage = INTERNAL_JOURNEY_STAGES.find(stage => stage.key === selectedKey) ?? INTERNAL_JOURNEY_STAGES[0];
-  return <div className={allNineCompleted ? "grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(210px,250px)_minmax(0,1fr)]" : "min-w-0"}>
-    {allNineCompleted ? <nav aria-label="Completed claim stages" className="min-w-0 rounded-xl border border-[#DCE5F1] bg-white p-3 lg:sticky lg:top-3">
+  return <div className={allNineCompleted ? "customer-completed-claim-body grid min-w-0 gap-3 lg:grid-cols-[minmax(210px,250px)_minmax(0,1fr)]" : "min-w-0"}>
+    {allNineCompleted ? <nav aria-label="Completed claim stages" className="customer-completed-claim-nav min-w-0 rounded-xl border border-[#DCE5F1] bg-white p-3">
       <h2 className="mb-3 text-[14px] font-bold text-[#132D54]">Claim Stages</h2>
       <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
         {INTERNAL_JOURNEY_STAGES.map(stage => <li key={stage.key} className="min-w-0">
@@ -69,7 +69,7 @@ export function CustomerInternalCompletedJourney({
         </li>)}
       </ol>
     </nav> : null}
-    <section className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE5F1] bg-white">
+    <section className={`min-w-0 overflow-hidden rounded-2xl border border-[#DCE5F1] bg-white ${allNineCompleted ? "customer-completed-claim-panel" : ""}`}>
     {INTERNAL_JOURNEY_STAGES.slice(0,completedStages).filter(stage => !allNineCompleted || stage.key === selectedStage.key).map((stage) => {
       const milestone = milestones.find(item => item.milestone_key === stage.key);
       const details = milestone?.details ?? {};
@@ -87,7 +87,7 @@ export function CustomerInternalCompletedJourney({
       const extra = stage.key === "spot_intimation" || stage.key === "claim_intimation" ? [] : Object.entries(details)
         .filter(([key,value]) => !["customer_visible_remarks","remarks","remark","stage_remarks","driver_injury_remarks"].includes(key) && present(value) && !((CUSTOMER_EXTERNAL_STAGE_FIELDS[stage.key] ?? []).some(field => field.key === key)) && ["string","number","boolean"].includes(typeof value))
         .map(([key,value]):[string,unknown] => [key.replace(/_/g," "),value]);
-      return <section key={stage.key} className="border-b border-[#E5EBF4] last:border-b-0">
+      return <section key={stage.key} className={`border-b border-[#E5EBF4] last:border-b-0 ${allNineCompleted ? "customer-completed-claim-stage" : ""}`}>
         <div className="flex items-center gap-3 px-4 py-3">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#188460] text-white"><Check className="h-4 w-4"/></span>
           <span className="min-w-0 flex-1 text-[14px] font-bold text-[#132D54]">{stage.label}</span>
@@ -95,11 +95,11 @@ export function CustomerInternalCompletedJourney({
           {milestone?.completed_at ? <span className="hidden text-[11px] text-[#536782] sm:inline">{new Date(milestone.completed_at).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric"})}</span> : null}
           {stage.key === "spot_intimation" && !stageTwoLocked ? <Link href={`/customer/spot-intimation?account=${encodeURIComponent(accountId)}&id=${encodeURIComponent(claimId)}&mode=edit`} aria-label="Edit Spot Intimation" title="Edit Spot Intimation" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-transparent text-[#17365D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155BAA]"><Pencil className="h-4 w-4" aria-hidden="true" /></Link> : null}
         </div>
-        <div className="space-y-3 border-t border-[#E5EBF4] px-4 py-3">
+        <div className={`space-y-3 border-t border-[#E5EBF4] px-4 py-3 ${allNineCompleted ? "customer-completed-claim-details" : ""}`}>
           {stage.key === "spot_intimation" && spot.injury ? <div className="flex flex-wrap items-start gap-3 rounded-lg border border-[#D9E3F0] bg-[#F5F7FB] p-3 text-[12px] text-[#193659]"><span>Is the driver injured? <strong>{spot.injury.driver_injured?"Yes":"No"}</strong></span>{spot.injury.driver_injured?<><span>Death: <strong>{spot.injury.driver_deceased?"Yes":"No"}</strong></span><span className="min-w-0 flex-1 whitespace-pre-wrap break-words">Remarks / Description: {spot.injury.driver_injury_remarks??"—"}</span></>:null}</div>:null}
           {fields.length || extra.length ? <div className="min-w-0">
             <div className={!allNineCompleted && stage.key === "work_approval" ? "min-w-0 overflow-x-auto" : "min-w-0"}>
-            <div className={`grid gap-3 ${allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : stage.key === "work_approval" ? "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[900px]" : stage.key === "spot_status" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"}`}>
+            <div className={`grid gap-3 ${allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5" : stage.key === "work_approval" ? "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[900px]" : stage.key === "spot_status" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"}`}>
               {[...fields,...extra].map(([label,value]) => <div key={label} className="min-w-0">
                 <p className="mb-1 text-[10px] font-semibold uppercase text-[#5673B0]">{label}</p>
                 <div className={allNineCompleted ? "min-w-0 break-words text-[13px] font-medium text-[#18345C]" : "flex min-h-9 items-center rounded-md border border-[#D9E3F0] bg-[#F4F6FA] px-3 py-2 text-[12px] font-medium text-[#18345C] break-words"}>{present(value) ? (allNineCompleted && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split("-").reverse().join("/") : allNineCompleted && /amount$/i.test(label) && (typeof value === "number" || typeof value === "string") && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(Number(value)) : display(value)) : "Not provided"}</div>

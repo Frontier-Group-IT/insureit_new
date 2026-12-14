@@ -66,7 +66,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   if (!external && completedInternalStages > 0) {
     const allNineCompleted = completedInternalStages === INTERNAL_JOURNEY_STAGES.length;
     const milestoneAmount = (stage: string, field: string) => milestones.find(item => item.milestone_key === stage)?.details?.[field];
-    return <div className="customer-claim-ref-page space-y-3">
+    return <div className={`customer-claim-ref-page ${allNineCompleted ? "customer-completed-claim-page" : "space-y-3"}`}>
       <CustomerClaimReuploadNotice requests={reuploadRequests} accountId={account.id} claimId={claim.id}/>
       <CustomerClaimReuploadFocus requestId={selectedRequest?.id ?? null}/>
       <CustomerClaimStageStrip

@@ -1,6 +1,16 @@
+- **2026-12-14 — PR #5904 second synchronization:** Web Portal CI passed on prior head; preserve compact Description implementation and latest main Customer changes. Fresh CI and authenticated browser QA pending; merge authorized.
+
 - **2026-12-14 — PR #5904 synchronization:** Preserve compact Description implementation and regression changes, reconcile documentation with latest main. Fresh CI and browser QA pending; merge authorized. No deployment or database changes performed.
 
 - **2026-12-14 — Operations compact Description:** branch `fix/operations-description-compact-20261214` renames the Stage 1 injury Remarks / Description label to Description for Operations only, matches Driver Name label and 34px input typography, sizes to text with bounded width and native single-line horizontal scrolling. Original saved payload and authorization preserved; existing multiline values are flattened only for display until explicitly edited. Partner layout unchanged. Regression added; merge authorized, CI and authenticated visual QA pending. No database or deployment changes.
+
+- **2026-12-14 — PR #5903 second synchronization:** Prior Web Portal CI passed; retain five-column/full-height completed Customer Claim Journey and concurrent exact-document replacement changes on main. Fresh CI required before authorized merge. Authenticated visual QA pending; no production deployment authorized.
+
+- **2026-12-14 — PR #5903 synchronization:** Prior Web Portal CI passed. Preserve five-column and full-height completed Customer Claim Journey changes alongside concurrent audio improvements on main; fresh CI required before authorized merge. Authenticated browser QA pending; production deployment not authorized.
+
+- **2026-12-14 — Completed Customer Claim Journey full-height panel:** PR #5903 extends the five-column completed internal layout to the available desktop viewport using the existing customer shell flex sizing, with independent scroll for long stage content and navigation. Header, alerts, field rows and mobile document scrolling remain natural; partial and external journeys unchanged. Regression extended; CI and authenticated visual QA pending. No database, merge or deployment changes.
+
+- **2026-12-14 — Customer completed Claim Journey five-column details:** all-nine-completed internal Customer Web stage details now use one column on narrow screens, two at small widths and five at extra-large desktop widths. Partial claims, header, stage navigation, documents and permissions unchanged. Existing regression extended; CI and authenticated visual QA pending. No DB, merge or deployment changes.
 
 - **2026-12-14 — PR #5901 migration status:** Authorized production migration applied successfully; column and RPC permissions verified (service role only). Existing records untouched; end-to-end QA pending. Fresh CI required; no deployment authorized.
 
