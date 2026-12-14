@@ -79,7 +79,7 @@ assert.ok(layoutCss.includes('.completed-claim-reference-field:not(:nth-child(5n
 const injuryStrip = read("../components/claim-driver-injury-strip.tsx");
 assert.ok(completed.includes("<ClaimDriverInjurySummary injury={spot.injury}"));
 assert.ok(stagePage.includes("<ClaimDriverInjurySummary injury={injury}"));
-assert.ok(injuryStrip.includes("/assets/customer-3d-icons/claims.png"));
+assert.ok(injuryStrip.includes("/assets/customer-3d-icons/driver-injury-accident.webp"));
 assert.ok(injuryStrip.includes("bg-[#E6EEFC]"));
 assert.ok(injuryStrip.includes('value ? "Yes" : "No"'));
 assert.ok(injuryStrip.includes("injury.driver_injured ?"));

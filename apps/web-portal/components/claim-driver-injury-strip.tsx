@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { DriverInjury } from "@/lib/customer-spot-driver-injury";
 
 export function ClaimDriverInjuryArtwork() {
-  return <span className="flex shrink-0 items-center border-r border-[#B8CBE6] pr-3" aria-hidden="true"><img src="/assets/customer-3d-icons/claims.png" alt="" width={40} height={40} className="h-10 w-10 object-contain" /></span>;
+  return <span className="flex shrink-0 items-center border-r border-[#B8CBE6] pr-3" aria-hidden="true"><img src="/assets/customer-3d-icons/driver-injury-accident.webp" alt="" width={67} height={51} className="h-10 w-auto object-contain" /></span>;
 }
 
 export function ClaimDriverInjuryStrip({ children, className = "" }: { children: ReactNode; className?: string }) {
