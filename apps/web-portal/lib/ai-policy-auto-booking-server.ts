@@ -3,7 +3,8 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseWithAccessToken } from "@/lib/auth";
 import { withVerifiedPartnerApiToken } from "@/lib/partner-ai-studio-api-context";
-import { convertVerifiedAiIntake,reassessVerifiedUiicHaryanaReview } from "@/app/development/ai-policy-onboarding/actions";
+import { convertVerifiedAiIntake,reassessVerifiedUiicHaryanaReview, type SemiAutoActionResult } from "@/app/development/ai-policy-onboarding/actions";
+import { prepareVerifiedN8nIntakeHandoff } from "@/app/policy-intakes/handoff-actions";
 import { withAutomaticPolicyBooking } from "@/lib/ai-policy-auto-booking-context";
 import { classifyCanonicalHandoffReview } from "@/lib/policy-canonical-handoff-review.mjs";
 import { classifyCanonicalBookingReview } from "@/lib/policy-canonical-booking-reason.mjs";
@@ -147,10 +148,30 @@ export async function runAutoBookingBatch():Promise<{
       return; // Malformed persisted evidence: no booking and no guessed repair.
     }
     try{
-      const result=await withAutomaticPolicyBooking(()=>withVerifiedPartnerApiToken(operatorToken,
-        ()=>claim.uiicHaryanaReview||claim.uiicHaryanaAuthRepair
-          ?reassessVerifiedUiicHaryanaReview(claim.intake_id,true)
-          :convertVerifiedAiIntake(claim.intake_id,true)));
+      const result: SemiAutoActionResult=await withAutomaticPolicyBooking(()=>withVerifiedPartnerApiToken(operatorToken,
+        async ():Promise<SemiAutoActionResult>=>{
+          if(claim.royalSundaramNameRecovery){
+            // Exact terminal insured-name incident. Re-read the SAME current
+            // source PDF before canonical conversion, because the old queue
+            // carries insured_name_mismatch and cannot be booked directly.
+            // All normal reviewer/IT permissions, PDF fingerprint, duplicate
+            // exclusions, source parsing and revision CAS are enforced here.
+            const refreshed=await prepareVerifiedN8nIntakeHandoff(
+              claim.intake_id,claim.document_id,claim.extraction_fingerprint,
+              true,false,undefined,undefined,true,
+            );
+            if(!refreshed.ok||refreshed.draftRevision<5
+                ||refreshed.draft.insuredName!=="Mrs PRIYANKA KAUSHIK"){
+              return {ok:false,ready:false,issues:[{
+                section:"Intake",field:"Canonical Intake handoff",
+                message:"The exact Royal Sundaram original-PDF insured name could not be restored; no booking was attempted.",
+              }]};
+            }
+          }
+          return claim.uiicHaryanaReview||claim.uiicHaryanaAuthRepair
+            ?reassessVerifiedUiicHaryanaReview(claim.intake_id,true)
+            :convertVerifiedAiIntake(claim.intake_id,true);
+        }));
       if(result.ok&&result.policyId&&UUID.test(result.policyId)){
         await finish(claim,"booked",null,result.policyId);
         booked++;

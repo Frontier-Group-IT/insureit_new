@@ -55,3 +55,22 @@ test("no old ledger updates and second claim is one-time, private and off by def
  assert.ok(worker.includes('claim.royalSundaramNameRecovery?"finish_ai_auto_booking_royal_sundaram_name_recovery_v1"'));
  assert.ok(insured.includes('royal_sundaram_private_car_package_native_pdf: "Royal Sundaram original PDF: Insured Name"'));
 });
+
+test("one-case review queue admission is drift-pinned and requires fresh source reparse",()=>{
+ const correction=readFileSync(new URL("../../../supabase/migrations/20261214201000_royal_sundaram_name_review_queue_admission.sql",import.meta.url),"utf8");
+ for(const field of ["490406aeff889846b58fa668be746ee2",
+ "royal_sundaram_name_claim_drift",
+ "q.state=''exception'' and q.exception_codes=ARRAY[''insured_name_mismatch'']::text[]",
+ "q.last_error_code=''bulk_conversion_review_required''",
+ "royal_sundaram_name_queue_anchor_ambiguous"])assert.ok(correction.includes(field));
+ assert.doesNotMatch(correction,/\\b(?:update|delete|truncate)\\s+(?:from\\s+)?public\\.policy_intake_ai_/i);
+ const reparse=worker.indexOf("if(claim.royalSundaramNameRecovery){");
+ const convert=worker.indexOf("return claim.uiicHaryanaReview||claim.uiicHaryanaAuthRepair",reparse);
+ assert.ok(reparse>=0&&convert>reparse);
+ const body=worker.slice(reparse,convert);
+ assert.ok(body.includes("await prepareVerifiedN8nIntakeHandoff("));
+ assert.ok(body.includes("claim.intake_id,claim.document_id,claim.extraction_fingerprint"));
+ assert.ok(body.includes("refreshed.draftRevision<5"));
+ assert.ok(body.includes('refreshed.draft.insuredName!=="Mrs PRIYANKA KAUSHIK"'));
+ assert.ok(body.includes('field:"Canonical Intake handoff"'));
+});
