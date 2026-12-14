@@ -38,4 +38,17 @@ assert.ok(stagePage.includes("<CustomerInternalCompletedJourney"));
 assert.ok(!completed.includes(".update("));
 assert.ok(!completed.includes(".delete("));
 
-console.log("Customer completed journey compact labels and Payment Encashment regression passed");
+// Dashboard is limited to all nine completed internal stages; partial claims retain their stacked details.
+const header = read("../components/customer-portal/customer-claim-stage-strip.tsx");
+assert.ok(completed.includes("const allNineCompleted = completedStages === INTERNAL_JOURNEY_STAGES.length"));
+assert.ok(completed.includes(".filter(stage => !allNineCompleted || stage.key === selectedStage.key)"));
+assert.ok(completed.includes('aria-label="Completed claim stages"'));
+assert.ok(completed.includes('prefetch={false}'));
+assert.ok(completed.includes('query: { account: accountId }'));
+assert.ok(stagePage.includes("selectedKey={selected.key}"));
+assert.ok(stagePage.includes("completedFinancialSummary={allNineCompleted ?"));
+assert.ok(header.includes("allNineCompleted && completedFinancialSummary"));
+for (const key of ["bill_amount","do_amount","payment_received_amount"]) assert.ok(stagePage.includes(key));
+assert.ok(header.includes('currency:"INR"'));
+assert.ok(header.includes(' : "—"'));
+console.log("Customer completed journey compact labels, dashboard and Payment Encashment regression passed");
