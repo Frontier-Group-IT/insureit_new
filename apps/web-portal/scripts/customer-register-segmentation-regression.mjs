@@ -124,14 +124,18 @@ assert.match(policyRow, /selection\.isCollapsed/);
 assert.match(policyRow, /window\.open\(href, "_blank", "noopener,noreferrer"\)/);
 assert.match(customerPolicies, /<Link key=\{[^\n]*className="customer-register-row block px-4 py-3/);
 
-// External standard register: preserve scope and counts; fetch only the next upcoming policy date.
-assert.ok(page.includes("upcoming_external_policy:external_policies!external_policies_customer_id_fkey(end_date)"));
-assert.ok(page.includes('.gte("upcoming_external_policy.end_date", today)'));
-assert.ok(page.includes('.order("end_date", { referencedTable: "upcoming_external_policy", ascending: true }).limit(1, { referencedTable: "upcoming_external_policy" })'));
+// Both standard registers: preserve scope and counts; fetch only the next upcoming date from the corresponding policy source.
+assert.ok(page.includes("upcoming_policy:external_policies!external_policies_customer_id_fkey(end_date)"));
+assert.ok(page.includes("upcoming_policy:policies(end_date)"));
+assert.ok(page.includes('.gte("upcoming_policy.end_date", today)'));
+assert.ok(page.includes('.order("end_date", { referencedTable: "upcoming_policy", ascending: true }).limit(1, { referencedTable: "upcoming_policy" })'));
+assert.ok(page.includes('.is("upcoming_policy.superseded_by_policy_id", null)'));
+assert.ok(page.includes('status.not.in.(superseded,cancelled,canceled,rejected,void)'));
 assert.ok(page.includes('timeZone: "Asia/Kolkata"'));
-assert.ok(page.includes('next_renewal: isExternalRegister ? customer.upcoming_external_policy?.[0]?.end_date ?? null : null'));
-assert.ok(workspace.includes('>City</th> : <th className="w-[180px] px-2.5 py-2">Customer Type</th>'));
-assert.ok(workspace.includes('>Next Renewal</th> : null'));
+assert.ok(page.includes('next_renewal: customer.upcoming_policy?.[0]?.end_date ?? null'));
+assert.ok(workspace.includes('>City</th>'));
+assert.ok(workspace.includes('>Next Renewal</th>'));
+assert.ok(!workspace.includes('>Customer Type</th>'));
 assert.ok(workspace.includes('renewalDate(customer.next_renewal)'));
 assert.ok(workspace.includes('>More</th>'));
 assert.ok(workspace.includes('<RowActions customer={customer} />'));
