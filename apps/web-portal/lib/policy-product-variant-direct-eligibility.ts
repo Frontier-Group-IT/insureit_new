@@ -248,7 +248,7 @@ export function mapVerifiedProductVariantPremium(
  // assessor must pass before it is invoked. Never reassign TP to OD.
  if(!PRODUCT_VARIANT_PARSERS.has(parserId)||
     ![p.od,p.tp,p.net,p.gst,p.gross].every(v=>Number.isFinite(v)&&v>=0)
-    ||Math.abs(Math.round((p.od+p.tp+(["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf"].includes(parserId)?(p.cpa??NaN):0)-p.net)*100))>6
+    ||Math.abs(Math.round((p.od+p.tp+(["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(parserId)?(p.cpa??NaN):0)-p.net)*100))>6
     ||Math.abs(Math.round((p.net+p.gst-p.gross)*100))>50)
    throw new Error("product_variant_printed_premium_unreconciled");
  if(parserId==="go_digit_two_wheeler_od_native_pdf"&&!(p.od>0&&p.tp===0)
