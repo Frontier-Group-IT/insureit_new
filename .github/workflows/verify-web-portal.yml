@@ -39,6 +39,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Policy Intake source RM handoff regression
         run: node scripts/policy-intake-rm-source-handoff-regression.mjs
+      - name: Exact Royal Sundaram one-time recovery safety regression
+        run: node scripts/ai-royal-sundaram-one-time-recovery-regression.mjs
       - name: Royal Sundaram Car Shield source, CPA and NCB regression
         run: node --experimental-strip-types scripts/policy-royal-sundaram-source-contract-regression.mjs
       - name: Claims full-height layout regression
