@@ -87,3 +87,12 @@ assert.match(verificationGroup, /<RequestCustomerDocumentReuploadButton claimId=
 assert.match(verificationGroup, /<audio controls preload="metadata" src=\{document\.signedUrl\}/, "Saved voice notes load duration metadata without autoplay");
 assert.match(verificationGroup, /audio\.duration === Infinity && audio\.paused/, "Handle recorded WebM without finite duration metadata");
 assert.match(verificationGroup, /if \(audio\.paused\) audio\.currentTime = 0/, "Restore initial position when duration becomes known");
+
+assert.ok(verificationGroup.includes('const inlineAudio = integratedAudio && hasSingleFile'), "Single saved Operations voice note uses compact inline layout");
+assert.ok(verificationGroup.includes('{inlineAudio ? <div className="min-w-0 flex-[1_1_240px]">{documentRows}</div> : null}'), "Place saved player alongside heading");
+assert.ok(verificationGroup.includes('{!inlineAudio ? documentRows : null}'), "Do not duplicate audio or change multiple-file expansion");
+const savedVoice = read("../components/customer-portal/customer-claim-saved-voice-notes.tsx");
+assert.ok(customerVoice.includes('const inlineSavedVoice = pairedLayout && hasSavedVoice'), "Paired read-only and editable voice cards use inline saved audio");
+assert.ok(customerVoice.includes('{inlineSavedVoice ? savedVoiceNotes : null}') && customerVoice.includes('{!inlineSavedVoice ? savedVoiceNotes : null}'), "Render uploaded voice notes only once");
+assert.ok(savedVoice.includes('min-w-0 flex-[1_1_240px] space-y-1') && savedVoice.includes('preload="metadata"'), "Compact saved audio wraps when necessary and loads duration");
+assert.ok(customerMultiple.includes('h-full min-h-[64px] p-2'), "Paired multi-document card has compact minimum height");
