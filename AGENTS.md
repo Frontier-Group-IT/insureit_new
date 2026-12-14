@@ -1,3 +1,5 @@
+- **2026-12-14 — Operations internal Stage 3 Claim Number popup:** IMPLEMENTED on `fix/operations-stage3-claim-number-popup-20261214`. After a successful explicit Save Details on non-advancing claims, open existing insurer-number prompt when eligible; Add/Not Now stay on Stage 3. Save remains enabled for missing-number claims even with unchanged details. Existing advancing flow, external/existing-number exclusions, server access and status unchanged. Existing canonical Stage 3 source regression extended; CI and authenticated QA pending. No merge, deploy or DB migration authorized.
+
 - **2026-12-14 — PR #5891 second synchronization:** Both CI checks green on prior head; six new main commits preserved, documentation histories reconciled; fresh CI required before authorized merge. No live latency QA yet.
 
 - **2026-12-14 — PR #5891 synchronization:** Web Portal and claim permission RLS CI passed before synchronization; preserve all seven implementation/regression blobs and both documentation histories. Fresh CI required; authenticated latency QA pending. Merge authorized.
