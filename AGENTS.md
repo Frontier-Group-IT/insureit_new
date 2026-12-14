@@ -457,6 +457,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-14 — Compact paired claim evidence (PR #5889):** Saved audio is inline beside Incident Voice Note on paired Customer/read-only cards and single-file Operations audio group, wrapping at narrow widths; paired Multi Document minimum height reduced to 64px. Existing permissions, upload/delete/playback and multi-file expansion preserved; Customer saved audio also preloads metadata with indefinite WebM fallback. Source regression extended. CI and authenticated viewport/audio QA pending; no database, native, merge or deployment changes.
+
+
 - **2026-12-14 — Claims uploaded voice note duration (PR #5889):** IMPLEMENTED on `fix/claim-activity-full-row-toggle-20261214`; saved Operations audio players preload metadata and attempt duration discovery for indefinite WebM while paused, restoring position to zero when finite duration becomes available. Existing signed URLs, native controls and delete/upload logic unchanged. Regression extended; Web CI and actual browser/audio verification pending. No DB, merge or deployment.
 
 
