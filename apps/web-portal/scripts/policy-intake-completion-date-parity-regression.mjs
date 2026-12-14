@@ -13,7 +13,7 @@ assert.match(operations, /created_at,finalized_at,ocr_status/, "Operations loads
 assert.match(operations, /\.order\("created_at", \{ ascending: false \}\)/, "Operations fetch keeps original submission sort");
 assert.doesNotMatch(operations, /sortPolicyIntakesByActivity/, "Do not reorder All and other tabs");
 
-assert.match(workspace, /view === "completed" && row\.finalized_at \? row\.finalized_at : row\.created_at/g, "Both desktop and mobile Submitted cells switch date only in Completed");
+assert.match(workspace, /view === "completed" && row\.finalized_at \? row\.finalized_at : row\.created_at/g, "The canonical Submitted cell switches date only in Completed");
 assert.doesNotMatch(workspace, /Completed on:|Completed: \{formatDateTime\(row\.finalized_at\)\}/, "No extra Completed date line or column");
 assert.match(workspace, /view === "completed" && row\.status === "completed" && row\.finalized_at[\s\S]*?completionDateValue\(row\.finalized_at\) : dateValue\(row\.created_at\)/, "Date Range uses completion date only for Completed tab");
 assert.match(workspace, /view === "completed" \? \[\.\.\.statusRows\]\.sort/, "Only Completed tab gets completion order");
