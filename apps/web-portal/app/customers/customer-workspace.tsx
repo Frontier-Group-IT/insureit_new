@@ -54,6 +54,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
   const [copied, setCopied] = useState(false);
   const partnerModalOpen = searchParams.get("choose_partner") === "1";
   const customerType = title.startsWith("External") ? "External" : "Internal";
+  const showCity = customerType === "External";
   const customerRegisterUrl = customerType === "External" ? "/customers?segment=external" : "/customers";
 
   const stats = useMemo(() => {
@@ -171,8 +172,8 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
               <tr>
                 <th className="w-9 px-2.5 py-2"><input aria-label="Select all customers on this page" type="checkbox" checked={allPageSelected} ref={(element) => { if (element) element.indeterminate = somePageSelected && !allPageSelected; }} onChange={toggleCurrentPage} className="h-4 w-4" /></th>
-                <th className="w-[230px] px-2.5 py-2">Customer</th>
-                <th className="w-[100px] px-2.5 py-2">City</th>
+                <th className={`${showCity ? "w-[230px]" : "w-[330px]"} px-2.5 py-2`}>Customer</th>
+                {showCity ? <th className="w-[100px] px-2.5 py-2">City</th> : null}
                 <th className="w-[130px] px-2.5 py-2">Mobile</th>
                 <th className="w-[90px] px-2.5 py-2 text-center">Fleet Size</th>
                 <th className="w-[100px] px-2.5 py-2 text-center">Total Policies</th>
@@ -188,7 +189,7 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
                   <td className="px-2.5">
                     <Link prefetch={false} href={`/customers/${customer.id}/edit`} className="block truncate text-[12px] font-normal text-[#0F172A] hover:text-[#17365D]">{properCase(customer.contact_name)}</Link>
                   </td>
-                  <td className="px-2.5"><p className="truncate text-[#334155]">{customer.city?.trim() || "—"}</p></td>
+                  {showCity ? <td className="px-2.5"><p className="truncate text-[#334155]">{customer.city?.trim() || "—"}</p></td> : null}
                   <td className="px-2.5 tabular-nums">{customer.phone}</td>
                   <td className="px-2.5 text-center font-medium tabular-nums">{vehicleCount(customer)}</td>
                   <td className="px-2.5 text-center font-medium tabular-nums">{policyCount(customer)}</td>

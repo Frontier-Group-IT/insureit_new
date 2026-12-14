@@ -133,7 +133,9 @@ assert.ok(page.includes('.is("upcoming_policy.superseded_by_policy_id", null)'))
 assert.ok(page.includes('status.not.in.(superseded,cancelled,canceled,rejected,void)'));
 assert.ok(page.includes('timeZone: "Asia/Kolkata"'));
 assert.ok(page.includes('next_renewal: customer.upcoming_policy?.[0]?.end_date ?? null'));
-assert.ok(workspace.includes('>City</th>'));
+assert.ok(workspace.includes('const showCity = customerType === "External";'));
+assert.match(workspace, /\{showCity \? <th[^\n]*>City<\/th> : null\}/);
+assert.match(workspace, /\{showCity \? <td[^\n]*customer\.city[^\n]*<\/td> : null\}/);
 assert.ok(workspace.includes('>Next Renewal</th>'));
 assert.ok(!workspace.includes('>Customer Type</th>'));
 assert.ok(workspace.includes('renewalDate(customer.next_renewal)'));
