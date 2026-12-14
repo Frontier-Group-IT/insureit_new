@@ -234,7 +234,7 @@ export async function prepareVerifiedN8nIntakeHandoff(
     // SBI Package prints owner-driver CPA separately from TP. Reuse its
     // certified product assessor (including NCB, add-ons, CPA and GST)
     // rather than applying the zero-CPA commercial equation to this layout.
-    && (["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf"].includes(parsed.preview.parserId)
+    && (["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(parsed.preview.parserId)
       ? assessProductVariantDirectConversion({
         parserId:parsed.preview.parserId,checksPassed:parsed.preview.checksPassed,
         warnings:parsed.preview.warnings,fields:parsed.preview.fields,

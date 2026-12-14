@@ -1,3 +1,5 @@
+- **2026-12-14 — PR #5895 synchronization:** Prior Web Portal CI passed; preserve all four implementation/regression blobs and concurrent main changes; fresh CI required before authorized merge. Authenticated visual QA pending; no production deployment authorized.
+
 - **2026-12-14 — Customer completed internal Claim Journey dashboard:** IMPLEMENTED on `ui/customer-completed-claim-journey-20261214`. All nine completed stages only: existing gradient header and scoped PDF actions retained, milestone bill/DO/received amounts and 100% summary added; accessible scoped stage links show one stage at a time with responsive layout and plain read-only values. Existing evidence/re-upload components retained; partial internal and external editable journeys unchanged. Existing regression extended; canonical CI and authenticated visual/re-upload QA UNVERIFIED. No DB, merge, deploy or native changes.
 
 - **2026-12-14 — PR #5891 second synchronization:** Both CI checks green on prior head; six new main commits preserved, documentation histories reconciled; fresh CI required before authorized merge. No live latency QA yet.
@@ -464,6 +466,9 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-14 — Operations completed claim PDF and save controls:** branch `fix/operations-claim-completed-pdf-save-cancel-20261214`. SIBL/1164 verified read-only: terminal Claim Complete, all nine stage keys in history, only spot_status milestone. Header and authorized PDF endpoint share strict legacy fallback (terminal status + all stages evidenced + no contradictory milestone); legacy PDF particulars allowlisted. Cancel beside save returns to register, completed/save-only forms gate save on changed values, active advancement remains available, completed Stage 3 no longer autosaves; active Stage 3 autosave retained. No DB mutations, native builds or deployments. CI and authenticated interaction QA pending.
+
 
 - **2026-12-14 — Customer claim re-upload warning border:** branch `fix/customer-claim-reupload-yellow-border-20261214` gives action-required notice a uniform 1px yellow `#EAB308` border on all sides, retaining white background and rounded corners. Awaiting-verification blue border and replacement workflow unchanged. Visual QA and CI pending; no database, native, merge or deployment changes.
 

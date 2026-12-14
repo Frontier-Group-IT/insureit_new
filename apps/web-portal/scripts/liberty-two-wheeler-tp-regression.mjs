@@ -57,5 +57,5 @@ assert.match(worker,/registryFingerprint=createHash/);
 assert.match(worker,/layoutNeedsTraining=untrained/);
 assert.match(worker,/state:layoutNeedsTraining\?"unsupported"/);
 const upload=readFileSync(new URL("../app/policy-intakes/handoff-actions.ts",import.meta.url),"utf8");
-assert.ok(upload.includes('"liberty_two_wheeler_tp_native_pdf"].includes(parsed.preview.parserId)'));
+assert.ok(upload.includes('"sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(parsed.preview.parserId)'));
 console.log("Liberty TW TP zero/positive CPA, source identity, no RTO requirement, and wrong-product routing passed");

@@ -65,8 +65,8 @@ const operationsPage = read(new URL("../app/claims/[id]/page.tsx", import.meta.u
 const customerPage = read(new URL("../app/customer/(protected)/claims/[id]/page.tsx", import.meta.url), "utf8");
 const pdfRenderer = read(new URL("../lib/completed-claim-pdf.ts", import.meta.url), "utf8");
 for (const route of [customerPdfRoute,operationsPdfRoute]) {
-  assert.match(route, /INTERNAL_JOURNEY_STAGES\.every\(stage\s*=>\s*completedKeys\.has\(stage\.key\)\)/,
-    "Both PDF routes must require all nine completed milestones.");
+  if (route === customerPdfRoute) assert.match(route, /INTERNAL_JOURNEY_STAGES\.every\(stage\s*=>\s*completedKeys\.has\(stage\.key\)\)/, "Customer PDF still requires all nine completed milestones.");
+  else assert.match(route, /operationsClaimPdfReady\(claim.current_status, milestones, history\)/, "Operations PDF requires shared nine-stage completion evidence.");
   assert.match(route, /renderCompletedClaimPdf\(/, "Both portals must use the same Claim PDF layout.");
 }
 assert.match(operationsPdfRoute, /requireCapability\("view_claims"\)/, "Operations PDF must authenticate role permissions.");
