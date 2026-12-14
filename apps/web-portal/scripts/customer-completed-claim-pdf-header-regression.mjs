@@ -12,3 +12,7 @@ assert.match(source, /\{!allNineCompleted \? <Link href=\{\{ pathname: "\/custom
 assert.match(source, /aria-label="Back to claims"/,
   "The incomplete journey must retain its accessible back navigation.");
 console.log("Customer completed claim PDF header without Back regression passed.");
+
+const css = readFileSync(new URL("../app/customer/(protected)/claims/[id]/stage/[stage]/customer-claim-reference.css", import.meta.url), "utf8");
+assert.match(css, /\.completed-claim-reference-header\s*\{\s*background:#fff;/, "Completed Claim Journey outer section uses pure white.");
+assert.match(source, /bg-\[linear-gradient\(110deg,#073B9F,#075AD7_65%,#0879E5\)\]/, "Keep the blue financial summary banner.");
