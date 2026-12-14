@@ -164,12 +164,13 @@ export async function saveCustomerExternalInsurerClaimNumber(
       return { error: "An insurer claim number is already recorded. Contact support to correct it." };
     }
     const db = await createCustomerServerSupabaseClient();
-    const { data, error } = await db.from("claims")
+    let update = db.from("claims")
       .update({ insurer_claim_no: value })
       .eq("id", claim.id)
       .eq("customer_id", account.id)
-      .is("insurer_claim_no", null)
-      .select("id")
+      ;
+    update = claim.insurer_claim_no === null ? update.is("insurer_claim_no", null) : update.eq("insurer_claim_no", claim.insurer_claim_no);
+    const { data, error } = await update.select("id")
       .maybeSingle();
     if (error) {
       console.error("Customer insurer claim-number update rejected", { code: error.code });
@@ -178,7 +179,8 @@ export async function saveCustomerExternalInsurerClaimNumber(
     if (!data) {
       return { error: "The claim number was already updated or your access changed. Refresh and try again." };
     }
-    revalidatePath("/customer/claims/" + encodeURIComponent(claim.id));
+    revalidatePath("/customer/claims/" + encodeURIComponent(claim.id), "layout");
+    revalidatePath("/claims/" + encodeURIComponent(claim.id));
     return { error: null };
   } catch {
     return { error: "Unable to save the insurer claim number. Please try again." };

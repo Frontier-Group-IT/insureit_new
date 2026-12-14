@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ClaimNumberHeaderButton } from "@/components/claim-manager/claim-number-header-button";
 import { useRouter } from "next/navigation";
 import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import Link from "next/link";
@@ -93,8 +94,8 @@ const claimHeaderIcons = {
   intimation: "/assets/Custom-Icons/optimized-128/claim-intimation.png"
 } as const;
 
-export function SpotClaimHeader({ claim, heading = "Operations claim journey", headerActions }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode }) {
-  return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} />;
+export function SpotClaimHeader({ claim, heading = "Operations claim journey", headerActions, canAddClaimNumber = false }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode; canAddClaimNumber?: boolean }) {
+  return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} canAddClaimNumber={canAddClaimNumber} />;
 }
 
 export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false, inlineStageOneAttachments = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean; inlineStageOneAttachments?: boolean }) {
@@ -204,7 +205,7 @@ function SurveyorColumn({ label, value, href, last = false }: { label: string; v
   return href ? <a href={href} className={`${className} transition hover:bg-[#F7FAFF]`}>{content}</a> : <div className={className}>{content}</div>;
 }
 
-function InfoStrip({ claim, heading = "Operations claim journey", headerActions }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode }) {
+function InfoStrip({ claim, heading = "Operations claim journey", headerActions, canAddClaimNumber = false }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode; canAddClaimNumber?: boolean }) {
   const customerName = claim.customers?.company_name || claim.customers?.contact_name || "-";
   const make = claim.vehicles?.make || "-";
   const vehicleNumber = claim.vehicles?.vehicle_no || "-";
@@ -233,7 +234,7 @@ function InfoStrip({ claim, heading = "Operations claim journey", headerActions 
         <Info label="Loss Date" title={formatDateShort(claim.accident_at)} logo={<HeaderIcon src={claimHeaderIcons.lossDate} alt="Loss date" />} />
         <Info label="Policy No." title={claim.policies?.policy_no ?? "-"} singleLine logo={<InsurerLogo name={insurerName} />} />
         <Info label="Control No." title={claim.claim_no} logo={<HeaderIcon src={claimHeaderIcons.control} alt="Control number" />} />
-        <Info label="Claim No." title={claim.insurer_claim_no ?? "-"} logo={<HeaderIcon src={claimHeaderIcons.claim} alt="Claim number" />} />
+        <Info label="Claim No." title={claim.insurer_claim_no?.trim() || "-"} logo={<HeaderIcon src={claimHeaderIcons.claim} alt="Claim number" />} valueAction={canAddClaimNumber && !claim.insurer_claim_no?.trim() ? <ClaimNumberHeaderButton key={claim.id} claimId={claim.id}/> : undefined} />
       </div>
       <div className="relative grid gap-x-3 gap-y-1 bg-[#052755]/55 px-3 py-1.5 text-[10px] sm:grid-cols-2 sm:px-4 lg:grid-cols-4">
         <PolicyMeta label="Policy source" value={claim.policySource === "external" ? "External policy" : "Sankalp policy"} />
@@ -255,7 +256,7 @@ function formatAmount(value: number | null | undefined) {
   return typeof value === "number" ? value.toLocaleString("en-IN") : "Not available";
 }
 
-function Info({ icon, label, title, subtitle, logo, singleLine = false }: { icon?: string; label: string; title: string; subtitle?: string | null; logo?: ReactNode; singleLine?: boolean }) {
+function Info({ icon, label, title, subtitle, logo, singleLine = false, valueAction }: { icon?: string; label: string; title: string; subtitle?: string | null; logo?: ReactNode; singleLine?: boolean; valueAction?: ReactNode }) {
   return (
     <div className={`flex min-h-[48px] min-w-0 items-center gap-2 px-3 py-1.5 ${headerStyles.field}`}>
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white shadow-[0_2px_6px_rgba(0,12,42,.14)]">
@@ -263,7 +264,7 @@ function Info({ icon, label, title, subtitle, logo, singleLine = false }: { icon
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[9px] font-semibold uppercase leading-[1.25] tracking-[0.045em] text-white/75">{label}</span>
-        <span title={singleLine ? title : undefined} className={`mt-0.5 block min-w-0 text-[12px] font-bold leading-4 text-white ${singleLine ? "truncate whitespace-nowrap" : "break-words"}`}>{title}</span>
+        {valueAction ?? <span title={singleLine ? title : undefined} className={`mt-0.5 block min-w-0 text-[12px] font-bold leading-4 text-white ${singleLine ? "truncate whitespace-nowrap" : "break-words"}`}>{title}</span>}
         {subtitle ? <span className="block break-words text-[10px] font-medium leading-4 text-white/80">{subtitle}</span> : null}
       </span>
     </div>
