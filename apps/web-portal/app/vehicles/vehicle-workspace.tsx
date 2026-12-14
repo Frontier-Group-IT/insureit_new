@@ -131,7 +131,7 @@ export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
               <th className="w-[10%] px-2.5 py-2 text-left">Registration</th>
               <th className="w-[11%] px-1.5 py-2 text-left lg:px-2.5">Insurance Status</th>
               <th className="w-[10%] px-1.5 py-2 text-left lg:px-2.5">Insurance Valid Until</th>
-              <th className="w-[11%] px-1.5 py-2 text-left lg:px-2.5">Next action</th>
+              <th className="w-[11%] px-1.5 lg:px-2.5 py-2 text-left">Next action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EEF2F6]">
