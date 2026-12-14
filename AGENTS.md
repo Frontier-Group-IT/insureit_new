@@ -1,3 +1,5 @@
+- **2026-12-14 — Vehicle Transfer complete client-side customer search:** replace fixed 1,000-customer preload with existing paginated fetchAllPages helper and deterministic company/contact/ID ordering; fetch only active destinations in existing vehicle capability scope excluding current owner. Preserve instant local search and match both contact and company names, code and phone. Clear stale selection on search edits; distinguish zero matches and eligible-customer count. Existing transfer authorization, atomic RPC and confirmation unchanged. Canonical regression extended; CI and authenticated search QA pending. No DB, merge or deployment changes.
+
 - **2026-12-14 — PR #5904 second synchronization:** Web Portal CI passed on prior head; preserve compact Description implementation and latest main Customer changes. Fresh CI and authenticated browser QA pending; merge authorized.
 
 - **2026-12-14 — PR #5904 synchronization:** Preserve compact Description implementation and regression changes, reconcile documentation with latest main. Fresh CI and browser QA pending; merge authorized. No deployment or database changes performed.
