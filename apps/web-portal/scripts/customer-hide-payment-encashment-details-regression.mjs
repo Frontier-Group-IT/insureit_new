@@ -51,4 +51,5 @@ assert.ok(header.includes("allNineCompleted && completedFinancialSummary"));
 for (const key of ["bill_amount","do_amount","payment_received_amount"]) assert.ok(stagePage.includes(key));
 assert.ok(header.includes('currency:"INR"'));
 assert.ok(header.includes(' : "—"'));
-console.log("Customer completed journey compact labels, dashboard and Payment Encashment regression passed");
+assert.ok(completed.includes('allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5"'), "Fully completed stages must fit five detail fields in one desktop row while preserving responsive stacking.");
+console.log("Customer completed journey compact labels, five-column dashboard and Payment Encashment regression passed");
