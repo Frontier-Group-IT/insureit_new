@@ -1,3 +1,5 @@
+- **2026-12-14 — PR #5891 second synchronization:** Both CI checks green on prior head; six new main commits preserved, documentation histories reconciled; fresh CI required before authorized merge. No live latency QA yet.
+
 - **2026-12-14 — PR #5891 synchronization:** Web Portal and claim permission RLS CI passed before synchronization; preserve all seven implementation/regression blobs and both documentation histories. Fresh CI required; authenticated latency QA pending. Merge authorized.
 
 - **2026-12-14 — Claim classification fast feedback:** branch `fix/claim-classification-fast-feedback-20261214` confirms scoped conditional category update via returned row, retains claim authorization and audit insert, surfaces independent audit failure without falsely reporting an uncommitted category, uses one locked client submission shared across popup and bulk list, applies confirmed category to document cards/counters and closes empty popup before scheduling one current-route refresh. Legacy action retains five-route invalidation; fast workspace avoids it. No schema or storage changes. Existing regression extended; canonical CI and authenticated latency/concurrency QA pending. User approved implementation and merge; production deployment not performed.
@@ -460,6 +462,9 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-14 — Customer claim re-upload warning border:** branch `fix/customer-claim-reupload-yellow-border-20261214` gives action-required notice a uniform 1px yellow `#EAB308` border on all sides, retaining white background and rounded corners. Awaiting-verification blue border and replacement workflow unchanged. Visual QA and CI pending; no database, native, merge or deployment changes.
+
 
 - **2026-12-14 — Compact paired claim evidence (PR #5889):** Saved audio is inline beside Incident Voice Note on paired Customer/read-only cards and single-file Operations audio group, wrapping at narrow widths; paired Multi Document minimum height reduced to 64px. Existing permissions, upload/delete/playback and multi-file expansion preserved; Customer saved audio also preloads metadata with indefinite WebM fallback. Source regression extended. CI and authenticated viewport/audio QA pending; no database, native, merge or deployment changes.
 

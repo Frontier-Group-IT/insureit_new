@@ -11,6 +11,7 @@ export const PRODUCT_VARIANT_PARSERS = new Set([
   "united_india_tractor_tp_native_pdf",
   "hdfc_ergo_two_wheeler_tp_native_pdf",
   "sbi_general_private_car_package_native_pdf",
+  "royal_sundaram_private_car_package_native_pdf",
   "liberty_two_wheeler_tp_native_pdf",
   "united_india_motorcycle_tp_native_pdf",
 ]);
@@ -23,6 +24,7 @@ export function assessProductVariantDirectConversion(input:Input):{eligible:bool
  if(!PRODUCT_VARIANT_PARSERS.has(input.parserId))return no("untrained_product_parser");
  const expected=input.parserId==="zurich_kotak_private_car_tp_native_pdf"?16
    :input.parserId==="sbi_general_private_car_package_native_pdf"?20
+   :input.parserId==="royal_sundaram_private_car_package_native_pdf"?19
    :input.parserId==="united_india_motorcycle_tp_native_pdf"?17:18;
  if(input.checksPassed!==expected||input.warnings.length)return no("missing_product_layout_checks");
  const map=new Map<string,Field>();
@@ -63,7 +65,7 @@ export function assessProductVariantDirectConversion(input:Input):{eligible:bool
    &&Math.abs(v*100-Math.round(v*100))<0.00001;
  if(![printed.od,printed.tp,printed.net,printed.gst,printed.gross].every(money)
    ||Math.abs(cents(printed.od)+cents(printed.tp)
-   +cents(["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf"].includes(input.parserId)?(printed.cpa??NaN):0)
+   +cents(["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(input.parserId)?(printed.cpa??NaN):0)
    -cents(printed.net))>6
    ||Math.abs(cents(printed.net)+cents(printed.gst)-cents(printed.gross))>50
    ||cents(Number(field("od_premium")))!==cents(printed.od)
@@ -89,6 +91,26 @@ export function assessProductVariantDirectConversion(input:Input):{eligible:bool
      ||Math.abs(cents(printed.net)-cents(printed.tp))>1
      ||Math.abs(cents(printed.gst)-cents(printed.net*.18))>100)
      return no("uiic_motorcycle_tp_original_source_unverified");
+   return {eligible:true,reason:""};
+ }
+ if(input.parserId==="royal_sundaram_private_car_package_native_pdf"){
+   const {cpa,addOn,odBasic,ncbPercent,ncbDiscount,odBasicAfterNcb}=printed;
+   const make=field("vehicle_make"),model=field("vehicle_model");
+   if(field("insurer_name")!=="Royal Sundaram General Insurance Co. Limited"
+     ||field("policy_product")!=="Package"||field("vehicle_class")!=="Private Car"
+     ||make!=="HONDA MOTORS LTD."||model!=="CITY 5TH GEN V BSVI"
+     ||field("vehicle_capacity")!=="1498"||field("vehicle_fuel_type")!=="Petrol"
+     ||!field("vehicle_manufacturing_year")||!(Number(field("idv"))>0)
+     ||!money(cpa??NaN)||!(cpa!>0)||!money(addOn??NaN)
+     ||!money(odBasic??NaN)||!money(ncbDiscount??NaN)
+     ||ncbPercent!==45||!money(odBasicAfterNcb??NaN)
+     ||cents(Number(field("cpa_premium")))!==cents(cpa??NaN)
+     ||Math.abs(cents((odBasic??0)*(ncbPercent??0)/100)-cents(ncbDiscount??0))>2
+     ||Math.abs((odBasic??0)-(ncbDiscount??0)-(odBasicAfterNcb??0))>.21
+     ||Math.abs(cents((odBasicAfterNcb??0)+(addOn??0))-cents(printed.od))>1
+     ||Math.abs(cents(printed.od+printed.tp+(cpa??0))-cents(printed.net))>1
+     ||Math.abs(cents(printed.gst)-cents(printed.net*.18))>1)
+     return no("royal_sundaram_private_car_source_unverified");
    return {eligible:true,reason:""};
  }
  const digit=input.parserId==="go_digit_two_wheeler_od_native_pdf";
@@ -226,12 +248,13 @@ export function mapVerifiedProductVariantPremium(
  // assessor must pass before it is invoked. Never reassign TP to OD.
  if(!PRODUCT_VARIANT_PARSERS.has(parserId)||
     ![p.od,p.tp,p.net,p.gst,p.gross].every(v=>Number.isFinite(v)&&v>=0)
-    ||Math.abs(Math.round((p.od+p.tp+(["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf"].includes(parserId)?(p.cpa??NaN):0)-p.net)*100))>6
+    ||Math.abs(Math.round((p.od+p.tp+(["sbi_general_private_car_package_native_pdf","liberty_two_wheeler_tp_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(parserId)?(p.cpa??NaN):0)-p.net)*100))>6
     ||Math.abs(Math.round((p.net+p.gst-p.gross)*100))>50)
    throw new Error("product_variant_printed_premium_unreconciled");
  if(parserId==="go_digit_two_wheeler_od_native_pdf"&&!(p.od>0&&p.tp===0)
    ||parserId!=="go_digit_two_wheeler_od_native_pdf"
-      &&parserId!=="sbi_general_private_car_package_native_pdf"&&!(p.od===0&&p.tp>0))
+      &&parserId!=="sbi_general_private_car_package_native_pdf"
+      &&parserId!=="royal_sundaram_private_car_package_native_pdf"&&!(p.od===0&&p.tp>0))
    throw new Error("product_variant_premium_components_invalid");
  const cash=(v:number)=>String(Math.round(v*100)/100);
  if(parserId==="liberty_two_wheeler_tp_native_pdf"){
@@ -242,6 +265,17 @@ export function mapVerifiedProductVariantPremium(
        throw new Error("liberty_tw_tp_cpa_split_invalid");
    return {od:"0",tp:cash(p.tp),addOnPremium:"0",cpa:cash(p.cpa!),
      cpaOpted:p.cpa!>0?"Yes":"No"};
+ }
+ if(parserId==="royal_sundaram_private_car_package_native_pdf"){
+   if(![p.cpa,p.addOn,p.odBasic,p.ncbPercent,p.ncbDiscount,p.odBasicAfterNcb]
+       .every(v=>v!==undefined&&Number.isFinite(v)&&v>=0)
+     ||p.ncbPercent!==45||(p.cpa??0)<=0
+     ||Math.abs((p.odBasic??0)-(p.ncbDiscount??0)-(p.odBasicAfterNcb??0))>.21
+     ||Math.abs(Math.round(((p.odBasicAfterNcb??0)+(p.addOn??0)-p.od)*100))>1
+     ||Math.abs(Math.round(((p.odBasic??0)*.45-(p.ncbDiscount??0))*100))>2)
+     throw new Error("royal_sundaram_package_cpa_ncb_split_invalid");
+   return {od:cash(p.odBasicAfterNcb!),tp:cash(p.tp),addOnPremium:cash(p.addOn!),
+      cpa:cash(p.cpa!),cpaOpted:"Yes"};
  }
  if(parserId==="sbi_general_private_car_package_native_pdf"){
    if(![p.cpa,p.addOn,p.odBasic,p.ncbPercent,p.ncbDiscount,p.odBasicAfterNcb].every(v=>v!==undefined&&Number.isFinite(v)&&v>=0)
