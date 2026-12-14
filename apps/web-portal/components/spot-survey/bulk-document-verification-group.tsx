@@ -85,6 +85,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
   const hasSingleFile = item.documents.length === 1;
   const hasMultipleFiles = item.documents.length > 1;
   const showDocumentRows = hasSingleFile || (hasMultipleFiles && isExpanded);
+  const inlineAudio = integratedAudio && hasSingleFile;
   const contentId = `claim-document-group-${claim.id}-${item.key}`;
   const toggleExpanded = () => {
     if (hasMultipleFiles) setIsExpanded((expanded) => !expanded);
@@ -96,13 +97,51 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
     toggleExpanded();
   };
 
+  const documentRows = (
+    <>
+      {item.documents.length ? (
+        showDocumentRows ? (
+          <div id={contentId} className="space-y-2">
+            {item.documents.map((document) => {
+              const verified = isDocumentVerified(document, verifications);
+              const rejected = document.verification_status === "rejected" && !isLegacyAdditionalUpload(document);
+              const selected = selectedIds.has(document.id);
+              return (
+                <DocumentFileRow
+                  key={document.id}
+                  item={item}
+                  claim={claim}
+                  document={document}
+                  verified={verified}
+                  rejected={rejected}
+                  selected={selected}
+                  showAudioPlayer={showAudioPlayer}
+                  onToggle={() => setSelectedIds((previous) => { const next = new Set(previous); if (next.has(document.id)) next.delete(document.id); else next.add(document.id); return next; })}
+                />
+              );
+            })}
+          </div>
+        ) : hasMultipleFiles ? (
+          <div id={contentId}>
+            <ClaimDocumentCollapsedStatus
+              verifiedCount={verifiedFileCount}
+              pendingCount={pendingFileCount}
+              rejectedCount={rejectedFileCount}
+              showLabels={item.key === "spot" || item.key === "insurance"}
+            />
+          </div>
+        ) : null
+      ) : null}
+    </>
+  );
+
   return (
     <article
       onClick={handleCardClick}
       className={`${motionStyles.card} rounded-xl border bg-white ${hasNoFiles ? "px-2.5 py-2" : "p-2.5"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedFileCount ? "border-red-200" : "border-[#E2EAF4]"} ${hasMultipleFiles ? "cursor-pointer" : ""} ${integratedAudio ? "min-w-0 h-full" : ""}`}
     >
-      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows ? "mb-2" : ""}`}>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className={`flex items-center justify-between gap-2 ${integratedAudio ? "flex-wrap" : ""} ${showDocumentRows && !inlineAudio ? "mb-2" : ""}`}>
+        <div className={`flex items-center gap-2 ${inlineAudio ? "shrink-0" : "min-w-0 flex-1"}`}>
           <DocumentCategoryIcon category={item.key} />
           {hasMultipleFiles ? (
             <>
@@ -121,6 +160,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
           )}
 
         </div>
+        {inlineAudio ? <div className="min-w-0 flex-[1_1_240px]">{documentRows}</div> : null}
         <div className="flex shrink-0 items-center gap-0.5">
           {!hideUpload ? <ReplaceDocumentButton claimId={claim.id} customerId={claim.customer_id} documentType={item.documentType} label={item.title} actionLabel="Upload" iconOnly /> : null}
           {rejectedFileCount > 0 ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700" title={`${rejectedFileCount} invalid file(s) awaiting re-upload`}>Re-upload Requested</span> : null}
@@ -164,39 +204,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
         </div>
       </div>
 
-      {item.documents.length ? (
-        showDocumentRows ? (
-          <div id={contentId} className="space-y-2">
-            {item.documents.map((document) => {
-              const verified = isDocumentVerified(document, verifications);
-              const rejected = document.verification_status === "rejected" && !isLegacyAdditionalUpload(document);
-              const selected = selectedIds.has(document.id);
-              return (
-                <DocumentFileRow
-                  key={document.id}
-                  item={item}
-                  claim={claim}
-                  document={document}
-                  verified={verified}
-                  rejected={rejected}
-                  selected={selected}
-                  showAudioPlayer={showAudioPlayer}
-                  onToggle={() => setSelectedIds((previous) => { const next = new Set(previous); if (next.has(document.id)) next.delete(document.id); else next.add(document.id); return next; })}
-                />
-              );
-            })}
-          </div>
-        ) : hasMultipleFiles ? (
-          <div id={contentId}>
-            <ClaimDocumentCollapsedStatus
-              verifiedCount={verifiedFileCount}
-              pendingCount={pendingFileCount}
-              rejectedCount={rejectedFileCount}
-              showLabels={item.key === "spot" || item.key === "insurance"}
-            />
-          </div>
-        ) : null
-      ) : null}
+      {!inlineAudio ? documentRows : null}
       {integratedAudio ? audioControls?.footer : null}
     </article>
   );
