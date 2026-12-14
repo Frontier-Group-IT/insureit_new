@@ -1004,7 +1004,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   // Canonical class/product must follow the verified insurer and vehicle layout.
   const variantParser=extracted.preview.parserId;
   const expectedCommercialClass=productVariant
-    ?["zurich_kotak_private_car_tp_native_pdf","sbi_general_private_car_package_native_pdf"].includes(variantParser)?"PCP"
+    ?["zurich_kotak_private_car_tp_native_pdf","sbi_general_private_car_package_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(variantParser)?"PCP"
       :["go_digit_two_wheeler_od_native_pdf","hdfc_ergo_two_wheeler_tp_native_pdf","liberty_two_wheeler_tp_native_pdf","united_india_motorcycle_tp_native_pdf"].includes(variantParser)?"TWP"
       :"MISD"
     :heldCandidate
@@ -1013,7 +1013,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
       :uiicPrivateCar?"PCP":/Goods Carrying/i.test(pdfField("vehicle_class"))?"GCV":"MISD";
   const expectedCommercialProduct=productVariant
     ?variantParser==="go_digit_two_wheeler_od_native_pdf"?"SAOD"
-      :variantParser==="sbi_general_private_car_package_native_pdf"?"Package"
+      :["sbi_general_private_car_package_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(variantParser)?"Package"
       :"Third Party"
     :heldCandidate
       ?variantParser==="national_private_car_liability_only_native_pdf"?"Third Party"

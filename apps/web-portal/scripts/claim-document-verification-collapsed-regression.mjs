@@ -59,3 +59,16 @@ assert.match(component, /unclassifiedAttachments = currentDocuments\.filter/, "B
 assert.match(component, /pendingOverride=\{pendingDocumentId === document\.id\} disabled=\{pendingDocumentId !== null\}/, "Pending label and controls remain scoped");
 assert.match(component, /finally \{\s*lock\.current = false;\s*setPendingDocumentId\(null\)/, "Clear pending state on all outcomes");
 assert.match(component, /<ClaimStageErrorDialog message=\{classificationError\}/, "Show actionable classification errors");
+
+const activityRemarks = readFileSync("components/claim-stage-activity-remarks.tsx", "utf8");
+const operationsClaimPage = readFileSync("app/claims/[id]/page.tsx", "utf8");
+assert.match(stages, /const operationsSpotRemarks = !partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney/,"Only Operations opts into claim-wide remarks");
+assert.match(stages, /showOperationsRemarks=\{operationsSpotRemarks\}/,"Operations Remarks tab is present for every selected stage");
+assert.match(stages, /claimRemark=\{operationsSpotRemarks \? savedSpotRemark : undefined\}/,"Never send the claim-wide remark to Partner views");
+assert.match(stages, /selectedStageSharedRemark \|\| \(operationsSpotRemarks \? savedSpotRemark : ""\)/,"Keep stage-specific shared remarks and fall back to saved Spot Intimation remarks");
+assert.match(stages, /selectedAvailable && savedSpotRemark\.trim\(\) \? persistSpotRemark : undefined/,"Edit an existing claim remark through the same scoped action");
+assert.match(activityRemarks, /showOperationsRemarks=false/,"Other consumers retain existing behavior by default");
+assert.match(activityRemarks, /const hasRemarks=showOperationsRemarks \|\|/,"Keep the tab visible even when no remarks exist");
+assert.match(activityRemarks, /No remarks recorded\./,"Empty Operations remarks must not invent data");
+assert.match(activityRemarks, /showOperationsRemarks && claimRemark\?\.trim\(\) && claimRemark\.trim\(\)!==value/,"Show the original claim remark alongside distinct stage remarks");
+assert.match(operationsClaimPage, /<OperationsClaimStages[\s\S]*?spotDetails=\{effectiveSpotDetails\}[\s\S]*?unrestrictedStageEditing=\{isExternalOperationsClaim\}/,"Internal and External Operations use the same remarks panel");
