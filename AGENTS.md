@@ -1,3 +1,5 @@
+- **2026-12-14 — External Customer register columns:** Standard Operations external register replaces redundant Customer Type with City and adds Next Renewal (earliest external policy end_date on or after current IST date, DD/MM/YY; dash if none). Fetch one scoped upcoming policy date per customer via limited relationship embed; retain actual counts, existing width, search, pagination, More actions, internal register, backoffice-specific view, and existing CSV export. Mobile web external cards replace claim count with renewal date. Canonical regression extended; CI/authenticated visual QA pending. No DB, merge or deployment changes.
+
 - **2026-12-14 — PR #5904 second synchronization:** Web Portal CI passed on prior head; preserve compact Description implementation and latest main Customer changes. Fresh CI and authenticated browser QA pending; merge authorized.
 
 - **2026-12-14 — PR #5904 synchronization:** Preserve compact Description implementation and regression changes, reconcile documentation with latest main. Fresh CI and browser QA pending; merge authorized. No deployment or database changes performed.
