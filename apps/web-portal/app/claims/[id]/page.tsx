@@ -304,17 +304,18 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     : { data: null };
   // External customer Stage 1 corrections persist on the customer-owned claim.
   // Read the latest claim fields before older milestone/stage snapshots.
-  const externalDriverName = claim.accident_description?.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim() || null;
-  const externalDriverPhone = claim.accident_description?.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim() || null;
-  const externalDriverInjury = readDriverInjury(claim.customer_driver_injury);
+  const externalDriverName = claim.claim_service_mode === "self_managed" ? claim.accident_description?.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim() || null : null;
+  const externalDriverPhone = claim.claim_service_mode === "self_managed" ? claim.accident_description?.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim() || null : null;
+  const externalDriverInjury = claim.claim_service_mode === "self_managed" ? readDriverInjury(claim.customer_driver_injury) : null;
+  const externalMilestoneSpot = mergeExternalSpotDetails(spotDetails, customerSpotIntimationDetails);
   const submittedSpotDetails = claim.policy_service_source === "external"
     ? {
-        ...mergeExternalSpotDetails(spotDetails, customerSpotIntimationDetails),
-        driver_name: externalDriverName ?? spotDetails.driver_name ?? null,
-        driver_phone: externalDriverPhone ?? spotDetails.driver_phone ?? null,
-        driver_injured: externalDriverInjury?.driver_injured ?? spotDetails.driver_injured,
-        driver_deceased: externalDriverInjury?.driver_deceased ?? spotDetails.driver_deceased,
-        driver_injury_remarks: externalDriverInjury ? externalDriverInjury.driver_injury_remarks : spotDetails.driver_injury_remarks,
+        ...externalMilestoneSpot,
+        driver_name: externalDriverName ?? externalMilestoneSpot.driver_name,
+        driver_phone: externalDriverPhone ?? externalMilestoneSpot.driver_phone,
+        driver_injured: externalDriverInjury?.driver_injured ?? externalMilestoneSpot.driver_injured,
+        driver_deceased: externalDriverInjury?.driver_deceased ?? externalMilestoneSpot.driver_deceased,
+        driver_injury_remarks: externalDriverInjury ? externalDriverInjury.driver_injury_remarks : externalMilestoneSpot.driver_injury_remarks,
       }
     : spotDetails;
   const effectiveSpotDetails = mergeCustomerSpotDraft(submittedSpotDetails, spotDraft?.fields);
