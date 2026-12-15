@@ -53,7 +53,7 @@
 }
 
 /* Completed internal Operations only: light summary cards, existing values/actions. */
-.header.completed { background: linear-gradient(110deg,#e8f1fc,#dfeefd); border:1px solid #dce6f3; box-shadow:none; }
+.header.completed { background: #fff; border:1px solid #dce6f3; box-shadow:none; }
 .completed .sheen, .header.completed::before { display:none; }
 .completed > div:nth-child(2) { border-color:transparent; }
 .completed h1 { color:#17365d; }
