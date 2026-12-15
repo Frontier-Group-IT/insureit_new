@@ -2,7 +2,7 @@
 import { ClaimDriverInjuryArtwork } from "@/components/claim-driver-injury-strip";
 import {surveyorContactError,SURVEYOR_PHONE_PATTERN,SURVEYOR_EMAIL_PATTERN} from "@/lib/surveyor-contact-validation";
 
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactNode } from "react";
 import { Pencil, Save } from "lucide-react";
 import { ClaimStageActivityRemarks } from "@/components/claim-stage-activity-remarks";
 import "./operations-claim-stages-motion.css";
@@ -44,6 +44,7 @@ type Props = {
   spotContent: ReactNode;
   inlineStageOneAttachments?: boolean;
   completedLayout?: boolean;
+  completedInternalInjury?: boolean;
   activityContent?: ReactNode;
   claimIntimationContent: ReactNode;
   billDocuments?: WorkshopBillDocument[];
@@ -197,7 +198,7 @@ function nextStageLabelFor(stageKey: StageKey) {
   return nextKey ? stages.find((stage) => stage.key === nextKey)?.label ?? "next stage" : "claim completion";
 }
 
-export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false, completedLayout = false }: Props) {
+export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false, completedLayout = false, completedInternalInjury = false }: Props) {
   const router = useRouter();
   const [spotRemarkOverride, setSpotRemarkOverride] = useState<{ claimId:string; value:string } | null>(null);
   const savedSpotRemark = spotRemarkOverride?.claimId === claimId ? spotRemarkOverride.value : spotDetails?.driver_injury_remarks ?? "";
@@ -366,6 +367,10 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
     router.refresh();
   }, [claimId, router, spotState, unrestrictedStageEditing, journeyComplete, activeIndex, hasExternalVisualProgress]);
 
+  const stageActivity = <ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} activityPopup={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} />;
+  const stageOneActivityBeforeSave = operationsSpotRemarks && selected.key === "spot_intimation" && !inlineStageOneAttachments;
+  const stageThreeActivityInDocuments = operationsSpotRemarks && selected.key === "claim_intimation" && isValidElement<{ activityAfterDocuments?: ReactNode }>(claimIntimationContent);
+
   return (
     <section className={`operations-claim-motion overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.035)] ${completedLayout ? "operations-completed-layout" : ""}`}>
       <div className={completedLayout ? "operations-completed-sidebar" : "contents"}>
@@ -410,6 +415,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         {selected.key === "spot_intimation" && (!partnerReadOnlyJourney || partnerInternalStageOne) && !partnerManagedJourney ? (
           <>
             <StageOneForm
+              completedInternalInjury={completedLayout || completedInternalInjury}
               key={claimId}
               claimId={claimId}
               stage={selected}
@@ -431,6 +437,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             <div className="mt-3">{spotContent}</div>
             {!inlineStageOneAttachments && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <OperationsClaimStageOneAttachments claimId={claimId} /> : null}
 
+            {stageOneActivityBeforeSave ? <div className="mt-2">{stageActivity}</div> : null}
             {!inlineStageOneAttachments ? (            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
@@ -449,7 +456,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
           </>
         ) : null}
 
-        {selected.key === "claim_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney ? <div className="mt-3">{claimIntimationContent}</div> : null}
+        {selected.key === "claim_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney ? <div className="mt-3">{stageThreeActivityInDocuments && isValidElement<{ activityAfterDocuments?: ReactNode }>(claimIntimationContent) ? cloneElement(claimIntimationContent, { activityAfterDocuments: stageActivity }) : claimIntimationContent}</div> : null}
 
         {partnerReadOnlyJourney ? (
           <div className="rounded-xl border border-[#D9E6F7] bg-white p-4">
@@ -546,6 +553,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
+      {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}</div> : null}
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
@@ -561,7 +569,6 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div></div> : null}
-      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} activityPopup={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
       </div>
       <ClaimStageErrorDialog
         message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
@@ -636,7 +643,7 @@ function formatDisplayDate(value: string) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
-function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField, onDirtyChange }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
+function StageOneForm({ completedInternalInjury = false, claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField, onDirtyChange }: { completedInternalInjury?: boolean; claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [location, setLocation] = useState(spotDetails?.location ?? "");
   const [driverInjured, setDriverInjured] = useState(spotDetails?.driver_injured === true);
   const [driverDeceased, setDriverDeceased] = useState(spotDetails?.driver_deceased === true);
@@ -776,7 +783,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
             );
           })}
         </div>
-        <div data-driver-injury-fields className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2">
+        <div data-driver-injury-fields data-completed-internal-injury={completedInternalInjury ? "true" : undefined} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2">
           <ClaimDriverInjuryArtwork />
           <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-[11px] font-semibold text-[#071D49]">
             <input name="driver_injured" type="checkbox" value="true" checked={driverInjured} disabled={savingRemarks}

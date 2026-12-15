@@ -120,5 +120,26 @@
 .operations-completed-layout .operations-claim-motion-panel > :is(form,section):hover { box-shadow:none; }
 @media(min-width:1024px) { .operations-completed-layout { grid-template-columns:190px minmax(0,1fr); align-items:stretch; min-height:calc(100dvh - 285px); } .operations-completed-layout .operations-claim-motion-nav { grid-template-columns:minmax(0,1fr); } .operations-completed-content { display:flex; flex-direction:column; } .operations-completed-content > .operations-claim-motion-panel { flex:1; } }
 
-/* Keep the completed Operations shell full height, but let stage details and activity flow together. */
+/* Completed internal claim injury parity, shared by Operations and Partner.
+   Keep form fields and existing authorization / saving behavior. */
+[data-driver-injury-fields][data-completed-internal-injury="true"] { background:#fff; border-color:#dce2ea; gap:12px; }
+[data-completed-internal-injury="true"] > span[aria-hidden="true"] { border-color:#b8c5d6; }
+[data-completed-internal-injury="true"] > span[aria-hidden="true"] > img { box-sizing:content-box; height:34px; width:auto; padding:4px; background:#fff; border:1px solid #dce2ea; border-radius:9px; }
+[data-completed-internal-injury="true"] > label { font-size:12px; font-weight:500; flex-shrink:0; }
+[data-completed-internal-injury="true"] input[type="checkbox"] { accent-color:#0759e8; }
+[data-completed-internal-injury="true"] > label + label { border-left:1px solid #b8c5d6; padding-left:12px; min-height:34px; }
+[data-completed-internal-injury="true"] > div { flex:1 1 240px; min-width:0; }
+[data-completed-internal-injury="true"] > div > div > div.relative { flex:1 1 auto; min-width:0; }
+[data-completed-internal-injury="true"] #spot-injury-remarks { border-color:#d2d8e0; border-radius:6px; }
+@media (min-width:1280px) {
+  [data-completed-internal-injury="true"]:has(#spot-injury-remarks) { align-items:flex-end; }
+  [data-completed-internal-injury="true"]:has(#spot-injury-remarks) > label { min-height:34px; }
+  [data-completed-internal-injury="true"] > div { position:relative; padding-left:12px; }
+  [data-completed-internal-injury="true"] > div::before { content:""; position:absolute; left:0; bottom:0; height:34px; width:1px; background:#b8c5d6; }
+  [data-completed-internal-injury="true"] > span[aria-hidden="true"] { align-self:center; }
+  [data-completed-internal-injury="true"]:has(textarea#spot-injury-remarks) > label { min-height:46px; }
+  [data-completed-internal-injury="true"]:has(textarea#spot-injury-remarks) > div::before { height:46px; }
+}
+
+/* Keep completed Operations shell full height, without separating activity from stage content. */
 @media(min-width:1024px) { .operations-completed-content[data-operations-activity-flow="true"] > .operations-claim-motion-panel { flex:0 0 auto; } }

@@ -70,7 +70,7 @@ assert.ok(page.includes("spotContent={<SpotSurveyWorkspace inlineStageOneAttachm
 assert.ok(workspace.includes("allItems.filter(item=>item.key!==\"audio\").sort"));
 assert.ok(workspace.includes("savedVoiceCount={audioItem?.documents.length ?? 0}"));
 assert.ok(workspace.includes("allItems.every(item=>isItemVerified(item,verifications))"),"Preserve existing completion gate");
-assert.ok(stage.lastIndexOf('form="spot-intimation-form"') > stage.indexOf("<ClaimStageActivityRemarks key={selected.key}"));
+assert.ok(stage.lastIndexOf('form="spot-intimation-form"') > stage.indexOf('{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}'), "Embedded Stage 1 activity appears before the final Save Details footer");
 assert.ok(controls.includes("savedVoiceCount ?") && controls.includes("voiceGroup"));
 const verificationGroup = read("../components/spot-survey/bulk-document-verification-group.tsx");
 assert.ok(workspace.includes("voiceGroup={audioItem ? { item: audioItem, claim, verifications } : undefined}"), "Pass saved evidence to the single audio card.");

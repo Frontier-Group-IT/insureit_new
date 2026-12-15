@@ -2,6 +2,7 @@ import { finalDocumentDefinitions } from "@/components/final-documents/final-doc
 import type { DealershipDetailsV2, FinalDocumentRowV2 } from "@/components/final-documents/final-documents-workspace-v2";
 import type { SpotSurveyClaim, SpotSurveyDocument, SpotSurveyVerification, SurveyorDetails } from "@/components/spot-survey/spot-survey-workspace-v2";
 import { matchesClaimIntimationDocument } from "@insureit/claim-journey";
+import { operationsClaimPdfReady } from "@/lib/operations-completed-claim";
 import type { ClaimStatus } from "@/lib/claim-workflow";
 import { readInternalSpotIntimationDetails, type InternalSpotIntimationDetails } from "@/lib/internal-spot-intimation";
 import { getPartnerWebClaimDetail } from "@/lib/partner-web";
@@ -76,7 +77,7 @@ export async function loadPartnerClaimOperationsWorkspace(claimId: string) {
     : vehicleRegisterPolicy ?? claim.policies ?? null;
   const claimForVerification: ClaimDetail = { ...claim, policies: linkedPolicy };
 
-  const [{ data: documents }, { data: verificationRows }, { data: stageRows }] = await Promise.all([
+  const [{ data: documents }, { data: verificationRows }, { data: stageRows, error: stageRowsError }] = await Promise.all([
     admin.from("claim_documents").select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<ClaimDocument[]>(),
     admin.from("claim_document_verifications").select("id, claim_id, document_id, document_type, verification_type, incident_date, is_valid, invalid_reason, details, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<SpotSurveyVerification[]>(),
     admin.from("claim_stage_details").select("id, claim_id, stage, details, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<StageDetailRow[]>(),
@@ -129,6 +130,10 @@ export async function loadPartnerClaimOperationsWorkspace(claimId: string) {
   });
   const dealershipDetails = extractDealershipDetails(stageRows ?? []);
 
+  const internalMilestones = claim.policy_service_source !== "external" && !claim.external_policy_id
+    ? await admin.from("claim_milestones").select("milestone_key, milestone_status").eq("claim_id", claimId)
+    : null;
+  const completedInternalInjury = Boolean(internalMilestones && !internalMilestones.error && !stageRowsError && operationsClaimPdfReady(claim.current_status, internalMilestones.data ?? [], stageRows ?? []));
   const externalCustomerMilestoneResult = claim.policy_service_source === "external"
     ? await admin.from("claim_milestones").select("milestone_key, milestone_status, details").eq("claim_id", claimId).returns<CustomerMilestoneRow[]>()
     : null;
@@ -154,6 +159,7 @@ export async function loadPartnerClaimOperationsWorkspace(claimId: string) {
     finalRows,
     dealershipDetails,
     externalCustomerMilestones,
+    completedInternalInjury,
   };
 }
 

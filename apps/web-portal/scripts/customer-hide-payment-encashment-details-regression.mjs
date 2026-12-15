@@ -14,7 +14,8 @@ assert.ok(completed.includes('<Check className="h-4 w-4"/>'));
 assert.ok(!completed.includes('const status = "Completed"'));
 assert.ok(!completed.includes('{status}</span>'));
 assert.ok(!completed.includes('stage.label+" Details"'));
-assert.ok(!completed.includes('Accident & Spot Intimation Details'));
+assert.equal((completed.match(/aria-label="Accident & Spot Intimation Details"/g) ?? []).length, 1);
+assert.match(completed,/allNineCompleted && stage.key === "spot_intimation" \? <section aria-label="Accident & Spot Intimation Details"/, "Only completed Spot Intimation gets the approved details heading");
 
 // All completed stages, including Payment Encashment, use the same saved
 // milestone fields and fallback for missing recorded details.
@@ -54,13 +55,15 @@ assert.ok(header.includes(' : "—"'));
 assert.ok(completed.includes('allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5"'), "Fully completed stages must fit five detail fields in one desktop row while preserving responsive stacking.");
 console.log("Customer completed journey compact labels, five-column dashboard and Payment Encashment regression passed");
 
-// Only fully completed internal claims consume the remaining desktop workspace.
+// Only fully completed internal claims use the natural-height dashboard layout.
 const layoutCss = read("../app/customer/(protected)/claims/[id]/stage/[stage]/customer-claim-reference.css");
 assert.ok(stagePage.includes('allNineCompleted ? "customer-completed-claim-page" : "space-y-3"'));
 for (const name of ["body","nav","panel","stage","details"]) assert.ok(completed.includes("customer-completed-claim-" + name));
-assert.ok(layoutCss.includes(".customer-navigation-content:has(.customer-completed-claim-page) { height:100dvh; }"));
-assert.ok(layoutCss.includes(".customer-completed-claim-details { flex:1 1 0; min-height:0; overflow-y:auto; }"));
-assert.ok(layoutCss.includes("@media (min-width:1024px) and (min-height:650px)"));
+const completedHeightCss = layoutCss.slice(layoutCss.indexOf("/* Fully completed internal claims"), layoutCss.indexOf("/* Approved completed internal header:"));
+assert.ok(completedHeightCss.includes(".customer-completed-claim-body { flex:1 0 auto;"));
+assert.ok(completedHeightCss.includes(".customer-completed-claim-details { flex:1 0 auto; overflow:visible; }"));
+assert.ok(completedHeightCss.includes("@media (min-width:1024px)"));
+assert.doesNotMatch(completedHeightCss, /overflow-y:auto|height:100dvh|grid-template-rows:minmax\(0,1fr\)|flex:1 1 0/, "Completed stages must use natural height and outer-page scrolling");
 
 // Completed-only reference header retains saved values and existing artwork.
 assert.ok(header.includes('const completedReference = allNineCompleted && Boolean(completedFinancialSummary)'));
