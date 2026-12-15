@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Animated, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Animated, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
@@ -33,6 +33,8 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const contactBusy = useRef(false);
+  const [contactError, setContactError] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [draft, setDraft] = useState({ name: '', phone: '', email: '', address: '' });
   const selectedDocType = 'Other';
@@ -140,10 +142,35 @@ export default function ProfileScreen() {
   const kycStarted = Boolean(onboarding && !['not_started', 'approved', 'rejected', 'cancelled'].includes(onboarding.status));
   const kycRoute = '/customer/kyc/individual' as const;
 
-  async function saveContactDetails() {
-    if (!profile || saving) return;
+  function resetContactDraft() {
+    setDraft({
+      name: customer?.contact_name ?? profile?.full_name ?? '',
+      phone: customer?.phone ?? profile?.phone ?? '',
+      email: customer?.email ?? profile?.email ?? '',
+      address: profileAddress,
+    });
+  }
 
+  function openContactEditor() {
+    if (!profile || contactBusy.current) return;
+    resetContactDraft();
+    setContactError(null);
+    setEditing(true);
+  }
+
+  function cancelContactEditor() {
+    if (contactBusy.current) return;
+    resetContactDraft();
+    setContactError(null);
+    setEditing(false);
+  }
+
+  async function saveContactDetails() {
+    if (!profile || contactBusy.current) return;
+
+    contactBusy.current = true;
     setSaving(true);
+    setContactError(null);
     setMessage(null);
 
     try {
@@ -165,7 +192,7 @@ export default function ProfileScreen() {
           .single();
 
         if (profileResult.error || !profileResult.data) {
-          setMessage({ text: 'Your contact details could not be saved.', type: 'error' });
+          setContactError('Your contact details could not be saved. Please try again.');
           return;
         }
 
@@ -188,13 +215,11 @@ export default function ProfileScreen() {
         .single();
 
       if (customerResult.error || !customerResult.data) {
-        setMessage({ text: 'Your contact details could not be saved.', type: 'error' });
+        setContactError('Your contact details could not be saved. Please try again.');
         return;
       }
 
       setCustomer(customerResult.data);
-      setEditing(false);
-      setMessage({ text: 'Contact details saved successfully.', type: 'success' });
 
       const profileResult = await supabase
         .from('profiles')
@@ -210,10 +235,13 @@ export default function ProfileScreen() {
       if (!profileResult.error && profileResult.data) {
         setProfile(profileResult.data);
       }
+      setEditing(false);
+      setMessage({ text: 'Contact details saved successfully.', type: 'success' });
     } catch (error) {
       console.error('Contact save failed', error);
-      setMessage({ text: 'Your contact details could not be saved.', type: 'error' });
+      setContactError('Your contact details could not be saved. Please try again.');
     } finally {
+      contactBusy.current = false;
       setSaving(false);
     }
   }
@@ -447,13 +475,16 @@ export default function ProfileScreen() {
         title="Contact Information"
         icon="account-outline"
         iconSource={contactInformationIcon}
-        action={editing ? undefined : 'Edit'}
-        onAction={() => {
-          setDraft((current) => ({ ...current, address: profileAddress }));
-          setEditing(true);
-        }}
+        action={profile ? 'Edit' : undefined}
+        onAction={openContactEditor}
       >
-        {editing ? <View style={styles.editForm}><TextField label="Full name" value={draft.name} onChangeText={(name) => setDraft((current) => ({ ...current, name }))} /><TextField label="Mobile number" value={draft.phone} keyboardType="phone-pad" onChangeText={(phone) => setDraft((current) => ({ ...current, phone }))} /><TextField label="Email address" value={draft.email} keyboardType="email-address" autoCapitalize="none" onChangeText={(email) => setDraft((current) => ({ ...current, email }))} />{customer ? <TextField label="Address" value={draft.address} multiline onChangeText={(address) => setDraft((current) => ({ ...current, address }))} /> : null}<Pressable accessibilityRole="button" disabled={saving} onPress={() => void saveContactDetails()} style={[styles.saveButton, saving && styles.disabled]}><Text style={styles.saveButtonText}>{saving ? 'Saving...' : 'Save changes'}</Text></Pressable></View> : <><ActionRow icon="phone-outline" label={customer?.phone ?? profile?.phone ?? 'Add mobile number'} onPress={() => void call(customer?.phone ?? profile?.phone)} /><ActionRow icon="email-outline" label={customer?.email ?? profile?.email ?? 'Add email address'} onPress={() => void email(customer?.email ?? profile?.email)} />{customer ? <ActionRow icon="map-marker-outline" label={profileAddress || 'Add your address'} onPress={() => void openMap(profileAddress)} /> : null}</>}
+        <View style={styles.actionRow}>
+          <View style={styles.rowIcon}><MaterialCommunityIcons name="account-outline" size={19} color={roleTheme.customer.accent} /></View>
+          <Text style={styles.rowLabel}>{displayName}</Text>
+        </View>
+        <ActionRow icon="phone-outline" label={customer?.phone ?? profile?.phone ?? 'Add mobile number'} onPress={() => void call(customer?.phone ?? profile?.phone)} />
+        <ActionRow icon="email-outline" label={customer?.email ?? profile?.email ?? 'Add email address'} onPress={() => void email(customer?.email ?? profile?.email)} />
+        {customer ? <ActionRow icon="map-marker-outline" label={profileAddress || 'Add your address'} onPress={() => void openMap(profileAddress)} /> : null}
       </Section>
 
       {customer ? <View style={styles.kycVaultCard}>
@@ -481,6 +512,29 @@ export default function ProfileScreen() {
         </Section>
       )} />
       </Screen>
+
+      <Modal visible={editing} transparent animationType="fade" onRequestClose={cancelContactEditor}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.documentModalBackdrop, styles.contactModalBackdrop]}>
+          <View style={[styles.documentModalCard, styles.contactModalCard]} accessibilityViewIsModal>
+            <Text accessibilityRole="header" style={styles.documentModalTitle}>Edit Contact Information</Text>
+            <Text style={styles.contactModalSubtitle}>Update your personal details</Text>
+            <ScrollView style={styles.contactModalScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <TextField label="Full name" value={draft.name} editable={!saving} onChangeText={(name) => setDraft((current) => ({ ...current, name }))} />
+              <TextField label="Mobile number" value={draft.phone} editable={!saving} keyboardType="phone-pad" onChangeText={(phone) => setDraft((current) => ({ ...current, phone }))} />
+              <TextField label="Email address" value={draft.email} editable={!saving} keyboardType="email-address" autoCapitalize="none" onChangeText={(email) => setDraft((current) => ({ ...current, email }))} />
+              {customer ? <TextField label="Address" value={draft.address} editable={!saving} multiline style={[styles.fieldInput, styles.contactAddressInput]} onChangeText={(address) => setDraft((current) => ({ ...current, address }))} /> : null}
+              {contactError ? <View style={styles.contactErrorPanel} accessibilityLiveRegion="polite">
+                <Text accessibilityRole="alert" style={styles.documentModalError}>{contactError}</Text>
+                <Pressable accessibilityRole="button" onPress={() => setContactError(null)} style={styles.contactErrorDismiss}><Text style={styles.documentModalSecondaryText}>OK</Text></Pressable>
+              </View> : null}
+            </ScrollView>
+            <View style={[styles.documentModalActions, styles.contactModalActions]}>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={cancelContactEditor} style={[styles.documentModalButton, styles.documentModalSecondary, saving && styles.disabled]}><Text style={styles.documentModalSecondaryText}>Cancel</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={() => void saveContactDetails()} style={[styles.documentModalButton, styles.documentModalPrimary, saving && styles.disabled]}><Text style={styles.documentModalPrimaryText}>{saving ? 'Saving...' : 'Save'}</Text></Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       <Modal visible={documentListOpen || uploadDialog || deleteDialog !== null} transparent animationType="fade" onRequestClose={() => {
         if (documentBusy.current) return;
@@ -578,7 +632,7 @@ export default function ProfileScreen() {
 
 function Section({ title, icon, iconSource, action, onAction, children }: { title: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; iconSource?: number; action?: string; onAction?: () => void; children: React.ReactNode }) { return <View style={styles.section}><View style={styles.sectionHeader}><View style={styles.sectionTitleWrap}><View style={styles.sectionIcon}>{iconSource ? <Image source={iconSource} style={styles.cardHeaderArtwork} resizeMode="contain" /> : <MaterialCommunityIcons name={icon} size={19} color="#0B63CE" />}</View><Text style={styles.sectionTitle}>{title}</Text></View>{action ? <Pressable accessibilityRole="button" onPress={onAction} style={styles.sectionAction}><Text style={styles.sectionActionText}>{action}</Text></Pressable> : null}</View>{children}</View>; }
 function ActionRow({ icon, label, value, onPress }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; label: string; value?: string; onPress: () => void }) { return <Pressable accessibilityRole="button" onPress={onPress} style={styles.actionRow}><View style={styles.rowIcon}><MaterialCommunityIcons name={icon} size={19} color={roleTheme.customer.accent} /></View><Text style={styles.rowLabel} numberOfLines={value ? 1 : 2}>{label}</Text>{value ? <Text style={styles.rowValue} numberOfLines={1}>{value}</Text> : null}<MaterialCommunityIcons name="chevron-right" size={19} color="#9BACBE" /></Pressable>; }
-function TextField({ label, ...props }: { label: string } & React.ComponentProps<typeof TextInput>) { return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput style={styles.fieldInput} placeholderTextColor="#8090A6" {...props} /></View>; }
+function TextField({ label, ...props }: { label: string } & React.ComponentProps<typeof TextInput>) { return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput style={styles.fieldInput} placeholderTextColor="#8090A6" accessibilityLabel={label} {...props} /></View>; }
 function documentIcon(document: CustomerDocument): keyof typeof MaterialCommunityIcons.glyphMap { if (document.mime_type?.startsWith('image/')) return 'image-outline'; if (document.mime_type === 'application/pdf' || /\.pdf$/i.test(document.file_name)) return 'file-pdf-box'; return 'file-document-outline'; }
 function profileInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -677,6 +731,14 @@ const styles = StyleSheet.create({
   documentListScroll: { alignSelf: 'stretch', flex: 1, minHeight: 0 },
   emptyDocumentList: { flexGrow: 1, justifyContent: 'center' },
   documentListCloseButton: { alignSelf: 'stretch', flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginTop: 12 },
+  contactModalBackdrop: { paddingVertical: 24, paddingHorizontal: 16 },
+  contactModalCard: { maxWidth: 380, maxHeight: '100%', padding: 16 },
+  contactModalSubtitle: { color: palette.slate, fontSize: 12, textAlign: 'center', marginTop: 4, marginBottom: 14 },
+  contactModalScroll: { alignSelf: 'stretch', flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  contactAddressInput: { minHeight: 64, paddingVertical: 10, textAlignVertical: 'top' },
+  contactModalActions: { marginTop: 8, flexShrink: 0 },
+  contactErrorPanel: { borderRadius: 10, borderWidth: 1, borderColor: '#F2C6C6', backgroundColor: '#FFF8F8', padding: 8 },
+  contactErrorDismiss: { minHeight: 32, justifyContent: 'center', alignItems: 'center' },
   documentModalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(7,24,50,0.48)', paddingHorizontal: 24 },
   documentModalCard: { width: '100%', maxWidth: 340, borderRadius: 24, backgroundColor: '#FFFFFF', padding: 20, alignItems: 'center' },
   documentModalIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: '#EDF5FF', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
