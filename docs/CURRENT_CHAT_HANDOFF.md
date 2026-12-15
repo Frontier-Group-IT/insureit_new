@@ -1,3 +1,5 @@
+- **2026-12-15 — Customer App Fleet Summary permanent placeholder:** IMPLEMENTED on `fix/customer-fleet-summary-placeholder-20261215`. Standard Customer Home FleetSnapshot always uses existing bundled `dashboard-fleet-hero.png`, regardless of vehicle count; My Vehicles retains fitted model artwork, count/coverage/status/navigation and layout unchanged. Existing canonical vehicle auto-fit regression updated for the approved behavior. CI and installed-device QA pending. No DB, native dependency, merge, deployment or OTA authorized.
+
 - **2026-12-14 — PR #5917 second synchronization:** Prior Web Portal CI passed; preserve concurrent Operations Vehicle Register insurance changes and both Claim Journey fixes. Fresh CI required; authenticated visual QA pending. Merge authorized, deployment not authorized.
 
 - **2026-12-14 — PR #5917 synchronization:** Preserve completed Claim Journey white background from PR #5914 and Delivery Order artwork correction; fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
