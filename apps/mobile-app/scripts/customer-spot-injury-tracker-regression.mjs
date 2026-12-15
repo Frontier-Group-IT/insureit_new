@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const read = relative => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+const screen = read('../components/internal-claim-stage-one-tracker.tsx');
+const route = read('../app/customer/internal-claim-stage.tsx');
+const injury = read('../components/claim-driver-injury.tsx');
+assert.ok(route.includes("<InternalClaimStageOneTracker />"), 'Spot Intimation should use the actual tracker screen');
+assert.ok(screen.includes("customer_driver_injury"), 'Load persisted claim injury');
+assert.ok(screen.includes("claim_stage_details"), 'Load saved Operations injury details');
+assert.ok(screen.includes("latestInjuryDetails?.details ?? nextClaim.customer_driver_injury"), 'Fall back to claim snapshot');
+assert.ok(screen.includes('<DriverInjuryFields value={driverInjury} />'), 'Display injury section in tracker');
+assert.ok(screen.indexOf('<DriverInjuryFields value={driverInjury} />') > screen.indexOf('<ReadOnlyField label="Location *"'), 'Show injury after location');
+assert.ok(screen.indexOf('<DriverInjuryFields value={driverInjury} />') < screen.indexOf('styles.documentCard'), 'Show injury before document uploads');
+assert.ok(injury.includes('Is the driver injured?') && injury.includes('Death') && injury.includes('REMARKS / DESCRIPTION'), 'Preserve injury, death and description fields');
+console.log('Customer Spot Intimation injury visibility regression passed');

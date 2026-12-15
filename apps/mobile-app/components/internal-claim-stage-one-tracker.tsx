@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExternalClaimErrorPopup } from '@/components/external-claim-error-popup';
+import { DriverInjuryFields, readInjury, type DriverInjury } from '@/components/claim-driver-injury';
 import { ClaimFormSection } from '@/components/external-claim-ui';
 import { IncidentVoiceNote, type IncidentVoiceNoteFile } from '@/components/incident-voice-note';
 import { InternalManagedClaimHeader } from '@/components/internal-managed-claim-header';
@@ -32,6 +33,7 @@ type ManagedClaim = {
   spot_intimation_at: string | null;
   accident_location: string | null;
   accident_description: string | null;
+  customer_driver_injury?: DriverInjury | null;
 };
 
 const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
@@ -54,6 +56,7 @@ export default function InternalClaimStageOneTracker() {
   const [documentSectionY, setDocumentSectionY] = useState<number | null>(null);
   const claimId = typeof id === 'string' ? id : '';
   const [claim, setClaim] = useState<ManagedClaim | null>(null);
+  const [driverInjury, setDriverInjury] = useState<DriverInjury>(readInjury(null));
   const [documents, setDocuments] = useState<ClaimDocument[]>([]);
   const [vehicleNo, setVehicleNo] = useState('');
   const [vehicleMeta, setVehicleMeta] = useState('');
@@ -71,9 +74,10 @@ export default function InternalClaimStageOneTracker() {
     if (!claimId) { setLoading(false); return; }
     let active = true;
     void (async () => {
-      const [claimResult, documentResult] = await Promise.all([
-        supabase.from('claims').select('id,claim_no,insurer_claim_no,customer_id,vehicle_id,policy_id,claim_service_mode,accident_at,spot_intimation_at,accident_location,accident_description').eq('id', claimId).maybeSingle(),
+      const [claimResult, documentResult, injuryDetailsResult] = await Promise.all([
+        supabase.from('claims').select('id,claim_no,insurer_claim_no,customer_id,vehicle_id,policy_id,claim_service_mode,accident_at,spot_intimation_at,accident_location,accident_description,customer_driver_injury').eq('id', claimId).maybeSingle(),
         supabase.from('claim_documents').select('*').eq('claim_id', claimId).order('created_at', { ascending: false }),
+        supabase.from('claim_stage_details').select('details,created_at').eq('claim_id', claimId).order('created_at', { ascending: false }),
       ]);
       if (!active) return;
       if (claimResult.error || !claimResult.data) {
@@ -88,6 +92,13 @@ export default function InternalClaimStageOneTracker() {
         return;
       }
       setClaim(nextClaim);
+      // Use the latest saved injury assessment; retain the claim snapshot as the fallback.
+      const latestInjuryDetails = (injuryDetailsResult.data ?? []).find((row) => {
+        const details = row.details as Record<string, unknown> | null;
+        return (details?.milestone_key === 'spot_intimation_remarks' || details?.milestone_key === 'spot_intimation')
+          && typeof details?.driver_injured === 'boolean';
+      });
+      setDriverInjury(readInjury(latestInjuryDetails?.details ?? nextClaim.customer_driver_injury));
       setDocuments((documentResult.data ?? []) as ClaimDocument[]);
 
       const vehicleResult = await supabase.from('vehicles').select('vehicle_no,make,model').eq('id', nextClaim.vehicle_id).maybeSingle();
@@ -391,6 +402,7 @@ export default function InternalClaimStageOneTracker() {
         <ReadOnlyField label="Driver Name *" value={parsedDriver.name} />
         <ReadOnlyField label="Driver Number *" value={parsedDriver.phone} />
         <ReadOnlyField label="Location *" value={claim.accident_location ?? ''} />
+        <DriverInjuryFields value={driverInjury} />
       </ClaimFormSection>
 
       <View style={[styles.documentCard, focusDocumentType && styles.focusedDocumentCard]} onLayout={(event) => { if (focusDocumentType && documentSectionY === null) setDocumentSectionY(event.nativeEvent.layout.y); }}>
