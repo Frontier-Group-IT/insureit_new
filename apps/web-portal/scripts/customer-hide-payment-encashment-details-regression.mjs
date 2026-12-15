@@ -90,3 +90,25 @@ const injuryOps = read("../components/claim-manager/operations-claim-stages.tsx"
 for (const source of [injuryEdit, injuryOps]) { assert.ok(source.includes("<ClaimDriverInjuryArtwork />")); assert.ok(source.includes("bg-[#E6EEFC]")); }
 
 assert.ok(header.includes('label:"Delivery Order",value:completedFinancialSummary.deliveryOrder,icon:"/assets/Custom-Icons/optimized-128/claim-intimation.png"'), "Delivery Order must use the existing visible claim document artwork");
+
+
+// Claim control number determines only the displayed policy source. Execute the
+ // actual route expression against legacy, contradictory, and fallback records.
+const policySourceBlock = stagePage.match(/const claimPrefix=claim\.claim_no\.trim\(\)\.toUpperCase\(\);\s*const policySource=[\s\S]*?:"—";/);
+assert.ok(policySourceBlock, "Policy source must prioritize normalized claim control prefixes.");
+const resolveDisplayedPolicySource = new Function("claim", policySourceBlock[0] + "\nreturn policySource;");
+const noLink = { policy_service_source: null, policy_id: null, external_policy_id: null };
+for (const [claim_no, overrides, expected] of [
+  ["SIBL/1164", {}, "Sankalp Policy"],
+  [" sibl/123 ", { policy_service_source: "external", external_policy_id: "external" }, "Sankalp Policy"],
+  ["EX/123", {}, "External Policy"],
+  ["ex/123", { policy_service_source: "sibl", policy_id: "internal" }, "External Policy"],
+  ["OTHER/123", { policy_service_source: "external" }, "External Policy"],
+  ["OTHER/123", { external_policy_id: "external" }, "External Policy"],
+  ["OTHER/123", { policy_service_source: "sibl" }, "Sankalp Policy"],
+  ["OTHER/123", { policy_id: "internal" }, "Sankalp Policy"],
+  ["OTHER/123", {}, "—"],
+]) assert.equal(resolveDisplayedPolicySource({ ...noLink, ...overrides, claim_no }), expected, claim_no);
+assert.ok(stagePage.includes("const external=isExternalCustomerClaim(claim);"), "Do not change claim classification or workflow.");
+assert.ok(stagePage.includes("policySource,") && stagePage.includes("insurer:claim.insurer_name,policySource}}"), "Both header render paths must receive the resolved source.");
+console.log("Customer Claim Journey display-only policy source prefix regression passed.");

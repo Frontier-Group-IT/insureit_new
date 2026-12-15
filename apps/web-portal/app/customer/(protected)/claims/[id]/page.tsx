@@ -51,10 +51,21 @@ export default async function CustomerClaimDetailPage({
   const showValue = (value: unknown) => value == null || value === "" ? "—" : String(value);
 
 
+  const claimPrefix=claim.claim_no.trim().toUpperCase();
+  const policySource=claimPrefix.startsWith("SIBL")
+    ?"Sankalp Policy"
+    :claimPrefix.startsWith("EX")
+      ?"External Policy"
+      :claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
+        ?"External Policy"
+        :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
+          ?"Sankalp Policy"
+          :"—";
+
   return (
     <div className="customer-claim-ref-page w-full min-w-0 space-y-4">
       <CustomerClaimReuploadNotice requests={reuploadRequests} claimId={claim.id} accountId={account.id} />
-      {!externalProjection ? <CustomerClaimStageStrip claimId={claim.id} accountId={account.id} selectedKey={editStage} currentKey={editStage} completedKeys={internalCompletedKeys} editMode claimSummary={{controlNo:claim.claim_no,policyNo:claim.policy_no,makeModel:[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" - ")||null,vehicleNo:claim.vehicle_no,lossDate:claim.accident_at,manufacturer:claim.vehicle_make,insurer:claim.insurer_name,policySource:claim.policy_service_source==="sibl"?"Sankalp Policy":claim.policy_service_source==="external"||claim.external_policy_id?"External Policy":"—"}} /> : null}
+      {!externalProjection ? <CustomerClaimStageStrip claimId={claim.id} accountId={account.id} selectedKey={editStage} currentKey={editStage} completedKeys={internalCompletedKeys} editMode claimSummary={{controlNo:claim.claim_no,policyNo:claim.policy_no,makeModel:[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" - ")||null,vehicleNo:claim.vehicle_no,lossDate:claim.accident_at,manufacturer:claim.vehicle_make,insurer:claim.insurer_name,policySource}} /> : null}
       <section className="overflow-hidden rounded-2xl border border-[#D9E3F0] bg-white shadow-[0_8px_35px_rgba(22,49,83,.05)]">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E8F3] px-5 py-4">
           <div className="flex items-center gap-3">

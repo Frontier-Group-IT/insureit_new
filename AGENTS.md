@@ -1,3 +1,9 @@
+- **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.
+
+- **2026-12-15 — PR #5920 CI repair:** Align all Customer shared claim headers with approved prefix precedence and preserve legacy fallback, update canonical policy source/driver regression, synchronize latest main. No claim classification, permission, database or deployment changes. Fresh CI and authenticated visual QA pending; merge authorized.
+
+- **2026-12-15 — Customer Claim Journey Policy Source prefix:** Display SIBL-prefixed control numbers as Sankalp Policy and EX-prefixed as External Policy, case-insensitive and whitespace-trimmed, overriding link metadata only for the header label. Unknown prefixes retain existing source/link fallback. Applies to both stage header paths including completed claims; no workflow, authorization, database, native or policy-number changes. Existing regression extended; isolated expression checks passed, canonical CI and authenticated visual QA pending. No merge or deployment authorized.
+
 - **2026-12-15 — PR #5919 CI repair:** Supply saved accident_at to Spot Intimation shared header caller and extend regression; preserve concurrent main changes. Previous CI failed TS2353; fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
 
 - **2026-12-14 — PR #5917 second synchronization:** Prior Web Portal CI passed; preserve concurrent Operations Vehicle Register insurance changes and both Claim Journey fixes. Fresh CI required; authenticated visual QA pending. Merge authorized, deployment not authorized.
@@ -535,7 +541,7 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
-- **2026-12-15 — Operations Individual / Proprietor customer onboarding width:** IMPLEMENTED on `fix/customer-onboarding-full-width-20261215`. Replace centered 1240px cap with full available workspace width; retain global margins, vertical spacing, responsive grids, validation, uploads and save logic. CI and authenticated zoom/viewport QA UNVERIFIED; no DB, native, merge or deployment changes authorized.
+- **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
 
 
 - **2026-12-14 — Operations Vehicle Register insurance columns — IMPLEMENTED (branch `ui/vehicle-register-insurance-validity-20261214`):** seven desktop columns (Vehicle, Customer, Make / model, Registration, Insurance Status, Insurance Valid Until, Next action); existing artwork, width, row sizing, filters and pagination retained. Server summarizes scoped linked motor policy dates, separates OD/TP expiry, excludes cancelled/superseded policies, and evaluates open claims first for Next Action. Uninsured means no usable started coverage recorded, not independent legal verification; generic external records do not establish an OD/TP renewal. Mobile cards show the summary; specialized backoffice register unchanged. Regression coverage added; CI and authenticated visual QA UNVERIFIED. No database mutation, migration, merge or deployment.

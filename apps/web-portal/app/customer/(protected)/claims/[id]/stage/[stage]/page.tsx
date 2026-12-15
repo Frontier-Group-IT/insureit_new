@@ -42,13 +42,18 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   const activeIndex=INTERNAL_JOURNEY_STAGES.findIndex(s=>s.key===selected.key);
   const completed=external ? projection?.stages.find(s=>s.key===p.stage)?.completed || false : activeIndex<(internal_projection?.completedStageCount??0);
   const milestone=milestones.find(m=>m.milestone_key===selected.key);
-  // Legacy claims may have a linked policy without an explicit policy_service_source.
-  // Resolve from the actual linked policy after respecting the external-policy marker.
-  const policySource=claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
-    ?"External Policy"
-    :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
-      ?"Sankalp Policy"
-      :"—";
+  // Display-only policy source: the claim control number prefix takes priority.
+  // Unrecognized prefixes retain the previous policy-link/source fallback.
+  const claimPrefix=claim.claim_no.trim().toUpperCase();
+  const policySource=claimPrefix.startsWith("SIBL")
+    ?"Sankalp Policy"
+    :claimPrefix.startsWith("EX")
+      ?"External Policy"
+      :claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
+        ?"External Policy"
+        :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
+          ?"Sankalp Policy"
+          :"—";
   // Some historical Spot Intimation submissions only persisted driver fields in
   // accident_description, with no spot_intimation milestone row.
   const description=claim.accident_description??"";
