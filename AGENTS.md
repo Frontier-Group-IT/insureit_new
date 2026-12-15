@@ -1369,6 +1369,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 - **2026-09-19 — External Claim Proceed takeover trigger fix:** branch `fix/external-claim-takeover-snapshot-trigger`; preserved Customer milestone snapshots marked `external_customer_snapshot=true` now bypass managed-stage persistence before the `broker_managed` lookup, preventing false `Managed claim not found.` rollback during External Claim → Operations takeover. Dedicated schema/deploy gates and regression coverage included. **IMPLEMENTED; migration NOT APPLIED, PR/merge/deployment pending.**
 
+
+- **2026-12-15 — Customer App Add Vehicle red required markers:** RC Number now has a red asterisk; Manufacturer, Model, Manufacturing year and Vehicle class markers use #DC2626 without changing label styling. Shared selector opts in only on Add Vehicle; optional fields, existing validation, fetch/save and layout unchanged. Regression coverage updated; Prior mobile and web CI passed; fresh CI and installed-device QA pending. Merge and production OTA authorized; no database or native build changes.
+
 ## INSUREIT Partner production-refinement scope control
 
 For INSUREIT Partner refinement work, `docs/PARTNER_APP_PRODUCTION_REFINEMENT_MASTER_PLAN.md` is the user-approved controlling roadmap.
