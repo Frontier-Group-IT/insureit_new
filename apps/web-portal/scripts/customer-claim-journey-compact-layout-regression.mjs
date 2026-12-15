@@ -65,3 +65,9 @@ console.log("Compact full-width customer claim journey regression passed.");
 assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"min-w-[720px] grid-cols-[repeat(3,minmax(0,1fr))] items-start gap-2"'));
 assert.ok(customerStagePage.includes('selected.key==="payment_encashment"||selected.key==="delivery_order"?"w-full overflow-x-auto pb-1"'));
 assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"overflow-x-auto p-4":"p-4"'));
+
+assert.match(completedInternalJourney,/allNineCompleted \? <CompletedCustomerDriverInjurySummary injury=\{spot.injury\} \/> : <ClaimDriverInjurySummary/);
+const completedInjurySource = readFileSync("components/claim-driver-injury-strip.tsx","utf8").split("export function CompletedCustomerDriverInjurySummary")[1];
+assert.match(completedInjurySource,/data-completed-customer-injury/);
+assert.match(completedInjurySource,/bg-white/);
+assert.doesNotMatch(completedInjurySource,/<input|<button|onClick|onChange/, "Completed customer injury summary is read-only");

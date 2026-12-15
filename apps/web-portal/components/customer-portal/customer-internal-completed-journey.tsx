@@ -1,5 +1,5 @@
 "use client";
-import { ClaimDriverInjurySummary } from "@/components/claim-driver-injury-strip";
+import { ClaimDriverInjurySummary, CompletedCustomerDriverInjurySummary } from "@/components/claim-driver-injury-strip";
 import Link from "next/link";
 import type { DriverInjury } from "@/lib/customer-spot-driver-injury";
 import { Check, Pencil } from "lucide-react";
@@ -97,7 +97,7 @@ export function CustomerInternalCompletedJourney({
           {stage.key === "spot_intimation" && !stageTwoLocked ? <Link href={`/customer/spot-intimation?account=${encodeURIComponent(accountId)}&id=${encodeURIComponent(claimId)}&mode=edit`} aria-label="Edit Spot Intimation" title="Edit Spot Intimation" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-transparent text-[#17365D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155BAA]"><Pencil className="h-4 w-4" aria-hidden="true" /></Link> : null}
         </div>
         <div className={`space-y-3 border-t border-[#E5EBF4] px-4 py-3 ${allNineCompleted ? "customer-completed-claim-details" : ""}`}>
-          {stage.key === "spot_intimation" && spot.injury ? <ClaimDriverInjurySummary injury={spot.injury} /> : null}
+          {stage.key === "spot_intimation" && spot.injury ? (allNineCompleted ? <CompletedCustomerDriverInjurySummary injury={spot.injury} /> : <ClaimDriverInjurySummary injury={spot.injury} />) : null}
           {fields.length || extra.length ? <div className="min-w-0">
             <div className={!allNineCompleted && stage.key === "work_approval" ? "min-w-0 overflow-x-auto" : "min-w-0"}>
             <div className={`grid gap-3 ${allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5" : stage.key === "work_approval" ? "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[900px]" : stage.key === "spot_status" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"}`}>
