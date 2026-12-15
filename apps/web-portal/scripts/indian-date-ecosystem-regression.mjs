@@ -45,3 +45,19 @@ assert.match(customerClaims,/formatAppDate\(value\)/,"Customer Claims dates are 
 assert.match(customerRenewals,/formatAppDate\(value\)/,"Customer Renewals dates are day-first");
 assert.match(partnerPolicies,/formatAppDate\(value\)/,"Partner Policies dates are day-first");
 console.log("Indian date ecosystem input and display regression passed");
+
+const insuranceModal=source("../components/spot-survey/insurance-verification-modal.tsx");
+const insuranceAction=source("../app/claims/[id]/spot-survey-actions.ts");
+assert.match(insuranceModal, /<InsuranceDateInput label="Start Date" name="insurance_start_date"[\s\S]*?onChange=\{\(start\)/);
+assert.match(insuranceModal, /<InsuranceDateInput label="End Date" name="insurance_end_date"[\s\S]*?onChange=\{\(end\)/);
+assert.match(insuranceModal, /type="date" value=\{value\} required/);
+assert.match(insuranceModal, /formatIndianDate\(value\)/);
+assert.match(insuranceModal, /<ShieldCheck aria-hidden="true"/);
+assert.match(insuranceModal, /max-w-\[620px\]/);
+assert.doesNotMatch(insuranceModal, /ReadonlyDateInput|Insurance validity status:|>Shield<|Policy date unavailable/);
+assert.equal((insuranceModal.match(/role="status"/g) || []).length, 1);
+assert.match(insuranceModal, /const canSave = insuranceComplete && insuranceValid/);
+assert.match(insuranceModal, /incidentDate < startDate \|\| incidentDate > endDate/);
+assert.match(insuranceAction, /normalizeImportedDate\(startDate\) !== startDate/);
+assert.match(insuranceAction, /normalizeImportedDate\(endDate\) !== endDate/);
+assert.match(insuranceAction, /const incidentDate = incidentDateOnly\(claim\.accident_at\)/);
