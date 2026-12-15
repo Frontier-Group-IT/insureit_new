@@ -14,7 +14,8 @@ assert.ok(completed.includes('<Check className="h-4 w-4"/>'));
 assert.ok(!completed.includes('const status = "Completed"'));
 assert.ok(!completed.includes('{status}</span>'));
 assert.ok(!completed.includes('stage.label+" Details"'));
-assert.ok(!completed.includes('Accident & Spot Intimation Details'));
+assert.equal((completed.match(/aria-label="Accident & Spot Intimation Details"/g) ?? []).length, 1);
+assert.match(completed,/allNineCompleted && stage.key === "spot_intimation" \? <section aria-label="Accident & Spot Intimation Details"/, "Only completed Spot Intimation gets the approved details heading");
 
 // All completed stages, including Payment Encashment, use the same saved
 // milestone fields and fallback for missing recorded details.
