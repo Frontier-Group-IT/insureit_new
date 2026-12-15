@@ -47,6 +47,6 @@ assert.match(spotWorkspace, /<section data-claim-document-verification="true"/, 
 assert.doesNotMatch(spotWorkspace, /<details data-claim-document-verification="true"/, "The main document verification panel must not be collapsible.");
 const verificationPanel = spotWorkspace.slice(spotWorkspace.indexOf('<section data-claim-document-verification="true"'), spotWorkspace.indexOf("</section>", spotWorkspace.indexOf('<section data-claim-document-verification="true"')));
 assert.doesNotMatch(verificationPanel, /<summary\b/, "Only the separate bulk unclassified list may collapse; the main Document Verification heading must not toggle its cards.");
-assert.match(spotWorkspace, /\{verifiedCount\} \/ \{items\.length\}/, "Keep the existing document verification counter.");
+assert.match(spotWorkspace, /Verified \{verifiedCount\}\/\{items\.length\}/, "Keep the existing document verification counter.");
 assert.match(spotWorkspace, /<BulkDocumentVerificationGroup item=\{item\} claim=\{claim\} verifications=\{verifications\}/, "Preserve per-category document verification actions.");
 console.log("Operations internal/external claim motion parity and always-visible Document Verification regression passed.");

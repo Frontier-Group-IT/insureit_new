@@ -160,8 +160,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
             {unclassifiedAttachments.length ? <UnclassifiedDocumentsDialog count={unclassifiedAttachments.length}><UnclassifiedAttachments claimId={claim.id} documents={unclassifiedAttachments} onClassify={classify} pendingDocumentId={pendingDocumentId} /></UnclassifiedDocumentsDialog> : null}
             {reuploadCount > 0 ? <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-red-700">Re-upload Pending {reuploadCount}</div> : null}
             <div className="flex items-center gap-1.5 rounded-lg bg-[#F4F7FC] px-2.5 py-1.5">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#68758A]">Documents Verified</span>
-              <span className="text-[12px] font-semibold text-[#071D49]">{verifiedCount} / {items.length}</span>
+              <span className="whitespace-nowrap text-[12px] font-semibold text-[#071D49]">Verified {verifiedCount}/{items.length}</span>
             </div>
           </div>
         </div>

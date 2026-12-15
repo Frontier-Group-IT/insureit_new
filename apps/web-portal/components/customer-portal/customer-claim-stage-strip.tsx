@@ -30,7 +30,7 @@ export function CustomerClaimStageStrip({ claimId, accountId, selectedKey, compl
       <div className="customer-claim-ref-journey-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white bg-white p-1 shadow-[0_3px_9px_rgba(9,34,76,0.18)]"><Image src="/assets/customer-3d-icons/claims.png" alt="" aria-hidden="true" width={34} height={34} unoptimized className="h-8 w-8 object-contain object-center" /></span>
-          <div><h2 className="text-[14px] font-bold tracking-tight text-white">Claim Journey</h2>{completedReference ? <p className="text-[11px] text-[#536782]">Track your claim progress</p> : null}</div>
+          <h2 className="text-[14px] font-bold tracking-tight text-white">Claim Journey</h2>
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {allNineCompleted ? <>
