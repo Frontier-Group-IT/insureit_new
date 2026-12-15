@@ -1,3 +1,5 @@
+- **2026-12-15 — Customer Web Claims stage badge motion:** IMPLEMENTED on `ui/customer-claim-stage-badge-motion-20261215`. Grid/List badge uses canonical stage name only, with CSS shimmer and pulsing blue dot for known stages (including completed), reduced-motion and dark-mode support. Unknown/rejected stage fallback stays static. Existing card geometry, status, data, artwork, account scope and navigation unchanged. Canonical regression extended; CI and authenticated visual QA pending. No DB, native, merge or deployment authorized.
+
 - **2026-12-15 — Customer App Add Vehicle top-right RC hero:** IMPLEMENTED on `ui/customer-add-vehicle-rc-hero-20261215`. Existing RC field moved once into scrolling hero, image left and top-aligned RC Number, icon-free input and green Fetch right. No divider or static description; dynamic validation/status retained. Multi-account selector precedes lookup so account scope remains clear. Existing lookup, artwork, form/save and keyboard behavior unchanged. Canonical mobile regression extended; CI and installed-device QA UNVERIFIED. No DB, merge, OTA or native build authorized.
 
 - **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.
@@ -542,6 +544,14 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-15 — PR #5928 synchronization after #5929:** Prior Web Portal and claim effective permission RLS CI passed; preserve completed internal injury styling and financial header refinements, including regression coverage for both. Fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
+
+- **2026-12-15 — PR #5928 synchronization after #5924:** Both prior CI checks passed. Preserve the merged Customer Claim Journey natural-height changes and Operations financial header refinement. Fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — PR #5928 synchronization:** Preserve concurrent insurance verification and mobile changes; fresh Web Portal CI and authenticated visual QA required. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — Completed Operations internal claim financial header refinement — IMPLEMENTED:** seven blue banner fields in approved order (Cover Dates, Premium / IDV, Estimate Amount, Bill Amount, Delivery Order, Amount Received, Policy Copy); retain authorized policy-copy link, remove duplicate metadata strip only in completed mode, stage title gets dynamic n/9 and policy source badge. CI and authenticated visual QA pending. No DB or deployment changes.
 
 - **2026-12-15 — PR #5924 synchronization:** Prior Web Portal CI passed; preserve concurrent insurance verification and mobile changes. Fresh CI and authenticated viewport QA pending. Merge authorized; no deployment or database changes.
 

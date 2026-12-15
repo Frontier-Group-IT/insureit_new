@@ -1,6 +1,16 @@
+- **2026-12-15 — PR #5930 main reconciliation:** preserved latest Operations completed-policy-source and navigation changes, replayed approved activity layout/popup and claim-number highlight. Previous document-placement revision passed Web CI; fresh CI on combined synchronized head and authenticated QA required. No merge or deployment authorized.
+
 - **2026-12-15 — PR #5930 Add Claim No. highlight:** Operations-only light amber trigger, inset border and soft glow with three 2-second pulses, static highlight afterwards and reduced-motion support. Customer button styling, existing permissions, popup, server save and header dimensions retained. All-stage activity placement remains in same PR. Header source regression extended; fresh CI and authenticated browser QA pending. No merge/deployment authorized.
 
 - **2026-12-15 — PR #5930 revised document-stage activity placement and synchronization:** approved Stage 1 activity follows Document Verification, Multi Document and Audio before final save controls; Stage 3 activity uses optional document workspace slot immediately before save controls. Remaining stages keep activity after details; Operations-only scrollable popup and existing inline Remarks retained. Previous CI failed on old Stage 1 footer order; updated placement and canonical source regressions. Preserved concurrent main injury layout and other changes. Fresh Web CI and authenticated QA pending. No DB, merge or deployment authorized.
+
+- **2026-12-15 — PR #5928 synchronization after #5929:** Prior Web Portal and claim effective permission RLS CI passed; preserve completed internal injury styling and financial header refinements, including regression coverage for both. Fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
+
+- **2026-12-15 — PR #5928 synchronization after #5924:** Both prior CI checks passed. Preserve the merged Customer Claim Journey natural-height changes and Operations financial header refinement. Fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — PR #5928 synchronization:** Preserve concurrent insurance verification and mobile changes; fresh Web Portal CI and authenticated visual QA required. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — Completed Operations internal claim financial header refinement — IMPLEMENTED:** seven blue banner fields in approved order (Cover Dates, Premium / IDV, Estimate Amount, Bill Amount, Delivery Order, Amount Received, Policy Copy); retain authorized policy-copy link, remove duplicate metadata strip only in completed mode, stage title gets dynamic n/9 and policy source badge. CI and authenticated visual QA pending. No DB or deployment changes.
 
 - **2026-12-15 — PR #5924 synchronization:** Prior Web Portal CI passed; preserve concurrent insurance verification and mobile changes. Fresh CI and authenticated viewport QA pending. Merge authorized; no deployment or database changes.
 
