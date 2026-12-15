@@ -1,3 +1,5 @@
+import "./operations-completed-motion.css";
+import { ClaimAnimatedAmount } from "@/components/claim-manager/claim-animated-amount";
 import { notFound, redirect } from "next/navigation";
 import { ExternalLink, FileDown } from "lucide-react";
 import { formatIndianDate } from "@/lib/indian-date";
@@ -321,11 +323,12 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
 
   return (
     <ClaimManagerShell title={title} backHref={backHref}>
+      <div data-operations-completed-motion={completedClaimLayout ? "true" : undefined}>
       <div>
         <SpotClaimHeader headerActions={claimPdfActions} canAddClaimNumber={canAddClaimNumber} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} completedLayout={completedClaimLayout} />
       </div>
       {completedClaimLayout ? <div className="mt-2 grid grid-cols-[auto_repeat(2,minmax(0,1fr))] gap-y-2 rounded-xl bg-[linear-gradient(110deg,#073B9F,#075AD7_65%,#0879E5)] px-2 py-2.5 text-white sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] lg:grid-cols-[auto_repeat(7,minmax(0,1fr))]" aria-label="Completed claim financial summary">
-        <div className="row-span-4 flex items-center justify-center px-2 sm:row-span-3 lg:row-span-1" aria-label="Claim completion: 100%"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#79E5BA] text-[9px] font-bold">100%</span></div>
+        <div className="row-span-4 flex items-center justify-center px-2 sm:row-span-3 lg:row-span-1" aria-label="Claim completion: 100%"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#79E5BA] text-[9px] font-bold"><svg aria-hidden="true" viewBox="0 0 32 32" className="operations-completion-ring"><circle cx="16" cy="16" r="14" pathLength="100" fill="none" stroke="#79E5BA" strokeWidth="2" /></svg>100%</span></div>
         <div className="flex min-w-0 items-center gap-1.5 px-2 lg:border-l lg:border-white/35">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-white"><img src="/assets/Custom-Icons/optimized-128/renewal.png" alt="" className="h-6 w-6 object-contain"/></span>
           <div className="min-w-0"><p className="text-[10px] font-semibold">Cover Dates</p><p className="break-words text-[11px] font-bold tabular-nums">{formatIndianDate(effectiveClaimWithSpotIntimation.policies?.start_date) || "—"} – {formatIndianDate(effectiveClaimWithSpotIntimation.policies?.end_date) || "—"}</p></div>
@@ -336,7 +339,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
         </div>
         {[{label:"Estimate Amount",value:financialValue("claim_intimation","estimate_amount"),icon:"claim-assessment.png"},{label:"Bill Amount",value:financialValue("billing","bill_amount"),icon:"policy.png"},{label:"Delivery Order",value:financialValue("delivery_order","do_amount"),icon:"claim-intimation.png"},{label:"Amount Received",value:financialValue("payment_encashment","payment_received_amount"),icon:"claim-approval.png"}].map(item=><div key={item.label} className="flex min-w-0 items-center gap-1.5 px-2 lg:border-l lg:border-white/35">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-white"><img src={`/assets/Custom-Icons/optimized-128/${item.icon}`} alt="" className="h-6 w-6 object-contain"/></span>
-          <div className="min-w-0"><p className="text-[10px] font-semibold">{item.label}</p><p className="break-words text-[16px] font-bold tabular-nums">{(typeof item.value === "number" || (typeof item.value === "string" && item.value.trim() !== "")) && Number.isFinite(Number(item.value)) ? new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(Number(item.value)) : "—"}</p></div>
+          <div className="min-w-0"><p className="text-[10px] font-semibold">{item.label}</p><p className="break-words text-[16px] font-bold tabular-nums"><ClaimAnimatedAmount value={item.value} /></p></div>
         </div>)}
         <div className="flex min-w-0 items-center gap-1.5 px-2 lg:border-l lg:border-white/35">
           <FileDown aria-hidden="true" className="h-5 w-5 shrink-0" />
@@ -365,6 +368,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
         />
       </div>
 
+      </div>
     </ClaimManagerShell>
   );
 }
