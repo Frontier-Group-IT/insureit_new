@@ -58,3 +58,12 @@ assert(evidence.includes("lg:grid-cols-2 lg:items-start"),"Equal desktop columns
 assert(!page.includes("StandardActivityStatusCard"), "Customer Spot Intimation must not render Activity Status");
 const customerStagePage = fs.readFileSync(new URL('../app/customer/(protected)/claims/[id]/stage/[stage]/page.tsx', import.meta.url), 'utf8');
 assert(!customerStagePage.includes("StandardActivityStatusCard"), "Customer claim stage must not render Activity Status");
+
+// Shared reference is white, horizontally aligned, and retains all original form actions.
+const operationsInjury=fs.readFileSync(new URL("../components/claim-manager/operations-claim-stages.tsx",import.meta.url),"utf8");
+const injuryStrip=fs.readFileSync(new URL("../components/claim-driver-injury-strip.tsx",import.meta.url),"utf8");
+assert(operationsInjury.includes('data-driver-injury-fields') && operationsInjury.includes('bg-white px-3 py-2 lg:flex-nowrap'),"Operations and Partner Stage 1 share the white aligned injury strip");
+assert(operationsInjury.includes('Save Details"}</button>') && operationsInjury.includes('saveRemarksOnly()'),"Keep dedicated saved-description action with approved label");
+assert(saveForm.includes('bg-white px-3 py-2 lg:flex-nowrap') && saveForm.includes('name="driverInjuryRemarks"'),"Customer white strip and saved injury payload remain");
+assert(injuryStrip.includes('border border-[#DCE2EA] bg-white'),"Shared read-only injury strip has white background");
+assert(injuryStrip.includes('data-completed-customer-injury') && injuryStrip.includes('bg-white'),"Completed customer injury view remains white");
