@@ -543,6 +543,9 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-15 — Completed claim PDF formal print layout:** IMPLEMENTED on `fix/completed-claim-pdf-layout-20261215`. Shared authorized Customer/Operations renderer embeds user-supplied shield PNG (optimized navy/white), fixed A4 grid, white header/navy headings, grouped saved particulars with unknown-field fallback, DD/MM/YYYY and saved-clock AM/PM presentation, Indian amount grouping with vector rupee glyph and INR footer, repeated continuation headers and total-page footer. Date-like contact values remain intact and are marked verify; read-only lookup of EXT/1102 in connected Insureit_Web returned no matching record, so source mapping remains unverified. Existing access, nine-stage guards, field exclusions, and preview/download headers retained. No DB/native/deployment changes. New canonical runtime PDF regression added; CI and authenticated visual PDF/print QA pending. Standard-font unsupported glyphs visibly replaced rather than silently removed; full multilingual font coverage not introduced. No merge authorized.
+
+
 - **2026-12-15 — PR #5924 synchronization:** Prior Web Portal CI passed; preserve concurrent insurance verification and mobile changes. Fresh CI and authenticated viewport QA pending. Merge authorized; no deployment or database changes.
 
 - **2026-12-15 — PR #5924 CI repair:** Update outdated completed-journey regression that required the removed viewport lock and nested scroll. Assert natural-height behavior and retain all other coverage. Synchronize concurrent mobile Add Vehicle changes. Fresh CI and authenticated viewport QA pending; no database or deployment changes.
