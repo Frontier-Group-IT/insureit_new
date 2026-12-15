@@ -3,10 +3,15 @@
 import { isReuploadRejected } from "@/lib/operations-document-reupload-status";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, RefreshCw, UploadCloud, ChevronDown } from "lucide-react";
+import { FileText, RefreshCw, UploadCloud, ChevronDown, FilePlus2, Shield, ShieldCheck, ShieldX, Trash2 } from "lucide-react";
 import { uploadCustomerClaimDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/upload-action";
 import { prepareClaimDocumentUpload, finalizeClaimDocumentUpload, cancelClaimDocumentUploads } from "@/app/claims/[id]/claim-document-upload-actions";
 import { createSupabaseBrowserClient } from "@/lib/auth";
+import motionStyles from "@/components/spot-survey/claim-document-motion.module.css";
+import { ReplaceDocumentButton } from "@/components/spot-survey/replace-document-button";
+import { ClaimDocumentDeleteConfirmation } from "@/components/claim-manager/claim-document-delete-confirmation";
+import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
+import { deleteVerifiedSpotSurveyDocument } from "@/app/claims/[id]/spot-survey-actions";
 import { VerifyDocumentButton } from "@/components/spot-survey/verify-buttons";
 import { RequestCustomerDocumentReuploadButton } from "@/components/spot-survey/request-customer-document-reupload-button";
 import { CustomerSpotAttachmentDelete } from "@/components/customer-portal/customer-spot-attachment-delete";
@@ -24,6 +29,10 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [openReasons,setOpenReasons]=useState<Set<string>>(()=>new Set());
+  const [expanded, setExpanded] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<WorkshopBillDocument | null>(null);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [recent, setRecent] = useState<WorkshopBillDocument[]>([]);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const files = [...recent, ...documents.filter(doc => !recent.some(item => item.id === doc.id))].filter(doc => !deletedIds.includes(doc.id) && !doc.superseded_by_document_id);
@@ -84,6 +93,59 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
     });
   }
 
+  if (mode === "operations" && compact) {
+    const allVerified = files.length > 0 && files.every(file => file.verification_status === "verified");
+    const rejectedCount = files.filter(isReuploadRejected).length;
+    const multiple = files.length > 1;
+    const showRows = files.length === 1 || (multiple && expanded);
+    const contentId = "billing-document-group-" + claimId;
+    const confirmDelete = async () => {
+      if (!deleteTarget || readonly || deletePending) return;
+      setDeletePending(true);
+      try {
+        const result = await deleteVerifiedSpotSurveyDocument(claimId, deleteTarget.id);
+        if (!result.ok) setDeleteError(result.message || "Document could not be deleted.");
+        else { setDeletedIds(previous => [...previous, deleteTarget.id]); router.refresh(); }
+      } catch { setDeleteError("Document could not be deleted."); }
+      finally { setDeletePending(false); setDeleteTarget(null); }
+    };
+    return <article data-operations-billing-category className={`${motionStyles.card} min-w-0 rounded-xl border bg-white ${files.length ? "p-2.5" : "px-2.5 py-2"} shadow-[0_6px_16px_rgba(7,29,73,0.028)] ${allVerified ? `border-green-200 ${motionStyles.verified}` : rejectedCount ? "border-red-200" : "border-[#E2EAF4]"}`}>
+      <div className={`flex items-center justify-between gap-2 ${showRows ? "mb-2" : ""}`}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <img src="/assets/customer-claim/stages/billing.png" alt="" className="h-[25px] w-[25px] shrink-0 object-contain" />
+          {multiple ? <><button type="button" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)} className="min-w-0 truncate rounded-lg text-left text-[13px] font-semibold leading-tight text-[#071D49] focus-visible:ring-2 focus-visible:ring-[#2563EB]/30">Final Workshop Bill</button><span className="shrink-0 rounded-md bg-[#EAF2FF] px-1.5 py-0.5 text-[10px] font-bold text-[#174EA6]">{files.length} files</span></> : <h2 className="truncate text-[13px] font-semibold leading-tight text-[#071D49]">Final Workshop Bill</h2>}
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {!readonly ? <><input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="Choose final workshop bill" className="sr-only" onChange={event => selectFile(event.target.files?.[0])}/><button type="button" disabled={pending} aria-label="Upload new Final Workshop Bill" title={pending ? "Uploading…" : "Upload new Final Workshop Bill"} onClick={() => { replacementId.current = null; input.current?.click(); }} className="grid h-7 w-7 shrink-0 place-items-center p-0 text-[#2563EB] hover:text-[#174EA6] focus-visible:outline-2 disabled:opacity-50"><FilePlus2 aria-hidden="true" size={16} strokeWidth={2}/></button></> : null}
+          {allVerified ? <span className="rounded-full border border-green-200 bg-green-50 px-1.5 py-0.5 text-[9px] font-semibold text-green-700">Verified</span> : rejectedCount ? <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[9px] font-semibold text-red-700">Re-upload Requested</span> : files.length === 1 && !readonly ? <div className="w-16"><VerifyDocumentButton claimId={claimId} documentId={files[0].id}/></div> : <span className="rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">{files.length ? "Pending" : "Not uploaded"}</span>}
+        </div>
+      </div>
+      <div id={contentId} className="space-y-2">
+      {showRows ? files.map(file => {
+        const verified = file.verification_status === "verified";
+        const rejected = isReuploadRejected(file);
+        const Icon = rejected ? ShieldX : verified ? ShieldCheck : Shield;
+        const name = file.file_name || "Final workshop bill";
+        return <div key={file.id} className={`min-w-0 rounded-lg border px-3 py-2 transition ${rejected ? "border-red-200 bg-red-50/70" : verified ? "border-green-200 bg-green-50/75" : "border-[#E2EAF4] bg-white/80"}`}>
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="grid h-8 w-8 shrink-0 place-items-center"><Icon aria-hidden="true" className={`h-5 w-5 ${rejected ? "text-red-600" : verified ? "text-green-600" : "text-[#2563EB]"}`} strokeWidth={2.2}/></div>
+            <a href={openFile(file.id)} target="_blank" rel="noopener noreferrer" title={name} className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#071D49] hover:text-[#174EA6]">{name}</a>
+            <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+              {!readonly ? <><button type="button" aria-label="Delete document" title="Delete document" disabled={deletePending} onClick={() => setDeleteTarget(file)} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500/30"><Trash2 aria-hidden="true" size={16}/></button><RequestCustomerDocumentReuploadButton claimId={claimId} documentId={file.id} fileName={name}/><ReplaceDocumentButton claimId={claimId} customerId="" documentId={file.id} documentType={documentType} label={documentType} actionLabel="Replace" iconOnly/></> : null}
+              {!readonly && !verified && !rejected && (multiple || rejectedCount > 0) ? <div className="w-16 shrink-0"><VerifyDocumentButton claimId={claimId} documentId={file.id}/></div> : null}
+              {rejected ? <button type="button" aria-label="Toggle rejection reason" aria-expanded={openReasons.has(file.id)} aria-controls={`bill-rejection-reason-${file.id}`} onClick={() => setOpenReasons(previous => {const next = new Set(previous); if(next.has(file.id)) next.delete(file.id); else next.add(file.id); return next;})} className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-red-700"><ChevronDown size={16}/></button> : null}
+            </div>
+          </div>
+          {rejected && openReasons.has(file.id) ? <p id={`bill-rejection-reason-${file.id}`} className="mt-1 whitespace-pre-wrap break-words text-[11px] text-red-700">{file.rejection_reason || "Awaiting replacement"}</p> : null}
+        </div>;
+      }) : multiple ? <p className="text-[10px] text-slate-600">{files.filter(file => file.verification_status === "verified").length} Verified · {files.length - files.filter(file => file.verification_status === "verified").length - rejectedCount} Pending · {rejectedCount} Re-upload</p> : null}
+      </div>
+      {pending ? <p role="status" className="mt-1 text-[11px] text-[#174EA6]">Uploading…</p> : null}
+      {message ? <p role="alert" className="mt-1 text-[11px] text-[#B42318]">{message}</p> : null}
+      {deleteTarget ? <ClaimDocumentDeleteConfirmation filename={deleteTarget.file_name || documentType} pending={deletePending} onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDelete()}/> : null}
+      <ClaimStageErrorDialog message={deleteError} onClose={() => setDeleteError(null)}/>
+    </article>;
+  }
   const compactBilling = compact;
   return <div id={reuploadRequestId ? "claim-reupload-target" : undefined} tabIndex={reuploadRequestId ? -1 : undefined} className={`min-w-0 text-left ${reuploadRequestId ? "rounded-lg ring-2 ring-[#E2A64C] bg-[#FFF9EF]" : ""}`}>
     <p className={compactBilling ? "mb-1 text-[9px] font-semibold uppercase leading-4 tracking-[0.01em] text-[#174EA6]" : "mb-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#5673B0]"}>Bill Upload</p>
