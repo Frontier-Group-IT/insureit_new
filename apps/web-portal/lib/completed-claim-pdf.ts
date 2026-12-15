@@ -105,13 +105,14 @@ export async function buildCompletedClaimPdf(
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const logo = await pdf.embedPng(COMPLETED_CLAIM_PDF_LOGO);
-  const pageWidth = 595.28, pageHeight = 841.89, margin = 34;
+  const pageWidth = 595.28, pageHeight = 841.89, margin = 22;
   const innerWidth = pageWidth - 2 * margin;
   const labelWidth = 117; // Same x-boundaries for single-value and paired rows.
   const ink = rgb(.11, .16, .24), navy = rgb(16 / 255, 41 / 255, 79 / 255);
   const rule = rgb(.74, .78, .83), shade = rgb(.945, .957, .976), muted = rgb(.35, .40, .48);
-  const lineHeight = 10, minRowHeight = 18, rowPadding = 7;
-  const labelSize = 7.6, valueSize = 8.3, bandHeight = 16, sectionGap = 4, bodyBottom = 71;
+  let lineHeight = 10, minRowHeight = 14, rowPadding = 4;
+  let labelSize = 7.6, valueSize = 8.3, bandHeight = 13, sectionGap = 2;
+  const bodyBottom = 45;
   const white = rgb(1, 1, 1);
   const glyphs = new Map<string, string>();
 
@@ -121,8 +122,7 @@ export async function buildCompletedClaimPdf(
   const safe = (value: unknown): string => {
     const raw = String(value == null || value === "" ? "Not recorded" : value)
       .replace(/\s+/g, " ").trim();
-    const limited = raw.length > 1400 ? raw.slice(0, 1397) + "..." : raw;
-    return Array.from(limited).map(char => {
+    return Array.from(raw).map(char => {
       if (glyphs.has(char)) return glyphs.get(char)!;
       let supported = char;
       try { font.encodeText(char); bold.encodeText(char); } catch { supported = "?"; }
@@ -231,17 +231,17 @@ export async function buildCompletedClaimPdf(
   if (controlFull.length > 2 || statusFull.length > 2) sections[0].rows.unshift([{ label: "Control No.", value: claim.claim_no }, { label: "Claim Status", value: claim.current_status }]);
   const headerLines = (lines: string[], size: number) => lines.length <= 2 ? lines : [lines[0], fitText(lines.slice(1).join(" "), innerWidth / 2 - 8, size, bold)];
   const header = () => {
-    page.drawImage(logo, { x: margin - 2, y: y - 48, width: 49, height: 49 });
-    page.drawText("insureit", { x: margin + 49, y: y - 23, size: 20, font: bold, color: navy });
-    page.drawText("YOUR SAFETY, OUR PROMISE", { x: margin + 49, y: y - 34, size: 5.7, font: bold, color: navy });
-    rightText("MOTOR INSURANCE CLAIM FORM", pageWidth - margin, y - 20, 12, bold);
-    rightText("Claim particulars | Customer copy", pageWidth - margin, y - 33, 8, font, muted);
-    y -= 51;
+    page.drawImage(logo, { x: margin - 2, y: y - 37, width: 38, height: 38 });
+    page.drawText("insureit", { x: margin + 39, y: y - 18, size: 18, font: bold, color: navy });
+    page.drawText("YOUR SAFETY, OUR PROMISE", { x: margin + 39, y: y - 28, size: 5.7, font: bold, color: navy });
+    rightText("MOTOR INSURANCE CLAIM FORM", pageWidth - margin, y - 16, 12, bold);
+    rightText("Claim particulars | Customer copy", pageWidth - margin, y - 27, 8, font, muted);
+    y -= 40;
     page.drawLine({ start: { x: margin, y }, end: { x: pageWidth - margin, y }, thickness: 1.3, color: navy });
-    y -= 11;
+    y -= 9;
     page.drawText("CLAIM CONTROL NO.", { x: margin, y, size: 6.7, font: bold, color: muted });
     rightText("CLAIM STATUS", pageWidth - margin, y, 6.7, bold, muted);
-    y -= 12;
+    y -= 11;
     const controlLines = headerLines(controlFull, 11);
     const statusLines = headerLines(statusFull, 10);
     controlLines.forEach((line, index) => page.drawText(line, { x: margin, y: y - index * 12, size: 11, font: bold, color: navy }));
@@ -258,7 +258,7 @@ export async function buildCompletedClaimPdf(
 
   const drawBand = (title: string) => {
     page.drawRectangle({ x: margin, y: y - bandHeight, width: innerWidth, height: bandHeight, color: navy });
-    page.drawText(title.toUpperCase(), { x: margin + 7, y: y - 11, size: 8, font: bold, color: white });
+    page.drawText(title.toUpperCase(), { x: margin + 7, y: y - (bandHeight + 8) / 2, size: 8, font: bold, color: white });
     y -= bandHeight;
   };
   const rowHeight = (lines: number) => Math.max(minRowHeight, rowPadding + lines * lineHeight);
@@ -315,6 +315,21 @@ export async function buildCompletedClaimPdf(
   };
 
   const totalLines = (pairs: Prepared) => Math.max(1, ...pairs.map(pair => Math.max(pair.label.length, pair.value.length)));
+  // Measure the complete body using the same wrapping and row geometry as drawing.
+  // Prefer the normal 8.3pt text. A second bounded density profile saves space
+  // without making the form unreadable; oversized records retain continuation pages.
+  const measuredBodyHeight = () => sections.reduce((height, section) => height +
+    (section.rows.length ? sectionGap + bandHeight + section.rows.reduce(
+      (sum, cells) => sum + rowHeight(totalLines(prepare(cells))), 0) : 0), 0);
+  if (measuredBodyHeight() > freshBodyTop - bodyBottom) {
+    lineHeight = 9.5;
+    minRowHeight = 13;
+    rowPadding = 3.5;
+    labelSize = 7.4;
+    valueSize = 8;
+    bandHeight = 12;
+    sectionGap = 1;
+  }
   const maxFreshRow = freshBodyTop - sectionGap - bandHeight - bodyBottom;
   sections.forEach((section, index) => {
     const title = String(index + 1).padStart(2, "0") + "  " + section.title;
@@ -352,14 +367,14 @@ export async function buildCompletedClaimPdf(
   }).format(new Date());
   const pages = pdf.getPages();
   pages.forEach((current, index) => {
-    current.drawLine({ start: { x: margin, y: 64 }, end: { x: pageWidth - margin, y: 64 }, thickness: .7, color: navy });
+    current.drawLine({ start: { x: margin, y: 41 }, end: { x: pageWidth - margin, y: 41 }, thickness: .7, color: navy });
     const footerIdentity = "INSUREIT | System-generated claim information | Control No.: " + safe(claim.claim_no);
-    current.drawText(fitText(footerIdentity, innerWidth, 6.8, font), { x: margin, y: 54, size: 6.8, font, color: muted });
-    if (hasVerify) current.drawText("Fields marked (verify) require checking against the original claim record.", { x: margin, y: 44, size: 6.8, font, color: muted });
+    current.drawText(fitText(footerIdentity, innerWidth, 6.8, font), { x: margin, y: 32, size: 6.8, font, color: muted });
+    if (hasVerify) current.drawText("Fields marked (verify) require checking against the original claim record.", { x: margin, y: 23, size: 6.8, font, color: muted });
     const generated = "Generated: " + generation + " IST | Amounts in INR";
-    current.drawText(generated, { x: margin, y: 34, size: 6.6, font, color: muted });
+    current.drawText(generated, { x: margin, y: 14, size: 6.6, font, color: muted });
     const number = "Page " + (index + 1) + " of " + pages.length;
-    current.drawText(number, { x: pageWidth - margin - font.widthOfTextAtSize(number, 7), y: 34, size: 7, font, color: muted });
+    current.drawText(number, { x: pageWidth - margin - font.widthOfTextAtSize(number, 7), y: 14, size: 7, font, color: muted });
   });
   return pdf.save();
 }
