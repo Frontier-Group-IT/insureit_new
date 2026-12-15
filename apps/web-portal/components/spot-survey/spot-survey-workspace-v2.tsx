@@ -138,7 +138,7 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
   const allItems = buildDocumentItems(activeClaimDocuments(currentDocuments));
   const audioItem = allItems.find(item=>item.key==="audio");
   const items = inlineStageOneAttachments ? allItems.filter(item=>item.key!=="audio").sort((a,b)=>Number(b.documents.length>0)-Number(a.documents.length>0)) : allItems;
-  const unclassifiedAttachments = currentDocuments.filter((document) =>
+  const unclassifiedAttachments = activeClaimDocuments(currentDocuments).filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
   const reuploadCount = reuploadPendingCount(Array.from(new Map(allItems.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));
