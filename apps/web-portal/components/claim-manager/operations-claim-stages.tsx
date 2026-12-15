@@ -44,6 +44,8 @@ type Props = {
   spotContent: ReactNode;
   inlineStageOneAttachments?: boolean;
   completedLayout?: boolean;
+  completedInternalInjury?: boolean;
+  completedPolicySource?: string;
   activityContent?: ReactNode;
   claimIntimationContent: ReactNode;
   billDocuments?: WorkshopBillDocument[];
@@ -197,7 +199,7 @@ function nextStageLabelFor(stageKey: StageKey) {
   return nextKey ? stages.find((stage) => stage.key === nextKey)?.label ?? "next stage" : "claim completion";
 }
 
-export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false, completedLayout = false }: Props) {
+export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false, completedLayout = false, completedInternalInjury = false, completedPolicySource }: Props) {
   const router = useRouter();
   const [spotRemarkOverride, setSpotRemarkOverride] = useState<{ claimId:string; value:string } | null>(null);
   const savedSpotRemark = spotRemarkOverride?.claimId === claimId ? spotRemarkOverride.value : spotDetails?.driver_injury_remarks ?? "";
@@ -405,11 +407,12 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       </ol>
       </div>
       <div className={completedLayout ? "operations-completed-content" : "contents"}>
-        {completedLayout ? <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-2"><h2 className="flex items-center gap-2 text-[14px] font-bold text-[#17365D]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#16834F] text-white">✓</span>{selected.label}</h2><span className="rounded-full bg-[#E5F6EC] px-2 py-1 text-[10px] font-semibold text-[#166534]">Stage {selectedIndex + 1} of 9 - Completed</span></div> : null}
+        {completedLayout ? <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-2"><h2 className="flex items-center gap-2 text-[14px] font-bold text-[#17365D]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#16834F] text-white">✓</span>{selected.label} <span className="text-[11px] font-medium text-[#536782]">{selectedIndex + 1}/9</span></h2><span className="rounded-full bg-[#E5F6EC] px-2 py-1 text-[10px] font-semibold text-[#166534]">{completedPolicySource || "—"}</span></div> : null}
       <div key={selected.key} data-claim-stage-panel={selected.key} className="operations-claim-motion-panel p-4">
         {selected.key === "spot_intimation" && (!partnerReadOnlyJourney || partnerInternalStageOne) && !partnerManagedJourney ? (
           <>
             <StageOneForm
+              completedInternalInjury={completedLayout || completedInternalInjury}
               key={claimId}
               claimId={claimId}
               stage={selected}
@@ -636,7 +639,7 @@ function formatDisplayDate(value: string) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
-function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField, onDirtyChange }: { claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
+function StageOneForm({ completedInternalInjury = false, claimId, stage, active, detail, spotDetails, next, accidentAt, spotIntimationAt, formAction, standalone = false, independentRemarks = false, synchronizedRemarks, onRemarksSave, onSubmitStart, onInvalidField, onDirtyChange }: { completedInternalInjury?: boolean; claimId: string; stage: (typeof stages)[number]; active: (typeof stages)[number]; detail: StageDetail | undefined; spotDetails?: InternalSpotIntimationDetails | null; next?: ClaimStatus; accidentAt?: string | null; spotIntimationAt?: string | null; formAction: (formData: FormData) => void; standalone?: boolean; independentRemarks?: boolean; synchronizedRemarks?: string; onRemarksSave?: (value:string)=>Promise<{ok:boolean;message:string}>; onSubmitStart?: () => void; onInvalidField?: (message: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [location, setLocation] = useState(spotDetails?.location ?? "");
   const [driverInjured, setDriverInjured] = useState(spotDetails?.driver_injured === true);
   const [driverDeceased, setDriverDeceased] = useState(spotDetails?.driver_deceased === true);
@@ -776,7 +779,7 @@ function StageOneForm({ claimId, stage, active, detail, spotDetails, next, accid
             );
           })}
         </div>
-        <div data-driver-injury-fields className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2">
+        <div data-driver-injury-fields data-completed-internal-injury={completedInternalInjury ? "true" : undefined} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2">
           <ClaimDriverInjuryArtwork />
           <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-[11px] font-semibold text-[#071D49]">
             <input name="driver_injured" type="checkbox" value="true" checked={driverInjured} disabled={savingRemarks}

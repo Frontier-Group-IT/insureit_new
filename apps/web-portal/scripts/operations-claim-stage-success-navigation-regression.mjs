@@ -67,4 +67,14 @@ assert.match(claimPage,/completedLayout=\{completedInternalLayout\}/);
 assert.match(claimPage,/Completed claim financial summary/);
 assert.match(stages,/operations-completed-sidebar/);
 assert.match(stages,/operations-completed-content/);
-assert.match(stages,/Stage \{selectedIndex \+ 1\} of 9 - Completed/);
+assert.match(stages,/\{selectedIndex \+ 1\}\/9/);
+assert.match(stages,/\{completedPolicySource \|\| "—"\}/);
+assert.doesNotMatch(stages,/Stage \{selectedIndex \+ 1\} of 9 - Completed/);
+assert.match(claimPage,/Cover Dates[\s\S]*?Premium \/ IDV[\s\S]*?Estimate Amount[\s\S]*?Bill Amount[\s\S]*?Delivery Order[\s\S]*?Amount Received[\s\S]*?Policy Copy/);
+assert.match(claimPage,/href=\{policyCopy.signedUrl\}/);
+assert.match(fs.readFileSync("components/spot-survey/spot-survey-workspace-v2.tsx","utf8"),/\{!completedLayout \? <div className="relative grid gap-x-3 gap-y-1/);
+
+assert.match(stages,/completedInternalInjury=\{completedLayout \|\| completedInternalInjury\}/);
+assert.match(stages,/data-completed-internal-injury=\{completedInternalInjury \? "true" : undefined\}/);
+assert.match(partnerClaimOperations,/operationsClaimPdfReady\(claim.current_status, internalMilestones.data \?\? \[\], stageRows \?\? \[\]\)/);
+assert.match(fs.readFileSync("app/partner/claims/[id]/page.tsx","utf8"),/completedInternalInjury=\{data.completedInternalInjury\}/);
