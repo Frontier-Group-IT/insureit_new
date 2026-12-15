@@ -172,6 +172,16 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   const hasLinkedClaimPolicyCopy = policyDocument
     ? Boolean(await findExistingLinkedClaimCopy(admin, claim.id, claim.customer_id, policyDocument).catch(() => true))
     : false;
+  // The header can show the customer's uploaded Insurance Copy even when the
+  // policy master has no separate policy_copy document. Claim documents were
+  // already loaded for this authorized claim, newest first; never use a
+  // superseded, rejected or storage-less attachment as a policy copy.
+  const uploadedInsuranceCopy = (documents ?? []).find(document =>
+    !document.superseded_by_document_id &&
+    Boolean(document.storage_bucket && document.storage_path) &&
+    document.verification_status !== "rejected" &&
+    (document.document_type ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "") === "insurancecopy"
+  );
   const policyCopy = policyDocument
     ? {
         fileName: policyDocument.file_name,
@@ -180,7 +190,13 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
           : `/policies/documents/${policyDocument.id}/open`,
         documentId: policyDocument.id
       }
-    : null;
+    : uploadedInsuranceCopy
+      ? {
+          fileName: cleanText(uploadedInsuranceCopy.file_name) || "Insurance Copy",
+          signedUrl: `/claim-documents/${uploadedInsuranceCopy.id}/open`,
+          documentId: uploadedInsuranceCopy.id
+        }
+      : null;
 
   const stageVerifications = (stageRows ?? [])
     .filter((row) => row.details?.verification_type === "spot_survey_document")
