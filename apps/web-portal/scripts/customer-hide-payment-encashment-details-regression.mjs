@@ -70,7 +70,7 @@ assert.ok(header.includes('const completedReference = allNineCompleted && Boolea
 assert.ok(header.includes('completedFinancialSummary?.claimNumber'));
 assert.ok(stagePage.includes('estimate: milestoneAmount("claim_intimation", "estimate_amount")'));
 assert.ok(stagePage.includes('claimNumber: claim.insurer_claim_no?.trim() || null'));
-assert.ok(header.includes('Track your claim progress'));
+assert.ok(!header.includes('Track your claim progress'), 'Approved subtitle removal must remain in effect');
 assert.ok(header.includes('h-10 w-10 shrink-0 place-items-center rounded-full'));
 assert.ok(header.includes('xl:grid-cols-4'));
 assert.ok(header.includes('/assets/customer-3d-icons/claims.png'));
