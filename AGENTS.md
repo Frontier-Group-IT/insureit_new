@@ -1,3 +1,5 @@
+- **2026-12-15 — PR #5931 resynchronization:** Previous fresh Web Portal CI passed; preserve concurrent Customer claim PDF/header changes and compact Verified X/Y badge. Fresh CI pending; merge authorized. No DB or deployment changes.
+
 - **2026-12-15 — Customer Web Claim Journey subtitle removal:** Remove the completed-header Track your claim progress paragraph and redundant wrapper; retain centered title/icon, PDF actions, financial banner and existing workflow. Canonical PDF header regression extended. CI and authenticated visual QA pending. No DB, native, merge or deployment authorized.
 
 - **2026-12-15 — Customer Web Claims stage badge motion:** IMPLEMENTED on `ui/customer-claim-stage-badge-motion-20261215`. Grid/List badge uses canonical stage name only, with CSS shimmer and pulsing blue dot for known stages (including completed), reduced-motion and dark-mode support. Unknown/rejected stage fallback stays static. Existing card geometry, status, data, artwork, account scope and navigation unchanged. Canonical regression extended; CI and authenticated visual QA pending. No DB, native, merge or deployment authorized.
