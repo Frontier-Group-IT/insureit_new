@@ -1,3 +1,5 @@
+- **2026-12-15 — Customer App Add Vehicle top-right RC hero:** IMPLEMENTED on `ui/customer-add-vehicle-rc-hero-20261215`. Existing RC field moved once into scrolling hero, image left and top-aligned RC Number, icon-free input and green Fetch right. No divider or static description; dynamic validation/status retained. Multi-account selector precedes lookup so account scope remains clear. Existing lookup, artwork, form/save and keyboard behavior unchanged. Canonical mobile regression extended; CI and installed-device QA UNVERIFIED. No DB, merge, OTA or native build authorized.
+
 - **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.
 
 - **2026-12-15 — PR #5920 CI repair:** Align all Customer shared claim headers with approved prefix precedence and preserve legacy fallback, update canonical policy source/driver regression, synchronize latest main. No claim classification, permission, database or deployment changes. Fresh CI and authenticated visual QA pending; merge authorized.
@@ -541,7 +543,14 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-15 — PR #5928 synchronization:** Preserve concurrent insurance verification and mobile changes; fresh Web Portal CI and authenticated visual QA required. Merge authorized; no deployment or database changes.
+
 - **2026-12-15 — Completed Operations internal claim financial header refinement — IMPLEMENTED:** seven blue banner fields in approved order (Cover Dates, Premium / IDV, Estimate Amount, Bill Amount, Delivery Order, Amount Received, Policy Copy); retain authorized policy-copy link, remove duplicate metadata strip only in completed mode, stage title gets dynamic n/9 and policy source badge. CI and authenticated visual QA pending. No DB or deployment changes.
+
+- **2026-12-15 — PR #5927 insurance verification synchronization:** prior Web Portal and claim effective permission RLS CI passed; Codex review had no findings. Preserve editable calendar dates, shield icon, single status, compact layout, strict server date validation and concurrent Customer App changes. Fresh CI required before authorized merge; authenticated QA pending. No database or production deployment authorized.
+
+- **2026-12-15 — Insurance Copy Verification compact date picker:** IMPLEMENTED on `fix/insurance-verification-compact-dates-20261215`. Shared active insurance verification modal uses editable ISO native calendar inputs with DD/MM/YYYY display, existing prefill, blue ShieldCheck, one contextual status, 620px responsive layout and 34px controls. Existing claim authorization, accident date checks, capacity, NCB and document audit retained; server rejects malformed calendar dates, registered policy dates untouched. Canonical Indian date regression extended; CI and authenticated browser/save QA UNVERIFIED. No DB migration, native, merge or deployment authorized.
+
 
 - **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
 

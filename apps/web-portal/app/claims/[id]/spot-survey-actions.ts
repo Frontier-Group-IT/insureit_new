@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { normalizeImportedDate } from "@/lib/indian-date";
 import { matchesRequiredDocument, requiredDocumentTypesForStatus, verifiedStatusFor, type ClaimStatus } from "@/lib/claim-workflow";
 import { insertAuthorizedClaimStageDetail, requireClaimWorkflowAccess } from "@/lib/claim-workflow-access";
 
@@ -96,7 +97,13 @@ function applyAutomaticValidity(details: Record<string, string>, incidentDate: s
     const startDate = details.insurance_start_date;
     const endDate = details.insurance_end_date;
     missingInsuranceIncidentDate = !incidentDate;
-    if (startDate && endDate && startDate > endDate) { invalidFields.push("insurance_start_date"); finalDetails.policy_status = "Invalid"; }
+    const malformedStart = Boolean(startDate && normalizeImportedDate(startDate) !== startDate);
+    const malformedEnd = Boolean(endDate && normalizeImportedDate(endDate) !== endDate);
+    if (malformedStart || malformedEnd) {
+      if (malformedStart) invalidFields.push("insurance_start_date");
+      if (malformedEnd) invalidFields.push("insurance_end_date");
+      finalDetails.policy_status = "Invalid";
+    } else if (startDate && endDate && startDate > endDate) { invalidFields.push("insurance_start_date"); finalDetails.policy_status = "Invalid"; }
     else if (startDate && endDate && incidentDate) {
       const before = incidentDate < startDate; const after = incidentDate > endDate;
       if (before) invalidFields.push("insurance_start_date"); if (after) invalidFields.push("insurance_end_date");
