@@ -30,3 +30,10 @@ assert.match(spotPage, /lossDate:claim\.accident_at/);
 
 assert.doesNotMatch(source, /Track your claim progress/i, "Remove the completed Claim Journey subtitle entirely.");
 assert.match(source, /<h2[^>]*>Claim Journey<\/h2>/, "Keep the Claim Journey title.");
+
+// Completed external journeys reuse the same Customer-owned claim number editor without weakening eligibility.
+assert.match(stagePage, /const canAddCompletedExternalClaimNumber = completedExternalJourney && claim\.claim_service_mode === "self_managed" && !claim\.insurer_claim_no\?\.trim\(\)/, "Only eligible self-managed completed external claims can add a missing insurer number.");
+assert.match(stagePage, /milestone_key === "claim_intimation" && \["completed", "not_applicable"\]\.includes\(item\.milestone_status\)/, "Persisted Stage 3 completion remains required.");
+assert.match(stagePage, /externalClaimNumber=\{completedExternalJourney \? \{ value: claim\.insurer_claim_no\?\.trim\(\) \|\| null, canAdd: canAddCompletedExternalClaimNumber \} : undefined\}/, "Completed external summary passes authorized editor configuration.");
+assert.match(source, /label === "Claim No\." && externalClaimNumber\?\.canAdd && !value\?\.trim\(\) \? <ClaimNumberHeaderButton/, "Only empty, authorized claim number cells show the existing button.");
+assert.match(source, /accountId=\{accountId\}/, "Customer button retains account-scoped save action.");
