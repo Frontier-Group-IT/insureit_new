@@ -1,3 +1,5 @@
+- **2026-12-15 — Compact document verification badge:** Spot Survey V2 displays `Verified X/Y` using existing live counts and badge colors. Display-only; no workflow, database, merge or deployment changes. CI and authenticated visual QA pending.
+
 - **2026-12-15 — PR #5924 synchronization:** Prior Web Portal CI passed; preserve concurrent insurance verification and mobile changes. Fresh CI and authenticated viewport QA pending. Merge authorized; no deployment or database changes.
 
 - **2026-12-15 — PR #5924 CI repair:** Update outdated completed-journey regression that required the removed viewport lock and nested scroll. Assert natural-height behavior and retain all other coverage. Synchronize concurrent mobile Add Vehicle changes. Fresh CI and authenticated viewport QA pending; no database or deployment changes.
