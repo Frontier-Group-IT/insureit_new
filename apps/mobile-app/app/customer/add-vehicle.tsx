@@ -474,17 +474,19 @@ export default function AddVehicleScreen() {
       <View style={styles.stickyPageHeading}>
         <Text accessibilityRole="header" style={styles.compactTitle}>Add Vehicle</Text>
       </View>
+        {contexts.length > 1 ? <AccountDropdown contexts={contexts} selectedCustomerId={selectedCustomerId} open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} onSelect={(customerId) => { setSelectedCustomerId(customerId); setAccountOpen(false); setRcLookupState('idle'); setRcLookupMessage(''); setRcSuccessPopup(''); setInsurerFetchedLocked(false); setPolicyNumberFetchedLocked(false); setLastFetchedRc(''); }} /> : null}
       <View style={styles.vehicleHero}>
         <View pointerEvents="none" style={styles.heroArtwork}>
           <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} frameHeights={{ compact: compactHeroHeight, model: modelHeroHeight }} />
         </View>
-      </View>
-      <View style={styles.formCard}>
-        {contexts.length > 1 ? <AccountDropdown contexts={contexts} selectedCustomerId={selectedCustomerId} open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} onSelect={(customerId) => { setSelectedCustomerId(customerId); setAccountOpen(false); setRcLookupState('idle'); setRcLookupMessage(''); setRcSuccessPopup(''); setInsurerFetchedLocked(false); setPolicyNumberFetchedLocked(false); setLastFetchedRc(''); }} /> : null}
-
-        <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle" logo={getVehicleBrandLogoSource(make)}>
+        <View style={styles.heroRcControls}>
           <RcLookupField value={vehicleNo} state={rcLookupState} valid={rcReady} fetched={rcLookupState === 'success' && lastFetchedRc === normalizedRc} onChangeText={changeVehicleNo} onFetch={() => void fetchRcDetails()} />
           {rcLookupMessage ? <Text accessibilityLiveRegion="polite" style={styles.rcHint}>{rcLookupMessage}</Text> : null}
+        </View>
+      </View>
+      <View style={styles.formCard}>
+
+        <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle" logo={getVehicleBrandLogoSource(make)}>
           <PremiumDateField label="Registration date" value={registrationDate} onPress={() => setDateTarget({ label: 'Registration date', value: registrationDate, onChange: setRegistrationDate })} />
           <MakeDropdown required manufacturers={manufacturers} selectedMake={make} query={makeQuery} open={makeOpen} onToggle={() => setMakeOpen(!makeOpen)} onQueryChange={setMakeQuery} onSelect={(value) => { setMake(value); setMakeQuery(''); setMakeOpen(false); }} />
           <View style={styles.twoColumnRow}>
@@ -592,8 +594,8 @@ function RcLookupField({ value, state, valid, fetched, onChangeText, onFetch }: 
   const loading = state === 'loading';
   const disabled = loading || !valid || fetched;
   const label = loading ? 'Fetching' : fetched ? 'Fetched' : 'Fetch';
-  const icon = fetched ? 'check-circle-outline' : 'database-search-outline';
-  return <View style={styles.field}><Text style={styles.fieldLabel}>RC number *</Text><View style={styles.rcRow}><View style={[styles.inputShell, styles.rcInputShell, valid && styles.rcInputValid]}><MaterialCommunityIcons name="card-text-outline" size={17} color={valid ? '#0A43A3' : '#6A7A90'} /><TextInput value={value} onChangeText={onChangeText} autoCapitalize="characters" placeholder="MP20AB1234" placeholderTextColor="#9AA7B8" style={styles.input} maxLength={15} /></View><Pressable accessibilityRole="button" disabled={disabled} onPress={onFetch} style={({ pressed }) => [styles.rcFetchButton, !valid && styles.rcFetchButtonInvalid, fetched && styles.rcFetchButtonFetched, pressed && !disabled && styles.rcFetchButtonPressed]}>{loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <MaterialCommunityIcons name={icon} size={17} color={valid || fetched ? '#FFFFFF' : '#7F8EA4'} />}<Text style={[styles.rcFetchText, !valid && styles.rcFetchTextDisabled]}>{label}</Text></Pressable></View>{!valid && normalizeRc(value).length >= 4 ? <Text style={styles.rcHint}>Enter the complete registration number to enable Fetch.</Text> : null}</View>;
+  const icon = fetched ? 'check-circle-outline' : null;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>RC Number</Text><View style={styles.rcRow}><View style={[styles.inputShell, styles.rcInputShell, valid && styles.rcInputValid]}><TextInput accessibilityLabel="RC Number" value={value} onChangeText={onChangeText} autoCapitalize="characters" placeholder="MP20AB1234" placeholderTextColor="#9AA7B8" style={[styles.input, styles.rcHeroInput]} maxLength={15} /></View><Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled} onPress={onFetch} style={({ pressed }) => [styles.rcFetchButton, !valid && styles.rcFetchButtonInvalid, fetched && styles.rcFetchButtonFetched, pressed && !disabled && styles.rcFetchButtonPressed]}>{loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : icon ? <MaterialCommunityIcons name={icon} size={17} color="#FFFFFF" /> : null}<Text style={[styles.rcFetchText, !valid && styles.rcFetchTextDisabled]}>{label}</Text></Pressable></View>{!valid && normalizeRc(value).length >= 4 ? <Text style={styles.rcHint}>Enter the complete registration number to enable Fetch.</Text> : null}</View>;
 }
 
 function InputField({ label, icon, style, required = false, ...props }: React.ComponentProps<typeof TextInput> & { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; required?: boolean }) {
@@ -885,9 +887,10 @@ function formatDisplayDate(value: string) { const parsed = parseDate(value); ret
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  vehicleHero: { alignItems: 'center', width: '100%', paddingTop: 0, paddingBottom: 0, marginBottom: 0, backgroundColor: 'transparent' },
+  vehicleHero: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, width: '100%', paddingTop: 0, paddingBottom: 0, marginBottom: 0, backgroundColor: 'transparent' },
   stickyPageHeading: { width: '100%', minWidth: 0, backgroundColor: 'transparent', paddingVertical: 5 },
-  heroArtwork: { width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
+  heroArtwork: { flex: 1.08, minWidth: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
+  heroRcControls: { flex: 1, minWidth: 0, alignSelf: 'flex-start', paddingTop: 4, gap: 5 },
   heroImage: { width: '100%', height: '100%' },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   cancelButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -937,10 +940,11 @@ const styles = StyleSheet.create({
   fieldLabel: { color: '#3F4D63', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', letterSpacing: 0 },
   inputShell: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   input: { flex: 1, minHeight: 43, color: palette.navy, fontSize: 12.6, fontWeight: Platform.OS === 'ios' ? '400' : '600', letterSpacing: 0 },
-  rcRow: { flexDirection: 'row', gap: 7, alignItems: 'stretch' },
-  rcInputShell: { flex: 1, minWidth: 0 },
+  rcRow: { flexDirection: 'column', gap: 6, alignItems: 'stretch' },
+  rcInputShell: { minWidth: 0, paddingHorizontal: 8, backgroundColor: '#FFFFFF' },
+  rcHeroInput: { fontSize: 12.6 },
   rcInputValid: { borderColor: '#9EC4F3', backgroundColor: '#FFFFFF' },
-  rcFetchButton: { minWidth: 88, minHeight: 45, borderRadius: 12, backgroundColor: '#0A43A3', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  rcFetchButton: { minHeight: 44, borderRadius: 12, backgroundColor: '#12805C', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   rcFetchButtonInvalid: { backgroundColor: '#E8EEF5', borderWidth: 1, borderColor: '#D5DFEA' },
   rcFetchButtonFetched: { backgroundColor: '#12805C' },
   rcFetchButtonPressed: { opacity: 0.84, transform: [{ scale: 0.97 }] },
