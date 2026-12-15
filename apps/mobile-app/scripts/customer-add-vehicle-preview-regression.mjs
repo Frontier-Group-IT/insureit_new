@@ -5,7 +5,7 @@ const page = read('../app/customer/add-vehicle.tsx');
 const artwork = read('../components/customer-vehicle-preview-artwork.tsx');
 const api = read('../../web-portal/app/api/customer/vehicle-image-preview/route.ts');
 assert.match(page, /<CustomerVehiclePreviewArtwork account=\{selectedCustomerId\} make=\{make\} model=\{model\} year=\{year\} vehicleType=\{vehicleType\}/);
-assert.match(page, /vehicleHero: \{[^\n]*alignItems: 'center'/);
+assert.match(page, /vehicleHero: \{[^\n]*flexDirection: 'row', alignItems: 'flex-start'/);
 assert.match(page, /onFetch=\{\(\) => void fetchRcDetails\(\)\}/);
 assert.match(page, /onPress=\{save\}/);
 assert.match(page, /onPress=\{cancel\}/);
@@ -38,7 +38,7 @@ console.log('Customer Add Vehicle preview and UI contracts passed.');
 const selector = read('../components/anchored-search-select.tsx');
 assert.match(page, /keyboardLayout=\{activeSelector \? 'stable' : 'aware'\} topSpacing="customer-register"/, "Add Vehicle keeps layout stable while a dropdown is open");
 assert.doesNotMatch(page, />MY VEHICLES<\/Text>/);
-assert.match(page, /heroArtwork: \{ width: '100%', alignItems: 'center'/);
+assert.match(page, /heroArtwork: \{ flex: 1.08, minWidth: 0, alignItems: 'center'/);
 assert.match(page, /compactHeroHeight = Math\.min\(130, Math\.max\(100, Math\.round\(\(windowWidth - 28\) \* 0\.32\)\)\)/);
 assert.match(page, /modelHeroHeight = Math\.min\(220, Math\.max\(180, Math\.round\(\(windowWidth - 28\) \* 0\.54\)\)\)/);
 assert.match(page, /<Text accessibilityRole="header" style=\{styles\.compactTitle\}>Add Vehicle<\/Text>/);
@@ -77,7 +77,7 @@ assert.match(screen, /styles.pinnedCustomerTitleText/);
 assert.ok(screen.includes('hasPinnedCustomerTitle && { paddingTop: insets.top + 58 + 52 }'));
 assert.ok(screen.includes("whiteContent: { backgroundColor: '#FFFFFF' }"));
 const activeScreen = read('../components/customer-aware-ui.tsx');
-assert.match(page, /<Screen[^>]*>\s*<View style=\{styles\.stickyPageHeading\}>[\s\S]*?<\/View>\s*<View style=\{styles\.vehicleHero\}>/, 'Only heading is first fixed child; artwork follows in scrolling body');
+assert.match(page, /<Screen[^>]*>\s*<View style=\{styles\.stickyPageHeading\}>[\s\S]*?<\/View>[\s\S]*?<View style=\{styles\.vehicleHero\}>/, 'Only heading is first fixed child; artwork follows in scrolling body');
 assert.match(page, /heroArtwork: \{[^\n]*backgroundColor: 'transparent'/);
 assert.match(page, /stickyPageHeading: \{[^\n]*backgroundColor: 'transparent'/);
 assert.match(activeScreen, /let stickyCount = 1;/);
@@ -106,3 +106,18 @@ for (const width of [320, 375, 390, 430, 768]) {
   assert.ok(compact >= 100 && compact <= 130 && model >= 180 && model <= 220 && model > compact);
 }
 console.log('Add Vehicle compact default and loaded-model height states passed.');
+
+// RC input lives once in the scrolling hero, top-right of the artwork.
+const hero = page.slice(page.indexOf('<View style={styles.vehicleHero}>'), page.indexOf('<View style={styles.formCard}>'));
+assert.match(hero, /CustomerVehiclePreviewArtwork[\s\S]*?styles.heroRcControls[\s\S]*?<RcLookupField/);
+assert.equal((page.match(/<RcLookupField /g) ?? []).length, 1);
+assert.match(page, /heroRcControls: \{[^\n]*alignSelf: 'flex-start'/);
+assert.match(page, /rcRow: \{ flexDirection: 'column'/);
+const rcField = page.slice(page.indexOf('function RcLookupField('), page.indexOf('\nfunction ', page.indexOf('function RcLookupField(') + 10));
+assert.match(rcField, />RC Number<\/Text>/);
+assert.match(rcField, /accessibilityLabel="RC Number"/);
+assert.doesNotMatch(rcField, /card-text-outline|database-search-outline/);
+assert.match(rcField, /fetched \? 'Fetched' : 'Fetch'/);
+assert.match(rcField, /disabled=\{disabled\} onPress=\{onFetch\}/);
+assert.match(page, /rcFetchButton: \{[^\n]*backgroundColor: '#12805C'/);
+console.log('Customer Add Vehicle top-right RC hero contract passed.');
