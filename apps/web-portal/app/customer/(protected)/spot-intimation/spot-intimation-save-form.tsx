@@ -177,18 +177,18 @@ export function SpotIntimationSaveForm({ action, children, cancelHref, evidence,
     }
   }} onInput={(event) => { if (event.target === highlightedElement.current || highlightedElement.current?.contains(event.target as Node)) clearInvalidHighlight(); queueSync(); }} onChange={queueSync} onBlurCapture={() => { if (syncTimer.current) clearTimeout(syncTimer.current); syncDraft(); }} aria-busy={pending} className="rounded-2xl border border-[#DBE4F0] bg-white p-4 shadow-[0_6px_24px_rgba(20,58,100,.04)] sm:p-5">
     {children}
-    <div className="mt-1 flex min-h-12 flex-col gap-3 rounded-xl border border-[#D4E2F6] bg-[#E6EEFC] px-3 py-2 lg:flex-row lg:items-center">
+    <div className="mt-1 flex min-h-12 min-w-0 flex-wrap items-center gap-3 rounded-xl border border-[#DCE2EA] bg-white px-3 py-2 lg:flex-nowrap">
       <ClaimDriverInjuryArtwork />
-      <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51]">
+      <label className="flex min-h-[36px] shrink-0 cursor-pointer items-center gap-2 border-r border-[#DCE2EA] pr-3 text-[12px] font-medium text-[#112B51]">
         <input name="driverInjured" type="checkbox" value="true" defaultChecked={driverInjury?.driver_injured === true} onChange={event=>{setInjuryVisible(event.currentTarget.checked); if(!event.currentTarget.checked){const death=formRef.current?.elements.namedItem("driverDeceased");const remarks=formRef.current?.elements.namedItem("driverInjuryRemarks");if(death instanceof HTMLInputElement)death.checked=false;if(remarks instanceof HTMLTextAreaElement)remarks.value="";}}} className="h-4 w-4 accent-[#6552D9]"/> Is the driver injured?
       </label>
-      <div className={injuryVisible ? "flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:items-center" : "hidden"}>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#112B51] lg:border-l lg:border-[#B8CBE6] lg:pl-3">
+      <div className={injuryVisible ? "flex min-w-0 flex-[1_1_280px] flex-wrap items-center gap-3 lg:flex-nowrap" : "hidden"}>
+        <label className="flex min-h-[36px] shrink-0 cursor-pointer items-center gap-2 border-r border-[#DCE2EA] pr-3 text-[12px] font-medium text-[#112B51]">
           <input name="driverDeceased" type="checkbox" value="true" defaultChecked={driverInjury?.driver_deceased === true} className="h-4 w-4 accent-[#6552D9]"/> Death
         </label>
-        <label className="min-w-0 flex-1">
-          <span className="mb-1 block text-[11px] font-bold uppercase text-[#245BB2]">Remarks / Description <span className="text-rose-500">*</span></span>
-          <textarea name="driverInjuryRemarks" required={injuryVisible} maxLength={2000} defaultValue={driverInjury?.driver_injury_remarks ?? ""} placeholder="Enter details about the incident..." rows={2} className="block min-h-[60px] w-full rounded-md border border-[#CAD8EA] bg-white px-3 py-2 text-[13px] text-[#193659] outline-none focus-visible:ring-2 focus-visible:ring-[#DCEBFF]"/>
+        <label className="min-w-[180px] flex-[1_1_280px]">
+          <span className="mb-1 block text-[11px] font-bold uppercase text-[#245BB2]">Description <span className="text-rose-500">*</span></span>
+          <textarea name="driverInjuryRemarks" required={injuryVisible} maxLength={2000} defaultValue={driverInjury?.driver_injury_remarks ?? ""} placeholder="Enter details about the incident..." rows={1} className="block h-[36px] min-h-[36px] w-full resize-y rounded-md border border-[#CAD8EA] bg-white px-3 py-2 text-[13px] leading-[18px] text-[#193659] outline-none focus-visible:ring-2 focus-visible:ring-[#DCEBFF]"/>
         </label>
       </div>
     </div>
