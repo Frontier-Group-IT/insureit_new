@@ -94,7 +94,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
       </CustomerClaimStageDraftForm>
   ) : null;
   const externalStageFooter = canEditStage ? <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"><CustomerClaimStageSubmit explicitSave formId="customer-claim-stage-details-form" variant="continue" label="Save Details" /></div> : null;
-  if ((!external && completedInternalStages > 0) || (completedExternalJourney && q.mode !== "edit" && !selectedRequest)) {
+  if ((!external && completedInternalStages > 0) || (completedExternalJourney && (canEditStage || q.mode !== "edit") && !selectedRequest)) {
     const completedJourneyStages = completedExternalJourney ? INTERNAL_JOURNEY_STAGES.length : completedInternalStages;
     const allNineCompleted = completedJourneyStages === INTERNAL_JOURNEY_STAGES.length;
     const milestoneAmount = (stage: string, field: string) => milestones.find(item => item.milestone_key === stage)?.details?.[field];
