@@ -1,4 +1,4 @@
-- **2026-12-15 — Customer Fraud Protection compact layout:** IMPLEMENTED on `ui/customer-fraud-protection-compact-20261215`. Route-only customer-register header spacing, 116dp minimum gradient hero, 38% artwork, 18dp heading, 76dp minimum pastel cards, 20% artwork, no divider or decorative accent; smaller gaps and action padding with full 12dp body copy, natural wrapping, five original SVG illustrations and all report/support/legal actions and disclaimer intact. Scroll and fixed navigation unchanged. Canonical mobile regression extended; CI and installed-device QA UNVERIFIED. No DB/native changes, merge or OTA authorized.
+- **2026-12-15 — Customer Fraud Protection compact layout:** IMPLEMENTED on `ui/customer-fraud-protection-compact-20261215`. Route-only customer-register header spacing, 116dp minimum gradient hero, 38% artwork, 18dp heading, 76dp minimum pastel cards, 20% artwork, no divider or decorative accent; smaller gaps and action padding with full 12dp body copy, natural wrapping, five original SVG illustrations and all report/support/legal actions and disclaimer intact. Scroll and fixed navigation unchanged. Canonical mobile regression extended; Initial Mobile and Web CI passed; synchronized with latest main; fresh CI and installed-device QA UNVERIFIED. No DB/native changes, merge or OTA authorized.
 
 - **2026-12-15 — PR #5938 vehicle heading synchronization:** Reapplied the approved 82px Make / Model heading inset on latest main `8a122027` without changing body artwork, mobile, or column widths. Prior Web CI 49504865884 failed on stale Make / Model header assertion in partner-web-core-regression; updated only that UI assertion and extended artwork regression. All security checks retained. Fresh CI required before authorized merge; live authenticated QA pending. No DB or manual deployment changes.
 
@@ -1556,6 +1556,9 @@ This is intentionally a narrow step. No claim ownership, status-transition, RLS,
 **IMPLEMENTED, NOT DEPLOYED:** The internal Spot Intimation editor now keeps all five inputs on one desktop row, places its save action below Document Verification, removes the duplicate driver/location strip from the stage view, uses a compact success dialog, expires browser-location errors after three seconds, and preserves India-local date/time values during save to prevent clock shifts.
 
 **IMPLEMENTED, NOT DEPLOYED:** The Spot Intimation success dialog now has independent dismissal state. The OK action closes the dialog before refreshing, and a new save resets the dismissal state so the confirmation remains usable across repeated saves.
+
+
+- **2026-12-15 — Customer App Add Vehicle red required markers:** RC Number now has a red asterisk; Manufacturer, Model, Manufacturing year and Vehicle class markers use #DC2626 without changing label styling. Shared selector opts in only on Add Vehicle; optional fields, existing validation, fetch/save and layout unchanged. Regression coverage updated; Prior mobile and web CI passed; fresh CI and installed-device QA pending. Merge and production OTA authorized; no database or native build changes.
 
 ## Active performance remediation
 

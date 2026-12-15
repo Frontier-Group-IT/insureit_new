@@ -563,6 +563,9 @@ EAS metadata: isGitWorkingTreeDirty false
 
 The first Start Claim screen was verified to show the duplicate `Vehicle` section label removed. The deeper Spot Intimation/time-picker screen requires selecting a vehicle with an external policy; if the selected vehicle shows `No policy recorded for this vehicle`, the downstream time-picker screen is not reachable from that data state.
 
+
+- **2026-12-15 — Customer App Add Vehicle red required markers:** RC Number now has a red asterisk; Manufacturer, Model, Manufacturing year and Vehicle class markers use #DC2626 without changing label styling. Shared selector opts in only on Add Vehicle; optional fields, existing validation, fetch/save and layout unchanged. Regression coverage updated; Prior mobile and web CI passed; fresh CI and installed-device QA pending. Merge and production OTA authorized; no database or native build changes.
+
 ## 8. Handoff Updates
 
 Latest verified self-managed claim tracker UX OTA:

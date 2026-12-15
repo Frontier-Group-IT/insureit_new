@@ -47,6 +47,7 @@ export function AnchoredSearchSelect({
   keyboardAwareOverlay = false,
   floatingBelowField = false,
   inlineInput = false,
+  redRequiredMarker = false,
   selectedMeta,
   selectedLogo,
 }: {
@@ -72,6 +73,7 @@ export function AnchoredSearchSelect({
   keyboardAwareOverlay?: boolean;
   floatingBelowField?: boolean;
   inlineInput?: boolean;
+  redRequiredMarker?: boolean;
   selectedMeta?: string | null;
   selectedLogo?: ImageSourcePropType | null;
 }) {
@@ -303,7 +305,7 @@ export function AnchoredSearchSelect({
 
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={styles.fieldLabel}>{redRequiredMarker && /\s*\*$/.test(label) ? <>{label.replace(/\s*\*$/, '')}<Text style={styles.requiredMarker}> *</Text></> : label}</Text>
       <View ref={anchorRef} collapsable={false} onLayout={(inline || hostedFloating) && open ? () => { measureAnchor(); } : undefined} style={[styles.selectButton, inline && styles.stableInputShell, !inline && open && !floatingBelowField && styles.selectButtonHidden]}>
         {!hideLeadingIcon ? <View style={styles.selectIcon}>
           {selectedLogo ? <Image source={selectedLogo} resizeMode="contain" style={styles.selectedLogo} accessible={false} /> : <MaterialCommunityIcons name={icon} size={18} color="#0A43A3" />}
@@ -377,6 +379,7 @@ export function AnchoredSearchSelect({
 
 const styles = StyleSheet.create({
   field: { gap: 5 },
+  requiredMarker: { color: '#DC2626' },
   fieldLabel: { color: '#3F4D63', fontSize: 10.5, fontWeight: '700', letterSpacing: 0 },
   selectButton: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   selectButtonHidden: { opacity: 0 },
