@@ -58,7 +58,8 @@ assert.match(stages,/synchronizeSubmittedSpotRemark\(formData\)/, "Full stage sa
 assert.match(stages, /independentRemarks \? "Description" : "Remarks \/ Description"/, "Operations-only description label");
 assert.match(stages, /htmlFor="spot-injury-remarks" className=\{independentRemarks \? stageOneLabelClassName/, "Match Driver Name label");
 assert.match(stages, /<input id="spot-injury-remarks" type="text"/, "Native single-line horizontally scrollable description");
-assert.match(stages, /invisible block h-\[34px\] min-w-\[100px\] max-w-full overflow-hidden whitespace-pre/, "Content-sized field with bounded width");
+assert.match(stages, /invisible block h-\[34px\] min-w-0 overflow-hidden whitespace-pre/, "Description fills available row width without overflowing");
+assert.match(stages, /<div className="relative min-w-0 flex-1">/, "Description input remains responsive within the shared injury strip");
 assert.match(stages, /absolute inset-0 h-\[34px\] w-full min-w-0 rounded-\[4px\] border border-\[#CEDBEC\] bg-white px-2\.5 text-\[12px\] font-semibold/, "Match Driver Name input dimensions and typography");
 assert.match(stages, /<textarea hidden readOnly name="driver_injury_remarks" value=\{driverInjuryRemarks\}/, "Preserve canonical full-save and draft payload");
 
