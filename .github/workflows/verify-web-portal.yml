@@ -507,6 +507,8 @@ jobs:
         run: node scripts/customer-spot-voice-bulk-delete-white-header-regression.mjs
       - name: Completed customer claim PDF header regression
         run: node scripts/customer-completed-claim-pdf-header-regression.mjs
+      - name: Completed claim PDF print layout and pagination regression
+        run: node scripts/completed-claim-pdf-layout-regression.mjs
       - name: Customer Renewals subtle alert cards and count badge regression
         run: node scripts/customer-renewals-subtle-alert-cards-regression.mjs
       - name: Customer renewal document-reference integrity regression
