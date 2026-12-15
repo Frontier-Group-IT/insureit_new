@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, LoaderCircle, Upload, Video } from "lucide-react";
+import { ChevronDown, FileText, LoaderCircle, Upload, Video } from "lucide-react";
 import { uploadCustomerClaimDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/upload-action";
 import { reuseCustomerLinkedPolicyCopy } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/reuse-policy-copy-action";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
@@ -92,17 +92,32 @@ export function CustomerClaimCompactDocument({label,type,documents,accountId,cla
   const input=useRef<HTMLInputElement>(null);
   const form=useRef<HTMLFormElement>(null);
   const ordered=[...recentUploads,...documents.filter(doc=>!recentUploads.some(recent=>recent.id===doc.id))].filter(doc=>!deletedIds.includes(doc.id)).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+  const filesId=useId();
+  const canPreview=showFilePreview && ordered.length>0;
+  const documentHref=(file:CustomerClaimFile)=>`/customer/claim-documents/${encodeURIComponent(file.id)}/open?account=${encodeURIComponent(accountId)}&claim=${encodeURIComponent(claimId)}`;
+  const activateCard=()=>{
+    if(!canPreview)return;
+    if(ordered.length===1)window.open(documentHref(ordered[0]),"_blank","noopener,noreferrer");
+    else setExpanded(value=>!value);
+  };
+  const handleCardClick=(event:MouseEvent<HTMLElement>)=>{
+    if(!canPreview || event.defaultPrevented || !(event.target instanceof Element))return;
+    // Exclude native controls, file links, forms and portaled dialogs (including delete confirmation).
+    if(!event.currentTarget.contains(event.target) || event.target.closest("a,button,input,select,textarea,label,form,[role=button],[role=dialog],[role=alertdialog],[data-card-action]"))return;
+    if(window.getSelection()?.toString())return;
+    activateCard();
+  };
   const openFile=(file:CustomerClaimFile)=><div key={file.id} className="customer-claim-ref-file flex min-w-0 items-center rounded-md border border-[#CCD4DF] bg-[#F8FAFC] pr-1 transition-colors hover:border-[#AEBBCB] hover:bg-[#F1F5F9]">
-    <a href={`/customer/claim-documents/${encodeURIComponent(file.id)}/open?account=${encodeURIComponent(accountId)}&claim=${encodeURIComponent(claimId)}`} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-[11px] text-[#204D83] focus-visible:outline-2 focus-visible:outline-[#1769DC]" title={file.file_name||label}><FileText className="h-4 w-4 shrink-0"/><span className="truncate">{file.file_name||label}</span></a>
+    <a href={documentHref(file)} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-[11px] text-[#204D83] focus-visible:outline-2 focus-visible:outline-[#1769DC]" title={file.file_name||label}><FileText className="h-4 w-4 shrink-0"/><span className="truncate">{file.file_name||label}</span></a>
     {allowUpload && file.verification_status === "pending" && (stage === "spot_intimation" || stage === "claim_intimation") ?
       <CustomerSpotAttachmentDelete accountId={accountId} claimId={claimId} documentId={file.id} fileName={file.file_name||label} stage={stage === "spot_intimation" ? "spot_intimation" : "claim_intimation"}
         onDeleted={id=>setDeletedIds(previous=>[...previous,id])}/> : null}
-  </div>;;
-  return <article id={reuploadTarget ? "claim-reupload-target" : undefined} tabIndex={reuploadTarget ? -1 : undefined} className={`customer-claim-ref-card customer-workflow customer-workflow-document min-w-0 rounded-xl border bg-white px-3 py-2.5 ${reuploadTarget ? "border-2 border-[#E2A64C] bg-[#FFF9EF] ring-2 ring-[#FBE3B5]" : ordered.length > 0 ? "border-[#CDD5DF]" : "border-[#E2E8F0]"}`}>
+  </div>;
+  return <article id={reuploadTarget ? "claim-reupload-target" : undefined} tabIndex={reuploadTarget ? -1 : undefined} onClick={canPreview?handleCardClick:undefined} className={`customer-claim-ref-card customer-workflow customer-workflow-document min-w-0 rounded-xl border bg-white px-3 py-2.5 ${reuploadTarget ? "border-2 border-[#E2A64C] bg-[#FFF9EF] ring-2 ring-[#FBE3B5]" : ordered.length > 0 ? "border-[#CDD5DF]" : "border-[#E2E8F0]"} ${canPreview?"cursor-pointer transition-colors hover:!border-[#527BAE] focus-within:!border-[#527BAE]":""}`}>
     <CustomerErrorDialog title="Document upload failed" message={errorNotice} onClose={()=>setErrorNotice(null)}/>
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 flex-1 items-center gap-2">{type.toLowerCase().replace(/[^a-z0-9]/g,"")==="accidentvideo"?<span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#F21E38] text-white"><Video className="h-4 w-4 fill-current"/></span>:<img src={documentIcon(type)} alt="" aria-hidden="true" loading="lazy" className="h-7 w-7 shrink-0 object-contain" />}<h3 className="min-w-0 text-[12px] font-semibold text-[#102B54]">{label}</h3></div>
-      {showFilePreview && ordered.length>0?<button type="button" aria-expanded={ordered.length>1?expanded:undefined} aria-label={ordered.length>1?`${ordered.length} uploaded, ${expanded?'collapse':'expand'} documents`:`${ordered.length} uploaded`} onClick={ordered.length>1?()=>setExpanded(v=>!v):undefined} className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EDF8F2] px-2 py-0.5 text-[10px] font-semibold text-[#087A57] ${ordered.length>1?'cursor-pointer transition hover:bg-[#DFF3E8] focus-visible:outline-2 focus-visible:outline-[#16835D]':'cursor-default'}`}>{ordered.length} Uploaded</button>:null}
+      {canPreview?<button type="button" aria-expanded={ordered.length>1?expanded:undefined} aria-controls={ordered.length>1?filesId:undefined} aria-label={ordered.length>1?`${expanded?"Collapse":"Expand"} ${ordered.length} uploaded ${label} documents`:`Open uploaded ${label}`} onClick={activateCard} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#EDF8F2] px-2 py-0.5 text-[10px] font-semibold text-[#087A57] transition hover:bg-[#DFF3E8] focus-visible:outline-2 focus-visible:outline-[#16835D]">{ordered.length} Uploaded{ordered.length>1?<ChevronDown aria-hidden="true" className={`h-3 w-3 transition-transform motion-reduce:transition-none ${expanded?"rotate-180":""}`}/>:null}</button>:null}
       {allowUpload?<form action={uploadAction} ref={form}>
         <input type="hidden" name="account" value={accountId}/><input type="hidden" name="claim" value={claimId}/><input type="hidden" name="stage" value={stage}/><input type="hidden" name="type" value={type}/>{reuploadRequestId ? <input type="hidden" name="reupload_request" value={reuploadRequestId}/> : null}<input type="hidden" name="returnToSpotIntimation" value={returnToSpotIntimation?"1":"0"}/>
         <input ref={input} type="file" name="file" required accept={accept} className="sr-only" aria-label={`Choose ${label}`} onChange={e=>{if(e.currentTarget.files?.length)form.current?.requestSubmit();}}/>
@@ -114,7 +129,7 @@ export function CustomerClaimCompactDocument({label,type,documents,accountId,cla
       {reusePending ? "Linking policy copy…" : "Use Existing Policy Copy"}
     </button> : null}
     <ClaimStageErrorDialog message={reuseError} onClose={()=>setReuseError("")}/>
-    {showFilePreview && ordered.length>0?<div className="mt-2 space-y-1.5">
+    {canPreview?<div id={filesId} className="mt-2 space-y-1.5">
       {openFile(ordered[0])}
       {ordered.length>1&&expanded?ordered.slice(1).map(openFile):null}
     </div>:null}
