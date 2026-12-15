@@ -103,7 +103,7 @@ function VehicleArtworkRequest({ vehicle, fallback, style, fitHero, frameHeights
   };
   const category = customerVehicleArtworkCategory(vehicle);
   // An explicit legacy fallback must not turn a tractor or unknown vehicle into a JCB.
-  const artwork = useRemote ? <Image key={'remote:' + attempt} source={source} style={style} resizeMode="contain" accessibilityLabel="Vehicle model illustration" onLoad={() => { if (latestToken.current === token) setLoaded(true); }} onError={fail} /> : category === 'tractor' || category === 'neutral' || !fallback ? <CustomerVehicleFallbackArtwork vehicle={vehicle} style={style} /> : <Image source={fallback} style={style} resizeMode="contain" accessibilityLabel="Vehicle category illustration" />;
+  const artwork = useRemote ? <Image key={'remote:' + attempt} source={source} style={style} resizeMode="contain" accessibilityLabel="Vehicle model illustration" onLoad={() => { if (useRemote && latestToken.current === token) setLoaded(true); }} onError={fail} /> : category === 'tractor' || category === 'neutral' || !fallback ? <CustomerVehicleFallbackArtwork vehicle={vehicle} style={style} /> : <Image source={fallback} style={style} resizeMode="contain" accessibilityLabel="Vehicle category illustration" />;
   // Opt-in frame follows the keyed request's current remote image success, not selection alone.
   if (!frameHeights) return artwork;
   const frameHeight = loaded && useRemote ? frameHeights.model : frameHeights.compact;
