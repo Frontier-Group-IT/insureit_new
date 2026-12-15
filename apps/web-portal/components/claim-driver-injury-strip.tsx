@@ -26,12 +26,12 @@ export function ClaimDriverInjurySummary({ injury, className }: { injury: Driver
 /** Completed Customer internal claims only: visual checkbox indicators, not editable controls. */
 export function CompletedCustomerDriverInjurySummary({ injury }: { injury: DriverInjury }) {
   const indicator = (value: boolean, label: string) => <span className="flex shrink-0 items-center gap-2 text-[12px] font-medium text-[#071D49]"><span aria-hidden="true" className={`grid h-4 w-4 place-items-center rounded-[3px] border ${value ? "border-[#0759E8] bg-[#0759E8] text-white" : "border-[#AAB8CA] bg-white"}`}>{value ? "✓" : null}</span><span>{label}<span className="sr-only">: {value ? "Yes" : "No"}</span></span></span>;
-  return <div data-completed-customer-injury className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-[#DCE2EA] bg-white px-3 py-2">
-    <span className="flex shrink-0 items-center border-r border-[#DCE2EA] pr-3" aria-hidden="true"><span className="grid h-11 w-12 place-items-center rounded-lg border border-[#DCE2EA] bg-white"><img src="/assets/customer-3d-icons/driver-injury-accident.webp" alt="" width={67} height={51} className="h-9 w-auto object-contain"/></span></span>
-    {indicator(injury.driver_injured, "Is the driver injured?")}
+  return <div data-completed-customer-injury className={`flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-[#DCE2EA] bg-white px-3 py-2 ${injury.driver_injured ? "lg:grid lg:grid-cols-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-1" : ""}`}>
+    <span className={`flex shrink-0 items-center border-r border-[#DCE2EA] pr-3 ${injury.driver_injured ? "lg:col-start-1 lg:row-span-2 lg:row-start-1" : ""}`} aria-hidden="true"><span className="grid h-11 w-12 place-items-center rounded-lg border border-[#DCE2EA] bg-white"><img src="/assets/customer-3d-icons/driver-injury-accident.webp" alt="" width={67} height={51} className="h-9 w-auto object-contain"/></span></span>
+    <span className={injury.driver_injured ? "lg:col-start-2 lg:row-start-2 lg:self-center" : ""}>{indicator(injury.driver_injured, "Is the driver injured?")}</span>
     {injury.driver_injured ? <>
-      <span className="border-l border-[#DCE2EA] pl-3">{indicator(injury.driver_deceased, "Death")}</span>
-      <div className="min-w-0 flex-[1_1_240px] sm:border-l sm:border-[#DCE2EA] sm:pl-3"><p className="text-[10px] font-semibold uppercase text-[#174EA6]">Description</p><div className="mt-1 min-h-[34px] whitespace-pre-wrap break-words rounded-md border border-[#D2D8E0] bg-white px-2.5 py-1.5 text-[12px] text-[#071D49]">{injury.driver_injury_remarks || "—"}</div></div>
+      <span className="border-l border-[#DCE2EA] pl-3 lg:col-start-3 lg:row-start-2 lg:self-center">{indicator(injury.driver_deceased, "Death")}</span>
+      <div className="min-w-0 flex-[1_1_240px] sm:border-l sm:border-[#DCE2EA] sm:pl-3 lg:contents"><p className="text-[10px] font-semibold uppercase text-[#174EA6] lg:col-start-4 lg:row-start-1">Description</p><div className="mt-1 flex min-h-[34px] items-center lg:col-start-4 lg:row-start-2 lg:mt-0 whitespace-pre-wrap break-words rounded-md border border-[#D2D8E0] bg-white px-2.5 py-1.5 text-[12px] text-[#071D49]">{injury.driver_injury_remarks || "—"}</div></div>
     </> : null}
   </div>;
 }
