@@ -567,6 +567,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-15 — Completed external Operations claim layout parity — IMPLEMENTED:** Both internal and external claims with all nine persisted completed stages now share the existing compact completed header, blue seven-field financial summary, nine-stage left sidebar and stage content layout. External policy badge, saved details, scoped PDF and unrestricted external stage editing remain intact; incomplete journeys unchanged. Regression extended; fresh Web Portal CI and authenticated visual QA pending. No database changes, merge or deployment authorized.
+
 - **2026-12-15 — Customer App contact editing popup:** IMPLEMENTED on `ui/customer-profile-contact-popup-20261215`. Profile Contact Information stays read-only with Edit, existing phone/email/map actions retained; centered keyboard-aware native modal with four prefilled fields, Cancel discards draft, Save retains existing scoped customer/profile writes, duplicate-submit protection and in-modal retry error. Existing profile synchronization remains best-effort. Source checks passed; mobile CI and installed Android/iOS QA UNVERIFIED. No database, website, merge, OTA or native build authorized.
 
 - **2026-12-15 — PR #5928 synchronization after #5929:** Prior Web Portal and claim effective permission RLS CI passed; preserve completed internal injury styling and financial header refinements, including regression coverage for both. Fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
