@@ -236,14 +236,14 @@ function InfoStrip({ claim, heading = "Operations claim journey", headerActions,
         <Info label="Control No." title={claim.claim_no} logo={<HeaderIcon src={claimHeaderIcons.control} alt="Control number" />} />
         <Info label="Claim No." title={claim.insurer_claim_no?.trim() || "-"} logo={<HeaderIcon src={claimHeaderIcons.claim} alt="Claim number" />} valueAction={canAddClaimNumber && !claim.insurer_claim_no?.trim() ? <ClaimNumberHeaderButton key={claim.id} claimId={claim.id}/> : undefined} />
       </div>
-      <div className="relative grid gap-x-3 gap-y-1 bg-[#052755]/55 px-3 py-1.5 text-[10px] sm:grid-cols-2 sm:px-4 lg:grid-cols-4">
+      {!completedLayout ? <div className="relative grid gap-x-3 gap-y-1 bg-[#052755]/55 px-3 py-1.5 text-[10px] sm:grid-cols-2 sm:px-4 lg:grid-cols-4">
         <PolicyMeta label="Policy source" value={claim.policySource === "external" ? "External policy" : "Sankalp policy"} />
         <PolicyMeta label="Cover dates" value={`${formatDateShort(claim.policies?.start_date)} - ${formatDateShort(claim.policies?.end_date)}`} />
         <PolicyMeta label="Premium / IDV" value={`${formatAmount(claim.policies?.premium_amount)} / ${formatAmount(claim.policies?.insured_declared_value)}`} />
         {claim.policyCopy?.signedUrl
           ? <Link href={claim.policyCopy.signedUrl} target="_blank" rel="noopener noreferrer" title={claim.policyCopy.fileName} className="min-w-0 truncate font-medium text-white/95 underline-offset-2 hover:underline"><span className="mr-1 text-white/70">Policy copy:</span>{claim.policyCopy.fileName}</Link>
           : <PolicyMeta label="Policy copy" value="Not available" />}
-      </div>
+      </div> : null}
     </section>
   );
 }
