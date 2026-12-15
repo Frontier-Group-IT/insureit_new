@@ -543,9 +543,17 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-15 — PR #5928 synchronization after #5924:** Both prior CI checks passed. Preserve the merged Customer Claim Journey natural-height changes and Operations financial header refinement. Fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
+
 - **2026-12-15 — PR #5928 synchronization:** Preserve concurrent insurance verification and mobile changes; fresh Web Portal CI and authenticated visual QA required. Merge authorized; no deployment or database changes.
 
 - **2026-12-15 — Completed Operations internal claim financial header refinement — IMPLEMENTED:** seven blue banner fields in approved order (Cover Dates, Premium / IDV, Estimate Amount, Bill Amount, Delivery Order, Amount Received, Policy Copy); retain authorized policy-copy link, remove duplicate metadata strip only in completed mode, stage title gets dynamic n/9 and policy source badge. CI and authenticated visual QA pending. No DB or deployment changes.
+
+- **2026-12-15 — PR #5924 synchronization:** Prior Web Portal CI passed; preserve concurrent insurance verification and mobile changes. Fresh CI and authenticated viewport QA pending. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — PR #5924 CI repair:** Update outdated completed-journey regression that required the removed viewport lock and nested scroll. Assert natural-height behavior and retain all other coverage. Synchronize concurrent mobile Add Vehicle changes. Fresh CI and authenticated viewport QA pending; no database or deployment changes.
+
+- **2026-12-15 — Completed Customer Claim Journey natural height — IMPLEMENTED:** removed viewport height lock and nested stage/nav vertical scroll containers; use shared outer-page scrolling and natural stage height, preserving widths, nine-stage navigation and existing content. CSS-only change plus regression; CI and authenticated visual verification pending. No database or deployment changes.
 
 - **2026-12-15 — PR #5927 insurance verification synchronization:** prior Web Portal and claim effective permission RLS CI passed; Codex review had no findings. Preserve editable calendar dates, shield icon, single status, compact layout, strict server date validation and concurrent Customer App changes. Fresh CI required before authorized merge; authenticated QA pending. No database or production deployment authorized.
 
