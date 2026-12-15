@@ -112,3 +112,11 @@
 .customer-compact[data-customer-theme="dark"] .claims-reference-details,.customer-compact[data-customer-theme="dark"] .claims-reference-details>div{border-color:var(--customer-dark-border);}
 .customer-compact[data-customer-theme="dark"] .claims-reference-details dt{color:var(--customer-dark-muted);}
 .customer-compact[data-customer-theme="dark"] .claims-reference-status[data-tone="progress"]{background:var(--customer-dark-inset);color:#8ec5ff;}
+
+/* Stage-name badge: visible shimmer and pulse without shifting the card or text. */
+@keyframes claimsStageShimmer {0%,100%{background-position:200% 0}60%,99%{background-position:-100% 0}}
+@keyframes claimsStagePulse {0%,100%{box-shadow:0 0 0 0 rgba(36,119,233,.10)}50%{box-shadow:0 0 0 3px rgba(36,119,233,.34)}}
+.claims-reference-stage[data-stage-known="true"] {background-image:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.72) 50%,transparent 70%);background-size:250% 100%;animation:claimsStageShimmer 2.6s linear infinite;}
+.claims-reference-stage[data-stage-known="true"]::before {content:"";display:inline-block;width:6px;height:6px;margin-right:5px;vertical-align:1px;border-radius:50%;background:#2477e9;animation:claimsStagePulse 1.6s ease-in-out infinite;}
+.customer-compact[data-customer-theme="dark"] .claims-reference-stage[data-stage-known="true"] {background-image:linear-gradient(110deg,transparent 30%,rgba(133,192,255,.24) 50%,transparent 70%);}
+@media (prefers-reduced-motion:reduce) {.claims-reference-stage[data-stage-known="true"],.claims-reference-stage[data-stage-known="true"]::before {animation:none!important;}}
