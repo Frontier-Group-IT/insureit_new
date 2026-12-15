@@ -50,14 +50,14 @@ assert.ok(form.includes('if (!target?.range) { onSelect(value); return; }'), 'Ot
 console.log('Add Vehicle floating dropdown and compact date popup contracts passed.');
 console.log('Customer Add Vehicle keyboard-aware scrolling contract passed.');
 
-// All five Add Vehicle search dropdowns must share the corrected popup geometry.
+// All five Add Vehicle search dropdowns must use the original field for search.
 for (const name of ['MakeDropdown', 'SearchInsurer', 'VehicleTypeDropdown', 'YearDropdown', 'FuelDropdown']) {
   const start = form.indexOf('function ' + name + '(');
   assert.ok(start >= 0, name + ' must exist');
   const end = form.indexOf('\nfunction ', start + 9);
   const body = form.slice(start, end < 0 ? undefined : end);
-  for (const prop of ['fixedInput', 'anchorSearchAtField', 'keyboardAwareOverlay', 'floatingBelowField']) {
-    assert.ok(body.includes(prop), name + ' must opt into shared keyboard-aware anchored popup: ' + prop);
+  for (const prop of ['fixedInput', 'anchorSearchAtField', 'keyboardAwareOverlay', 'inlineInput']) {
+    assert.ok(body.includes(prop), name + ' must opt into shared keyboard-aware inline search: ' + prop);
   }
 }
 
@@ -76,3 +76,8 @@ assert.ok(wrapper.includes("vehicleOverlayBody: { flex: 1, position: 'relative',
 assert.ok(wrapper.includes('Math.abs(scrollOffset - start.offset) > 2'));
 assert.ok(wrapper.includes('current?.owner === owner ? null : current'));
 console.log('Add Vehicle non-modal scrolling overlay and bottom navigation boundary contracts passed.');
+
+assert.equal((form.match(/\binlineInput\b/g) ?? []).length, 5);
+assert.doesNotMatch(form, /floatingBelowField/);
+assert.match(selector, /inline && open \? <TextInput/);
+console.log('Add Vehicle single-search selector contracts passed.');
