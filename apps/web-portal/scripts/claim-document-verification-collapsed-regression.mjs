@@ -55,7 +55,7 @@ assert.match(component, /if \(lock\.current\) return;/, "Guard repeated submissi
 assert.match(component, /if \(!result\.ok \|\| !result\.documentType\)[\s\S]*?return;[\s\S]*?setConfirmed\(/, "Only confirmed server success updates local categories");
 assert.match(component, /setConfirmed\([\s\S]*?startTransition\(\(\) => router\.refresh\(\)\)/, "Update local view before current-route refresh");
 assert.match(component, /buildDocumentItems\(activeClaimDocuments\(currentDocuments\)\)/, "Category cards use confirmed document data");
-assert.match(component, /unclassifiedAttachments = currentDocuments\.filter/, "Both lists and counter use confirmed data");
+assert.match(component, /unclassifiedAttachments = activeClaimDocuments\(currentDocuments\)\.filter/, "Both lists and counter use confirmed data");
 assert.match(component, /pendingOverride=\{pendingDocumentId === document\.id\} disabled=\{pendingDocumentId !== null\}/, "Pending label and controls remain scoped");
 assert.match(component, /finally \{\s*lock\.current = false;\s*setPendingDocumentId\(null\)/, "Clear pending state on all outcomes");
 assert.match(component, /<ClaimStageErrorDialog message=\{classificationError\}/, "Show actionable classification errors");
