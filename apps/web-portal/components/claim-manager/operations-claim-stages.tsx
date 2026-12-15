@@ -368,7 +368,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
     router.refresh();
   }, [claimId, router, spotState, unrestrictedStageEditing, journeyComplete, activeIndex, hasExternalVisualProgress]);
 
-      {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}</div> : null}
+  const stageActivity = <ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} activityPopup={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} />;
   const stageOneActivityBeforeSave = operationsSpotRemarks && selected.key === "spot_intimation" && !inlineStageOneAttachments;
   const stageThreeActivityInDocuments = operationsSpotRemarks && selected.key === "claim_intimation" && isValidElement<{ activityAfterDocuments?: ReactNode }>(claimIntimationContent);
 
@@ -554,7 +554,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
+      {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}</div> : null}
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"

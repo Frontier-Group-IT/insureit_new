@@ -118,3 +118,8 @@ assert.match(claimHeader, /min-h-0 flex-1 overflow-y-auto overscroll-contain/, "
 assert.match(claimHeader, /open && \(!activityPopup \|\| selected==="remarks"\)/, "Remarks remains inline; legacy consumers retain inline activity");
 assert.match(claimHeader, /await onSave\(next\)/, "Retain existing authorized Remarks save");
 console.log("Operations all-stage in-flow activity and scrollable modal contracts passed.");
+
+const declarationIndex = operationsStages.indexOf("const stageActivity = <ClaimStageActivityRemarks");
+const activityReturnIndex = operationsStages.indexOf('<section className={`operations-claim-motion', declarationIndex);
+const activityFooterIndex = operationsStages.indexOf('{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}', activityReturnIndex);
+assert.ok(declarationIndex >= 0 && activityReturnIndex > declarationIndex && activityFooterIndex > activityReturnIndex, "Declare shared activity before render and mount fallback inside JSX; do not replace declaration during branch sync");
