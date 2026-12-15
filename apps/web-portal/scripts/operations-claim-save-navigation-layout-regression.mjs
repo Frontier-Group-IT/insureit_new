@@ -148,6 +148,8 @@ assert.match(customerStage, /const externalSpotForm = canEditStage && selected.k
 assert.match(customerStage, /CustomerClaimStageDraftForm key=\{"external-spot:" \+ claim.id \+ ":" \+ account.id\} explicitSave/);
 assert.match(customerStage, /externalStageForm = externalSpotForm \?\?/);
 assert.match(customerStage, /selected.key==="spot_intimation" && completed && !canEditStage/);
-assert.match(pdfPage, /const externalDriverName = claim.accident_description\?\.match/);
-assert.match(pdfPage, /externalDriverInjury = readDriverInjury\(claim.customer_driver_injury\)/);
+assert.match(pdfPage, /const externalDriverName = claim.claim_service_mode === "self_managed" \? claim.accident_description\?\.match/);
+assert.match(pdfPage, /externalDriverInjury = claim.claim_service_mode === "self_managed" \? readDriverInjury\(claim.customer_driver_injury\) : null/);
 console.log("Customer external Stage 1 inline editing, scope and save-only regression passed.");
+
+assert.match(pdfPage, /driver_name: externalDriverName \?\? externalMilestoneSpot.driver_name/, "Preserve broker-managed and legacy customer milestone details when no customer correction exists");
