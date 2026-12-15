@@ -1,3 +1,11 @@
+- **2026-12-15 — PR #5928 synchronization after #5929:** Prior Web Portal and claim effective permission RLS CI passed; preserve completed internal injury styling and financial header refinements, including regression coverage for both. Fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
+
+- **2026-12-15 — PR #5928 synchronization after #5924:** Both prior CI checks passed. Preserve the merged Customer Claim Journey natural-height changes and Operations financial header refinement. Fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — PR #5928 synchronization:** Preserve concurrent insurance verification and mobile changes; fresh Web Portal CI and authenticated visual QA required. Merge authorized; no deployment or database changes.
+
+- **2026-12-15 — Completed Operations internal claim financial header refinement — IMPLEMENTED:** seven blue banner fields in approved order (Cover Dates, Premium / IDV, Estimate Amount, Bill Amount, Delivery Order, Amount Received, Policy Copy); retain authorized policy-copy link, remove duplicate metadata strip only in completed mode, stage title gets dynamic n/9 and policy source badge. CI and authenticated visual QA pending. No DB or deployment changes.
+
 - **2026-12-15 — PR #5924 synchronization:** Prior Web Portal CI passed; preserve concurrent insurance verification and mobile changes. Fresh CI and authenticated viewport QA pending. Merge authorized; no deployment or database changes.
 
 - **2026-12-15 — PR #5924 CI repair:** Update outdated completed-journey regression that required the removed viewport lock and nested scroll. Assert natural-height behavior and retain all other coverage. Synchronize concurrent mobile Add Vehicle changes. Fresh CI and authenticated viewport QA pending; no database or deployment changes.
