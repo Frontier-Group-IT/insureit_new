@@ -593,11 +593,11 @@ function RcLookupField({ value, state, valid, fetched, onChangeText, onFetch }: 
   const loading = state === 'loading';
   const disabled = loading || !valid || fetched;
   const label = loading ? 'Fetching' : fetched ? 'Fetched' : 'Fetch';
-  return <View style={styles.field}><Text style={styles.fieldLabel}>RC Number</Text><View style={styles.rcRow}><View style={[styles.inputShell, styles.rcInputShell, valid && styles.rcInputValid]}><TextInput accessibilityLabel="RC Number" value={value} onChangeText={onChangeText} autoCapitalize="characters" placeholder="MP20AB1234" placeholderTextColor="#9AA7B8" style={[styles.input, styles.rcHeroInput]} maxLength={15} /></View><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy: loading }} disabled={disabled} onPress={onFetch} style={({ pressed }) => [styles.rcFetchButton, !valid && styles.rcFetchButtonInvalid, fetched && styles.rcFetchButtonFetched, pressed && !disabled && styles.rcFetchButtonPressed]}>{loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text numberOfLines={1} style={[styles.rcFetchText, !valid && styles.rcFetchTextDisabled]}>{label}</Text>}</Pressable></View>{!valid && normalizeRc(value).length >= 4 ? <Text style={styles.rcHint}>Enter the complete registration number to enable Fetch.</Text> : null}</View>;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>RC Number<Text style={styles.requiredMarker}> *</Text></Text><View style={styles.rcRow}><View style={[styles.inputShell, styles.rcInputShell, valid && styles.rcInputValid]}><TextInput accessibilityLabel="RC Number" value={value} onChangeText={onChangeText} autoCapitalize="characters" placeholder="MP20AB1234" placeholderTextColor="#9AA7B8" style={[styles.input, styles.rcHeroInput]} maxLength={15} /></View><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy: loading }} disabled={disabled} onPress={onFetch} style={({ pressed }) => [styles.rcFetchButton, !valid && styles.rcFetchButtonInvalid, fetched && styles.rcFetchButtonFetched, pressed && !disabled && styles.rcFetchButtonPressed]}>{loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text numberOfLines={1} style={[styles.rcFetchText, !valid && styles.rcFetchTextDisabled]}>{label}</Text>}</Pressable></View>{!valid && normalizeRc(value).length >= 4 ? <Text style={styles.rcHint}>Enter the complete registration number to enable Fetch.</Text> : null}</View>;
 }
 
 function InputField({ label, icon, style, required = false, ...props }: React.ComponentProps<typeof TextInput> & { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; required?: boolean }) {
-  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}{required ? ' *' : ''}</Text><View style={styles.inputShell}><MaterialCommunityIcons name={icon} size={17} color="#6A7A90" /><TextInput {...props} placeholderTextColor="#9AA7B8" style={[styles.input, style]} /></View></View>;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}{required ? <Text style={styles.requiredMarker}> *</Text> : null}</Text><View style={styles.inputShell}><MaterialCommunityIcons name={icon} size={17} color="#6A7A90" /><TextInput {...props} placeholderTextColor="#9AA7B8" style={[styles.input, style]} /></View></View>;
 }
 
 function MaskedCodeField({ label, icon, value, onChangeText, locked = false }: { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; value: string; onChangeText: (value: string) => void; locked?: boolean }) {
@@ -611,6 +611,7 @@ function VehicleTypeDropdown({ open, onOpenChange, value, onSelect, required = f
   const selected = vehicleClasses.find(item => item.value === value);
   return <AnchoredSearchSelect
     label={'Vehicle class' + (required ? ' *' : '')}
+    redRequiredMarker
     selectedId={value || null}
     selectedLabel={selected?.label ?? null}
     placeholder="Select class"
@@ -635,6 +636,7 @@ function YearDropdown({ open, onOpenChange, value, onSelect }: { open: boolean; 
   const years = useMemo(() => Array.from({ length: maxYear - 1949 }, (_, index) => String(maxYear - index)), [maxYear]);
   return <AnchoredSearchSelect
     label="Manufacturing year *"
+    redRequiredMarker
     selectedId={value || null}
     selectedLabel={value || null}
     placeholder="Select year"
@@ -732,6 +734,7 @@ function MakeDropdown({ manufacturers, selectedMake, query, open, onToggle, onQu
   return (
     <AnchoredSearchSelect
       label={`Manufacturer${required ? ' *' : ''}`}
+      redRequiredMarker
       selectedId={selectedMake || null}
       selectedLabel={selectedMake || null}
       selectedLogo={getVehicleBrandLogoSource(selectedMake)}
@@ -935,6 +938,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: palette.navy, fontSize: 13, fontWeight: Platform.OS === 'ios' ? '500' : '800', letterSpacing: 0 },
   sectionBody: { padding: 10, gap: 8 },
   field: { gap: 5 },
+  requiredMarker: { color: '#DC2626' },
   fieldLabel: { color: '#3F4D63', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', letterSpacing: 0 },
   inputShell: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   input: { flex: 1, minHeight: 43, color: palette.navy, fontSize: 12.6, fontWeight: Platform.OS === 'ios' ? '400' : '600', letterSpacing: 0 },
