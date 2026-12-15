@@ -97,7 +97,19 @@ export function CustomerInternalCompletedJourney({
           {stage.key === "spot_intimation" && !stageTwoLocked ? <Link href={`/customer/spot-intimation?account=${encodeURIComponent(accountId)}&id=${encodeURIComponent(claimId)}&mode=edit`} aria-label="Edit Spot Intimation" title="Edit Spot Intimation" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-transparent text-[#17365D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155BAA]"><Pencil className="h-4 w-4" aria-hidden="true" /></Link> : null}
         </div>
         <div className={`space-y-3 border-t border-[#E5EBF4] px-4 py-3 ${allNineCompleted ? "customer-completed-claim-details" : ""}`}>
-          {stage.key === "spot_intimation" && spot.injury ? (allNineCompleted ? <CompletedCustomerDriverInjurySummary injury={spot.injury} /> : <ClaimDriverInjurySummary injury={spot.injury} />) : null}
+          {allNineCompleted && stage.key === "spot_intimation" ? <section aria-label="Accident & Spot Intimation Details" className="min-w-0 rounded-xl border border-[#DCE5F1] bg-white">
+            <h3 className="border-b border-[#DCE5F1] px-3 py-2 text-[14px] font-semibold text-[#132D54]">Accident &amp; Spot Intimation Details</h3>
+            <div className="space-y-2 p-3">
+              <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-5">
+                {fields.map(([label,value]) => <div key={label} className="min-w-0">
+                  <p className="mb-1 text-[10px] font-semibold uppercase text-[#174EA6]">{label}</p>
+                  <div className="flex min-h-[34px] items-center break-words rounded border border-[#CEDBEC] bg-white px-2 py-1 text-[12px] font-medium text-[#18345C]">{present(value) ? display(value) : "Not provided"}</div>
+                </div>)}
+              </div>
+              {spot.injury ? <CompletedCustomerDriverInjurySummary injury={spot.injury} /> : null}
+            </div>
+          </section> : <>
+          {stage.key === "spot_intimation" && spot.injury ? <ClaimDriverInjurySummary injury={spot.injury} /> : null}
           {fields.length || extra.length ? <div className="min-w-0">
             <div className={!allNineCompleted && stage.key === "work_approval" ? "min-w-0 overflow-x-auto" : "min-w-0"}>
             <div className={`grid gap-3 ${allNineCompleted ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5" : stage.key === "work_approval" ? "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[900px]" : stage.key === "spot_status" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"}`}>
@@ -108,6 +120,7 @@ export function CustomerInternalCompletedJourney({
             </div>
             </div>
           </div> : <p className="rounded-lg bg-[#F6F9FD] px-3 py-3 text-[12px] text-[#64748B]">No details recorded for this stage yet.</p>}
+          </>}
           {stage.key === "spot_intimation" && true ? <><CustomerClaimEvidenceWorkspace documents={spotDocuments} claimId={claimId} accountId={accountId} stage="spot_intimation" allowUpload={false} compactPairedLayout={allNineCompleted} reuploadDocumentType={reuploadStage === "spot_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "spot_intimation" ? reuploadRequestId : null} voiceNote={<CustomerClaimVoiceRecorder documents={spotDocuments} claimId={claimId} accountId={accountId} allowUpload={false} pairedLayout compactPairedLayout={allNineCompleted}/>}/></> : null}
           {stage.key === "claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claimId} accountId={accountId} stage="claim_intimation" allowUpload={false} reuploadDocumentType={reuploadStage === "claim_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "claim_intimation" ? reuploadRequestId : null} /> : null}
         </div>
