@@ -8,9 +8,9 @@ for (const removed of ['styles.quickChevron', 'quickChevron:', 'WhatsApp', 'wa.m
 assert.match(support, /<View style=\{styles\.contactActions\}>/, 'Contact actions replace the removed policy promotion card');
 assert.match(support, /quickHelp\.map\(\(item\) => \(/);
 assert.match(support, /<Pressable key=\{item\.title\} accessibilityRole="button" accessibilityLabel=\{item\.title\} onPress=/);
-assert.match(support, /name="chevron-right" size=\{20\}/, 'Support category rows use reference chevrons');
+assert.doesNotMatch(support, /name="chevron-right"/, 'Support category cards have no arrows');
 assert.ok(!support.includes('styles.quickTile'), 'Old two-column tiles are removed');
-for (const action of ['Call Us', 'Email Us', 'Chat with Us', 'FAQs']) assert.ok(support.includes("title: '" + action + "'"), 'Contact action retained: ' + action);
+for (const action of ['Call Us', 'Email Help', 'Message Us', 'FAQs']) assert.ok(support.includes("title: '" + action + "'"), 'Contact action retained: ' + action);
 assert.ok(support.includes('Still need help?') && support.includes('styles.ticketBanner'), 'Compact ticket CTA banner');
 assert.match(support, /filteredEnquiries\.map\(\(item\) => \(/);
 assert.match(support, /filteredTickets\.map\(\(ticket\) => \(/);
@@ -22,3 +22,25 @@ assert.match(support, /async function callPhone\(phone: string\)/);
 assert.match(support, /Linking\.openURL\(`tel:/);
 assert.match(support, /router\.push\('\/customer\/help-faqs'\)/);
 console.log('Customer Support card navigation, Call action and arrow/WhatsApp removal verified.');
+
+assert.match(support, /supportRows: \{ flexDirection: 'column'/);
+assert.match(support, /supportRow: \{ width: '100%'[^\n]*minHeight: 60[^\n]*backgroundColor: '#FFFFFF'/);
+assert.match(support, /contactAction: \{[^\n]*backgroundColor: '#FFFFFF'/);
+assert.match(support, /ticketCard: \{[^\n]*backgroundColor: '#FFFFFF'/);
+assert.match(support, /ticketBanner: \{[^\n]*backgroundColor: '#102D58'/);
+assert.equal((support.match(/>Raise Ticket<\/Text>/g) ?? []).length, 1);
+assert.match(support, /matchesActivity\(ticket.status, activityFilter\)/);
+assert.match(support, /matchesActivity\(item.status, activityFilter\)/);
+assert.match(support, /accessibilityState=\{\{ selected: active \}\}/);
+assert.match(support, /placeholder="Search tickets or enquiries"/);
+assert.match(support, /\.eq\('customer_id', customer.id\)/);
+const expression = support.match(/function matchesActivity\(status: string, filter: ActivityFilter\) \{ return ([^;]+); \}/);
+assert.ok(expression);
+const matches = new Function('status', 'filter', 'return ' + expression[1]);
+for (const status of ['open', 'in_progress', 'resolved', 'closed']) {
+  assert.equal(matches(status, 'all'), true);
+  assert.equal(matches(status, 'open'), status === 'open');
+  assert.equal(matches(status, 'in_progress'), status === 'in_progress');
+  assert.equal(matches(status, 'resolved'), status === 'resolved' || status === 'closed');
+}
+console.log('Customer Support white single-column cards and status filter contracts passed.');

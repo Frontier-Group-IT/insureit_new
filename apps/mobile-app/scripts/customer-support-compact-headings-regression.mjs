@@ -25,9 +25,13 @@ assert.ok(ticket.includes("reportStyles.upload") && ticket.includes("void pickFi
 assert.ok(ticket.includes('disabled={submitting}'));
 assert.ok(support.includes('<View style={styles.contactActions}>'), 'Support uses compact contact action grid');
 assert.ok(!support.includes('Fast help for every mile.'));
-assert.ok(support.includes('<Text style={styles.supportTitle}>Get Support</Text>'), 'Support uses the reference Get Support heading');
+assert.ok(support.includes('<Text style={styles.supportTitle}>Explore Support</Text>'), 'Support uses the approved Explore Support heading');
 assert.ok(!support.includes('styles.hero'), 'Remove oversized Support hero and promotional section');
 assert.ok(wrapper.includes("case 'customer-register':"));
 assert.ok(wrapper.includes('return 66;'));
 assert.ok(wrapper.includes('height: insets.top + 58'));
 console.log('Customer Support/FAQ/Report compact headings and retained safety guidance regression passed.');
+
+assert.ok(support.includes('Help &amp; Support') && support.includes('How can we help you today?'));
+assert.match(support, /helpBanner: \{[^\n]*minHeight: 78/);
+assert.match(support, /searchBox: \{ minHeight: 44/);
