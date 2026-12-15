@@ -81,6 +81,6 @@ assert.match(customer, /formatIndianDate\(value\)/, "Read-only date fields also 
 assert.match(customer, /date\|\|"DD\/MM\/YYYY"/, "Spot Intimation read-only date placeholder has slashes.");
 assert.doesNotMatch(customer, /fullHeightStage|customer-claim-stage-viewport-form/, "All Customer stage forms must use natural content height.");
 assert.doesNotMatch(customerCss, /min-height: max\\(420px, calc\\(100dvh - 365px\\)\\)/, "Do not reserve empty viewport height.");
-assert.match(customer, /label="Save Changes"/, "All editable Customer stages have the same action label.");
+assert.match(customer, /<CustomerClaimStageSubmit explicitSave formId="customer-claim-stage-details-form" variant="continue" label="Save Details"/, "External Customer stage editing uses explicit, dirty-gated Save Details.");
 assert.match(actions, /const date=dateKey\?values\[dateKey\]:null/,
   "Dates are still validated as existing ISO stage values before persistence.");
