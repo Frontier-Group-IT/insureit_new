@@ -1,0 +1,56 @@
+/* Operations completed journey only. Motion never changes layout or permissions. */
+[data-operations-completed-motion="true"] [aria-label="Completed claim financial summary"] { position:relative; isolation:isolate; overflow:hidden; }
+[data-operations-completed-motion="true"] [aria-label="Completed claim financial summary"]::after { content:""; position:absolute; inset:0 auto 0 -35%; width:25%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent); transform:skewX(-20deg); pointer-events:none; animation:operationsFinancialSheen 1100ms 350ms ease-out backwards; }
+@keyframes operationsFinancialSheen { from {left:-35%;} to {left:120%;} }
+.operations-animated-amount { display:inline-grid; max-width:100%; }
+.operations-amount-reserve,.operations-amount-visible { grid-area:1/1; }
+.operations-amount-reserve { visibility:hidden; }
+[data-operations-completed-motion="true"] [aria-label="Claim completion: 100%"] > span { position:relative; border-color:rgba(255,255,255,.24); }
+.operations-completion-ring { position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px); transform:rotate(-90deg); pointer-events:none; }
+.operations-completion-ring circle { stroke-dasharray:100; animation:operationsCompletionDraw 850ms ease-out backwards; }
+@keyframes operationsCompletionDraw { from {stroke-dashoffset:100;} to {stroke-dashoffset:0;} }
+[data-operations-completed-motion="true"] .operations-completed-layout .operations-claim-motion-panel { animation:operationsClaimPanelEnter 240ms ease-out backwards; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step { --claim-step-delay:0ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(1) { --claim-step-delay:0ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(2) { --claim-step-delay:45ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(3) { --claim-step-delay:90ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(4) { --claim-step-delay:135ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(5) { --claim-step-delay:180ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(6) { --claim-step-delay:225ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(7) { --claim-step-delay:270ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(8) { --claim-step-delay:315ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-step:nth-child(9) { --claim-step-delay:360ms; }
+[data-operations-completed-motion="true"] .operations-claim-motion-completed .operations-claim-motion-check { animation-delay:var(--claim-step-delay); }
+[data-operations-completed-motion="true"] :is([aria-label="Claim Journey summary"],[aria-label="Completed claim financial summary"]) img { transition:transform 200ms ease; }
+[data-operations-completed-motion="true"] [aria-label="Claim Journey summary"] a svg { transition:transform 200ms ease; }
+@media (hover:hover) and (pointer:fine) {
+ [data-operations-completed-motion="true"] [aria-label="Completed claim financial summary"] > div:hover img,
+ [data-operations-completed-motion="true"] [aria-label="Claim Journey summary"] div:hover > span > img { transform:scale(1.08); }
+ [data-operations-completed-motion="true"] [aria-label="Completed claim financial summary"] > div:not(:first-child):hover { background:rgba(255,255,255,.07); }
+ [data-operations-completed-motion="true"] [aria-label="Completed claim PDF actions"] a:first-child:hover svg { transform:translate(2px,-2px); }
+ [data-operations-completed-motion="true"] [aria-label="Completed claim PDF actions"] a:last-child:hover svg { transform:translateY(2px); }
+ [data-operations-completed-motion="true"] .operations-completed-layout .operations-claim-motion-step:has(button:not(:disabled)):hover { transform:translateX(2px); }
+}
+@media (prefers-reduced-motion:reduce) {
+ [data-operations-completed-motion="true"] [aria-label="Completed claim financial summary"]::after,
+ [data-operations-completed-motion="true"] .operations-completion-ring circle,
+ [data-operations-completed-motion="true"] .operations-completed-layout .operations-claim-motion-panel { animation:none!important; }
+ [data-operations-completed-motion="true"] :is(img, a svg, .operations-claim-motion-step) { transition:none!important; transform:none!important; }
+}
+
+/* Decorative waveform overlays the existing audio control margin, not its controls. */
+.operations-audio-wave { display:none; }
+[data-operations-completed-motion="true"] .operations-audio-motion { position:relative; }
+[data-operations-completed-motion="true"] .operations-audio-wave { display:flex; position:absolute; top:0; right:4px; height:8px; gap:2px; align-items:center; pointer-events:none; opacity:0; }
+[data-operations-completed-motion="true"] [data-audio-playing="true"] .operations-audio-wave { opacity:1; }
+.operations-audio-wave i { width:2px; height:7px; background:#1766bf; border-radius:2px; }
+[data-operations-completed-motion="true"] [data-audio-playing="true"] .operations-audio-wave i { animation:operationsAudioWave 650ms ease-in-out infinite alternate; }
+.operations-audio-wave i:nth-child(2) { animation-delay:120ms!important; }
+.operations-audio-wave i:nth-child(3) { animation-delay:240ms!important; }
+.operations-audio-wave i:nth-child(4) { animation-delay:360ms!important; }
+@keyframes operationsAudioWave { from {transform:scaleY(.35);} to {transform:scaleY(1);} }
+[data-operations-completed-motion="true"] .operations-verified-shield { animation:operationsClaimCheckAppear 330ms ease-out backwards; transform-origin:center; }
+@media (prefers-reduced-motion:reduce) {
+ [data-operations-completed-motion="true"] .operations-audio-wave i,
+ [data-operations-completed-motion="true"] .operations-verified-shield { animation:none!important; }
+}

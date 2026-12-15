@@ -50,3 +50,21 @@ assert.doesNotMatch(verificationPanel, /<summary\b/, "Only the separate bulk unc
 assert.match(spotWorkspace, /Verified \{verifiedCount\}\/\{items\.length\}/, "Keep the existing document verification counter.");
 assert.match(spotWorkspace, /<BulkDocumentVerificationGroup item=\{item\} claim=\{claim\} verifications=\{verifications\}/, "Preserve per-category document verification actions.");
 console.log("Operations internal/external claim motion parity and always-visible Document Verification regression passed.");
+
+const completedMotion = read("../app/claims/[id]/operations-completed-motion.css");
+const amount = read("../components/claim-manager/claim-animated-amount.tsx");
+const bulk = read("../components/spot-survey/bulk-document-verification-group.tsx");
+assert.ok(claimPage.includes('data-operations-completed-motion={completedClaimLayout ? "true" : undefined}'));
+assert.ok(claimPage.includes('<ClaimAnimatedAmount value={item.value} />'));
+assert.ok(amount.includes('currency.format(amount)'));
+assert.ok(amount.includes('amount === null ? "—"'));
+assert.ok(amount.includes('cancelAnimationFrame(frame)'));
+assert.ok(amount.includes('prefers-reduced-motion: reduce'));
+assert.ok(completedMotion.includes('operationsFinancialSheen 1100ms 350ms ease-out backwards'));
+assert.ok(completedMotion.includes('operationsCompletionDraw'));
+assert.ok(completedMotion.includes('prefers-reduced-motion:reduce'));
+assert.ok(completedMotion.includes('operations-claim-motion-step:nth-child(9)'));
+assert.ok(bulk.includes('onPlaying={() => setAudioPlaying(true)}'));
+assert.ok(bulk.includes('onPause={() => setAudioPlaying(false)}'));
+assert.ok(bulk.includes('onEnded={() => setAudioPlaying(false)}'));
+console.log("Completed Operations scoped financial, navigation and playback motion regression passed.");
