@@ -78,12 +78,12 @@ export async function loadPartnerClaimOperationsWorkspace(claimId: string) {
   const claimForVerification: ClaimDetail = { ...claim, policies: linkedPolicy };
 
   const [{ data: documents }, { data: verificationRows }, { data: stageRows, error: stageRowsError }] = await Promise.all([
-    admin.from("claim_documents").select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<ClaimDocument[]>(),
+    admin.from("claim_documents").select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at, superseded_by_document_id").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<ClaimDocument[]>(),
     admin.from("claim_document_verifications").select("id, claim_id, document_id, document_type, verification_type, incident_date, is_valid, invalid_reason, details, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<SpotSurveyVerification[]>(),
     admin.from("claim_stage_details").select("id, claim_id, stage, details, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<StageDetailRow[]>(),
   ]);
 
-  const signedDocs: SpotSurveyDocument[] = (documents ?? []).map((document) => ({
+  const signedDocs: SpotSurveyDocument[] = (documents ?? []).filter(document => !document.superseded_by_document_id).map((document) => ({
     ...document,
     document_type: cleanText(document.document_type) || "Unclassified Spot Attachment",
     file_name: cleanText(document.file_name) || "Unnamed claim document",
@@ -125,7 +125,7 @@ export async function loadPartnerClaimOperationsWorkspace(claimId: string) {
   const spotDetails = readInternalSpotIntimationDetails(stageRows ?? [], claim);
   const claimWithSpotIntimation = { ...claimForVerification, spotIntimationAt: spotDetails.spot_intimation_at, spotDetails };
   const finalRows: FinalDocumentRowV2[] = finalDocumentDefinitions.map((document, index) => {
-    const uploaded = (documents ?? []).find((item) => matchesClaimIntimationDocument(item.document_type ?? "", document.type) && item.verification_status !== "rejected");
+    const uploaded = (documents ?? []).find((item) => !item.superseded_by_document_id && matchesClaimIntimationDocument(item.document_type ?? "", document.type) && item.verification_status !== "rejected");
     return { sr: index + 1, groupIndex: document.groupIndex, groupSr: document.groupSr, type: document.type, name: document.name, documentId: uploaded?.id ?? null, fileName: uploaded?.file_name ?? null, viewUrl: uploaded?.id ? `/claim-documents/${uploaded.id}/open` : null, status: uploaded?.verification_status === "verified" ? "Verified" : uploaded ? "Uploaded" : "Pending" };
   });
   const dealershipDetails = extractDealershipDetails(stageRows ?? []);
