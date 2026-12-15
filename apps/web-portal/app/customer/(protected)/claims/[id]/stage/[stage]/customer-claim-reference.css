@@ -132,7 +132,7 @@
 .completed-claim-reference-header .customer-claim-review-grid > div > span { background:#F0F6FD; box-shadow:none; }
 .completed-claim-reference-header .customer-claim-review-grid > div p:first-child { color:#536B92; }
 .completed-claim-reference-header .customer-claim-review-grid > div p:last-child { color:#142D55; font-size:11px; line-height:1.25; }
-.completed-claim-reference-header [data-claim-summary-label="Claim Status"] p:last-child { color:#188460 !important; }
+
 .completed-claim-financial-banner { margin-top:8px; }
 @media (min-width:1280px) {
   .completed-claim-reference-header .customer-claim-review-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr) repeat(4,minmax(0,1fr)); }
