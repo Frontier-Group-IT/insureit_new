@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, type ImageStyle, type StyleProp, View } from 'react-native';
 import { getCurrentSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { customerVehicleFallback } from '@/components/customer-vehicle-artwork';
+import { CustomerVehicleFallbackArtwork } from '@/components/customer-vehicle-artwork';
 
 const PORTAL_ORIGIN = (process.env.EXPO_PUBLIC_PORTAL_URL || 'https://portal.insureit.in').replace(/\/$/, '');
-const defaultVehicle = require('../assets/vehicles/pcp-car.webp');
 type PreviewProps = { account: string; make: string; model: string; year: string; vehicleType: string; style: StyleProp<ImageStyle>; enabled?: boolean; modelOnly?: boolean; loading?: boolean; frameHeights?: { compact: number; model: number } };
 
 export function CustomerVehiclePreviewArtwork(props: PreviewProps) {
@@ -53,7 +52,7 @@ function PreviewRequest({ account, make, model, year, vehicleType, style, enable
       latestToken.current = null;
     };
   }, [ready]);
-  const fallback = enabled && vehicleType ? customerVehicleFallback({ id: '', customer_id: account, vehicle_type: vehicleType }) : defaultVehicle;
+  const fallbackVehicle = { id: '', customer_id: account, make: enabled ? make : '', model: enabled ? model : '', vehicle_type: enabled ? vehicleType : '' };
   const params = 'account=' + encodeURIComponent(account) + '&make=' + encodeURIComponent(make.trim()) + '&model=' + encodeURIComponent(model.trim()) + '&year=' + encodeURIComponent(year) + '&type=' + encodeURIComponent(vehicleType);
   const useRemote = Boolean(ready && token && attempt <= 2 && !waiting);
   const fail = () => {
@@ -68,10 +67,10 @@ function PreviewRequest({ account, make, model, year, vehicleType, style, enable
       setWaiting(false);
     }, attempt === 0 ? 500 : 1500);
   };
-  const showFallback = !modelOnly && (!loaded || !useRemote);
+  const showFallback = !loaded || !useRemote;
   const showLoading = modelOnly && !loaded && (loading || (ready && attempt <= 2 && (Boolean(token) || waiting)));
   const content = <>
-    {showFallback ? <Image source={fallback} resizeMode="contain" style={style} accessibilityLabel="Vehicle category illustration" /> : null}
+    {showFallback ? <CustomerVehicleFallbackArtwork vehicle={fallbackVehicle} style={style} /> : null}
     {showLoading ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="small" color="#0A43A3" /></View> : null}
     {useRemote ? <Image key={attempt} source={{ uri: PORTAL_ORIGIN + '/api/customer/vehicle-image-preview?' + params + (attempt ? '&retry=' + attempt : ''), headers: { Authorization: 'Bearer ' + token }, cache: 'default' }} style={[style, { position: 'absolute', top: 0, left: 0, opacity: loaded ? 1 : 0 }]} resizeMode="contain" accessibilityLabel="Vehicle model illustration" accessible={loaded} onLoad={() => { if (latestToken.current === token && activeAttempt.current === attempt && retryTimer.current === null) setLoaded(true); }} onError={fail} /> : null}
   </>;
