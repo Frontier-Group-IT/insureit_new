@@ -84,7 +84,7 @@ assert.match(page, /const uploadedInsuranceCopy = \(documents \?\? \[\]\)\.find\
 assert.match(page, /!document\.superseded_by_document_id/, "Never show replaced claim documents");
 assert.match(page, /document\.verification_status !== "rejected"/, "Rejected uploads cannot become the header policy copy");
 assert.match(page, /Boolean\(document\.storage_bucket && document\.storage_path\)/, "Fallback must have real storage references");
-assert.match(page, /document_type\.trim\(\)\.toLowerCase\(\)\.replace\(/, "Normalize Insurance Copy category");
+assert.match(page, /\(document\.document_type \?\? ""\)\.trim\(\)\.toLowerCase\(\)\.replace\(/, "Normalize Insurance Copy category safely when document_type is null");
 assert.match(page, /=== "insurancecopy"/, "Only the normalized Insurance Copy category qualifies");
 assert.match(page, /signedUrl: \`\/claim-documents\/\$\{uploadedInsuranceCopy\.id\}\/open\`/, "Use the existing authenticated claim-document open route");
 assert.ok(page.includes('const policyCopy = policyDocument') && page.includes(': uploadedInsuranceCopy'), "Keep exact linked policy copies as first priority");
