@@ -343,7 +343,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
         </div>)}
         <div className="flex min-w-0 items-center gap-1.5 px-2 lg:border-l lg:border-white/35">
           <FileDown aria-hidden="true" className="h-5 w-5 shrink-0" />
-          <div className="min-w-0"><p className="text-[10px] font-semibold">Policy Copy</p>{policyCopy?.signedUrl ? <a href={policyCopy.signedUrl} target="_blank" rel="noopener noreferrer" title={policyCopy.fileName} className="block truncate text-[11px] font-bold text-white underline underline-offset-2">Open policy copy</a> : <p className="text-[11px] font-bold">Not available</p>}</div>
+          <div className="min-w-0"><p className="text-[10px] font-semibold">Policy Copy</p>{policyCopy?.signedUrl ? <a href={policyCopy.signedUrl} target="_blank" rel="noopener noreferrer" title={policyCopy.fileName} className="block truncate text-[11px] font-bold text-white underline underline-offset-2">{policyCopy.fileName || "Policy copy"}</a> : <p className="text-[11px] font-bold">Not available</p>}</div>
         </div>
       </div> : null}
       <div className="mt-[6px]">
@@ -360,7 +360,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
           spotDetails={effectiveSpotDetails}
           inlineStageOneAttachments
           spotContent={<SpotSurveyWorkspace inlineStageOneAttachments claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} documents={signedDocs} verifications={mergedVerifications} surveyorDetails={surveyorDetails} showContext={false} showSpotDetails={false} canReusePolicyCopy={Boolean(policyDocument && !hasLinkedClaimPolicyCopy && (claim.claim_service_mode === "broker_managed" || claim.policy_service_source === "external" || claim.external_policy_id))} />}
-          billDocuments={signedDocs.filter(document=>document.document_type==="Final Workshop Bill").map(document=>({id:document.id,file_name:document.file_name,verification_status:document.verification_status,rejection_reason:document.rejection_reason}))}
+          billDocuments={signedDocs.filter(document=>document.document_type==="Final Workshop Bill").map(document=>({id:document.id,file_name:document.file_name,verification_status:document.verification_status,rejection_reason:document.rejection_reason,superseded_by_document_id:document.superseded_by_document_id}))}
           claimIntimationContent={<FinalDocumentsWorkspaceV2 claimId={claim.id} rows={finalRows} dealershipDetails={dealershipDetails} allowStageAdvance={canAdvanceClaimIntimation} showClaimNumberPrompt={claim.policy_service_source !== "external" && !claim.insurer_claim_no?.trim()} />}
           initialStageKey={requestedStage}
           externalCustomerMilestones={externalCustomerMilestones?.map((milestone) => ({ key: milestone.milestone_key, status: milestone.milestone_status }))}

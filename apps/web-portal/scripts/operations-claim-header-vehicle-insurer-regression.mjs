@@ -53,12 +53,12 @@ assert.ok(actions.includes('update.eq("insurer_claim_no", claim.insurer_claim_no
 console.log("Operations Claim Journey header and completed claim number regression passed.");
 
 assert.match(button, /data-operations-claim-number-highlight=\{!accountId \? "true" : undefined\}/, "Only Operations gets the highlight");
-assert.match(button, /accountId \? "bg-white text-\[#174A87\] hover:bg-\[#EAF2FF\]" : "bg-\[#FFF1C2\]/, "Customer retains original colors");
+assert.match(button, /accountId \? "bg-white text-\[#174A87\] hover:bg-\[#EAF2FF\]" : "bg-\[#EAF2FF\]/, "Customer retains original colors");
 assert.match(button, /motion-safe:animate-\[claim-number-glow_2s_ease-in-out_3\]/, "Gentle bounded pulse does not move layout");
 assert.match(button, /motion-reduce:animate-none/);
 assert.match(button, /if \(saved\) return <span/, "After save remove highlighted trigger");
 
-assert.ok(button.includes("hover:bg-[#EAF2FF] hover:text-[#174A87] hover:ring-0 hover:shadow-none motion-safe:hover:animate-none"), "Restore original blue hover and suppress golden glow while hovered");
+assert.ok(button.includes("hover:bg-[#EAF2FF] hover:text-[#174A87] hover:ring-0 hover:shadow-none motion-safe:hover:animate-none"), "Restore original blue hover and suppress blue glow while hovered");
 const financialSummary = claimPage.slice(claimPage.indexOf('aria-label="Completed claim financial summary"'), claimPage.indexOf('<OperationsClaimStages'));
 assert.ok(financialSummary.indexOf(">100%</span>") < financialSummary.indexOf("Cover Dates"));
 assert.equal((financialSummary.match(/>100%<\/span>/g) || []).length, 1);
@@ -67,3 +67,12 @@ for (const name of ["renewal.png","policy-booked.png","claim-assessment.png"]) {
  assert.ok(financialSummary.includes(name));
  assert.ok(readFileSync(new URL("../public/assets/Custom-Icons/optimized-128/"+name,import.meta.url)).length > 0);
 }
+
+const billing = read("../components/claims/external-claim-bill-upload.tsx");
+assert.ok(billing.includes('mode === "operations" && compact'));
+assert.ok(billing.includes("data-operations-billing-category"));
+assert.ok(billing.includes("border-green-200 bg-green-50/75"));
+assert.ok(billing.includes("deleteVerifiedSpotSurveyDocument(claimId, deleteTarget.id)"));
+assert.ok(billing.includes('actionLabel="Replace" iconOnly'));
+assert.ok(claimPage.includes('{policyCopy.fileName || "Policy copy"}'));
+assert.ok(!button.includes("#FFF1C2") && !button.includes("251,191,36"));
