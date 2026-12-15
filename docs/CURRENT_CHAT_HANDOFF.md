@@ -1,4 +1,8 @@
+- **2026-12-15 — PR #5924 CI repair:** Update outdated completed-journey regression that required the removed viewport lock and nested scroll. Assert natural-height behavior and retain all other coverage. Synchronize concurrent mobile Add Vehicle changes. Fresh CI and authenticated viewport QA pending; no database or deployment changes.
+
 - **2026-12-15 — Completed Customer Claim Journey natural height — IMPLEMENTED:** removed viewport height lock and nested stage/nav vertical scroll containers; use shared outer-page scrolling and natural stage height, preserving widths, nine-stage navigation and existing content. CSS-only change plus regression; CI and authenticated visual verification pending. No database or deployment changes.
+
+- **2026-12-15 — Customer App Add Vehicle top-right RC hero:** IMPLEMENTED on `ui/customer-add-vehicle-rc-hero-20261215`. Existing RC field moved once into scrolling hero, image left and top-aligned RC Number, icon-free input and green Fetch right. No divider or static description; dynamic validation/status retained. Multi-account selector precedes lookup so account scope remains clear. Existing lookup, artwork, form/save and keyboard behavior unchanged. Canonical mobile regression extended; CI and installed-device QA UNVERIFIED. No DB, merge, OTA or native build authorized.
 
 - **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
 

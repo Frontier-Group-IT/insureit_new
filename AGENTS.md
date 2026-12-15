@@ -1,3 +1,5 @@
+- **2026-12-15 — Customer App Add Vehicle top-right RC hero:** IMPLEMENTED on `ui/customer-add-vehicle-rc-hero-20261215`. Existing RC field moved once into scrolling hero, image left and top-aligned RC Number, icon-free input and green Fetch right. No divider or static description; dynamic validation/status retained. Multi-account selector precedes lookup so account scope remains clear. Existing lookup, artwork, form/save and keyboard behavior unchanged. Canonical mobile regression extended; CI and installed-device QA UNVERIFIED. No DB, merge, OTA or native build authorized.
+
 - **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.
 
 - **2026-12-15 — PR #5920 CI repair:** Align all Customer shared claim headers with approved prefix precedence and preserve legacy fallback, update canonical policy source/driver regression, synchronize latest main. No claim classification, permission, database or deployment changes. Fresh CI and authenticated visual QA pending; merge authorized.
@@ -540,6 +542,8 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-15 — PR #5924 CI repair:** Update outdated completed-journey regression that required the removed viewport lock and nested scroll. Assert natural-height behavior and retain all other coverage. Synchronize concurrent mobile Add Vehicle changes. Fresh CI and authenticated viewport QA pending; no database or deployment changes.
 
 - **2026-12-15 — Completed Customer Claim Journey natural height — IMPLEMENTED:** removed viewport height lock and nested stage/nav vertical scroll containers; use shared outer-page scrolling and natural stage height, preserving widths, nine-stage navigation and existing content. CSS-only change plus regression; CI and authenticated visual verification pending. No database or deployment changes.
 
