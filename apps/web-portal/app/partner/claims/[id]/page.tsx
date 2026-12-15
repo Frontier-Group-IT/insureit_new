@@ -33,6 +33,7 @@ export default async function PartnerClaimDetailPage({
         </div>
         <div className="mt-[6px]">
           <OperationsClaimStages
+            completedInternalInjury={data.completedInternalInjury}
             claimId={data.claim.id}
             currentStatus={data.claim.current_status}
             insurerClaimNo={data.claim.insurer_claim_no}

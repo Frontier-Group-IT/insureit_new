@@ -1,8 +1,8 @@
 "use client";
-import { ClaimDriverInjurySummary } from "@/components/claim-driver-injury-strip";
+import { ClaimDriverInjurySummary, CompletedCustomerDriverInjurySummary } from "@/components/claim-driver-injury-strip";
 import Link from "next/link";
 import type { DriverInjury } from "@/lib/customer-spot-driver-injury";
-import { Check, Pencil } from "lucide-react";
+import { CalendarDays, Check, Clock, Pencil } from "lucide-react";
 import { INTERNAL_JOURNEY_STAGES } from "@insureit/claim-journey";
 import { CUSTOMER_EXTERNAL_STAGE_FIELDS } from "@/lib/customer-claim-stage-fields";
 import { CustomerClaimEvidenceWorkspace } from "./customer-claim-evidence-workspace";
@@ -97,6 +97,18 @@ export function CustomerInternalCompletedJourney({
           {stage.key === "spot_intimation" && !stageTwoLocked ? <Link href={`/customer/spot-intimation?account=${encodeURIComponent(accountId)}&id=${encodeURIComponent(claimId)}&mode=edit`} aria-label="Edit Spot Intimation" title="Edit Spot Intimation" className="ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-transparent text-[#17365D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155BAA]"><Pencil className="h-4 w-4" aria-hidden="true" /></Link> : null}
         </div>
         <div className={`space-y-3 border-t border-[#E5EBF4] px-4 py-3 ${allNineCompleted ? "customer-completed-claim-details" : ""}`}>
+          {allNineCompleted && stage.key === "spot_intimation" ? <section aria-label="Accident & Spot Intimation Details" className="min-w-0 rounded-xl border border-[#DCE5F1] bg-white">
+            <h3 className="border-b border-[#DCE5F1] px-3 py-2 text-[14px] font-semibold text-[#132D54]">Accident &amp; Spot Intimation Details</h3>
+            <div className="space-y-2 p-3">
+              <div className="grid min-w-0 gap-2 sm:grid-cols-2 min-[1440px]:grid-cols-[minmax(185px,1.3fr)_minmax(185px,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                {fields.map(([label,value],index) => <div key={label} className="min-w-0">
+                  <p className="mb-1 whitespace-nowrap text-[9px] font-semibold uppercase leading-4 text-[#174EA6]">{label}</p>
+                  {index < 2 ? <CompletedSpotDateTime value={index === 0 ? spot.accidentAt : spot.spotAt ?? details.spot_intimation_at} /> : <div className="flex min-h-[34px] items-center break-words rounded border border-[#CEDBEC] bg-white px-2 py-1 text-[12px] font-medium text-[#18345C]">{present(value) ? display(value) : "Not provided"}</div>}
+                </div>)}
+              </div>
+              {spot.injury ? <CompletedCustomerDriverInjurySummary injury={spot.injury} /> : null}
+            </div>
+          </section> : <>
           {stage.key === "spot_intimation" && spot.injury ? <ClaimDriverInjurySummary injury={spot.injury} /> : null}
           {fields.length || extra.length ? <div className="min-w-0">
             <div className={!allNineCompleted && stage.key === "work_approval" ? "min-w-0 overflow-x-auto" : "min-w-0"}>
@@ -108,11 +120,24 @@ export function CustomerInternalCompletedJourney({
             </div>
             </div>
           </div> : <p className="rounded-lg bg-[#F6F9FD] px-3 py-3 text-[12px] text-[#64748B]">No details recorded for this stage yet.</p>}
+          </>}
           {stage.key === "spot_intimation" && true ? <><CustomerClaimEvidenceWorkspace documents={spotDocuments} claimId={claimId} accountId={accountId} stage="spot_intimation" allowUpload={false} compactPairedLayout={allNineCompleted} reuploadDocumentType={reuploadStage === "spot_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "spot_intimation" ? reuploadRequestId : null} voiceNote={<CustomerClaimVoiceRecorder documents={spotDocuments} claimId={claimId} accountId={accountId} allowUpload={false} pairedLayout compactPairedLayout={allNineCompleted}/>}/></> : null}
           {stage.key === "claim_intimation" ? <CustomerClaimDocumentGroups documents={documents} claimId={claimId} accountId={accountId} stage="claim_intimation" allowUpload={false} reuploadDocumentType={reuploadStage === "claim_intimation" ? reuploadDocumentType : null} reuploadRequestId={reuploadStage === "claim_intimation" ? reuploadRequestId : null} /> : null}
         </div>
       </section>;
     })}
     </section>
+  </div>;
+}
+
+/** Read-only split display: format the original saved timestamp in IST, never reparse the display string. */
+function CompletedSpotDateTime({ value }: { value: unknown }) {
+  const date = present(value) ? new Date(String(value)) : null;
+  const valid = date !== null && !Number.isNaN(date.getTime());
+  const dateText = valid ? new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Kolkata", day:"2-digit", month:"2-digit", year:"numeric" }).format(date) : "—";
+  const timeText = valid ? new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Kolkata", hour:"2-digit", minute:"2-digit", hourCycle:"h23" }).format(date) : "—";
+  return <div className="grid h-[34px] min-w-0 grid-cols-[1.3fr_1fr] overflow-hidden rounded border border-[#CEDBEC] bg-white text-[11px] font-medium tabular-nums text-[#18345C]">
+    <span className="flex min-w-0 items-center justify-between gap-1 whitespace-nowrap px-1.5" aria-label={`Date: ${dateText}`}>{dateText}<CalendarDays aria-hidden="true" className="h-3 w-3 shrink-0 text-[#536782]"/></span>
+    <span className="flex min-w-0 items-center justify-between gap-1 whitespace-nowrap border-l border-[#CEDBEC] px-1.5" aria-label={`Time: ${timeText}`}>{timeText}<Clock aria-hidden="true" className="h-3 w-3 shrink-0 text-[#536782]"/></span>
   </div>;
 }

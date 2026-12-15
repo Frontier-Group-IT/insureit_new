@@ -71,3 +71,10 @@ const completedHeightCss = customerJourneyCss.slice(customerJourneyCss.indexOf("
 assert.match(completedHeightCss, /\.customer-completed-claim-body \{ flex:1 0 auto;/);
 assert.match(completedHeightCss, /\.customer-completed-claim-details \{ flex:1 0 auto; overflow:visible; \}/);
 assert.doesNotMatch(completedHeightCss, /overflow-y:auto|height:100dvh|grid-template-rows:minmax\(0,1fr\)|flex:1 1 0/, "No nested fixed-height stage scrolling");
+
+assert.match(completedInternalJourney,/allNineCompleted && stage.key === "spot_intimation" \? <section aria-label="Accident & Spot Intimation Details"[\s\S]*?fields.map[\s\S]*?<CompletedCustomerDriverInjurySummary injury=\{spot.injury\} \/>/);
+assert.match(completedInternalJourney,/stage.key === "spot_intimation" && spot.injury \? <ClaimDriverInjurySummary/);
+const completedInjurySource = readFileSync("components/claim-driver-injury-strip.tsx","utf8").split("export function CompletedCustomerDriverInjurySummary")[1];
+assert.match(completedInjurySource,/data-completed-customer-injury/);
+assert.match(completedInjurySource,/bg-white/);
+assert.doesNotMatch(completedInjurySource,/<input|<button|onClick|onChange/, "Completed customer injury summary is read-only");

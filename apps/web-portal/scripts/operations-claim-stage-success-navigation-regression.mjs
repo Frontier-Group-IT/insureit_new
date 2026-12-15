@@ -68,3 +68,8 @@ assert.match(claimPage,/Completed claim financial summary/);
 assert.match(stages,/operations-completed-sidebar/);
 assert.match(stages,/operations-completed-content/);
 assert.match(stages,/Stage \{selectedIndex \+ 1\} of 9 - Completed/);
+
+assert.match(stages,/completedInternalInjury=\{completedLayout \|\| completedInternalInjury\}/);
+assert.match(stages,/data-completed-internal-injury=\{completedInternalInjury \? "true" : undefined\}/);
+assert.match(partnerClaimOperations,/operationsClaimPdfReady\(claim.current_status, internalMilestones.data \?\? \[\], stageRows \?\? \[\]\)/);
+assert.match(fs.readFileSync("app/partner/claims/[id]/page.tsx","utf8"),/completedInternalInjury=\{data.completedInternalInjury\}/);
