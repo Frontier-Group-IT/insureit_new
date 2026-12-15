@@ -119,18 +119,3 @@
 .operations-completed-layout .operations-claim-motion-panel > :is(form,section,div.mt-3) { box-shadow:none; }
 .operations-completed-layout .operations-claim-motion-panel > :is(form,section):hover { box-shadow:none; }
 @media(min-width:1024px) { .operations-completed-layout { grid-template-columns:190px minmax(0,1fr); align-items:stretch; min-height:calc(100dvh - 285px); } .operations-completed-layout .operations-claim-motion-nav { grid-template-columns:minmax(0,1fr); } .operations-completed-content { display:flex; flex-direction:column; } .operations-completed-content > .operations-claim-motion-panel { flex:1; } }
-
-/* Completed Operations Stage 1: white injury strip matching the reference.
-   Keep the original conditional inputs and independent remarks save action. */
-.operations-completed-layout [data-driver-injury-fields] { background:#fff; border-color:#dce2ea; gap:12px; padding:8px 12px; }
-.operations-completed-layout [data-driver-injury-fields] > span[aria-hidden="true"] { border-color:#dce2ea; padding-right:12px; align-self:stretch; }
-.operations-completed-layout [data-driver-injury-fields] > span[aria-hidden="true"] > img { box-sizing:content-box; height:34px; width:auto; padding:4px; background:#fff; border:1px solid #dce2ea; border-radius:9px; }
-.operations-completed-layout [data-driver-injury-fields] > label { font-size:12px; font-weight:500; flex-shrink:0; }
-.operations-completed-layout [data-driver-injury-fields] input[type="checkbox"] { accent-color:#0759e8; }
-.operations-completed-layout [data-driver-injury-fields] > label + label { border-left:1px solid #dce2ea; padding-left:12px; }
-.operations-completed-layout [data-driver-injury-fields] > div { flex:1 1 280px; min-width:0; }
-.operations-completed-layout [data-driver-injury-fields] > div > div > div.relative { flex:1 1 auto; min-width:0; }
-.operations-completed-layout [data-driver-injury-fields] #spot-injury-remarks { border-color:#d2d8e0; border-radius:6px; }
-@media (min-width:1280px) {
-  .operations-completed-layout [data-driver-injury-fields] > div { border-left:1px solid #dce2ea; padding-left:12px; }
-}
