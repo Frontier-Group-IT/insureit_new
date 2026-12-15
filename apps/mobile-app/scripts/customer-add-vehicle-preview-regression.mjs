@@ -21,8 +21,8 @@ assert.match(artwork, /supabase\.auth\.onAuthStateChange/);
 assert.match(artwork, /data\.subscription\.unsubscribe\(\)/);
 assert.match(artwork, /clearTimeout\(retryTimer\.current\)/);
 assert.match(artwork, /latestToken\.current !== token/);
-assert.match(artwork, /const showFallback = !modelOnly && \(!loaded \|\| !useRemote\)/);
-assert.match(artwork, /\{showFallback \? <Image source=\{fallback\}/);
+assert.match(artwork, /const showFallback = !loaded \|\| !useRemote/);
+assert.match(artwork, /\{showFallback \? <CustomerVehicleFallbackArtwork vehicle=\{fallbackVehicle\}/);
 assert.match(page, /logo=\{getVehicleBrandLogoSource\(make\)\}/);
 assert.match(page, /logo=\{getInsurerLogoSource\(selectedInsurer\?\.name\)\}/);
 assert.match(page, /logo \? <Image source=\{logo\}[^\n]*: <MaterialCommunityIcons/);
@@ -121,3 +121,11 @@ assert.match(rcField, /fetched \? 'Fetched' : 'Fetch'/);
 assert.match(rcField, /disabled=\{disabled\} onPress=\{onFetch\}/);
 assert.match(page, /rcFetchButton: \{[^\n]*backgroundColor: '#12805C'/);
 console.log('Customer Add Vehicle top-right RC hero contract passed.');
+
+// Missing, loading, exhausted retry and disabled/stale previews must not go blank.
+const fallbackExpression = artwork.match(/const showFallback = ([^;]+);/);
+assert.ok(fallbackExpression);
+const fallbackVisible = new Function('loaded', 'useRemote', 'return ' + fallbackExpression[1]);
+for (const [loaded, remote, expected] of [[false,false,true],[false,true,true],[true,false,true],[true,true,false]]) assert.equal(fallbackVisible(loaded, remote), expected);
+assert.match(artwork, /make: enabled \? make : '', model: enabled \? model : ''/);
+console.log('Add Vehicle always-visible fallback and stale-identity guard passed.');

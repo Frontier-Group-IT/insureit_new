@@ -14,7 +14,7 @@ const operations = read('apps/web-portal/components/operations-vehicle-artwork.t
 assert.match(shared, /fitHero \? '&fit=hero' : '&fit=thumb'/, 'Mobile thumbnail artwork must request safely fitted images');
 assert.match(shared, /resizeMode="contain"/, 'Vehicle artwork must preserve aspect ratio');
 assert.match(shared, /attempt >= 2/, 'Remote image retries must be bounded');
-assert.match(shared, /source=\{useRemote \? source : fallback \?\? customerVehicleFallback\(vehicle\)\}/, 'Failed remote artwork must restore the bundled fallback');
+assert.match(shared, /category === 'tractor' \|\| category === 'neutral' \|\| !fallback \? <CustomerVehicleFallbackArtwork/, 'Failed remote artwork restores correct category fallback ahead of legacy caller artwork');
 assert.match(shared, /setAttempt\(0\)/, 'New authentication token resets image attempts');
 assert.match(shared, /latestToken\.current !== token/, 'Stale auth request callbacks are ignored');
 assert.match(shared, /clearTimeout\(timer\.current\)/, 'Pending retry is cancelled on unmount or token change');
@@ -63,3 +63,20 @@ assert.match(ios, /directionalLockEnabled/);
 assert.match(ios, /vehicles\.map\(vehicle => renderCard\(vehicle, vehicle\.id\)\)/);
 assert.doesNotMatch(ios, /scrollTo\(|useFrameCallback|requestAnimationFrame|Reanimated/);
 console.log('iOS native manual carousel touch-recovery contracts passed.');
+
+const classifierBody = shared.slice(shared.indexOf('  const type =', shared.indexOf('export function customerVehicleArtworkCategory')), shared.indexOf('\n}', shared.indexOf('export function customerVehicleArtworkCategory')));
+const classify = new Function('vehicle', classifierBody);
+for (const [vehicle, expected] of [
+ [{make:'TAFE', model:'7250', vehicle_type:'MISD'}, 'tractor'],
+ [{make:'Massey Ferguson', model:'241', vehicle_type:'MISD'}, 'tractor'],
+ [{make:'Swaraj', model:'744', vehicle_type:'CPM'}, 'tractor'],
+ [{make:'Mahindra', model:'575 DI', vehicle_type:'MISD'}, 'tractor'],
+ [{make:'Mahindra', model:'Bolero', vehicle_type:'PCP'}, 'car'],
+ [{make:'JCB', model:'3DX', vehicle_type:'MISD'}, 'construction'],
+ [{make:'Tata', model:'tractor truck', vehicle_type:'GCV'}, 'truck'],
+ [{make:'Unknown', model:'Unknown', vehicle_type:'MISD'}, 'neutral'],
+ [{make:'Suzuki', model:'Access 125', vehicle_type:'TWP'}, 'bike'],
+ [{vehicle_type:'PCV'}, 'bus'], [{}, 'car']
+]) assert.equal(classify(vehicle), expected, JSON.stringify(vehicle));
+assert.match(shared, /<SvgXml xml=\{category === 'tractor' \? tractorArtwork : neutralArtwork\}/);
+console.log('Customer tractor, construction and neutral fallback classification passed.');
