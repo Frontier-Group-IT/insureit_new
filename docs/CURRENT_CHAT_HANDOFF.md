@@ -1,3 +1,5 @@
+- **2026-12-15 — Completed Customer Claim Journey natural height — IMPLEMENTED:** removed viewport height lock and nested stage/nav vertical scroll containers; use shared outer-page scrolling and natural stage height, preserving widths, nine-stage navigation and existing content. CSS-only change plus regression; CI and authenticated visual verification pending. No database or deployment changes.
+
 - **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
 
 - **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.

@@ -97,29 +97,21 @@
 .customer-claim-ref-page .customer-claim-ref-journey .customer-claim-motion-active { animation:customerClaimStepGlow 3s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce) { .customer-claim-ref-page .customer-claim-ref-journey .customer-claim-motion-active {animation:none;} }
 
-/* Fully completed internal claim only: the existing shell determines available
-   height. Fields keep their natural size; long evidence scrolls in the panel.
-   Short/mobile viewports retain ordinary page scrolling. */
+/* Fully completed internal claims use the shared natural-height page flow.
+   The surrounding panels fill spare viewport height but never cap the stage content.
+   Long evidence uses ordinary outer-page scrolling, not nested vertical scrollbars. */
 .customer-completed-claim-page { display:flex; flex-direction:column; gap:12px; min-width:0; }
 .customer-completed-claim-page > :not(.customer-completed-claim-body) { flex:0 0 auto; }
 .customer-completed-claim-body { flex:1 0 auto; min-width:0; align-items:stretch; }
-@media (min-width:1024px) and (min-height:650px) {
-  .customer-compact .customer-navigation-content:has(.customer-completed-claim-page) { height:100dvh; }
-  .customer-compact .customer-viewport-main:has(.customer-completed-claim-page),
-  .customer-compact .customer-viewport-content:has(.customer-completed-claim-page),
-  .customer-compact .customer-viewport-content > .customer-completed-claim-page {
-    flex:1 1 0; min-height:0;
-  }
-  .customer-completed-claim-page { overflow-y:auto; }
-  .customer-completed-claim-page > [aria-label="Claim document re-upload requests"] { position:relative; top:auto; }
-  .customer-completed-claim-body { flex:1 1 0; min-height:240px; grid-template-rows:minmax(0,1fr); }
-  .customer-completed-claim-nav { min-height:0; overflow-y:auto; align-self:stretch; }
+@media (min-width:1024px) {
+  .customer-completed-claim-body { grid-template-rows:auto; }
+  .customer-completed-claim-nav { align-self:stretch; }
   .customer-completed-claim-panel, .customer-completed-claim-stage {
-    display:flex; flex-direction:column; min-height:0;
+    display:flex; flex-direction:column;
   }
-  .customer-completed-claim-stage { flex:1 1 0; }
+  .customer-completed-claim-stage { flex:1 0 auto; }
   .customer-completed-claim-stage > :first-child { flex:0 0 auto; }
-  .customer-completed-claim-details { flex:1 1 0; min-height:0; overflow-y:auto; }
+  .customer-completed-claim-details { flex:1 0 auto; overflow:visible; }
 }
 
 /* Approved completed internal header: reuse original icon sources and scoped links. */
