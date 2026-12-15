@@ -24,3 +24,6 @@ const stagePage = readFileSync(new URL("../app/customer/(protected)/claims/[id]/
 const detailPage = readFileSync(new URL("../app/customer/(protected)/claims/[id]/page.tsx", import.meta.url), "utf8");
 assert.equal((stagePage.match(/lossDate:claim\.accident_at/g) || []).length, 2);
 assert.match(detailPage, /lossDate:claim\.accident_at/);
+
+const spotPage = readFileSync(new URL("../app/customer/(protected)/spot-intimation/page.tsx", import.meta.url), "utf8");
+assert.match(spotPage, /lossDate:claim\.accident_at/);
