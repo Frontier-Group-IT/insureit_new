@@ -10,12 +10,13 @@ for (const source of [page, spotPage, detailPage]) assert.match(source, sourceRu
 assert.match(spotPage, /insurer:claim\.insurer_name,policySource\}/, "Spot header uses resolved source");
 assert.doesNotMatch(spotPage, /policySource:claim\.policy_service_source==="sibl"/, "Do not revert to nullable source-only check");
 
-assert.ok(page.includes('driverName:descriptionDriverName||(typeof spotDetails?.driver_name'));
-assert.ok(page.includes('driverNumber:descriptionDriverNumber||(typeof spotDetails?.driver_phone'));
-assert.ok(page.includes('["Driver Name",descriptionDriverName||milestone?.details?.driver_name]'));
-assert.ok(page.includes('["Driver Number",descriptionDriverNumber||milestone?.details?.driver_phone]'));
+assert.ok(page.includes('driverName:(preferCustomerSpot && descriptionDriverName)||(typeof spotDetails?.driver_name'));
+assert.ok(page.includes('driverNumber:(preferCustomerSpot && descriptionDriverNumber)||(typeof spotDetails?.driver_phone'));
+assert.ok(page.includes('["Driver Name",preferCustomerSpot?descriptionDriverName||milestone?.details?.driver_name:milestone?.details?.driver_name||descriptionDriverName]'));
+assert.ok(page.includes('["Driver Number",preferCustomerSpot?descriptionDriverNumber||milestone?.details?.driver_phone:milestone?.details?.driver_phone||descriptionDriverNumber]'));
+assert.ok(page.includes('const preferCustomerSpot=external && claim.claim_service_mode==="self_managed"'), "Internal and broker-managed claim display retain milestone priority.");
 const description = "Driver: AKAKSDLK\nDriver phone: 9897685978";
 assert.equal(description.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim(), "AKAKSDLK");
 assert.equal(description.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim(), "9897685978");
-assert.ok(page.includes("const injury=external?readDriverInjury(claim.customer_driver_injury,spotDetails)"), "Self-managed customer injury corrections take precedence over older milestone snapshots.");
+assert.ok(page.includes("const injury=preferCustomerSpot?readDriverInjury(claim.customer_driver_injury,spotDetails)"), "Self-managed customer injury corrections take precedence over older milestone snapshots.");
 console.log("Customer claim source and driver fallback regression passed");

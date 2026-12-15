@@ -60,7 +60,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   const descriptionDriverName=description.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim()||null;
   const descriptionDriverNumber=description.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim()||null;
   const spotDetails=milestones.find(item=>item.milestone_key==="spot_intimation")?.details;
-  const injury=external?readDriverInjury(claim.customer_driver_injury,spotDetails):readDriverInjury(spotDetails,claim.customer_driver_injury);
+  const preferCustomerSpot=external && claim.claim_service_mode==="self_managed";
+  const injury=preferCustomerSpot?readDriverInjury(claim.customer_driver_injury,spotDetails):readDriverInjury(spotDetails,claim.customer_driver_injury);
 
   if (selected.key==="spot_intimation" && claim.current_status==="Draft") {
     redirect("/customer/spot-intimation?account="+encodeURIComponent(account.id)+"&id="+encodeURIComponent(claim.id));
@@ -192,8 +193,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         spot={{
           accidentAt:claim.accident_at,
           spotAt:claim.spot_intimation_at,
-          driverName:descriptionDriverName||(typeof spotDetails?.driver_name==="string"&&spotDetails.driver_name.trim())||null,
-          driverNumber:descriptionDriverNumber||(typeof spotDetails?.driver_phone==="string"&&spotDetails.driver_phone.trim())||null,
+          driverName:(preferCustomerSpot && descriptionDriverName)||(typeof spotDetails?.driver_name==="string"&&spotDetails.driver_name.trim())||descriptionDriverName||null,
+          driverNumber:(preferCustomerSpot && descriptionDriverNumber)||(typeof spotDetails?.driver_phone==="string"&&spotDetails.driver_phone.trim())||descriptionDriverNumber||null,
           location:claim.accident_location,
           injury,
         }}
@@ -229,8 +230,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
           {([
             ["Accident Date & Time",claim.accident_at],
             ["Spot Intimation Date & Time",claim.spot_intimation_at||(typeof milestone?.details?.spot_intimation_at==="string"?milestone.details.spot_intimation_at:null)],
-            ["Driver Name",descriptionDriverName||milestone?.details?.driver_name],
-            ["Driver Number",descriptionDriverNumber||milestone?.details?.driver_phone],
+            ["Driver Name",preferCustomerSpot?descriptionDriverName||milestone?.details?.driver_name:milestone?.details?.driver_name||descriptionDriverName],
+            ["Driver Number",preferCustomerSpot?descriptionDriverNumber||milestone?.details?.driver_phone:milestone?.details?.driver_phone||descriptionDriverNumber],
             ["Location",claim.accident_location||milestone?.details?.location],
           ] as Array<[string,unknown]>).map(([label,value])=>{
             const isDateTime=label==="Accident Date & Time"||label==="Spot Intimation Date & Time";
