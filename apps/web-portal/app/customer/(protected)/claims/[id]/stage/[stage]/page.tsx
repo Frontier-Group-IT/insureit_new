@@ -71,6 +71,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   // Completed external claims share the read-only dashboard; explicit edit and re-upload retain their existing workflow.
   const completedInternalStages = !external ? (internal_projection?.completedStageCount ?? 0) : 0;
   const completedExternalJourney = external && projection?.completed === true && INTERNAL_JOURNEY_STAGES.every(stage => projection.stages.some(item => item.key === stage.key && item.completed));
+  const canAddCompletedExternalClaimNumber = completedExternalJourney && claim.claim_service_mode === "self_managed" && !claim.insurer_claim_no?.trim() && milestones.some(item => item.milestone_key === "claim_intimation" && ["completed", "not_applicable"].includes(item.milestone_status));
   if ((!external && completedInternalStages > 0) || (completedExternalJourney && q.mode !== "edit" && !selectedRequest)) {
     const completedJourneyStages = completedExternalJourney ? INTERNAL_JOURNEY_STAGES.length : completedInternalStages;
     const allNineCompleted = completedJourneyStages === INTERNAL_JOURNEY_STAGES.length;
@@ -86,6 +87,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         currentKey={INTERNAL_JOURNEY_STAGES[currentIndex]?.key || "spot_intimation"}
         completedKeys={INTERNAL_JOURNEY_STAGES.slice(0,completedJourneyStages).map(stage=>stage.key)}
         hideStageNav
+        externalClaimNumber={completedExternalJourney ? { value: claim.insurer_claim_no?.trim() || null, canAdd: canAddCompletedExternalClaimNumber } : undefined}
         completedFinancialSummary={allNineCompleted ? { estimate: milestoneAmount("claim_intimation", "estimate_amount"), claimNumber: claim.insurer_claim_no?.trim() || null, bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount"), policyCopy: policyCopy ? { fileName: policyCopy.file_name } : null } : undefined}
         claimSummary={{
           controlNo:claim.claim_no,
