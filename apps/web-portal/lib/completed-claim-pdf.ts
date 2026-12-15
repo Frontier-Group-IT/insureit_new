@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { COMPLETED_CLAIM_PDF_LOGO } from "./completed-claim-pdf-logo";
 
 export type CompletedClaimPdfData = {
   claim_no: string | null;
@@ -23,6 +24,325 @@ export type CompletedClaimPdfDocument = {
   document_type: string | null;
 };
 
+type Cell = { label: string; value: unknown; key?: string };
+type Section = { title: string; rows: Cell[][] };
+type FormattedCell = { text: string; currency: boolean; verify: boolean };
+
+const contactKeys = new Set(["contact_number", "contact_phone", "contact_person_name", "contact_person", "driver_phone", "surveyor_phone"]);
+const datePattern = /^(?:\d{4}-\d{2}-\d{2}(?:[T ].*)?|\d{2}[-/]\d{2}[-/]\d{4})$/;
+const moneyPattern = /(?:^|_)(?:amount|premium|cost)$/;
+const amountFormatter = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Format only the presentation. Never repair or reinterpret a stored contact value. */
+export function formatCompletedClaimPdfCell(key: string, value: unknown): FormattedCell {
+  const raw = value == null ? "" : String(value).trim();
+  const plain = (text: string, verify = false): FormattedCell => ({ text, currency: false, verify });
+  if (!raw) return plain("Not recorded");
+  if (contactKeys.has(key)) return plain(datePattern.test(raw) ? raw + " (verify)" : raw, datePattern.test(raw));
+  if (typeof value === "boolean" || /^(yes|no)$/i.test(raw)) return plain(value === true || /^yes$/i.test(raw) ? "Yes" : "No");
+  if (moneyPattern.test(key)) {
+    const numeric = raw.replace(/^(?:INR|Rs\.?|₹)\s*/i, "");
+    if (/^[+-]?\d+(?:,\d+)*(?:\.\d+)?$/.test(numeric)) {
+      const amount = Number(numeric.replace(/,/g, ""));
+      if (Number.isFinite(amount)) return { text: amountFormatter.format(amount), currency: true, verify: false };
+    }
+  }
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/);
+  if (iso) {
+    const [, year, month, day, hour, minute] = iso;
+    const date = day + "/" + month + "/" + year;
+    // Preserve the saved date and clock used by the previous claim PDF; no timezone reinterpretation.
+    if (hour !== undefined && minute !== undefined && Number(hour) < 24 && Number(minute) < 60) {
+      const h = Number(hour);
+      return plain(date + ", " + String(h % 12 || 12).padStart(2, "0") + ":" + minute + (h < 12 ? " AM" : " PM"));
+    }
+    return plain(date);
+  }
+  if (/^\d{2}-\d{2}-\d{4}$/.test(raw)) return plain(raw.replace(/-/g, "/"));
+  return plain(raw);
+}
+
+const fieldLabels: Record<string, string> = {
+  driver_phone: "Driver Phone",
+  contact_person_name: "Contact Person Name",
+  contact_person: "Contact Person",
+  contact_number: "Contact Number",
+  contact_phone: "Contact Phone",
+  dealership_location: "Dealership Location",
+  ri_status: "RI Status",
+  ri_required: "RI Required",
+  ri_requested_date: "RI Requested Date",
+  ri_done_date: "RI Done Date",
+  do_date: "DO Date",
+  do_amount: "DO Amount",
+  depreciation_slip_submitted: "Depreciation Slip Submitted",
+  satisfaction_voucher_submitted: "Satisfaction Voucher Submitted",
+  documents_submit_date: "Documents Submit Date",
+};
+
+const fieldGroups = [
+  { title: "Driver Particulars", keys: ["driver_name", "driver_phone", "driver_injured", "driver_deceased", "driver_injury_remarks"] },
+  { title: "Workshop & Surveyor Details", keys: ["dealership_name", "dealership_location", "contact_person_name", "contact_person", "contact_number", "contact_phone", "surveyor_name", "surveyor_phone", "surveyor_email", "gate_in_date", "spot_survey_done_date"] },
+  { title: "Assessment & Repair Details", keys: ["estimate_amount", "assessment_received", "claim_intimation_date", "approval_received_date", "ri_required", "ri_status", "ri_requested_date", "ri_done_date", "repair_complete_date", "vehicle_received", "vehicle_received_date"] },
+  { title: "Billing & Settlement Details", keys: ["cashless", "bill_date", "bill_amount", "do_amount", "do_date", "documents_submit_date", "payment_received_date", "payment_received_amount", "depreciation_submitted", "depreciation_slip_submitted", "satisfaction_submitted", "satisfaction_voucher_submitted"] },
+];
+
+function cellRows(cells: Cell[]): Cell[][] {
+  const rows: Cell[][] = [];
+  for (let index = 0; index < cells.length; index += 2) rows.push(cells.slice(index, index + 2));
+  return rows;
+}
+
+/** Build a print-oriented schedule from the same authorized data as the old renderer. */
+export async function buildCompletedClaimPdf(
+  claim: CompletedClaimPdfData,
+  milestones: CompletedClaimPdfMilestone[],
+  documents: CompletedClaimPdfDocument[],
+): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle("Motor Insurance Claim Form");
+  pdf.setAuthor("INSUREIT");
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const logo = await pdf.embedPng(COMPLETED_CLAIM_PDF_LOGO);
+  const pageWidth = 595.28, pageHeight = 841.89, margin = 34;
+  const innerWidth = pageWidth - 2 * margin;
+  const labelWidth = 117; // Same x-boundaries for single-value and paired rows.
+  const ink = rgb(.11, .16, .24), navy = rgb(16 / 255, 41 / 255, 79 / 255);
+  const rule = rgb(.74, .78, .83), shade = rgb(.945, .957, .976), muted = rgb(.35, .40, .48);
+  const lineHeight = 10, minRowHeight = 18, rowPadding = 7;
+  const labelSize = 7.6, valueSize = 8.3, bandHeight = 16, sectionGap = 4, bodyBottom = 48;
+  const white = rgb(1, 1, 1);
+  const glyphs = new Map<string, string>();
+
+  // Standard PDF fonts support WinAnsi. Preserve supported characters (including
+  // accented Latin names), normalize whitespace, and visibly mark unsupported glyphs.
+  // Currency uses a drawn rupee glyph below, avoiding a new font dependency.
+  const safe = (value: unknown): string => {
+    const raw = String(value == null || value === "" ? "Not recorded" : value)
+      .replace(/\s+/g, " ").trim();
+    const limited = raw.length > 1400 ? raw.slice(0, 1397) + "..." : raw;
+    return Array.from(limited).map(char => {
+      if (glyphs.has(char)) return glyphs.get(char)!;
+      let supported = char;
+      try { font.encodeText(char); bold.encodeText(char); } catch { supported = "?"; }
+      glyphs.set(char, supported);
+      return supported;
+    }).join("") || "Not recorded";
+  };
+
+  const wrap = (raw: unknown, maxWidth: number, size: number, face: PDFFont): string[] => {
+    const words = safe(raw).split(" ");
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const trial = line ? line + " " + word : word;
+      if (face.widthOfTextAtSize(trial, size) <= maxWidth) { line = trial; continue; }
+      if (line) { lines.push(line); line = ""; }
+      let fragment = "";
+      for (const char of word) {
+        if (fragment && face.widthOfTextAtSize(fragment + char, size) > maxWidth) {
+          lines.push(fragment);
+          fragment = char;
+        } else fragment += char;
+      }
+      line = fragment;
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  };
+
+  const human = (key: string) => key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()).replace(/\bDo\b/g, "DO").replace(/\bRi\b/g, "RI");
+  const excluded = new Set(["external_policy_id", "insurance_company_id", "insurer_id", "policy_id", "claim_id", "customer_id", "account_id", "user_id", "recorded_by", "created_by", "updated_by", "spot_intimation_at", "accident_at", "incident_at", "accident_location", "location", "policy_no", "policy_number", "vehicle_no", "registration_no"]);
+  const seen = new Set<string>();
+  const displayEntries: Cell[] = milestones.flatMap(m => Object.entries(m.details || {}).filter(([key, value]) => {
+    const lower = key.toLowerCase();
+    if (excluded.has(lower) || lower.endsWith("_id") || lower.endsWith("_uuid") || value === null || value === "") return false;
+    if (!["string", "number", "boolean"].includes(typeof value)) return false;
+    if (seen.has(lower)) return false;
+    seen.add(lower);
+    return true;
+  }).map(([key, value]) => ({ key: key.toLowerCase(), label: fieldLabels[key.toLowerCase()] ?? human(key), value })));
+
+  const sections: Section[] = [
+    { title: "Claim & Policy Details", rows: [
+      [{ label: "Claim Type", value: claim.policy_service_source === "external" || Boolean(claim.external_policy_id) ? "External" : "Internal" }, { label: "Insurer Claim No.", value: claim.insurer_claim_no }],
+      [{ label: "Insurance Company", value: claim.insurer_name }],
+      [{ label: "Policy Number", value: claim.policy_no }],
+    ] },
+    { title: "Vehicle Particulars", rows: [
+      [{ label: "Registration No.", value: claim.vehicle_no }, { label: "Vehicle Make", value: claim.vehicle_make }],
+      [{ label: "Vehicle Model", value: claim.vehicle_model }],
+    ] },
+    { title: "Accident Particulars", rows: [
+      [{ label: "Accident Date / Time", value: claim.accident_at, key: "accident_at" }, { label: "Spot Intimation", value: claim.spot_intimation_at, key: "spot_intimation_at" }],
+      [{ label: "Accident Location", value: claim.accident_location }],
+    ] },
+  ];
+  const groupedKeys = new Set<string>();
+  for (const group of fieldGroups) {
+    const entries = group.keys.flatMap(key => displayEntries.filter(cell => cell.key === key));
+    for (const entry of entries) if (entry.key) groupedKeys.add(entry.key);
+    if (entries.length) sections.push({ title: group.title, rows: cellRows(entries) });
+  }
+  // Retain every previously eligible field, even if it is not yet categorized.
+  const remaining = displayEntries.filter(entry => !groupedKeys.has(entry.key ?? ""));
+  if (remaining.length) sections.push({ title: "Other Recorded Particulars", rows: cellRows(remaining) });
+  const documentCounts = new Map<string, number>();
+  for (const doc of documents) {
+    const label = doc.document_type || "Other Document";
+    documentCounts.set(label, (documentCounts.get(label) || 0) + 1);
+  }
+  const documentOrder = ["rc copy", "insurance copy", "final workshop bill", "accident photo", "accident video", "incident voice note", "other document"];
+  const rank = (name: string) => {
+    const index = documentOrder.indexOf(name.toLowerCase());
+    return index < 0 ? documentOrder.length : index;
+  };
+  const documentCells = [...documentCounts.entries()].sort(([a], [b]) => rank(a) - rank(b))
+    .map(([label, count]) => ({ label, value: count + " uploaded" }));
+  sections.push({ title: "Documents Submitted", rows: documentCells.length ? cellRows(documentCells) : [[{ label: "Documents", value: "No documents recorded" }]] });
+  const hasVerify = displayEntries.some(cell => formatCompletedClaimPdfCell(cell.key ?? "", cell.value).verify);
+
+  let page = pdf.addPage([pageWidth, pageHeight]);
+  let y = pageHeight - margin;
+  let freshBodyTop = y;
+  const rightText = (text: string, right: number, baseline: number, size: number, face: PDFFont, color = navy) => {
+    page.drawText(text, { x: right - face.widthOfTextAtSize(text, size), y: baseline, size, font: face, color });
+  };
+
+  const header = () => {
+    page.drawImage(logo, { x: margin - 2, y: y - 48, width: 49, height: 49 });
+    page.drawText("insureit", { x: margin + 49, y: y - 23, size: 20, font: bold, color: navy });
+    page.drawText("YOUR SAFETY, OUR PROMISE", { x: margin + 49, y: y - 34, size: 5.7, font: bold, color: navy });
+    rightText("MOTOR INSURANCE CLAIM FORM", pageWidth - margin, y - 20, 12, bold);
+    rightText("Claim particulars | Customer copy", pageWidth - margin, y - 33, 8, font, muted);
+    y -= 51;
+    page.drawLine({ start: { x: margin, y }, end: { x: pageWidth - margin, y }, thickness: 1.3, color: navy });
+    y -= 11;
+    page.drawText("CLAIM CONTROL NO.", { x: margin, y, size: 6.7, font: bold, color: muted });
+    rightText("CLAIM STATUS", pageWidth - margin, y, 6.7, bold, muted);
+    y -= 12;
+    const controlLines = wrap(claim.claim_no, innerWidth / 2 - 8, 11, bold);
+    const statusLines = wrap(claim.current_status, innerWidth / 2 - 8, 10, bold);
+    controlLines.forEach((line, index) => page.drawText(line, { x: margin, y: y - index * 12, size: 11, font: bold, color: navy }));
+    statusLines.forEach((line, index) => rightText(line, pageWidth - margin, y - index * 12, 10, bold));
+    y -= 5 + (Math.max(controlLines.length, statusLines.length) - 1) * 12;
+  };
+  header();
+  freshBodyTop = y;
+  const nextPage = () => {
+    page = pdf.addPage([pageWidth, pageHeight]);
+    y = pageHeight - margin;
+    header();
+  };
+
+  const drawBand = (title: string) => {
+    page.drawRectangle({ x: margin, y: y - bandHeight, width: innerWidth, height: bandHeight, color: navy });
+    page.drawText(title.toUpperCase(), { x: margin + 7, y: y - 11, size: 8, font: bold, color: white });
+    y -= bandHeight;
+  };
+  const rowHeight = (lines: number) => Math.max(minRowHeight, rowPadding + lines * lineHeight);
+  const prepare = (cells: Cell[]) => {
+    const cellWidth = innerWidth / cells.length;
+    return cells.map(cell => {
+      const formatted = formatCompletedClaimPdfCell(cell.key ?? "", cell.value);
+      return {
+        cell,
+        label: wrap(cell.label, labelWidth - 12, labelSize, bold),
+        value: wrap(formatted.text, cellWidth - labelWidth - 12 - (formatted.currency ? 8 : 0), valueSize, font),
+        currency: formatted.currency,
+      };
+    });
+  };
+  type Prepared = ReturnType<typeof prepare>;
+
+  // Draw the rupee glyph as a vector so StandardFonts never try to encode U+20B9.
+  const drawRupee = (x: number, baseline: number) => {
+    page.drawSvgPath("M 0 0 H 7 M 0 2.1 H 7 M 1 0 C 6.2 0 6.2 4.5 1 4.5 L 0.6 4.5 L 6.2 9", {
+      x, y: baseline + 7, scale: .8, borderWidth: .75, borderColor: ink,
+    });
+  };
+
+  const drawRow = (pairs: Prepared, offset: number, count: number) => {
+    const width = innerWidth / pairs.length;
+    const height = rowHeight(count);
+    const bottom = y - height;
+    for (let index = 0; index < pairs.length; index++) {
+      const left = margin + index * width;
+      page.drawRectangle({ x: left, y: bottom, width: labelWidth, height, color: shade });
+    }
+    // Draw all rules after fills so the continuous grid is never obscured.
+    page.drawRectangle({ x: margin, y: bottom, width: innerWidth, height, borderWidth: .45, borderColor: rule });
+    for (let index = 0; index < pairs.length; index++) {
+      const left = margin + index * width;
+      if (index) page.drawLine({ start: { x: left, y: bottom }, end: { x: left, y }, thickness: .45, color: rule });
+      page.drawLine({ start: { x: left + labelWidth, y: bottom }, end: { x: left + labelWidth, y }, thickness: .45, color: rule });
+      const pair = pairs[index];
+      let labels = pair.label.slice(offset, offset + count);
+      const values = pair.value.slice(offset, offset + count);
+      if (offset && !labels.length && values.length) labels = wrap(pair.cell.label + " (cont.)", labelWidth - 12, labelSize, bold).slice(0, count);
+      const labelBaseline = y - (height - labels.length * lineHeight) / 2 - labelSize;
+      const valueBaseline = y - (height - values.length * lineHeight) / 2 - valueSize;
+      labels.forEach((text, line) => page.drawText(text, { x: left + 6, y: labelBaseline - line * lineHeight, size: labelSize, font: bold, color: navy }));
+      values.forEach((text, line) => {
+        const x = left + labelWidth + 6;
+        const baseline = valueBaseline - line * lineHeight;
+        if (pair.currency && offset === 0 && line === 0) drawRupee(x, baseline);
+        page.drawText(text, { x: x + (pair.currency ? 8 : 0), y: baseline, size: valueSize, font, color: ink });
+      });
+    }
+    y = bottom;
+  };
+
+  const totalLines = (pairs: Prepared) => Math.max(1, ...pairs.map(pair => Math.max(pair.label.length, pair.value.length)));
+  const maxFreshRow = freshBodyTop - sectionGap - bandHeight - bodyBottom;
+  sections.forEach((section, index) => {
+    const title = String(index + 1).padStart(2, "0") + "  " + section.title;
+    const rows = section.rows.map(prepare);
+    if (!rows.length) return;
+    const firstHeight = rowHeight(totalLines(rows[0]));
+    // Reserve the heading and the first row together; oversized rows split across pages.
+    if (y - sectionGap - bandHeight - (firstHeight <= maxFreshRow ? firstHeight : minRowHeight) < bodyBottom) nextPage();
+    y -= sectionGap;
+    drawBand(title);
+    const continuation = () => {
+      nextPage();
+      y -= sectionGap;
+      drawBand(title + " (continued)");
+    };
+    rows.forEach(pairs => {
+      const lines = totalLines(pairs);
+      const height = rowHeight(lines);
+      if (height > y - bodyBottom && height <= maxFreshRow) continuation();
+      let offset = 0;
+      while (offset < lines) {
+        if (y - bodyBottom < minRowHeight) continuation();
+        const availableLines = Math.max(1, Math.floor((y - bodyBottom - rowPadding) / lineHeight));
+        const count = Math.min(lines - offset, availableLines);
+        drawRow(pairs, offset, count);
+        offset += count;
+        if (offset < lines) continuation();
+      }
+    });
+  });
+
+  const generation = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(new Date());
+  const pages = pdf.getPages();
+  pages.forEach((current, index) => {
+    current.drawLine({ start: { x: margin, y: 39 }, end: { x: pageWidth - margin, y: 39 }, thickness: .7, color: navy });
+    current.drawText("INSUREIT | System-generated claim information | Amounts in INR", { x: margin, y: 29, size: 6.8, font, color: muted });
+    if (hasVerify) current.drawText("Fields marked (verify) require checking against the original claim record.", { x: margin, y: 19, size: 6.8, font, color: muted });
+    const generated = "Generated: " + generation + " IST";
+    current.drawText(generated, { x: margin, y: 9, size: 6.6, font, color: muted });
+    const number = "Page " + (index + 1) + " of " + pages.length;
+    current.drawText(number, { x: pageWidth - margin - font.widthOfTextAtSize(number, 7), y: 9, size: 7, font, color: muted });
+  });
+  return pdf.save();
+}
+
 /** Shared final Claim Form renderer for authorized Customer and Operations routes.
  * Never expose this directly: each route must authorize the claim and confirm nine stages.
  */
@@ -32,152 +352,10 @@ export async function renderCompletedClaimPdf(
   documents: CompletedClaimPdfDocument[],
   preview: boolean,
 ): Promise<NextResponse> {
-    const pdf=await PDFDocument.create();
-    const font=await pdf.embedFont(StandardFonts.Helvetica);
-    const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
-    const pageWidth=595.28,pageHeight=841.89,margin=26;
-    const innerWidth=pageWidth-2*margin;
-    const ink=rgb(.11,.14,.19), navy=rgb(.06,.17,.35), rule=rgb(.47,.51,.57);
-    const shade=rgb(.92,.94,.97);
-    let page=pdf.addPage([pageWidth,pageHeight]);
-    let y=pageHeight-margin;
-    const display=(value:unknown):unknown=>{
-      if(typeof value==="boolean")return value?"Yes":"No";
-      if(typeof value!=="string")return value;
-      const raw=value.trim();
-      if(/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(raw)){
-        const date=raw.slice(0,10);
-        const [year,month,day]=date.split("-");
-        // Display the saved calendar date without timezone conversion.
-        if(raw.length===10)return `${day}-${month}-${year}`;
-        const clock=raw.match(/T(\d{2}:\d{2})/);
-        return clock?`${day}-${month}-${year} ${clock[1]}`:`${day}-${month}-${year}`;
-      }
-      return raw;
-    };
-    const safe=(value:unknown):string=>String(value==null||value===""?"Not recorded":display(value))
-      .replace(/[^\x20-\x7E]/g," ").replace(/\s+/g," ").trim().slice(0,1400);
-    const wrap=(raw:unknown,maxWidth:number,size=8.2,face=font):string[]=>{
-      const words=safe(raw).split(" ");
-      const lines:string[]=[];
-      let line="";
-      for(const word of words){
-        const trial=line?line+" "+word:word;
-        if(face.widthOfTextAtSize(trial,size)<=maxWidth){line=trial;continue;}
-        if(line){lines.push(line);line="";}
-        // Extremely long policy numbers and file names must never overflow a cell.
-        let fragment="";
-        for(const char of word){
-          if(fragment&&face.widthOfTextAtSize(fragment+char,size)>maxWidth){
-            lines.push(fragment);fragment=char;
-          }else fragment+=char;
-        }
-        line=fragment;
-      }
-      if(line)lines.push(line);
-      return lines.length?lines:[""];
-    };
-    const footer=()=>{
-      const pageNo=pdf.getPageCount();
-      page.drawLine({start:{x:margin,y:25},end:{x:pageWidth-margin,y:25},thickness:.45,color:rule});
-      page.drawText("INSUREIT | System-generated claim information",{
-        x:margin,y:15,size:7,font,color:rule,
-      });
-      const number="Page "+pageNo;
-      page.drawText(number,{x:pageWidth-margin-font.widthOfTextAtSize(number,7),y:15,size:7,font,color:rule});
-    };
-    const nextPage=()=>{footer();page=pdf.addPage([pageWidth,pageHeight]);y=pageHeight-margin;};
-    const reserve=(needed:number)=>{if(y-needed<39)nextPage();};
-    const band=(label:string)=>{
-      reserve(21);
-      page.drawRectangle({x:margin,y:y-17,width:innerWidth,height:17,color:navy});
-      page.drawText(safe(label).toUpperCase(),{x:margin+7,y:y-12,size:8.5,font:bold,color:rgb(1,1,1)});
-      y-=17;
-    };
-    const row=(cells:{label:string;value:unknown}[])=>{
-      const cellWidth=innerWidth/cells.length;
-      const labelWidth=cells.length===1?110:Math.min(102,cellWidth*.42);
-      const pairs=cells.map(cell=>({
-        label:wrap(cell.label,labelWidth-10,7.5,bold),
-        value:wrap(cell.value,cellWidth-labelWidth-12,8.1,font),
-      }));
-      const lineCount=Math.max(1,...pairs.map(p=>Math.max(p.label.length,p.value.length)));
-      const rowHeight=Math.max(22,7+lineCount*10);
-      reserve(rowHeight);
-      const bottom=y-rowHeight;
-      page.drawRectangle({x:margin,y:bottom,width:innerWidth,height:rowHeight,borderColor:rule,borderWidth:.45});
-      cells.forEach((_,index)=>{
-        const left=margin+index*cellWidth;
-        if(index)page.drawLine({start:{x:left,y:bottom},end:{x:left,y},thickness:.45,color:rule});
-        page.drawRectangle({x:left,y:bottom,width:labelWidth,height:rowHeight,color:shade});
-        page.drawLine({start:{x:left+labelWidth,y:bottom},end:{x:left+labelWidth,y},thickness:.45,color:rule});
-        const pair=pairs[index];
-        pair.label.forEach((text,i)=>page.drawText(text,{x:left+5,y:y-12-i*10,size:7.5,font:bold,color:ink}));
-        pair.value.forEach((text,i)=>page.drawText(text,{x:left+labelWidth+6,y:y-12-i*10,size:8.1,font,color:ink}));
-      });
-      y=bottom;
-    };
-    const pair=(a:string,av:unknown,b:string,bv:unknown)=>row([{label:a,value:av},{label:b,value:bv}]);
-    const human=(key:string)=>key.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bDo\b/g,"DO").replace(/\bRi\b/g,"RI");
-    const excluded=new Set(["external_policy_id","insurance_company_id","insurer_id","policy_id","claim_id","customer_id","account_id","user_id","recorded_by","created_by","updated_by","spot_intimation_at","accident_at","incident_at","accident_location","location","policy_no","policy_number","vehicle_no","registration_no"]);
-    const seen=new Set<string>();
-    const displayEntries=milestones.flatMap(m=>Object.entries(m.details||{}).filter(([key,value])=>{
-      const lower=key.toLowerCase();
-      if(excluded.has(lower)||lower.endsWith("_id")||lower.endsWith("_uuid")||value===null||value==="")return false;
-      if(!["string","number","boolean"].includes(typeof value))return false;
-      // The same key can be repeated by historical milestone snapshots.
-      if(seen.has(lower))return false;
-      seen.add(lower);return true;
-    }).map(([key,value])=>({label:human(key),value})));
-    // Formal schedule-style header; no stage-by-stage chronology or decorative cards.
-    page.drawRectangle({x:margin,y:y-42,width:innerWidth,height:42,color:navy});
-    page.drawText("insureit",{x:margin+11,y:y-20,size:20,font:bold,color:rgb(1,1,1)});
-    page.drawText("YOUR SAFETY, OUR PROMISE",{x:margin+11,y:y-31,size:5.5,font:bold,color:rgb(.86,.9,.97)});
-    page.drawText("MOTOR INSURANCE CLAIM FORM",{x:margin+190,y:y-19,size:11,font:bold,color:rgb(1,1,1)});
-    page.drawText("Claim particulars | Customer copy",{x:margin+190,y:y-31,size:8,font,color:rgb(.86,.9,.97)});
-    y-=48;
-
-    band("Claim and Policy Details");
-    pair("Control No.",claim.claim_no,"Insurer Claim No.",claim.insurer_claim_no);
-    pair("Claim Type",(claim.policy_service_source === "external" || Boolean(claim.external_policy_id))?"External":"Internal","Claim Status",claim.current_status);
-    row([{label:"Insurance Company",value:claim.insurer_name}]);
-    row([{label:"Policy Number",value:claim.policy_no}]);
-
-    band("Vehicle Particulars");
-    pair("Registration No.",claim.vehicle_no,"Vehicle Make",claim.vehicle_make);
-    row([{label:"Model",value:claim.vehicle_model}]);
-
-    band("Accident and Claim Particulars");
-    pair("Accident Date / Time",claim.accident_at,"Spot Intimation",claim.spot_intimation_at);
-    row([{label:"Accident Location",value:claim.accident_location}]);
-
-    // Organize actual saved milestone fields in one compact set of particulars,
-    // without rendering each of the nine workflow stages as its own section.
-    const entries=displayEntries;
-    if(entries.length){
-      band("Additional Claim Particulars");
-      for(let index=0;index<entries.length;index+=2){
-        const current=entries[index],next=entries[index+1];
-        if(next)pair(current.label,current.value,next.label,next.value);
-        else row([current]);
-      }
-    }
-    band("Documents Submitted");
-    if(!documents.length)row([{label:"Documents",value:"No documents recorded"}]);
-    else{
-      const grouped=new Map<string,number>();
-      for(const doc of documents){
-        const label=doc.document_type||"Other Document";
-        grouped.set(label,(grouped.get(label)||0)+1);
-      }
-      const items=[...grouped.entries()].map(([label,count])=>({label,value:count+" uploaded"}));
-      for(let index=0;index<items.length;index+=2){
-        const first=items[index],second=items[index+1];
-        if(second)pair(first.label,first.value,second.label,second.value);
-        else row([first]);
-      }
-    }
-    footer();
-    const bytes=await pdf.save();
-    return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":preview ? 'inline; filename="claim-form.pdf"' : 'attachment; filename="claim-form.pdf"',"Cache-Control":"private, no-store"}});
+  const bytes = await buildCompletedClaimPdf(claim, milestones, documents);
+  return new NextResponse(new Uint8Array(bytes), { headers: {
+    "Content-Type": "application/pdf",
+    "Content-Disposition": preview ? 'inline; filename="claim-form.pdf"' : 'attachment; filename="claim-form.pdf"',
+    "Cache-Control": "private, no-store",
+  } });
 }
