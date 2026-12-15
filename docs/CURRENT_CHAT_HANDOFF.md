@@ -1,4 +1,8 @@
+- **2026-12-15 — PR #5920 CI repair:** Align all Customer shared claim headers with approved prefix precedence and preserve legacy fallback, update canonical policy source/driver regression, synchronize latest main. No claim classification, permission, database or deployment changes. Fresh CI and authenticated visual QA pending; merge authorized.
+
 - **2026-12-15 — Customer Claim Journey Policy Source prefix:** Display SIBL-prefixed control numbers as Sankalp Policy and EX-prefixed as External Policy, case-insensitive and whitespace-trimmed, overriding link metadata only for the header label. Unknown prefixes retain existing source/link fallback. Applies to both stage header paths including completed claims; no workflow, authorization, database, native or policy-number changes. Existing regression extended; isolated expression checks passed, canonical CI and authenticated visual QA pending. No merge or deployment authorized.
+
+- **2026-12-15 — Customer App Fleet Summary permanent placeholder:** IMPLEMENTED on `fix/customer-fleet-summary-placeholder-20261215`. Standard Customer Home FleetSnapshot always uses existing bundled `dashboard-fleet-hero.png`, regardless of vehicle count; My Vehicles retains fitted model artwork, count/coverage/status/navigation and layout unchanged. Existing canonical vehicle auto-fit regression updated for the approved behavior. CI and installed-device QA pending. No DB, native dependency, merge, deployment or OTA authorized.
 
 - **2026-12-14 — PR #5917 second synchronization:** Prior Web Portal CI passed; preserve concurrent Operations Vehicle Register insurance changes and both Claim Journey fixes. Fresh CI required; authenticated visual QA pending. Merge authorized, deployment not authorized.
 
