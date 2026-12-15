@@ -32,8 +32,7 @@ type ErrorPopupState = { title: string; message: string; actionLabel?: string; o
 
 export default function AddVehicleScreen() {
   const { width: windowWidth } = useWindowDimensions();
-  const compactHeroHeight = Math.min(130, Math.max(100, Math.round((windowWidth - 28) * 0.32)));
-  const modelHeroHeight = Math.min(220, Math.max(180, Math.round((windowWidth - 28) * 0.54)));
+  const vehicleHeroHeight = Math.min(110, Math.max(76, Math.round((windowWidth - 28) * 0.25)));
   const router = useRouter();
   const params = useLocalSearchParams<{ fromExchange?: string | string[] }>();
   const fromExchangeParam = Array.isArray(params.fromExchange) ? params.fromExchange[0] : params.fromExchange;
@@ -477,7 +476,7 @@ export default function AddVehicleScreen() {
         {contexts.length > 1 ? <AccountDropdown contexts={contexts} selectedCustomerId={selectedCustomerId} open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} onSelect={(customerId) => { setSelectedCustomerId(customerId); setAccountOpen(false); setRcLookupState('idle'); setRcLookupMessage(''); setRcSuccessPopup(''); setInsurerFetchedLocked(false); setPolicyNumberFetchedLocked(false); setLastFetchedRc(''); }} /> : null}
       <View style={styles.vehicleHero}>
         <View pointerEvents="none" style={styles.heroArtwork}>
-          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} frameHeights={{ compact: compactHeroHeight, model: modelHeroHeight }} />
+          <CustomerVehiclePreviewArtwork account={selectedCustomerId} make={make} model={model} year={year} vehicleType={vehicleType} style={styles.heroImage} enabled={showVehiclePreview} modelOnly={modelOnlyPreview} loading={rcLookupState === 'loading'} frameHeights={{ compact: vehicleHeroHeight, model: vehicleHeroHeight }} />
         </View>
         <View style={styles.heroRcControls}>
           <RcLookupField value={vehicleNo} state={rcLookupState} valid={rcReady} fetched={rcLookupState === 'success' && lastFetchedRc === normalizedRc} onChangeText={changeVehicleNo} onFetch={() => void fetchRcDetails()} />
@@ -488,7 +487,7 @@ export default function AddVehicleScreen() {
 
         <FormSection title="Vehicle ownership" icon="truck-outline" tone="vehicle" logo={getVehicleBrandLogoSource(make)}>
           <PremiumDateField label="Registration date" value={registrationDate} onPress={() => setDateTarget({ label: 'Registration date', value: registrationDate, onChange: setRegistrationDate })} />
-          <MakeDropdown required manufacturers={manufacturers} selectedMake={make} query={makeQuery} open={makeOpen} onToggle={() => setMakeOpen(!makeOpen)} onQueryChange={setMakeQuery} onSelect={(value) => { setMake(value); setMakeQuery(''); setMakeOpen(false); }} />
+          <MakeDropdown required manufacturers={manufacturers} selectedMake={make} query={makeQuery} open={makeOpen} onToggle={() => { if (makeOpen) setMakeQuery(''); setMakeOpen(!makeOpen); }} onQueryChange={setMakeQuery} onSelect={(value) => { setMake(value); setMakeQuery(''); setMakeOpen(false); }} />
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><InputField required icon="car-info" label="Model" value={model} onChangeText={setModel} /></View>
             <View style={styles.column}><YearDropdown open={activeSelector === 'year'} onOpenChange={open => setActiveSelector(current => open ? 'year' : current === 'year' ? null : current)} value={year} onSelect={setYear} /></View>
@@ -519,7 +518,7 @@ export default function AddVehicleScreen() {
         ) : null}
 
         <FormSection title="Policy details · Optional" icon="file-document-outline" tone="policy" logo={getInsurerLogoSource(selectedInsurer?.name)}>
-          <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => setInsurerOpen(!insurerOpen)} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
+          <SearchInsurer locked={insurerFetchedLocked} query={insurerQuery} selectedInsurer={selectedInsurer} companies={companies.filter((company) => !insurerQuery.trim() || company.name.toLowerCase().includes(insurerQuery.trim().toLowerCase())).slice(0, 30)} open={insurerOpen} onToggle={() => { if (insurerOpen) setInsurerQuery(''); setInsurerOpen(!insurerOpen); }} onChange={setInsurerQuery} onSelect={(company) => { setSelectedCompanyId(company.id); setInsurerQuery(''); setInsurerOpen(false); }} />
           <MaskedCodeField locked={policyNumberFetchedLocked} icon="identifier" label="Policy no." value={policyNo} onChangeText={setPolicyNo} />
           <View style={styles.twoColumnRow}>
             <View style={styles.column}><PremiumDateField label="Start date" value={policyStartDate} onPress={() => setDateTarget({ label: 'Policy validity range', value: policyStartDate, onChange: setPolicyStartDate, range: { start: policyStartDate, end: policyEndDate } })} /></View>
@@ -594,8 +593,7 @@ function RcLookupField({ value, state, valid, fetched, onChangeText, onFetch }: 
   const loading = state === 'loading';
   const disabled = loading || !valid || fetched;
   const label = loading ? 'Fetching' : fetched ? 'Fetched' : 'Fetch';
-  const icon = fetched ? 'check-circle-outline' : null;
-  return <View style={styles.field}><Text style={styles.fieldLabel}>RC Number</Text><View style={styles.rcRow}><View style={[styles.inputShell, styles.rcInputShell, valid && styles.rcInputValid]}><TextInput accessibilityLabel="RC Number" value={value} onChangeText={onChangeText} autoCapitalize="characters" placeholder="MP20AB1234" placeholderTextColor="#9AA7B8" style={[styles.input, styles.rcHeroInput]} maxLength={15} /></View><Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled} onPress={onFetch} style={({ pressed }) => [styles.rcFetchButton, !valid && styles.rcFetchButtonInvalid, fetched && styles.rcFetchButtonFetched, pressed && !disabled && styles.rcFetchButtonPressed]}>{loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : icon ? <MaterialCommunityIcons name={icon} size={17} color="#FFFFFF" /> : null}<Text style={[styles.rcFetchText, !valid && styles.rcFetchTextDisabled]}>{label}</Text></Pressable></View>{!valid && normalizeRc(value).length >= 4 ? <Text style={styles.rcHint}>Enter the complete registration number to enable Fetch.</Text> : null}</View>;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>RC Number</Text><View style={styles.rcRow}><View style={[styles.inputShell, styles.rcInputShell, valid && styles.rcInputValid]}><TextInput accessibilityLabel="RC Number" value={value} onChangeText={onChangeText} autoCapitalize="characters" placeholder="MP20AB1234" placeholderTextColor="#9AA7B8" style={[styles.input, styles.rcHeroInput]} maxLength={15} /></View><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy: loading }} disabled={disabled} onPress={onFetch} style={({ pressed }) => [styles.rcFetchButton, !valid && styles.rcFetchButtonInvalid, fetched && styles.rcFetchButtonFetched, pressed && !disabled && styles.rcFetchButtonPressed]}>{loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text numberOfLines={1} style={[styles.rcFetchText, !valid && styles.rcFetchTextDisabled]}>{label}</Text>}</Pressable></View>{!valid && normalizeRc(value).length >= 4 ? <Text style={styles.rcHint}>Enter the complete registration number to enable Fetch.</Text> : null}</View>;
 }
 
 function InputField({ label, icon, style, required = false, ...props }: React.ComponentProps<typeof TextInput> & { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; required?: boolean }) {
@@ -624,7 +622,7 @@ function VehicleTypeDropdown({ open, onOpenChange, value, onSelect, required = f
     fixedInput
     anchorSearchAtField
     keyboardAwareOverlay
-    floatingBelowField
+    inlineInput
     onToggle={() => { if (open) setQuery(''); onOpenChange(!open); }}
     onQueryChange={setQuery}
     onSelect={option => { onSelect(option.id); setQuery(''); onOpenChange(false); }}
@@ -648,7 +646,7 @@ function YearDropdown({ open, onOpenChange, value, onSelect }: { open: boolean; 
     fixedInput
     anchorSearchAtField
     keyboardAwareOverlay
-    floatingBelowField
+    inlineInput
     onToggle={() => { if (open) setQuery(''); onOpenChange(!open); }}
     onQueryChange={setQuery}
     onSelect={option => { onSelect(option.id); setQuery(''); onOpenChange(false); }}
@@ -670,7 +668,7 @@ function FuelDropdown({ open, onOpenChange, value, onSelect }: { open: boolean; 
     fixedInput
     anchorSearchAtField
     keyboardAwareOverlay
-    floatingBelowField
+    inlineInput
     onToggle={() => { if (open) setQuery(''); onOpenChange(!open); }}
     onQueryChange={setQuery}
     onSelect={option => { onSelect(option.id); setQuery(''); onOpenChange(false); }}
@@ -696,7 +694,7 @@ function SearchInsurer({ query, selectedInsurer, companies, open, onToggle, onCh
       fixedInput
       anchorSearchAtField
       keyboardAwareOverlay
-    floatingBelowField
+    inlineInput
       onToggle={onToggle}
       onQueryChange={onChange}
       onSelect={(option) => {
@@ -746,7 +744,7 @@ function MakeDropdown({ manufacturers, selectedMake, query, open, onToggle, onQu
       fixedInput
       anchorSearchAtField
       keyboardAwareOverlay
-    floatingBelowField
+    inlineInput
       onToggle={onToggle}
       onQueryChange={onQueryChange}
       onSelect={(option) => onSelect(option.label)}
@@ -889,8 +887,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   vehicleHero: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, width: '100%', paddingTop: 0, paddingBottom: 0, marginBottom: 0, backgroundColor: 'transparent' },
   stickyPageHeading: { width: '100%', minWidth: 0, backgroundColor: 'transparent', paddingVertical: 5 },
-  heroArtwork: { flex: 1.08, minWidth: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-  heroRcControls: { flex: 1, minWidth: 0, alignSelf: 'flex-start', paddingTop: 4, gap: 5 },
+  heroArtwork: { flex: 0.72, minWidth: 0, alignItems: 'flex-start', justifyContent: 'flex-start', marginLeft: -4, marginTop: -4, backgroundColor: 'transparent' },
+  heroRcControls: { flex: 1.65, minWidth: 0, alignSelf: 'flex-start', paddingTop: 0, gap: 5 },
   heroImage: { width: '100%', height: '100%' },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
   cancelButton: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#CDD5DF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -940,11 +938,11 @@ const styles = StyleSheet.create({
   fieldLabel: { color: '#3F4D63', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', letterSpacing: 0 },
   inputShell: { minHeight: 45, borderRadius: 12, borderWidth: 1, borderColor: '#D7E0EA', backgroundColor: '#FBFDFF', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   input: { flex: 1, minHeight: 43, color: palette.navy, fontSize: 12.6, fontWeight: Platform.OS === 'ios' ? '400' : '600', letterSpacing: 0 },
-  rcRow: { flexDirection: 'column', gap: 6, alignItems: 'stretch' },
-  rcInputShell: { minWidth: 0, paddingHorizontal: 8, backgroundColor: '#FFFFFF' },
-  rcHeroInput: { fontSize: 12.6 },
+  rcRow: { flexDirection: 'row', gap: 5, alignItems: 'center' },
+  rcInputShell: { flex: 1, minWidth: 0, minHeight: 45, paddingHorizontal: 6, backgroundColor: '#FFFFFF' },
+  rcHeroInput: { fontSize: 11.5, minWidth: 0 },
   rcInputValid: { borderColor: '#9EC4F3', backgroundColor: '#FFFFFF' },
-  rcFetchButton: { minHeight: 44, borderRadius: 12, backgroundColor: '#12805C', paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  rcFetchButton: { width: 58, minHeight: 45, flexShrink: 0, borderRadius: 12, backgroundColor: '#12805C', paddingHorizontal: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   rcFetchButtonInvalid: { backgroundColor: '#E8EEF5', borderWidth: 1, borderColor: '#D5DFEA' },
   rcFetchButtonFetched: { backgroundColor: '#12805C' },
   rcFetchButtonPressed: { opacity: 0.84, transform: [{ scale: 0.97 }] },
