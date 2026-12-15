@@ -27,3 +27,6 @@ assert.match(detailPage, /lossDate:claim\.accident_at/);
 
 const spotPage = readFileSync(new URL("../app/customer/(protected)/spot-intimation/page.tsx", import.meta.url), "utf8");
 assert.match(spotPage, /lossDate:claim\.accident_at/);
+
+assert.doesNotMatch(source, /Track your claim progress/i, "Remove the completed Claim Journey subtitle entirely.");
+assert.match(source, /<h2[^>]*>Claim Journey<\/h2>/, "Keep the Claim Journey title.");
