@@ -180,7 +180,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     !document.superseded_by_document_id &&
     Boolean(document.storage_bucket && document.storage_path) &&
     document.verification_status !== "rejected" &&
-    document.document_type.trim().toLowerCase().replace(/[\s_-]+/g, "") === "insurancecopy"
+    (document.document_type ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "") === "insurancecopy"
   );
   const policyCopy = policyDocument
     ? {
