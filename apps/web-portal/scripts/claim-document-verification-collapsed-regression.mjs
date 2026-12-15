@@ -11,8 +11,8 @@ assert.ok(start >= 0 && end > start, "Document Verification must render as a per
 const panel = component.slice(start, end);
 assert.doesNotMatch(panel, /<details\b|<summary\b/, "The main Document Verification section must not collapse");
 assert.match(panel, /Document Verification/, "Keep the Document Verification heading visible");
-assert.match(panel, /Documents Verified/, "Keep the verified documents label");
-assert.match(panel, /\{verifiedCount\} \/ \{items\.length\}/, "Keep the verification counter");
+assert.match(panel, /Verified \{verifiedCount\}\/\{items\.length\}/, "Keep the compact live verification counter");
+assert.doesNotMatch(panel, />Documents Verified<\/span>/, "Remove the old verbose badge label");
 assert.match(panel, /<BulkDocumentVerificationGroup /, "Preserve document verification actions");
 assert.match(panel, /<ReusePolicyCopyButton /, "Preserve linked policy copy reuse");
 assert.match(panel, /<FinalizeInitialDocumentVerificationButton /, "Preserve finalization workflow");
@@ -73,7 +73,3 @@ assert.match(activityRemarks, /No remarks recorded\./,"Empty Operations remarks 
 assert.match(activityRemarks, /showOperationsRemarks && claimRemark\?\.trim\(\) && claimRemark\.trim\(\)!==value/,"Show the original claim remark alongside distinct stage remarks");
 assert.match(operationsClaimPage, /<OperationsClaimStages[\s\S]*?spotDetails=\{effectiveSpotDetails\}[\s\S]*?unrestrictedStageEditing=\{isExternalOperationsClaim\}/,"Internal and External Operations use the same remarks panel");
 
-// Compact workspace summary retains the live document-category count.
-const compactVerificationWorkspace = readFileSync(new URL("../components/spot-survey/spot-survey-workspace-v2.tsx", import.meta.url), "utf8");
-assert.ok(compactVerificationWorkspace.includes("Verified {verifiedCount}/{items.length}"));
-assert.ok(!compactVerificationWorkspace.includes(">Documents Verified</span>"));
