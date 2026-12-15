@@ -43,6 +43,7 @@ type Props = {
   details: StageDetail[];
   spotContent: ReactNode;
   inlineStageOneAttachments?: boolean;
+  completedLayout?: boolean;
   activityContent?: ReactNode;
   claimIntimationContent: ReactNode;
   billDocuments?: WorkshopBillDocument[];
@@ -196,7 +197,7 @@ function nextStageLabelFor(stageKey: StageKey) {
   return nextKey ? stages.find((stage) => stage.key === nextKey)?.label ?? "next stage" : "claim completion";
 }
 
-export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false }: Props) {
+export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, details, spotContent, activityContent, claimIntimationContent, billDocuments = [], initialStageKey, accidentAt, spotIntimationAt, spotDetails, externalCustomerMilestones, unrestrictedStageEditing = false, partnerReadOnlyJourney = false, partnerManagedJourney = false, partnerInternalStageOne = false, inlineStageOneAttachments = false, completedLayout = false }: Props) {
   const router = useRouter();
   const [spotRemarkOverride, setSpotRemarkOverride] = useState<{ claimId:string; value:string } | null>(null);
   const savedSpotRemark = spotRemarkOverride?.claimId === claimId ? spotRemarkOverride.value : spotDetails?.driver_injury_remarks ?? "";
@@ -211,14 +212,14 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
   }
   const active = stages.find((stage) => (stage.statuses as readonly string[]).includes(currentStatus));
   const activeIndex = active ? stages.findIndex((stage) => stage.key === active.key) : 0;
-  const journeyComplete = ["Claim Complete", "Settled", "Closed"].includes(currentStatus);
+  const journeyComplete = completedLayout || ["Claim Complete", "Settled", "Closed"].includes(currentStatus);
   const hasExternalVisualProgress = externalCustomerMilestones !== undefined;
   const externalVisualCompletedKeys = new Set(
     (externalCustomerMilestones ?? [])
       .filter((milestone) => completedExternalMilestoneStatuses.has(milestone.status))
       .map((milestone) => milestone.key),
   );
-  const [selectedKey, setSelectedKey] = useState(() => stages.some((stage) => stage.key === initialStageKey) ? initialStageKey! : active?.key ?? stages[0].key);
+  const [selectedKey, setSelectedKey] = useState(() => stages.some((stage) => stage.key === initialStageKey) ? initialStageKey! : completedLayout ? stages[0].key : active?.key ?? stages[0].key);
   const selected = stages.find((stage) => stage.key === selectedKey) ?? stages[0];
   const selectedStageSharedRemark = details.filter(row => row.details?.milestone_key === selected.key || (row.details?.milestone_key === "shared_stage_remark" && row.details?.remark_stage === selected.key)).map(row => row.details?.customer_visible_remarks).find((value): value is string => typeof value === "string" && Boolean(value.trim()));
   const selectedIndex = stages.findIndex((stage) => stage.key === selected.key);
@@ -366,7 +367,9 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
   }, [claimId, router, spotState, unrestrictedStageEditing, journeyComplete, activeIndex, hasExternalVisualProgress]);
 
   return (
-    <section className="operations-claim-motion overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.035)]">
+    <section className={`operations-claim-motion overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.035)] ${completedLayout ? "operations-completed-layout" : ""}`}>
+      <div className={completedLayout ? "operations-completed-sidebar" : "contents"}>
+        {completedLayout ? <h2 className="px-2 pb-2 text-[13px] font-bold text-[#17365D]">Claim Stages</h2> : null}
       <ol aria-label="Nine-stage claim journey" className="operations-claim-motion-nav grid grid-cols-9 gap-1.5 overflow-x-auto border-y border-[#D5E3F7] bg-[#EAF2FF] p-2">
         {stages.map((stage, index) => {
           const externalStageCompleted = hasExternalVisualProgress && externalVisualCompletedKeys.has(stage.key);
@@ -380,7 +383,8 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               <button
                 type="button"
                 disabled={!available}
-                aria-current={isCurrent ? "step" : undefined}
+                aria-current={completedLayout ? isSelected ? "step" : undefined : isCurrent ? "step" : undefined}
+                data-completed-selected={completedLayout && isSelected ? "true" : undefined}
                 onClick={() => setSelectedKey(stage.key)}
                 className={`operations-claim-motion-step-button flex min-h-[42px] w-full min-w-0 items-center justify-center rounded-md border-b px-1 py-1 text-center transition focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#174EA6] ${showSelectedMarker ? "border-b-[#071D49]" : "border-b-transparent"} ${isCurrent ? "bg-[#F7FAFF]" : available ? "bg-white hover:bg-[#FAFCFF]" : "cursor-not-allowed bg-white"}`}
               >
@@ -392,14 +396,16 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3 w-3 fill-none stroke-current stroke-[2]"><rect x="6.5" y="10.5" width="11" height="8" rx="1.5" /><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5" /></svg>
                     )}
                   </span>
-                  <span className={`block whitespace-nowrap text-[clamp(7px,0.62vw,10px)] font-bold leading-none ${isCurrent ? "text-[#155EEF]" : isCompleted ? "text-[#166534]" : "text-[#667A96]"}`}>{stage.label}</span>
+                  <span className={`block whitespace-nowrap text-[clamp(7px,0.62vw,10px)] font-bold leading-none ${isCurrent ? "text-[#155EEF]" : isCompleted ? "text-[#166534]" : "text-[#667A96]"}`}>{stage.label}{completedLayout ? <span className="block pt-1 text-[9px] font-medium text-[#166534]">Completed</span> : null}</span>
                 </span>
               </button>
             </li>
           );
         })}
       </ol>
-
+      </div>
+      <div className={completedLayout ? "operations-completed-content" : "contents"}>
+        {completedLayout ? <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-2"><h2 className="flex items-center gap-2 text-[14px] font-bold text-[#17365D]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#16834F] text-white">✓</span>{selected.label}</h2><span className="rounded-full bg-[#E5F6EC] px-2 py-1 text-[10px] font-semibold text-[#166534]">Stage {selectedIndex + 1} of 9 - Completed</span></div> : null}
       <div key={selected.key} data-claim-stage-panel={selected.key} className="operations-claim-motion-panel p-4">
         {selected.key === "spot_intimation" && (!partnerReadOnlyJourney || partnerInternalStageOne) && !partnerManagedJourney ? (
           <>
@@ -528,7 +534,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             <div className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
               {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] bg-white px-4 text-[12px] font-semibold text-[#174A87]">Cancel</button> : null}
               <FormSubmitButton
-                label={selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
+                label={completedLayout ? "Save Details" : selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
                 pendingLabel="Saving..."
                 disabled={trackChanges && selectedSaveOnly && !formDirty}
                 className={selected.key === "work_approval" ? "inline-flex min-h-9 min-w-[148px] items-center justify-center rounded-lg bg-[#1253A7] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60" : "inline-flex min-h-9 items-center justify-center rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60"}
@@ -556,6 +562,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div></div> : null}
+      </div>
       <ClaimStageErrorDialog
         message={selected.key === "spot_status" && errorNotice && /^(Verify these documents before saving:|Verify first —|Verification Pending —|Verify \d+ uploaded documents? before saving)/.test(errorNotice)
           ? "Please verify all pending Stage 1 documents\nbefore continuing to Spot Status."

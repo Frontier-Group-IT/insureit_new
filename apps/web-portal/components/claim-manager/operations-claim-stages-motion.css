@@ -104,3 +104,18 @@
     transform: none !important;
   }
 }
+
+/* Nine persisted stages: compact left navigation and existing interactive workspace. */
+.operations-completed-layout { background:transparent; border:0; box-shadow:none; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; overflow:visible; }
+.operations-completed-sidebar,.operations-completed-content { min-width:0; border:1px solid #dce6f3; border-radius:12px; background:white; }
+.operations-completed-sidebar { padding:8px; }
+.operations-completed-layout .operations-claim-motion-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:0; background:transparent; padding:0; gap:4px; }
+.operations-completed-layout .operations-claim-motion-step { box-shadow:none; border-color:transparent; background:#f5f7fa; }
+.operations-completed-layout .operations-claim-motion-step-button { justify-content:flex-start; text-align:left; min-height:38px; background:#f5f7fa; border:0; padding:5px 7px; }
+.operations-completed-layout .operations-claim-motion-step-button > span { justify-content:flex-start; text-align:left; gap:7px; }
+.operations-completed-layout .operations-claim-motion-step-button span.block { font-size:11px; white-space:normal; line-height:1.2; color:#17365d; }
+.operations-completed-layout .operations-claim-motion-step-button[data-completed-selected="true"] { background:#e0ecfc; outline:1px solid #b9d2f2; outline-offset:-1px; }
+.operations-completed-layout .operations-claim-motion-panel { padding:10px; animation:none; }
+.operations-completed-layout .operations-claim-motion-panel > :is(form,section,div.mt-3) { box-shadow:none; }
+.operations-completed-layout .operations-claim-motion-panel > :is(form,section):hover { box-shadow:none; }
+@media(min-width:1024px) { .operations-completed-layout { grid-template-columns:190px minmax(0,1fr); align-items:stretch; min-height:calc(100dvh - 285px); } .operations-completed-layout .operations-claim-motion-nav { grid-template-columns:minmax(0,1fr); } .operations-completed-content { display:flex; flex-direction:column; } .operations-completed-content > .operations-claim-motion-panel { flex:1; } }
