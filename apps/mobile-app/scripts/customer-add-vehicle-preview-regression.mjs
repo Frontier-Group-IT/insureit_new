@@ -109,7 +109,7 @@ assert.match(hero, /CustomerVehiclePreviewArtwork[\s\S]*?styles.heroRcControls[\
 assert.equal((page.match(/<RcLookupField /g) ?? []).length, 1);
 assert.match(page, /heroRcControls: \{[^\n]*alignSelf: 'flex-start'/);
 const rcField = page.slice(page.indexOf('function RcLookupField('), page.indexOf('\nfunction ', page.indexOf('function RcLookupField(') + 10));
-assert.match(rcField, />RC Number<\/Text>/);
+assert.match(rcField, />RC Number<Text style=\{styles.requiredMarker\}> \*<\/Text><\/Text>/);
 assert.match(rcField, /accessibilityLabel="RC Number"/);
 assert.doesNotMatch(rcField, /card-text-outline|database-search-outline/);
 assert.match(rcField, /fetched \? 'Fetched' : 'Fetch'/);
@@ -135,3 +135,11 @@ assert.doesNotMatch(page, /floatingBelowField/);
 assert.match(selector, /inline && open \? <TextInput/);
 assert.match(selector, /inline && open && inlineResultsHeight >= 24 \? <View style=\{styles.inlineResults\}>\{optionList\}/);
 console.log('Add Vehicle fixed frame, side-by-side RC and single search contracts passed.');
+
+assert.match(page, /requiredMarker: \{ color: '#DC2626' \}/);
+assert.match(page, /required \? <Text style=\{styles.requiredMarker\}> \*<\/Text> : null/);
+assert.equal((page.match(/\bredRequiredMarker\b/g) ?? []).length, 3);
+assert.match(selector, /redRequiredMarker = false/);
+assert.match(selector, /requiredMarker: \{ color: '#DC2626' \}/);
+assert.ok(selector.includes("<Text style={styles.requiredMarker}> *</Text>"));
+console.log('Add Vehicle red required markers and scoped selector opt-in passed.');
