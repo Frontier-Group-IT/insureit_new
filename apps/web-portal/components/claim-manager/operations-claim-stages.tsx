@@ -809,7 +809,7 @@ function StageOneForm({ completedInternalInjury = false, claimId, stage, active,
           {driverInjured && driverDeceased ? (
             <div className={independentRemarks ? "min-w-[200px] flex-[1_1_350px] text-[10px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]" : "min-w-[200px] flex-[1_1_350px] text-[10px] font-semibold uppercase tracking-[0.01em] text-[#174EA6]"}>
               <label htmlFor="spot-injury-remarks" className={independentRemarks ? stageOneLabelClassName : undefined}>{independentRemarks ? "Description" : "Remarks / Description"}<span className="ml-1 text-rose-600">*</span></label>
-              <div className={independentRemarks ? "mt-[3px] flex min-w-0 w-full items-center gap-2" : "mt-[3px] flex min-w-0 w-full items-center gap-2"}>
+              <div className="mt-[3px] flex min-w-0 w-full items-center gap-2">
               {independentRemarks ? <div className="relative min-w-0 flex-1">
                 <span aria-hidden="true" className="invisible block h-[34px] min-w-0 overflow-hidden whitespace-pre border border-transparent px-2.5 text-[12px] font-semibold normal-case tracking-normal">{driverInjuryRemarks.replace(/[\r\n]+/g, " ") || "Enter description..."}</span>
                 <input id="spot-injury-remarks" type="text" readOnly={independentRemarks && (!editingRemarks || savingRemarks)} value={driverInjuryRemarks.replace(/[\r\n]+/g, " ")}
