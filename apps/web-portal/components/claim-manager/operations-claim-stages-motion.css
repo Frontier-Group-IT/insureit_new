@@ -119,3 +119,6 @@
 .operations-completed-layout .operations-claim-motion-panel > :is(form,section,div.mt-3) { box-shadow:none; }
 .operations-completed-layout .operations-claim-motion-panel > :is(form,section):hover { box-shadow:none; }
 @media(min-width:1024px) { .operations-completed-layout { grid-template-columns:190px minmax(0,1fr); align-items:stretch; min-height:calc(100dvh - 285px); } .operations-completed-layout .operations-claim-motion-nav { grid-template-columns:minmax(0,1fr); } .operations-completed-content { display:flex; flex-direction:column; } .operations-completed-content > .operations-claim-motion-panel { flex:1; } }
+
+/* Keep the completed Operations shell full height, but let stage details and activity flow together. */
+@media(min-width:1024px) { .operations-completed-content[data-operations-activity-flow="true"] > .operations-claim-motion-panel { flex:0 0 auto; } }
