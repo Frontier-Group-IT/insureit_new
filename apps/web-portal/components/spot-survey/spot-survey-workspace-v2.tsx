@@ -220,7 +220,7 @@ function InfoStrip({ claim, heading = "Operations claim journey", headerActions,
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white bg-white shadow-[0_4px_12px_rgba(0,12,42,0.2)]">
             <Image src={claimHeaderIcons.claim} alt="" width={34} height={34} className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,12,42,0.16)]" />
           </span>
-          <h1 className="text-[16px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[18px]">{heading}</h1>{completedLayout ? <p className="text-[11px] text-[#526178]">Track your claim progress</p> : null}
+          <div className="min-w-0"><h1 className="text-[16px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[18px]">{heading}</h1>{completedLayout ? <p className="text-[11px] text-[#526178]">Track your claim progress</p> : null}</div>
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {headerActions}
