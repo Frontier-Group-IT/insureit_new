@@ -32,3 +32,17 @@ assert.match(s, /documentListCloseButton: \{[^\n]*flexShrink: 0/);
 // Nominal 380 dp card: three 58 dp rows, two 8 dp gaps, 20 dp list padding.
 assert.ok(380 - 40 - 40 - 46 - 12 >= 3 * 58 + 2 * 8 + 20);
 console.log('Customer Profile document list popup contracts passed.');
+
+const contactSection = s.slice(s.indexOf('title="Contact Information"'), s.indexOf('</Section>', s.indexOf('title="Contact Information"')));
+const contactPopup = s.slice(s.indexOf('<Modal visible={editing}'), s.indexOf('</Modal>', s.indexOf('<Modal visible={editing}')));
+assert.ok(contactSection.includes('onAction={openContactEditor}'));
+assert.ok(!contactSection.includes('TextField') && !contactSection.includes('saveContactDetails'));
+assert.ok(contactSection.includes('displayName') && contactSection.includes('void call') && contactSection.includes('void email') && contactSection.includes('void openMap'));
+assert.ok(contactPopup.includes('KeyboardAvoidingView') && contactPopup.includes('ScrollView') && contactPopup.includes('accessibilityViewIsModal'));
+for (const label of ['Full name', 'Mobile number', 'Email address', 'Address']) assert.ok(contactPopup.includes('label="' + label + '"'));
+assert.ok(contactPopup.includes('onRequestClose={cancelContactEditor}') && contactPopup.includes('onPress={cancelContactEditor}') && contactPopup.includes('>Cancel</Text>') && contactPopup.includes("'Saving...' : 'Save'"));
+assert.ok(contactPopup.includes('contactError') && contactPopup.includes('>OK</Text>') && contactPopup.includes('editable={!saving}'));
+assert.match(s, /function openContactEditor\(\) \{[\s\S]*?resetContactDraft\(\);[\s\S]*?setEditing\(true\);/);
+assert.match(s, /function cancelContactEditor\(\) \{\s*if \(contactBusy.current\) return;\s*resetContactDraft\(\);\s*setContactError\(null\);\s*setEditing\(false\);/);
+assert.ok(s.includes('contactBusy.current = true') && s.includes('contactBusy.current = false'));
+console.log('Customer Profile contact editor popup contracts passed.');
