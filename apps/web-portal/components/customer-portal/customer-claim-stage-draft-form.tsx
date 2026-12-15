@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 
 const PREFIX = "insureit:customer-claim-stage-draft:v1:";
 const MAX_AGE = 24 * 60 * 60 * 1000;
@@ -55,24 +55,39 @@ export function clearCustomerClaimDraft(key: string): void {
 }
 
 export function CustomerClaimStageDraftForm({
-  id, accountId, claimId, stage, className, children,
+  id, accountId, claimId, stage, className, children, explicitSave = false,
 }: {
-  id: string; accountId: string; claimId: string; stage: string; className: string; children: ReactNode;
+  id: string; accountId: string; claimId: string; stage: string; className: string; children: ReactNode; explicitSave?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const key = customerClaimStageDraftKey(accountId, claimId, stage);
+  const baseline = useRef<string | null>(null);
+  const [resetVersion, setResetVersion] = useState(0);
+  const signature = (form: HTMLFormElement) => JSON.stringify(Array.from(new FormData(form).entries()).filter(([, value]) => typeof value === "string"));
+  function notify(form: HTMLFormElement) {
+    if (!explicitSave) return;
+    const choices = Array.from(form.querySelectorAll<HTMLInputElement>("[data-claim-choice] input[type=hidden]"));
+    const enabled = baseline.current !== null && signature(form) !== baseline.current && form.checkValidity() && choices.every(choice => Boolean(choice.value));
+    form.dispatchEvent(new CustomEvent("external-claim-dirty", { detail: enabled }));
+  }
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
+    if (explicitSave) baseline.current = signature(form);
     restoreCustomerClaimDraft(form, key);
+    const reset = () => { clearCustomerClaimDraft(key); setResetVersion(version => version + 1); };
+    const inspect = () => notify(form);
+    form.addEventListener("external-claim-reset", reset);
+    form.addEventListener("external-claim-inspect", inspect);
+    const initial = window.setTimeout(inspect, 0);
     const onChoice = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest("[data-claim-choice]")) {
-        window.setTimeout(() => saveCustomerClaimDraft(form, key), 0);
+        window.setTimeout(() => { saveCustomerClaimDraft(form, key); notify(form); }, 0);
       }
     };
     form.addEventListener("click", onChoice);
-    return () => form.removeEventListener("click", onChoice);
-  }, [key]);
+    return () => { window.clearTimeout(initial); form.removeEventListener("click", onChoice); form.removeEventListener("external-claim-reset", reset); form.removeEventListener("external-claim-inspect", inspect); };
+  }, [key, resetVersion, explicitSave]);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); // Enter and button clicks share the same guarded handler.
     const form = event.currentTarget;
@@ -80,7 +95,7 @@ export function CustomerClaimStageDraftForm({
     const button = document.querySelector<HTMLButtonElement>(`[data-claim-stage-save="${id}"]`);
     button?.click();
   }
-  return <form ref={formRef} id={id} className={className} onInput={event => saveCustomerClaimDraft(event.currentTarget, key)} onChange={event => saveCustomerClaimDraft(event.currentTarget, key)} onSubmit={submit}>
-    {children}
+  return <form ref={formRef} id={id} className={className} onInput={event => { saveCustomerClaimDraft(event.currentTarget, key); notify(event.currentTarget); }} onChange={event => { saveCustomerClaimDraft(event.currentTarget, key); notify(event.currentTarget); }} onSubmit={submit}>
+    <div key={resetVersion} className="contents">{children}</div>
   </form>;
 }
