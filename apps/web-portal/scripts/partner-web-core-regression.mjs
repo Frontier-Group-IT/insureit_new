@@ -278,7 +278,7 @@ assert(operationsVehicleWorkspace.includes("Vehicle manufacturer"), "Operations 
 assert(operationsVehicleWorkspace.includes('max-h-[22px] max-w-[26px]'), "Operations Vehicle manufacturer logos must use the compact Tata-sized footprint");
 assert(operationsVehicleWorkspace.includes('pl-[62px] pr-3 text-left">Vehicle</th>'), "Operations Vehicle table Vehicle header must align after manufacturer logo");
 assert(operationsVehicleWorkspace.includes('py-2 text-left">Customer</th>'), "Operations Vehicle table Customer header must align with customer values");
-assert(operationsVehicleWorkspace.includes('py-2 text-left">Make / model</th>'), "Operations Vehicle table Make / model header must align with values");
+assert(operationsVehicleWorkspace.includes('<th className="w-[26%] py-2 pl-[82px] pr-2.5 text-left">Make / model</th>'), "Operations Vehicle table Make / model header must align with values after the artwork track");
 assert(operationsVehicleWorkspace.includes('py-2 text-left">Registration</th>'), "Operations Vehicle table Registration header must align with badges");
 assert(operationsVehicleWorkspace.includes('py-2 text-left">Next action</th>'), "Operations Vehicle table Next action header must align with values");
 
