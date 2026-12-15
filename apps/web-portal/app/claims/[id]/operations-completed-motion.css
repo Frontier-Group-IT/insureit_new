@@ -37,3 +37,20 @@
  [data-operations-completed-motion="true"] .operations-completed-layout .operations-claim-motion-panel { animation:none!important; }
  [data-operations-completed-motion="true"] :is(img, a svg, .operations-claim-motion-step) { transition:none!important; transform:none!important; }
 }
+
+/* Decorative waveform overlays the existing audio control margin, not its controls. */
+.operations-audio-wave { display:none; }
+[data-operations-completed-motion="true"] .operations-audio-motion { position:relative; }
+[data-operations-completed-motion="true"] .operations-audio-wave { display:flex; position:absolute; top:0; right:4px; height:8px; gap:2px; align-items:center; pointer-events:none; opacity:0; }
+[data-operations-completed-motion="true"] [data-audio-playing="true"] .operations-audio-wave { opacity:1; }
+.operations-audio-wave i { width:2px; height:7px; background:#1766bf; border-radius:2px; }
+[data-operations-completed-motion="true"] [data-audio-playing="true"] .operations-audio-wave i { animation:operationsAudioWave 650ms ease-in-out infinite alternate; }
+.operations-audio-wave i:nth-child(2) { animation-delay:120ms!important; }
+.operations-audio-wave i:nth-child(3) { animation-delay:240ms!important; }
+.operations-audio-wave i:nth-child(4) { animation-delay:360ms!important; }
+@keyframes operationsAudioWave { from {transform:scaleY(.35);} to {transform:scaleY(1);} }
+[data-operations-completed-motion="true"] .operations-verified-shield { animation:operationsClaimCheckAppear 330ms ease-out backwards; transform-origin:center; }
+@media (prefers-reduced-motion:reduce) {
+ [data-operations-completed-motion="true"] .operations-audio-wave i,
+ [data-operations-completed-motion="true"] .operations-verified-shield { animation:none!important; }
+}
