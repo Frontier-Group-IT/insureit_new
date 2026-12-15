@@ -298,7 +298,7 @@ function FleetSnapshot({ vehicles, protectedVehicles, protectionScore, onOpen }:
           <Text style={styles.fleetCount}>{vehicles.length}</Text>
           <Text style={styles.fleetCountLabel}>Vehicles</Text>
         </View>
-        {vehicles.length === 1 ? <CustomerVehicleArtwork vehicle={vehicles[0]} style={styles.fleetImageHero} /> : <Image source={fleetSketch} style={styles.fleetImageHero} resizeMode="contain" />}
+        <Image source={fleetSketch} style={styles.fleetImageHero} resizeMode="contain" />
         <FleetCoverageRing score={protectionScore} hasVehicles={vehicles.length > 0} />
       </View>
       <FleetStatusTicker totalVehicles={vehicles.length} unprotectedVehicles={unprotected} />
