@@ -118,7 +118,7 @@ console.log("Customer Claim Journey display-only policy source prefix regression
 
  // External completed claims use the same dashboard only after all nine persisted stages are complete.
  assert.ok(stagePage.includes('projection?.completed === true && INTERNAL_JOURNEY_STAGES.every'));
- assert.ok(stagePage.includes('completedExternalJourney && q.mode !== "edit" && !selectedRequest'));
+ assert.ok(stagePage.includes('completedExternalJourney && (canEditStage || q.mode !== "edit") && !selectedRequest'));
  assert.ok(stagePage.includes('completedCount={completedJourneyStages}'));
  assert.ok(stagePage.includes('externalEditAvailable={completedExternalJourney &&'));
  assert.ok(completed.includes('allNineCompleted && externalEditAvailable'));
