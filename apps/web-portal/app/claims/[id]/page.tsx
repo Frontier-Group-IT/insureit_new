@@ -303,7 +303,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   return (
     <ClaimManagerShell title={title} backHref={backHref}>
       <div>
-        <SpotClaimHeader completedLayout={completedInternalLayout} headerActions={claimPdfActions} canAddClaimNumber={canAddClaimNumber} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} />
+        <SpotClaimHeader headerActions={claimPdfActions} canAddClaimNumber={canAddClaimNumber} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} completedLayout={completedInternalLayout} />
       </div>
       {completedInternalLayout ? <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-[linear-gradient(110deg,#073B9F,#075AD7_65%,#0879E5)] p-3 text-white lg:grid-cols-4" aria-label="Completed claim financial summary">
         {[{label:"Estimate Amount",value:financialValue("claim_intimation","estimate_amount"),icon:null},{label:"Bill Amount",value:financialValue("billing","bill_amount"),icon:"policy.png"},{label:"Delivery Order",value:financialValue("delivery_order","do_amount"),icon:"claim-intimation.png"},{label:"Amount Received",value:financialValue("payment_encashment","payment_received_amount"),icon:"claim-approval.png"}].map((item,index)=><div key={item.label} className={`flex min-w-0 items-center gap-3 ${index ? "lg:border-l lg:border-white/35 lg:pl-4" : ""}`}>
