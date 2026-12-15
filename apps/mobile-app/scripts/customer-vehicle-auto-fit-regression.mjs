@@ -20,7 +20,10 @@ assert.match(shared, /latestToken\.current !== token/, 'Stale auth request callb
 assert.match(shared, /clearTimeout\(timer\.current\)/, 'Pending retry is cancelled on unmount or token change');
 assert.match(shared, /getCurrentSession\(\)/, 'Authenticated vehicle image fetching retained');
 assert.match(home, /<CustomerVehicleArtwork vehicle=\{vehicle\} style=\{\{ width: 108, height: 76 \}\} \/>/, 'Home uses larger fitted vehicle thumbnails');
-assert.match(home, /<CustomerVehicleArtwork vehicle=\{vehicles\[0\]\} style=\{styles.fleetImageHero\} \/>/, 'Single vehicle fleet summary uses fitted artwork');
+const fleetSnapshot = home.slice(home.indexOf('function FleetSnapshot('), home.indexOf('function FleetCoverageRing('));
+assert.match(fleetSnapshot, /<Image source=\{fleetSketch\} style=\{styles\.fleetImageHero\} resizeMode="contain" \/>/, 'Fleet Summary always uses the bundled placeholder');
+assert.doesNotMatch(fleetSnapshot, /CustomerVehicleArtwork|vehicles\.length\s*===\s*1/, 'Fleet Summary artwork must not depend on a single vehicle');
+assert.match(fleetSnapshot, /\{vehicles\.length\}/, 'Fleet count remains dynamic');
 assert.match(vehicles, /<CustomerVehicleArtwork vehicle=\{vehicle\} fallback=\{vehicleImage\} style=\{styles.truckImage\} \/>/, 'Vehicle Register uses fitted artwork');
 assert.match(detail, /<CustomerVehicleArtwork vehicle=\{vehicle\} fallback=\{vehicleImage\} fitHero style=\{styles.vehicleImage\} \/>/, 'Detail page keeps full-resolution fitted hero');
 assert.match(api, /params.get\("fit"\)==="hero"\|\|params.get\("fit"\)==="thumb"/, 'Image endpoint safely fits thumbnails and hero images');
