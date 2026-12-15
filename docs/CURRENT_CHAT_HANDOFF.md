@@ -1,3 +1,5 @@
+- **2026-12-15 — Customer Claim Journey Policy Source prefix:** Display SIBL-prefixed control numbers as Sankalp Policy and EX-prefixed as External Policy, case-insensitive and whitespace-trimmed, overriding link metadata only for the header label. Unknown prefixes retain existing source/link fallback. Applies to both stage header paths including completed claims; no workflow, authorization, database, native or policy-number changes. Existing regression extended; isolated expression checks passed, canonical CI and authenticated visual QA pending. No merge or deployment authorized.
+
 - **2026-12-14 — PR #5917 second synchronization:** Prior Web Portal CI passed; preserve concurrent Operations Vehicle Register insurance changes and both Claim Journey fixes. Fresh CI required; authenticated visual QA pending. Merge authorized, deployment not authorized.
 
 - **2026-12-14 — PR #5917 synchronization:** Preserve completed Claim Journey white background from PR #5914 and Delivery Order artwork correction; fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
