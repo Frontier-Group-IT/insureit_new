@@ -144,7 +144,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   const [{ data: documents }, { data: verificationRows }, { data: stageRows, error: stageRowsError }] = await Promise.all([
     admin
       .from("claim_documents")
-      .select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at, replacement_at")
+      .select("id, document_type, file_name, storage_bucket, storage_path, verification_status, rejection_reason, created_at, replacement_at, superseded_by_document_id")
       .eq("claim_id", id)
       .order("created_at", { ascending: false })
       .returns<ClaimDocument[]>(),
@@ -162,7 +162,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
       .returns<StageDetailRow[]>()
   ]);
 
-  const signedDocs: SpotSurveyDocument[] = (documents ?? []).filter(Boolean).map((document) => ({
+  const signedDocs: SpotSurveyDocument[] = (documents ?? []).filter(document => document && !document.superseded_by_document_id).map((document) => ({
     ...document,
     document_type: cleanText(document.document_type) || "Unclassified Spot Attachment",
     file_name: cleanText(document.file_name) || "Unnamed claim document",
@@ -215,7 +215,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     spotDetails
   };
   const finalRows: FinalDocumentRowV2[] = finalDocumentDefinitions.map((document, index) => {
-    const uploaded = (documents ?? []).find((item) => matchesClaimIntimationDocument(item.document_type ?? "", document.type) && item.verification_status !== "rejected");
+    const uploaded = (documents ?? []).find((item) => !item.superseded_by_document_id && matchesClaimIntimationDocument(item.document_type ?? "", document.type) && item.verification_status !== "rejected");
     return {
       sr: index + 1,
       groupIndex: document.groupIndex,

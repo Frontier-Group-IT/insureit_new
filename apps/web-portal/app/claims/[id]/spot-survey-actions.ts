@@ -17,7 +17,7 @@ const grRequiredFields = ["gr_gvw_kg", "unladen_weight_kg", "load_weight_kg", "l
 const maxBulkVerificationDocuments = 25;
 
 type ClaimForVerification = { id: string; customer_id: string; current_status: ClaimStatus; accident_at: string | null; claim_service_mode: "broker_managed" | "self_managed"; policy_service_source: "sibl" | "external" | null };
-type ClaimDocumentStatus = { id: string; document_type: string; verification_status: string };
+type ClaimDocumentStatus = { id: string; document_type: string; verification_status: string; superseded_by_document_id: string | null };
 type ActionResult = { ok: boolean; message?: string };
 type VerificationType = "rc" | "insurance" | "document" | "detail";
 type WorkflowDb = Awaited<ReturnType<typeof requireClaimWorkflowAccess>>["supabase"];
@@ -141,11 +141,11 @@ async function saveVerificationHistory(supabase: WorkflowDb, params: { claimId: 
 async function advanceAfterInitialDocumentsVerified(supabase: WorkflowDb, claim: ClaimForVerification, profileId: string | null) {
   const nextStatus = verifiedStatusFor(claim.current_status);
   if (!nextStatus || nextStatus === claim.current_status) return false;
-  const { data: documents, error: documentsError } = await supabase.from("claim_documents").select("id, document_type, verification_status").eq("claim_id", claim.id).returns<ClaimDocumentStatus[]>();
+  const { data: documents, error: documentsError } = await supabase.from("claim_documents").select("id, document_type, verification_status, superseded_by_document_id").eq("claim_id", claim.id).returns<ClaimDocumentStatus[]>();
   if (documentsError) throw new Error(documentsError.message);
   const requiredTypes = requiredDocumentTypesForStatus(claim.current_status);
   const allVerified = requiredTypes.length > 0 && requiredTypes.every((type) => {
-    const matching = documents.filter((document) => matchesRequiredDocument(document.document_type, type));
+    const matching = documents.filter((document) => !document.superseded_by_document_id && matchesRequiredDocument(document.document_type, type));
     return matching.length > 0 && matching.every((document) => document.verification_status === "verified");
   });
   if (!allVerified) return false;
@@ -166,12 +166,13 @@ export async function verifySpotSurveyDocument(formData: FormData): Promise<Acti
     if (reverify && (isPartner || documentIds.length !== 1)) throw new Error("Re-verification is available to Operations for one document at a time.");
     const rawDetails = collectVerificationDetails(formData);
     const incidentDate = incidentDateOnly(claim.accident_at);
-    const { data: selectedDocuments, error: documentError } = await supabase.from("claim_documents").select("id, document_type, verification_status").eq("claim_id", claimId).in("id", documentIds).returns<ClaimDocumentStatus[]>();
+    const { data: selectedDocuments, error: documentError } = await supabase.from("claim_documents").select("id, document_type, verification_status, superseded_by_document_id").eq("claim_id", claimId).in("id", documentIds).returns<ClaimDocumentStatus[]>();
     if (documentError) throw new Error(documentError.message);
     if ((selectedDocuments ?? []).length !== documentIds.length) throw new Error("One or more selected documents are unavailable for this claim.");
     const byId = new Map((selectedDocuments ?? []).map((document) => [document.id, document]));
     const documents = documentIds.map((id) => byId.get(id)).filter((document): document is ClaimDocumentStatus => Boolean(document));
     if (new Set(documents.map((document) => verificationFamilyForDocument(document.document_type))).size !== 1) throw new Error("Selected files must belong to the same document category.");
+    if (documents.some((document) => document.superseded_by_document_id)) throw new Error("Historical replaced documents cannot be verified.");
     if (documents.some((document) => document.verification_status === "rejected")) throw new Error("Replace rejected files before selecting them for verification.");
     if (reverify && documents[0]?.verification_status !== "verified") throw new Error("Only previously verified documents can be re-verified.");
     const documentsToVerify = reverify ? documents : documents.filter((document) => document.verification_status !== "verified");
@@ -282,8 +283,9 @@ export async function requestSpotSurveyDocumentReupload(formData: FormData): Pro
     const reason = String(formData.get("reason") ?? "Document reupload requested by claim manager.").trim() || "Document reupload requested by claim manager.";
     if (!documentId || !claimId) throw new Error("Missing claim or document id.");
     const { profile, claim, supabase, isPartner } = await context(claimId);
-    const { data: document, error: documentError } = await supabase.from("claim_documents").select("id, document_type, file_name").eq("id", documentId).eq("claim_id", claimId).maybeSingle<{ id: string; document_type: string; file_name: string }>();
+    const { data: document, error: documentError } = await supabase.from("claim_documents").select("id, document_type, file_name, superseded_by_document_id").eq("id", documentId).eq("claim_id", claimId).maybeSingle<{ id: string; document_type: string; file_name: string; superseded_by_document_id: string | null }>();
     if (documentError || !document) throw new Error(documentError?.message ?? "Document not found.");
+    if (document.superseded_by_document_id) throw new Error("A newer replacement already supersedes this document.");
     const { error: updateError } = await supabase.from("claim_documents").update({ verification_status: "rejected", rejection_reason: reason, verified_by: profile.id, verified_at: new Date().toISOString() }).eq("id", documentId).eq("claim_id", claimId);
     if (updateError) throw new Error(updateError.message);
     const detailsPayload = { verification_type: "reupload_requested", document_type: document.document_type, document_id: document.id, file_name: document.file_name, reason, requested_at: new Date().toISOString(), requested_by: profile.id };

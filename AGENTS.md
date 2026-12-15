@@ -1,3 +1,5 @@
+- **2026-12-15 — Audit-backed document replacement reconciliation:** Supabase migration applied: nullable FK superseded_by_document_id, authenticated-by-audit backfill, automatic linkage for future exact replacement events. Operations/Partner document stage 1 and 3 and Billing filters ignore only superseded originals, not pending replacements; server finalization excludes historical records. No file deletions or forced verification. CI and authenticated QA pending. No merge/deployment authorized.
+
 - **2026-12-15 — PR #5931 resynchronization:** Previous fresh Web Portal CI passed; preserve concurrent Customer claim PDF/header changes and compact Verified X/Y badge. Fresh CI pending; merge authorized. No DB or deployment changes.
 
 - **2026-12-15 — Customer Web Claim Journey subtitle removal:** Remove the completed-header Track your claim progress paragraph and redundant wrapper; retain centered title/icon, PDF actions, financial banner and existing workflow. Canonical PDF header regression extended. CI and authenticated visual QA pending. No DB, native, merge or deployment authorized.
