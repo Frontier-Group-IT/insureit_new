@@ -99,20 +99,20 @@ function TipArtwork({index}:{index:number}){
 export default function FraudProtectionScreen(){
   const router=useRouter();
   // The Customer Screen wrapper keeps this entire route in its scroll body, including the hero.
-  return <Screen title="Fraud Protection Centre" showTitleHeader={false}>
+  return <Screen title="Fraud Protection Centre" showTitleHeader={false} topSpacing="customer-register">
     <View style={styles.hero}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%"><Defs><LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><Stop stopColor="#F0F7FF"/><Stop offset="1" stopColor="#B8D5F5"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#hero)"/></Svg></View>
       <View style={styles.heroCopy}>
-        <MaterialCommunityIcons name="shield-check-outline" size={25} color="#226DCA"/>
+        <MaterialCommunityIcons name="shield-check-outline" size={19} color="#226DCA"/>
         <Text style={styles.heroTitle}>Stay Protected</Text>
         <Text style={styles.heroBody}>Recognise suspicious insurance offers, payment requests and account activity.</Text>
-        <View style={styles.heroAccent}/>
+        
       </View>
       <View accessible={false} pointerEvents="none" style={styles.heroArtwork}><HeroArtwork/></View>
     </View>
     <Text style={styles.heading}>Insurance safety tips</Text>
     {tips.map((tip,index)=><View key={tip.title} style={[styles.card,{backgroundColor:tipColors[index]}]}>
-      <View accessible={false} style={styles.artwork}><TipArtwork index={index}/></View><View style={styles.cardDivider}/>
+      <View accessible={false} style={styles.artwork}><TipArtwork index={index}/></View>
       <View style={styles.copy}><Text style={styles.title}>{tip.title}</Text><Text style={styles.body}>{tip.body}</Text></View>
     </View>)}
     <Pressable accessibilityRole="button" onPress={()=>router.push({pathname:'/customer/raise-support-ticket',params:{category:'other',reportMode:'fraud'}})} style={styles.primary}>
@@ -124,15 +124,14 @@ export default function FraudProtectionScreen(){
   </Screen>;
 }
 const styles=StyleSheet.create({
-  hero:{backgroundColor:'#E2EEFD',borderRadius:22,padding:13,minHeight:166,flexDirection:'row',alignItems:'center',overflow:'hidden',marginBottom:12},
-  heroCopy:{flex:1,minWidth:0,zIndex:1,gap:5},heroArtwork:{width:'47%',aspectRatio:180/156,alignSelf:'center'},
-  heroTitle:{fontSize:22,fontWeight:'900',color:'#091F48'},heroBody:{fontSize:12,lineHeight:16,color:'#334155'},
-  heroAccent:{width:32,height:3,borderRadius:2,backgroundColor:'#389BE0',marginTop:5},
-  heading:{color:palette.navy,fontSize:17,fontWeight:'800',marginBottom:10},
-  card:{flexDirection:'row',alignItems:'center',gap:10,borderRadius:17,padding:10,marginBottom:9,minHeight:104},
-  artwork:{width:'27%',aspectRatio:1,maxWidth:100},cardDivider:{width:1,alignSelf:'stretch',backgroundColor:'#173B711A',marginVertical:6},
-  copy:{flex:1,minWidth:0},title:{color:palette.navy,fontSize:14,fontWeight:'800'},body:{color:'#334155',fontSize:12,lineHeight:16,marginTop:4},
-  primary:{backgroundColor:roleTheme.customer.accent,minHeight:48,borderRadius:13,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,padding:10,marginTop:6},
-  primaryText:{color:'#FFFFFF',fontWeight:'700',fontSize:14},secondary:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,padding:12,backgroundColor:'#FFFFFF',borderRadius:13,marginTop:8},
-  note:{color:palette.slate,fontSize:11,lineHeight:17,padding:8,marginBottom:8},
+  hero:{backgroundColor:'#E2EEFD',borderRadius:14,padding:10,minHeight:116,flexDirection:'row',alignItems:'center',overflow:'hidden',marginBottom:6},
+  heroCopy:{flex:1,minWidth:0,zIndex:1,gap:3},heroArtwork:{width:'38%',maxWidth:128,aspectRatio:180/156,alignSelf:'center'},
+  heroTitle:{fontSize:18,lineHeight:22,fontWeight:'900',color:'#091F48'},heroBody:{fontSize:12,lineHeight:16,color:'#334155'},
+  heading:{color:palette.navy,fontSize:16,fontWeight:'800',marginBottom:5},
+  card:{flexDirection:'row',alignItems:'center',gap:8,borderRadius:12,padding:8,marginBottom:5,minHeight:76},
+  artwork:{width:'20%',aspectRatio:1,maxWidth:68},
+  copy:{flex:1,minWidth:0},title:{color:palette.navy,fontSize:14,fontWeight:'800'},body:{color:'#334155',fontSize:12,lineHeight:16,marginTop:2},
+  primary:{backgroundColor:roleTheme.customer.accent,minHeight:48,borderRadius:13,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,padding:8,marginTop:4},
+  primaryText:{color:'#FFFFFF',fontWeight:'700',fontSize:14},secondary:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,padding:9,minHeight:44,backgroundColor:'#FFFFFF',borderRadius:12,marginTop:5},
+  note:{color:palette.slate,fontSize:11,lineHeight:16,padding:6,marginBottom:5},
 });
