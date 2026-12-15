@@ -66,7 +66,8 @@ assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"min-w-[72
 assert.ok(customerStagePage.includes('selected.key==="payment_encashment"||selected.key==="delivery_order"?"w-full overflow-x-auto pb-1"'));
 assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"overflow-x-auto p-4":"p-4"'));
 
-assert.match(completedInternalJourney,/allNineCompleted \? <CompletedCustomerDriverInjurySummary injury=\{spot.injury\} \/> : <ClaimDriverInjurySummary/);
+assert.match(completedInternalJourney,/allNineCompleted && stage.key === "spot_intimation" \? <section aria-label="Accident & Spot Intimation Details"[\s\S]*?fields.map[\s\S]*?<CompletedCustomerDriverInjurySummary injury=\{spot.injury\} \/>/);
+assert.match(completedInternalJourney,/stage.key === "spot_intimation" && spot.injury \? <ClaimDriverInjurySummary/);
 const completedInjurySource = readFileSync("components/claim-driver-injury-strip.tsx","utf8").split("export function CompletedCustomerDriverInjurySummary")[1];
 assert.match(completedInjurySource,/data-completed-customer-injury/);
 assert.match(completedInjurySource,/bg-white/);
