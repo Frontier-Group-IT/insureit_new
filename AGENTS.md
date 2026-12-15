@@ -1,3 +1,5 @@
+- **2026-12-15 — PR #5919 CI repair:** Supply saved accident_at to Spot Intimation shared header caller and extend regression; preserve concurrent main changes. Previous CI failed TS2353; fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
+
 - **2026-12-14 — PR #5917 second synchronization:** Prior Web Portal CI passed; preserve concurrent Operations Vehicle Register insurance changes and both Claim Journey fixes. Fresh CI required; authenticated visual QA pending. Merge authorized, deployment not authorized.
 
 - **2026-12-14 — PR #5917 synchronization:** Preserve completed Claim Journey white background from PR #5914 and Delivery Order artwork correction; fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
