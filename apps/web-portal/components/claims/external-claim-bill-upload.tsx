@@ -12,7 +12,7 @@ import { RequestCustomerDocumentReuploadButton } from "@/components/spot-survey/
 import { CustomerSpotAttachmentDelete } from "@/components/customer-portal/customer-spot-attachment-delete";
 import { deleteCustomerClaimStageDocument } from "@/app/customer/(protected)/claims/[id]/stage/[stage]/delete-document-action";
 
-export type WorkshopBillDocument = { id: string; file_name?: string | null; verification_status?: string | null; rejection_reason?: string | null };
+export type WorkshopBillDocument = { id: string; superseded_by_document_id?: string | null; file_name?: string | null; verification_status?: string | null; rejection_reason?: string | null };
 type Props = { mode: "customer" | "operations"; claimId: string; accountId?: string; documents: WorkshopBillDocument[]; readonly?: boolean; compact?: boolean; reuploadRequestId?: string | null };
 const documentType = "Final Workshop Bill";
 const maxFileSize = 5 * 1024 * 1024;
@@ -26,7 +26,7 @@ export function ExternalClaimBillUpload({ mode, claimId, accountId, documents, r
   const [openReasons,setOpenReasons]=useState<Set<string>>(()=>new Set());
   const [recent, setRecent] = useState<WorkshopBillDocument[]>([]);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
-  const files = [...recent, ...documents.filter(doc => !recent.some(item => item.id === doc.id))].filter(doc => !deletedIds.includes(doc.id));
+  const files = [...recent, ...documents.filter(doc => !recent.some(item => item.id === doc.id))].filter(doc => !deletedIds.includes(doc.id) && !doc.superseded_by_document_id);
   const openFile = (id: string) => mode === "customer"
     ? "/customer/claim-documents/" + encodeURIComponent(id) + "/open?account=" + encodeURIComponent(accountId ?? "") + "&claim=" + encodeURIComponent(claimId)
     : "/claim-documents/" + encodeURIComponent(id) + "/open";

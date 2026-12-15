@@ -13,7 +13,7 @@ const legacyVerificationModal = read("../components/spot-survey/document-verific
 
 // Customer-uploaded Other Document files are visible and can be explicitly categorized.
 // Classification does not bypass document verification or expand categories/permissions.
-assert.match(spot, /const unclassifiedAttachments = currentDocuments\.filter/, "Customer and Operations uploads share one classification list.");
+assert.match(spot, /const unclassifiedAttachments = activeClaimDocuments\(currentDocuments\)\.filter/, "Customer and Operations uploads share one classification list.");
 assert.match(spot, /document_type\?\.trim\(\)\.toLowerCase\(\) === "other document"/);
 assert.match(spot, /<UnclassifiedAttachments claimId=\{claim\.id\} documents=\{unclassifiedAttachments\}/, "Only the combined classification section renders.");
 assert.doesNotMatch(spot, /title="Customer Multiple Documents"/, "Do not show a second customer-only section.");
