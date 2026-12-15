@@ -57,19 +57,19 @@ const details = {
 const documents = ["RC Copy", "Insurance Copy", "Final Workshop Bill", "Accident Photo", "Accident Video", "Incident Voice Note", "Other Document", "Other Document"].map(document_type => ({ document_type }));
 const bytes = await buildCompletedClaimPdf(claim, [{ details }], documents);
 const pdf = await PDFDocument.load(bytes);
-assert.ok(pdf.getPageCount() <= 2, "A compact ordinary claim should fit within one or two A4 pages");
+assert.equal(pdf.getPageCount(), 1, "An ordinary completed claim must fit on exactly one A4 page");
 for (const page of pdf.getPages()) {
   assert.ok(Math.abs(page.getWidth() - 595.28) < .01);
   assert.ok(Math.abs(page.getHeight() - 841.89) < .01);
 }
 const extracted = await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true });
 const text = Array.isArray(extracted.text) ? extracted.text.join(" ") : extracted.text;
-for (const expected of ["MOTOR INSURANCE CLAIM FORM", "TEST/001", "CLAIM & POLICY DETAILS", "DRIVER PARTICULARS", "WORKSHOP & SURVEYOR DETAILS", "ASSESSMENT & REPAIR DETAILS", "BILLING & SETTLEMENT DETAILS", "DOCUMENTS SUBMITTED", "1,23,456.50", "4,345.00", "2026-12-02 (verify)", "10-12-2026 (verify)", "2 uploaded", "Amounts in INR"]) assert.ok(text.includes(expected), "Missing PDF text: " + expected);
+for (const expected of ["MOTOR INSURANCE CLAIM FORM", "TEST/001", "CLAIM & POLICY DETAILS", "DRIVER PARTICULARS", "WORKSHOP & SURVEYOR DETAILS", "ASSESSMENT & REPAIR DETAILS", "BILLING & SETTLEMENT DETAILS", "DOCUMENTS SUBMITTED", "1,23,456.50", "4,345.00", "2026-12-02 (verify)", "10-12-2026 (verify)", "2 uploaded", "Amounts in INR", "Page 1 of 1"]) assert.ok(text.includes(expected), "Missing PDF text: " + expected);
 assert.doesNotMatch(text, /MUST-NOT-LEAK-CLAIM-ID/);
 
-const longBytes = await buildCompletedClaimPdf(claim, [{ details: { ...details, custom_particular: "W".repeat(1390) + " END-MARK", another_particular: "Preserved unknown field" } }], documents);
+const longBytes = await buildCompletedClaimPdf(claim, [{ details: { ...details, custom_particular: "W".repeat(2100) + " END-MARK", another_particular: "Preserved unknown field" } }], documents);
 const longPdf = await PDFDocument.load(longBytes);
-assert.ok(longPdf.getPageCount() > 1);
+assert.ok(longPdf.getPageCount() > 1, "Oversized records retain readable continuation pages instead of clipping");
 const longExtract = await extractText(await getDocumentProxy(longBytes.slice()), { mergePages: true });
 const longText = Array.isArray(longExtract.text) ? longExtract.text.join(" ") : longExtract.text;
 assert.ok(longText.includes("END-MARK"));

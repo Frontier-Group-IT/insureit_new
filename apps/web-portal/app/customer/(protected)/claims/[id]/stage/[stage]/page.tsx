@@ -67,10 +67,12 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   }
   const canEditStage = external && Boolean(CUSTOMER_EXTERNAL_STAGE_FIELDS[selected.key]) && (completed || activeIndex===currentIndex);
   // Internal claims use the original Spot Intimation form until their first stage is complete.
-  // External claims retain their existing stage navigation and edit/upload workflow.
+  // Completed external claims share the read-only dashboard; explicit edit and re-upload retain their existing workflow.
   const completedInternalStages = !external ? (internal_projection?.completedStageCount ?? 0) : 0;
-  if (!external && completedInternalStages > 0) {
-    const allNineCompleted = completedInternalStages === INTERNAL_JOURNEY_STAGES.length;
+  const completedExternalJourney = external && projection?.completed === true && INTERNAL_JOURNEY_STAGES.every(stage => projection.stages.some(item => item.key === stage.key && item.completed));
+  if ((!external && completedInternalStages > 0) || (completedExternalJourney && q.mode !== "edit" && !selectedRequest)) {
+    const completedJourneyStages = completedExternalJourney ? INTERNAL_JOURNEY_STAGES.length : completedInternalStages;
+    const allNineCompleted = completedJourneyStages === INTERNAL_JOURNEY_STAGES.length;
     const milestoneAmount = (stage: string, field: string) => milestones.find(item => item.milestone_key === stage)?.details?.[field];
     return <div className={`customer-claim-ref-page ${allNineCompleted ? "customer-completed-claim-page" : "space-y-3"}`}>
       <CustomerClaimReuploadNotice requests={reuploadRequests} accountId={account.id} claimId={claim.id}/>
@@ -80,7 +82,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         accountId={account.id}
         selectedKey={selected.key}
         currentKey={INTERNAL_JOURNEY_STAGES[currentIndex]?.key || "spot_intimation"}
-        completedKeys={INTERNAL_JOURNEY_STAGES.slice(0,completedInternalStages).map(stage=>stage.key)}
+        completedKeys={INTERNAL_JOURNEY_STAGES.slice(0,completedJourneyStages).map(stage=>stage.key)}
         hideStageNav
         completedFinancialSummary={allNineCompleted ? { estimate: milestoneAmount("claim_intimation", "estimate_amount"), claimNumber: claim.insurer_claim_no?.trim() || null, bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount") } : undefined}
         claimSummary={{
@@ -97,7 +99,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
       <CustomerInternalCompletedJourney
         claimId={claim.id}
         accountId={account.id}
-        completedCount={completedInternalStages}
+        completedCount={completedJourneyStages}
+        externalEditAvailable={completedExternalJourney && (canEditStage || selected.key === "spot_intimation" || selected.key === "claim_intimation")}
         selectedKey={selected.key}
         milestones={milestones}
         documents={documents}

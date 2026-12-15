@@ -131,7 +131,7 @@ assert.ok(fleet.includes("Vehicle category illustration — model image unavaila
 assert.ok(fleet.includes("fallback={fallback}"));
 console.log("Fleet summary model artwork and responsive layout regression passed.");
 
-// Make/model heading aligns with record text: 10px cell padding + 64px artwork + 8px gap.
+// Align model heading with 10px cell padding + 64px artwork + 8px gap.
 assert.ok(main.includes('<th className="w-[26%] py-2 pl-[82px] pr-2.5 text-left">Make / model</th>'));
 assert.match(main, /<td className="px-2\.5"><OperationsArtworkCell artwork=\{/);
 assert.ok(alignedCell.includes("grid-cols-[64px_minmax(0,1fr)] items-center gap-2"));

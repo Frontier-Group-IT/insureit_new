@@ -83,14 +83,14 @@ const injuryStrip = read("../components/claim-driver-injury-strip.tsx");
 assert.ok(completed.includes("<ClaimDriverInjurySummary injury={spot.injury}"));
 assert.ok(stagePage.includes("<ClaimDriverInjurySummary injury={injury}"));
 assert.ok(injuryStrip.includes("/assets/customer-3d-icons/driver-injury-accident.webp"));
-assert.ok(injuryStrip.includes("bg-[#E6EEFC]"));
+assert.ok(injuryStrip.includes("border border-[#DCE2EA] bg-white"));
 assert.ok(injuryStrip.includes('value ? "Yes" : "No"'));
 assert.ok(injuryStrip.includes("injury.driver_injured ?"));
 assert.ok(injuryStrip.includes("injury.driver_deceased"));
 assert.ok(injuryStrip.includes("injury.driver_injury_remarks"));
 const injuryEdit = read("../app/customer/(protected)/spot-intimation/spot-intimation-save-form.tsx");
 const injuryOps = read("../components/claim-manager/operations-claim-stages.tsx");
-for (const source of [injuryEdit, injuryOps]) { assert.ok(source.includes("<ClaimDriverInjuryArtwork />")); assert.ok(source.includes("bg-[#E6EEFC]")); }
+for (const source of [injuryEdit, injuryOps]) { assert.ok(source.includes("<ClaimDriverInjuryArtwork />")); assert.ok(source.includes("bg-white px-3 py-2")); }
 
 assert.ok(header.includes('label:"Delivery Order",value:completedFinancialSummary.deliveryOrder,icon:"/assets/Custom-Icons/optimized-128/claim-intimation.png"'), "Delivery Order must use the existing visible claim document artwork");
 
@@ -115,3 +115,16 @@ for (const [claim_no, overrides, expected] of [
 assert.ok(stagePage.includes("const external=isExternalCustomerClaim(claim);"), "Do not change claim classification or workflow.");
 assert.ok(stagePage.includes("policySource,") && stagePage.includes("insurer:claim.insurer_name,policySource}}"), "Both header render paths must receive the resolved source.");
 console.log("Customer Claim Journey display-only policy source prefix regression passed.");
+
+ // External completed claims use the same dashboard only after all nine persisted stages are complete.
+ assert.ok(stagePage.includes('projection?.completed === true && INTERNAL_JOURNEY_STAGES.every'));
+ assert.ok(stagePage.includes('completedExternalJourney && q.mode !== "edit" && !selectedRequest'));
+ assert.ok(stagePage.includes('completedCount={completedJourneyStages}'));
+ assert.ok(stagePage.includes('externalEditAvailable={completedExternalJourney &&'));
+ assert.ok(completed.includes('allNineCompleted && externalEditAvailable'));
+ assert.ok(completed.includes('mode: "edit"'));
+ assert.ok(completed.includes('<ExternalClaimBillUpload mode="customer"'));
+ const register = read("../app/customer/(protected)/claims/page.tsx");
+ assert.ok(register.includes('completedExternalJourney ? INTERNAL_JOURNEY_STAGES[0].key'));
+ assert.ok(register.includes('completedExternalJourney ? "" : "&mode=edit"'));
+ console.log("External completed customer journey parity and edit escape regression passed.");

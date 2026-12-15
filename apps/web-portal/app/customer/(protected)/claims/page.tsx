@@ -55,8 +55,9 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
     const currentStageKey = external
       ? externalProjection?.current_stage.key
       : INTERNAL_JOURNEY_STAGES[internalProjection?.stageIndex ?? 0]?.key;
-    const targetStage = currentStageKey ?? INTERNAL_JOURNEY_STAGES[INTERNAL_JOURNEY_STAGES.length - 1].key;
-    const stageHref = `/customer/claims/${encodeURIComponent(claim.id)}/stage/${targetStage}?account=${encodeURIComponent(account.id)}&mode=edit`;
+    const completedExternalJourney = external && externalProjection?.completed === true;
+    const targetStage = completedExternalJourney ? INTERNAL_JOURNEY_STAGES[0].key : currentStageKey ?? INTERNAL_JOURNEY_STAGES[INTERNAL_JOURNEY_STAGES.length - 1].key;
+    const stageHref = `/customer/claims/${encodeURIComponent(claim.id)}/stage/${targetStage}?account=${encodeURIComponent(account.id)}${completedExternalJourney ? "" : "&mode=edit"}`;
     return { claim, external, stage, completed, stageBadge, stageHref };
   });
   // Status remains a card presentation concern, not a register visibility filter.
