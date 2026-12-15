@@ -39,8 +39,8 @@ export function InsuranceVerificationModalButton({
   const [capacity, setCapacity] = useState<InsuranceVerificationCapacity | null>(null);
   const [capacityLoading, setCapacityLoading] = useState(false);
   const [capacityError, setCapacityError] = useState("");
-  const policyStart = normalizeImportedDate(detailText(initialDetails, "insurance_start_date")) || normalizeImportedDate(policyStartDate) || "";
-  const policyEnd = normalizeImportedDate(detailText(initialDetails, "insurance_end_date")) || normalizeImportedDate(policyEndDate) || "";
+  const policyStart = normalizeImportedDate(detailText(initialDetails, "insurance_start_date")) || normalizeImportedDate(policyStartDate) || toDateOnly(policyStartDate) || "";
+  const policyEnd = normalizeImportedDate(detailText(initialDetails, "insurance_end_date")) || normalizeImportedDate(policyEndDate) || toDateOnly(policyEndDate) || "";
   const [insurance, setInsurance] = useState<InsuranceState>({
     start: policyStart,
     end: policyEnd,
@@ -93,9 +93,9 @@ export function InsuranceVerificationModalButton({
     if (!policyDatesAvailable) return "Select the policy start and end dates.";
     if (!incidentAvailable) return "Accident date is required to verify policy validity.";
     if (dateOrderInvalid) return "Policy start date is after the policy end date. Verification is blocked.";
+    if (!insuranceValid) return "Accident date falls outside the insurance policy period. Verification is blocked.";
     if (capacityLoading && !insurance.capacity) return "Loading the selected vehicle class and capacity.";
     if (!insuranceComplete) return "Enter all required insurance details.";
-    if (!insuranceValid) return "Accident date falls outside the insurance policy period. Verification is blocked.";
     return "Insurance details are valid.";
   }, [policyDatesAvailable, incidentAvailable, dateOrderInvalid, capacityLoading, insurance.capacity, insuranceComplete, insuranceValid]);
 
