@@ -1,3 +1,5 @@
+- **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
+
 - **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.
 
 - **2026-12-15 — PR #5920 CI repair:** Align all Customer shared claim headers with approved prefix precedence and preserve legacy fallback, update canonical policy source/driver regression, synchronize latest main. No claim classification, permission, database or deployment changes. Fresh CI and authenticated visual QA pending; merge authorized.
