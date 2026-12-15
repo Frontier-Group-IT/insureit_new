@@ -38,9 +38,6 @@ console.log('Customer Add Vehicle preview and UI contracts passed.');
 const selector = read('../components/anchored-search-select.tsx');
 assert.match(page, /keyboardLayout=\{activeSelector \? 'stable' : 'aware'\} topSpacing="customer-register"/, "Add Vehicle keeps layout stable while a dropdown is open");
 assert.doesNotMatch(page, />MY VEHICLES<\/Text>/);
-assert.match(page, /heroArtwork: \{ flex: 1.08, minWidth: 0, alignItems: 'center'/);
-assert.match(page, /compactHeroHeight = Math\.min\(130, Math\.max\(100, Math\.round\(\(windowWidth - 28\) \* 0\.32\)\)\)/);
-assert.match(page, /modelHeroHeight = Math\.min\(220, Math\.max\(180, Math\.round\(\(windowWidth - 28\) \* 0\.54\)\)\)/);
 assert.match(page, /<Text accessibilityRole="header" style=\{styles\.compactTitle\}>Add Vehicle<\/Text>/);
 assert.match(page, /compactTitle: \{[^\n]*fontSize: 18, lineHeight: 22/);
 assert.match(page, /modalSub: \{[^\n]*fontSize: 10, lineHeight: 14/);
@@ -86,8 +83,7 @@ assert.match(activeScreen, /<ScrollView[\s\S]*?split\.body/);
 assert.match(page, /<View style=\{styles.formCard\}>/);
 assert.doesNotMatch(page, /<Card style=\{styles.formCard\}>/);
 
-/* Dynamic frame is based on actual image success, not RC status alone. */
-assert.match(page, /frameHeights=\{\{ compact: compactHeroHeight, model: modelHeroHeight \}\}/);
+/* Shared image frame remains constant across default, loading and model states on Add Vehicle. */
 assert.match(page, /<View pointerEvents="none" style=\{styles.heroArtwork\}>/);
 assert.match(artwork, /if \(!frameHeights\) return content/);
 assert.match(artwork, /height: frameHeight/);
@@ -101,9 +97,9 @@ for (const [loaded, remote, expected] of [[false,false,120],[false,true,120],[tr
   assert.equal(resolveFrame(loaded, remote, {compact:120,model:200}), expected);
 }
 for (const width of [320, 375, 390, 430, 768]) {
-  const compact = Math.min(130, Math.max(100, Math.round((width - 28) * .32)));
-  const model = Math.min(220, Math.max(180, Math.round((width - 28) * .54)));
-  assert.ok(compact >= 100 && compact <= 130 && model >= 180 && model <= 220 && model > compact);
+  const size = Math.min(110, Math.max(76, Math.round((width - 28) * .25)));
+  assert.ok(size >= 76 && size <= 110);
+  for (const loaded of [false, true]) for (const remote of [false, true]) assert.equal(resolveFrame(loaded, remote, {compact:size,model:size}), size);
 }
 console.log('Add Vehicle compact default and loaded-model height states passed.');
 
@@ -112,7 +108,6 @@ const hero = page.slice(page.indexOf('<View style={styles.vehicleHero}>'), page.
 assert.match(hero, /CustomerVehiclePreviewArtwork[\s\S]*?styles.heroRcControls[\s\S]*?<RcLookupField/);
 assert.equal((page.match(/<RcLookupField /g) ?? []).length, 1);
 assert.match(page, /heroRcControls: \{[^\n]*alignSelf: 'flex-start'/);
-assert.match(page, /rcRow: \{ flexDirection: 'column'/);
 const rcField = page.slice(page.indexOf('function RcLookupField('), page.indexOf('\nfunction ', page.indexOf('function RcLookupField(') + 10));
 assert.match(rcField, />RC Number<\/Text>/);
 assert.match(rcField, /accessibilityLabel="RC Number"/);
@@ -129,3 +124,14 @@ const fallbackVisible = new Function('loaded', 'useRemote', 'return ' + fallback
 for (const [loaded, remote, expected] of [[false,false,true],[false,true,true],[true,false,true],[true,true,false]]) assert.equal(fallbackVisible(loaded, remote), expected);
 assert.match(artwork, /make: enabled \? make : '', model: enabled \? model : ''/);
 console.log('Add Vehicle always-visible fallback and stale-identity guard passed.');
+
+assert.match(page, /frameHeights=\{\{ compact: vehicleHeroHeight, model: vehicleHeroHeight \}\}/);
+assert.match(page, /heroArtwork: \{[^\n]*alignItems: 'flex-start'[^\n]*marginLeft: -4, marginTop: -4/);
+assert.match(page, /rcRow: \{ flexDirection: 'row'/);
+assert.match(page, /rcInputShell: \{ flex: 1, minWidth: 0, minHeight: 45/);
+assert.match(page, /rcFetchButton: \{ width: 58, minHeight: 45, flexShrink: 0/);
+assert.equal((page.match(/\binlineInput\b/g) ?? []).length, 5);
+assert.doesNotMatch(page, /floatingBelowField/);
+assert.match(selector, /inline && open \? <TextInput/);
+assert.match(selector, /inline && open && inlineResultsHeight >= 24 \? <View style=\{styles.inlineResults\}>\{optionList\}/);
+console.log('Add Vehicle fixed frame, side-by-side RC and single search contracts passed.');
