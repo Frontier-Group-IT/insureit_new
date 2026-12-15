@@ -57,3 +57,17 @@ assert.match(bulk,/onDeleted=\{id=>setDeletedIds/, "Deleting one file updates th
 assert.match(uploadAction,/select\("id, document_type, created_at, file_name, verification_status"\)\.single\(\)/, "Finalized signed video returns confirmed file data.");
 assert.match(uploadAction,/return \{ok:true,uploaded:saved\.data\};/, "Signed video returns a real persisted document, not a client-side guess.");
 console.log("Customer bulk uploaded documents visible in edit and completed journey regression passed.");
+
+
+assert.match(compact, /const canPreview=showFilePreview && ordered\.length>0/);
+assert.match(compact, /onClick=\{canPreview\?handleCardClick:undefined\}/);
+assert.match(compact, /if\(ordered\.length===1\)window\.open\(documentHref\(ordered\[0\]\),"_blank","noopener,noreferrer"\)/);
+assert.match(compact, /else setExpanded\(value=>!value\)/);
+assert.match(compact, /event\.currentTarget\.contains\(event\.target\)/, "Ignore portaled controls");
+assert.match(compact, /event\.target\.closest\("a,button,input,select,textarea,label,form,\[role=button\],\[role=dialog\],\[role=alertdialog\],\[data-card-action\]"\)/, "Keep child actions independent");
+assert.match(compact, /window\.getSelection\(\)\?\.toString\(\)/);
+assert.match(compact, /aria-controls=\{ordered\.length>1\?filesId:undefined\}/);
+assert.match(compact, /onClick=\{activateCard\}/, "Native badge button enables keyboard activation");
+assert.match(compact, /href=\{documentHref\(file\)\} target="_blank" rel="noopener noreferrer"/);
+assert.match(compact, /encodeURIComponent\(accountId\).*encodeURIComponent\(claimId\)/, "Retain authorized document route scope");
+assert.match(compact, /ordered\.length>1&&expanded\?ordered\.slice\(1\)\.map\(openFile\)/);
