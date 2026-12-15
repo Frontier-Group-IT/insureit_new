@@ -63,8 +63,12 @@ assert.match(stages, /<div className="relative min-w-0 flex-1">/, "Description i
 assert.match(stages, /absolute inset-0 h-\[34px\] w-full min-w-0 rounded-\[4px\] border border-\[#CEDBEC\] bg-white px-2\.5 text-\[12px\] font-semibold/, "Match Driver Name input dimensions and typography");
 assert.match(stages, /<textarea hidden readOnly name="driver_injury_remarks" value=\{driverInjuryRemarks\}/, "Preserve canonical full-save and draft payload");
 
-assert.match(claimPage,/completedInternalLayout = !isExternalOperationsClaim && !claim.external_policy_id && allNineCompletedForPdf/);
-assert.match(claimPage,/completedLayout=\{completedInternalLayout\}/);
+assert.match(claimPage,/const completedClaimLayout = allNineCompletedForPdf;/);
+assert.doesNotMatch(claimPage,/!isExternalOperationsClaim && !claim\.external_policy_id && allNineCompletedForPdf/, "Completed external claims must not be excluded from the shared layout");
+assert.match(claimPage,/const isExternalOperationsClaim = claim\.policy_service_source === "external"/);
+assert.match(claimPage,/completedPolicySource=\{isExternalOperationsClaim \|\| Boolean\(externalPolicy\) \|\| Boolean\(claim\.external_policy_id\) \? "External policy" : "Sankalp policy"\}/);
+assert.match(claimPage,/unrestrictedStageEditing=\{isExternalOperationsClaim\}/, "External claim editing rules must be preserved");
+assert.match(claimPage,/completedLayout=\{completedClaimLayout\}/);
 assert.match(claimPage,/Completed claim financial summary/);
 assert.match(stages,/operations-completed-sidebar/);
 assert.match(stages,/operations-completed-content/);
