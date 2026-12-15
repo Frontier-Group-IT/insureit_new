@@ -132,7 +132,8 @@ console.log("Customer Claim Journey display-only policy source prefix regression
 const copyResolver = read("../lib/customer-claim-policy-copy.ts");
 const copyRoute = read("../app/customer/(protected)/claims/[id]/policy-copy/route.ts");
 assert.ok(header.indexOf('>Policy Copy</p>') > header.indexOf('label:"Amount Received"'));
-assert.ok(header.includes('Open policy copy'));
+assert.ok(header.includes('completedFinancialSummary.policyCopy.fileName?.trim() || "Policy copy"'));
+assert.ok(!header.includes('>Open policy copy</a>'));
 assert.ok(stagePage.includes('allNineCompleted ? await findCustomerClaimPolicyCopy'));
 assert.ok(copyResolver.includes('claim.customer_id !== accountId'));
 assert.ok(copyResolver.includes('findLinkedClaimPolicyCopy(admin, claim)'));
