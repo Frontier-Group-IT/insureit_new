@@ -1,3 +1,5 @@
+- **2026-12-15 — Completed Operations internal claim financial header refinement — IMPLEMENTED:** seven blue banner fields in approved order (Cover Dates, Premium / IDV, Estimate Amount, Bill Amount, Delivery Order, Amount Received, Policy Copy); retain authorized policy-copy link, remove duplicate metadata strip only in completed mode, stage title gets dynamic n/9 and policy source badge. CI and authenticated visual QA pending. No DB or deployment changes.
+
 - **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
 
 - **2026-12-15 — PR #5920 synchronization after #5919:** Previous Web Portal CI passed. Preserve Loss Date on all shared header callers, the approved Policy Source prefix rule, and both documentation histories. Fresh CI and authenticated visual QA pending; merge authorized, deployment not authorized.
