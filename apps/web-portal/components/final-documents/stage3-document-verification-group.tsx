@@ -88,7 +88,8 @@ export function Stage3DocumentVerificationGroup({ item, claim, verifications }: 
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 focus-visible:ring-offset-1"
           >
             <Stage3DocumentArtwork documentType={item.documentType} />
-            <h2 className="truncate text-[13px] font-semibold leading-tight text-[#071D49]">{item.title}</h2>
+            <span className="min-w-0 truncate text-[13px] font-semibold leading-tight text-[#071D49]">{item.title}</span>
+            <span className="shrink-0 rounded-md bg-[#EAF2FF] px-1.5 py-0.5 text-[10px] font-bold text-[#174EA6]">{item.documents.length} {hasSingleFile ? "file" : "files"}</span>
           </button>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-2">

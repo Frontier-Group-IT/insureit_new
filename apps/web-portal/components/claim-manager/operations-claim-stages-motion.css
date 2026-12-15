@@ -140,3 +140,6 @@
   [data-completed-internal-injury="true"]:has(textarea#spot-injury-remarks) > label { min-height:46px; }
   [data-completed-internal-injury="true"]:has(textarea#spot-injury-remarks) > div::before { height:46px; }
 }
+
+/* Keep completed Operations shell full height, without separating activity from stage content. */
+@media(min-width:1024px) { .operations-completed-content[data-operations-activity-flow="true"] > .operations-claim-motion-panel { flex:0 0 auto; } }

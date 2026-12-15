@@ -2,7 +2,7 @@
 import { ClaimDriverInjuryArtwork } from "@/components/claim-driver-injury-strip";
 import {surveyorContactError,SURVEYOR_PHONE_PATTERN,SURVEYOR_EMAIL_PATTERN} from "@/lib/surveyor-contact-validation";
 
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactNode } from "react";
 import { Pencil, Save } from "lucide-react";
 import { ClaimStageActivityRemarks } from "@/components/claim-stage-activity-remarks";
 import "./operations-claim-stages-motion.css";
@@ -368,6 +368,10 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
     router.refresh();
   }, [claimId, router, spotState, unrestrictedStageEditing, journeyComplete, activeIndex, hasExternalVisualProgress]);
 
+  const stageActivity = <ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} activityPopup={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} />;
+  const stageOneActivityBeforeSave = operationsSpotRemarks && selected.key === "spot_intimation" && !inlineStageOneAttachments;
+  const stageThreeActivityInDocuments = operationsSpotRemarks && selected.key === "claim_intimation" && isValidElement<{ activityAfterDocuments?: ReactNode }>(claimIntimationContent);
+
   return (
     <section className={`operations-claim-motion overflow-hidden rounded-2xl border border-[#DFE8F4] bg-white shadow-[0_8px_22px_rgba(7,29,73,0.035)] ${completedLayout ? "operations-completed-layout" : ""}`}>
       <div className={completedLayout ? "operations-completed-sidebar" : "contents"}>
@@ -406,7 +410,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         })}
       </ol>
       </div>
-      <div className={completedLayout ? "operations-completed-content" : "contents"}>
+      <div className={completedLayout ? "operations-completed-content" : "contents"} data-operations-activity-flow={operationsSpotRemarks ? "true" : undefined}>
         {completedLayout ? <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-2"><h2 className="flex items-center gap-2 text-[14px] font-bold text-[#17365D]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#16834F] text-white">✓</span>{selected.label} <span className="text-[11px] font-medium text-[#536782]">{selectedIndex + 1}/9</span></h2><span className="rounded-full bg-[#E5F6EC] px-2 py-1 text-[10px] font-semibold text-[#166534]">{completedPolicySource || "—"}</span></div> : null}
       <div key={selected.key} data-claim-stage-panel={selected.key} className="operations-claim-motion-panel p-4">
         {selected.key === "spot_intimation" && (!partnerReadOnlyJourney || partnerInternalStageOne) && !partnerManagedJourney ? (
@@ -434,6 +438,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             <div className="mt-3">{spotContent}</div>
             {!inlineStageOneAttachments && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <OperationsClaimStageOneAttachments claimId={claimId} /> : null}
 
+            {stageOneActivityBeforeSave ? <div className="mt-2">{stageActivity}</div> : null}
             {!inlineStageOneAttachments ? (            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
@@ -452,7 +457,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
           </>
         ) : null}
 
-        {selected.key === "claim_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney ? <div className="mt-3">{claimIntimationContent}</div> : null}
+        {selected.key === "claim_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney ? <div className="mt-3">{stageThreeActivityInDocuments && isValidElement<{ activityAfterDocuments?: ReactNode }>(claimIntimationContent) ? cloneElement(claimIntimationContent, { activityAfterDocuments: stageActivity }) : claimIntimationContent}</div> : null}
 
         {partnerReadOnlyJourney ? (
           <div className="rounded-xl border border-[#D9E6F7] bg-white p-4">
@@ -549,7 +554,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      <div className="px-4 pb-3"><ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} /></div>
+      {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}</div> : null}
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
