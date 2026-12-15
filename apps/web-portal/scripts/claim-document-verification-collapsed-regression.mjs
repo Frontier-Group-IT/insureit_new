@@ -72,4 +72,3 @@ assert.match(activityRemarks, /const hasRemarks=showOperationsRemarks \|\|/,"Kee
 assert.match(activityRemarks, /No remarks recorded\./,"Empty Operations remarks must not invent data");
 assert.match(activityRemarks, /showOperationsRemarks && claimRemark\?\.trim\(\) && claimRemark\.trim\(\)!==value/,"Show the original claim remark alongside distinct stage remarks");
 assert.match(operationsClaimPage, /<OperationsClaimStages[\s\S]*?spotDetails=\{effectiveSpotDetails\}[\s\S]*?unrestrictedStageEditing=\{isExternalOperationsClaim\}/,"Internal and External Operations use the same remarks panel");
-

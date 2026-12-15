@@ -51,7 +51,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
         ? (externalProjection?.current_stage.index ?? 0) + 1
         : (internalProjection?.stageIndex ?? 0) + 1;
     const stageTotal = external ? (externalProjection?.stages.length ?? 0) : INTERNAL_JOURNEY_STAGES.length;
-    const stageBadge = stageNumber && stageTotal ? `Stage ${stageNumber}/${stageTotal} · ${stage}` : "Stage unavailable";
+    const stageBadge = stageNumber && stageTotal ? stage : "Stage unavailable";
     const currentStageKey = external
       ? externalProjection?.current_stage.key
       : INTERNAL_JOURNEY_STAGES[internalProjection?.stageIndex ?? 0]?.key;
@@ -128,7 +128,7 @@ export default async function CustomerClaimsPage({ searchParams }: { searchParam
                     <div className="claims-reference-status" data-tone={tone}><StatusIcon aria-hidden="true" size={12}/>{status}</div>
                     <div className="claims-reference-top">
                       <div className="claims-reference-art">
-                        <span className="claims-reference-stage" title={stageBadge} aria-label={`Current claim stage: ${stageBadge}`}>{stageBadge}</span>
+                        <span className="claims-reference-stage" data-stage-known={stageBadge !== "Stage unavailable"} title={stageBadge} aria-label={`Current claim stage: ${stageBadge}`}>{stageBadge}</span>
                         {artwork[claim.vehicle_id]?<FittedVehicleArtwork src={artwork[claim.vehicle_id]} alt={[claim.vehicle_make,claim.vehicle_model].filter(Boolean).join(" ")||"Vehicle"} className="h-full w-full object-contain"/>:<Fallback aria-hidden="true" className="h-14 w-14 opacity-60"/>}
                       </div>
                       <div className="claims-reference-copy">

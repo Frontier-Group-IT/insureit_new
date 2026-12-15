@@ -13,7 +13,7 @@ assert.match(source, /internalProjection\?\.stageIndex/, "Internal current stage
 assert.match(source, /internalProjection\?\.knownStatus/, "Unknown internal status cannot be displayed as a known stage");
 assert.match(source, /claim\.current_status\.trim\(\)\.toLowerCase\(\) === "rejected"/, "Rejected claim cannot misleadingly show stage 1");
 assert.match(source, /Stage unavailable/, "Unknown or rejected stage is explicit");
-assert.match(source, /<span className="claims-reference-stage" title=\{stageBadge\} aria-label=\{`Current claim stage: \$\{stageBadge\}`\}>\{stageBadge\}<\/span>/, "Show actual stage in the vehicle image top-left badge");
+assert.match(source, /<span className="claims-reference-stage" data-stage-known=\{stageBadge !== "Stage unavailable"\} title=\{stageBadge\} aria-label=\{`Current claim stage: \$\{stageBadge\}`\}>\{stageBadge\}<\/span>/, "Show actual stage in the vehicle image top-left badge");
 assert.match(source, /claim\.claim_no \|\| "—"/, "Internal control number must remain unchanged");
 console.log("Customer Claims phone and missing insurer claim number regression passed");
 
@@ -49,3 +49,9 @@ assert.match(amountSource,/settled\?"payment_received_amount":"estimate_amount"/
 assert.match(amountSource,/milestone_status==="completed"/);
 assert.match(amountSource,/matching.length===1/);
 assert.match(amountSource,/Number.isFinite\(value\)&&value>=0\?value:null/);
+
+assert.match(source, /const stageBadge = stageNumber && stageTotal \? stage : "Stage unavailable"/, "Show only the canonical stage name for known stages");
+assert.doesNotMatch(source, /Stage \$\{stageNumber\}\//, "Do not prefix card badge with stage count");
+assert.match(styles, /animation:claimsStageShimmer 2\.6s linear infinite/);
+assert.match(styles, /animation:claimsStagePulse 1\.6s ease-in-out infinite/);
+assert.match(styles, /@media \(prefers-reduced-motion:reduce\) \{\.claims-reference-stage\[data-stage-known="true"\],\.claims-reference-stage\[data-stage-known="true"\]::before \{animation:none!important;/);
