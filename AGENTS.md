@@ -543,6 +543,11 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-15 — PR #5927 insurance verification synchronization:** prior Web Portal and claim effective permission RLS CI passed; Codex review had no findings. Preserve editable calendar dates, shield icon, single status, compact layout, strict server date validation and concurrent Customer App changes. Fresh CI required before authorized merge; authenticated QA pending. No database or production deployment authorized.
+
+- **2026-12-15 — Insurance Copy Verification compact date picker:** IMPLEMENTED on `fix/insurance-verification-compact-dates-20261215`. Shared active insurance verification modal uses editable ISO native calendar inputs with DD/MM/YYYY display, existing prefill, blue ShieldCheck, one contextual status, 620px responsive layout and 34px controls. Existing claim authorization, accident date checks, capacity, NCB and document audit retained; server rejects malformed calendar dates, registered policy dates untouched. Canonical Indian date regression extended; CI and authenticated browser/save QA UNVERIFIED. No DB migration, native, merge or deployment authorized.
+
+
 - **2026-12-15 — PR #5923 customer onboarding width:** IMPLEMENTED; prior Web Portal CI passed and Codex review completed without findings. Synchronize with current main, preserving concurrent changes; fresh CI required before authorized merge. Authenticated zoom/viewport QA pending. No DB/native changes or production deployment authorized.
 
 
