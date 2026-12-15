@@ -20,6 +20,7 @@ export type FinalVerificationDocument = {
   document_type: string | null;
   file_name: string;
   verification_status: "pending" | "verified" | "rejected";
+  superseded_by_document_id?: string | null;
   rejection_reason: string | null;
   created_at: string | null;
   replacement_at?: string | null;
@@ -72,7 +73,7 @@ export async function loadFinalDocumentVerificationData(claimId: string): Promis
     }
 
     const [{ data: documents, error: documentsError }, { data: verifications, error: verificationsError }] = await Promise.all([
-      admin.from("claim_documents").select("id, document_type, file_name, verification_status, rejection_reason, created_at, replacement_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<Array<Omit<FinalVerificationDocument, "signedUrl">>>(),
+      admin.from("claim_documents").select("id, document_type, file_name, verification_status, rejection_reason, created_at, replacement_at, superseded_by_document_id").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<Array<Omit<FinalVerificationDocument, "signedUrl">>>(),
       admin.from("claim_document_verifications").select("id, claim_id, document_id, document_type, verification_type, incident_date, is_valid, invalid_reason, details, created_at").eq("claim_id", claimId).order("created_at", { ascending: false }).returns<FinalVerificationRow[]>(),
     ]);
     if (documentsError) throw new Error(documentsError.message);

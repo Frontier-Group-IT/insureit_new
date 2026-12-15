@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { ClaimNumberHeaderButton } from "@/components/claim-manager/claim-number-header-button";
 import { useRouter } from "next/navigation";
-import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
+import { activeClaimDocuments, reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import Link from "next/link";
 import { CarFront } from "lucide-react";
 import { startTransition, useRef, useState, type ReactNode } from "react";
@@ -48,6 +48,7 @@ export type SpotSurveyDocument = {
   document_type: string | null;
   file_name: string;
   verification_status: "pending" | "verified" | "rejected";
+  superseded_by_document_id?: string | null;
   rejection_reason: string | null;
   created_at: string | null;
   signedUrl?: string | null;
@@ -134,10 +135,10 @@ export function SpotSurveyWorkspace({ claim, documents, verifications = [], surv
       setPendingDocumentId(null);
     }
   }
-  const allItems = buildDocumentItems(currentDocuments);
+  const allItems = buildDocumentItems(activeClaimDocuments(currentDocuments));
   const audioItem = allItems.find(item=>item.key==="audio");
   const items = inlineStageOneAttachments ? allItems.filter(item=>item.key!=="audio").sort((a,b)=>Number(b.documents.length>0)-Number(a.documents.length>0)) : allItems;
-  const unclassifiedAttachments = currentDocuments.filter((document) =>
+  const unclassifiedAttachments = activeClaimDocuments(currentDocuments).filter((document) =>
     isUnclassifiedSpotAttachment(document) || document.document_type?.trim().toLowerCase() === "other document",
   );
   const reuploadCount = reuploadPendingCount(Array.from(new Map(allItems.flatMap(item=>item.documents).map(document=>[document.id,document])).values()));

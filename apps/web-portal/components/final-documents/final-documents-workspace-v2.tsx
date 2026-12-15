@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { reuploadPendingCount } from "@/lib/operations-document-reupload-status";
+import { activeClaimDocuments, reuploadPendingCount } from "@/lib/operations-document-reupload-status";
 import { useRouter } from "next/navigation";
 import { matchesClaimIntimationDocument } from "@insureit/claim-journey";
 import { completeClaimJourneyStageWithFeedback } from "@/app/claims/stage-actions";
@@ -505,7 +505,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
 }
 
 function documentsForType(documents: FinalVerificationDocument[], documentType: string) {
-  return documents.filter((document) => matchesClaimIntimationDocument(document.document_type ?? "", documentType));
+  return activeClaimDocuments(documents).filter((document) => matchesClaimIntimationDocument(document.document_type ?? "", documentType));
 }
 
 function isDocumentVerified(document: FinalVerificationDocument, data: FinalVerificationData) {

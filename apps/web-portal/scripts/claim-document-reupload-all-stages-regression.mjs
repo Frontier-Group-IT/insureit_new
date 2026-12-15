@@ -55,3 +55,12 @@ for (const source of [stage1, stage3, billUpload]) {
 }
 assert.match(stage1, /useState\(false\);\s*\n  const \[deletePending/, "Stage 1 reason defaults closed");
 assert.match(stage3, /useState\(false\);\s*\n  const \[deletePending/, "Stage 3 reason defaults closed");
+
+// An audit-proven replacement removes only the old document from live counts.
+const activeStatus = read("../lib/operations-document-reupload-status.ts");
+assert.match(activeStatus, /!document\.superseded_by_document_id/);
+assert.match(spotWorkspace, /buildDocumentItems\(activeClaimDocuments\(currentDocuments\)\)/);
+assert.match(server, /!document\.superseded_by_document_id && matchesRequiredDocument/);
+assert.match(server, /Historical replaced documents cannot be verified/);
+assert.match(stage3Workspace, /activeClaimDocuments\(documents\)\.filter/);
+console.log("Historical replaced file excluded from live counts without deleting audit records.");
