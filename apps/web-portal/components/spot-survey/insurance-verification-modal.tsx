@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { CalendarDays, ShieldCheck, X } from "lucide-react";
+import { formatIndianDate, normalizeImportedDate } from "@/lib/indian-date";
 import { ClaimStageErrorDialog } from "@/components/claim-manager/claim-stage-error-dialog";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
@@ -37,8 +39,8 @@ export function InsuranceVerificationModalButton({
   const [capacity, setCapacity] = useState<InsuranceVerificationCapacity | null>(null);
   const [capacityLoading, setCapacityLoading] = useState(false);
   const [capacityError, setCapacityError] = useState("");
-  const policyStart = detailText(initialDetails, "insurance_start_date") || toDateOnly(policyStartDate) || "";
-  const policyEnd = detailText(initialDetails, "insurance_end_date") || toDateOnly(policyEndDate) || "";
+  const policyStart = normalizeImportedDate(detailText(initialDetails, "insurance_start_date")) || normalizeImportedDate(policyStartDate) || toDateOnly(policyStartDate) || "";
+  const policyEnd = normalizeImportedDate(detailText(initialDetails, "insurance_end_date")) || normalizeImportedDate(policyEndDate) || toDateOnly(policyEndDate) || "";
   const [insurance, setInsurance] = useState<InsuranceState>({
     start: policyStart,
     end: policyEnd,
@@ -88,12 +90,12 @@ export function InsuranceVerificationModalButton({
   const canSave = insuranceComplete && insuranceValid;
 
   const message = useMemo(() => {
-    if (!policyDatesAvailable) return "Policy start and end date are not available in customer policy details.";
+    if (!policyDatesAvailable) return "Select the policy start and end dates.";
     if (!incidentAvailable) return "Accident date is required to verify policy validity.";
     if (dateOrderInvalid) return "Policy start date is after the policy end date. Verification is blocked.";
+    if (!insuranceValid) return "Accident date falls outside the insurance policy period. Verification is blocked.";
     if (capacityLoading && !insurance.capacity) return "Loading the selected vehicle class and capacity.";
     if (!insuranceComplete) return "Enter all required insurance details.";
-    if (!insuranceValid) return "Accident date falls outside the insurance policy period. Verification is blocked.";
     return "Insurance details are valid.";
   }, [policyDatesAvailable, incidentAvailable, dateOrderInvalid, capacityLoading, insurance.capacity, insuranceComplete, insuranceValid]);
 
@@ -102,7 +104,7 @@ export function InsuranceVerificationModalButton({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!canSave) return;
+          if (!canSave || pending || result?.ok) return;
           const formData = new FormData(event.currentTarget);
           const capacityValue = insurance.capacity.trim();
           formData.set("claimId", claimId);
@@ -126,20 +128,21 @@ export function InsuranceVerificationModalButton({
             }
           });
         }}
-        className="w-full max-w-[760px] overflow-hidden rounded-xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]"
+        role="dialog" aria-modal="true" aria-label="Insurance Copy Verification Details"
+        className="w-full max-w-[620px] overflow-hidden rounded-xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]"
       >
-        <div className="flex items-start justify-between border-b border-[#E6EEF7] px-6 py-5">
-          <div className="flex items-start gap-4">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[#EEF4FF] text-[13px] font-semibold text-[#071D49]">Shield</div>
+        <div className="flex items-center justify-between gap-3 border-b border-[#E6EEF7] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EEF4FF]"><ShieldCheck aria-hidden="true" className="h-6 w-6 text-[#2563EB]" /></div>
             <div>
-              <h2 className="text-[22px] font-semibold leading-tight text-[#071D49]">Insurance Copy Verification Details</h2>
-              <p className="mt-2 max-w-[520px] text-[13px] leading-5 text-[#4B596B]">Please verify the following details from the insurance document.</p>
+              <h2 className="text-[18px] font-semibold leading-tight text-[#071D49]">Insurance Copy Verification Details</h2>
+              <p className="mt-0.5 text-[11px] leading-4 text-[#4B596B]">Please verify the following details from the insurance document.</p>
             </div>
           </div>
-          <button type="button" onClick={() => setOpen(false)} className="text-[34px] leading-none text-[#071D49]">×</button>
+          <button type="button" aria-label="Close insurance verification" onClick={() => setOpen(false)} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#071D49] hover:bg-slate-100"><X aria-hidden="true" className="h-5 w-5" /></button>
         </div>
 
-        <div className="max-h-[68vh] overflow-y-auto">
+        <div className="max-h-[68dvh] overflow-y-auto overscroll-contain">
           <InsuranceRows
             incidentDate={incident}
             values={insurance}
@@ -147,15 +150,14 @@ export function InsuranceVerificationModalButton({
             capacity={capacity}
             capacityLoading={capacityLoading}
           />
-          <div className="px-6 pb-4">
-            <p className={`rounded-lg border px-3 py-2 text-[12px] font-semibold ${canSave ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>{message}</p>
-            {result?.ok ? <p role="status" className="mt-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-[12px] font-semibold text-green-700">{result.message ?? "Verification completed."}</p> : null}
+          <div className="px-4 py-2.5">
+            <p role="status" className={`rounded-lg border px-3 py-2 text-[11px] font-semibold ${result?.ok || canSave ? "border-green-200 bg-green-50 text-green-700" : dateOrderInvalid || insuranceStatus === "Invalid" ? "border-red-200 bg-red-50 text-red-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>{result?.ok ? result.message ?? "Verification completed." : message}</p>
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E6EEF7] px-6 py-4">
-          <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-md border border-[#B8C5D6] px-7 text-[13px] font-semibold text-[#071D49]">{result?.ok ? "Close" : "Cancel"}</button>
-          <button type="submit" disabled={pending || Boolean(result?.ok) || !canSave} className="h-10 rounded-md bg-[#071D49] px-10 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#A9B4C5] disabled:opacity-70">{pending ? "Saving..." : result?.ok ? "Saved" : "Save & Close"}</button>
+        <div className="flex items-center justify-between border-t border-[#E6EEF7] px-4 py-2.5">
+          <button type="button" onClick={() => setOpen(false)} className="h-[34px] rounded-md border border-[#B8C5D6] px-5 text-[12px] font-semibold text-[#071D49]">{result?.ok ? "Close" : "Cancel"}</button>
+          <button type="submit" disabled={pending || Boolean(result?.ok) || !canSave} className="h-[34px] rounded-md bg-[#071D49] px-6 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#A9B4C5] disabled:opacity-70">{pending ? "Saving..." : result?.ok ? "Saved" : "Save & Close"}</button>
         </div>
       </form>
     </div>
@@ -187,31 +189,25 @@ function InsuranceRows({
   const dateOrderInvalid = Boolean(values.start && values.end && values.start > values.end);
   const incidentBeforeStart = Boolean(incidentDate && values.start && incidentDate < values.start);
   const incidentAfterEnd = Boolean(incidentDate && values.end && incidentDate > values.end);
-  const policyDatesAvailable = Boolean(values.start && values.end);
   const capacityLabel = capacity?.label ?? "Vehicle Capacity";
   const classDisplay = capacity?.vehicleClassDescription
     ? `${capacity.vehicleClassDescription}${capacity.vehicleClassCode ? ` (${capacity.vehicleClassCode})` : ""}`
     : capacity?.vehicleClassCode || "Vehicle class unavailable";
-  const validityLabel = dateOrderInvalid
-    ? "Invalid - start date is after end date"
-    : !policyDatesAvailable
-      ? "Policy date unavailable"
-      : !incidentDate
-        ? "Accident date required"
-        : policyStatus;
 
   return (
     <div className="divide-y divide-[#E6EEF7]">
-      <div className="grid grid-cols-[52px_1fr_210px_210px] items-center gap-4 px-6 py-4">
+      <div className="grid grid-cols-[26px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[26px_minmax(0,1fr)_minmax(0,1.9fr)]">
         <NumberBadge number={1} />
-        <p className="text-[14px] font-semibold text-[#071D49]">Insurance Policy Period</p>
-        <ReadonlyDateInput label="Start Date" name="insurance_start_date" value={values.start} invalid={dateOrderInvalid || incidentBeforeStart || !values.start} valid={policyStatus === "Valid" && !dateOrderInvalid} />
-        <ReadonlyDateInput label="End Date" name="insurance_end_date" value={values.end} invalid={dateOrderInvalid || incidentAfterEnd || !values.end} valid={policyStatus === "Valid" && !dateOrderInvalid} />
+        <p className="text-[12px] font-semibold text-[#071D49]">Insurance Policy Period</p>
+        <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 sm:col-span-1">
+          <InsuranceDateInput label="Start Date" name="insurance_start_date" value={values.start} onChange={(start) => setValues((previous) => ({ ...previous, start }))} invalid={dateOrderInvalid || incidentBeforeStart || !values.start} valid={policyStatus === "Valid" && !dateOrderInvalid} />
+          <InsuranceDateInput label="End Date" name="insurance_end_date" value={values.end} onChange={(end) => setValues((previous) => ({ ...previous, end }))} invalid={dateOrderInvalid || incidentAfterEnd || !values.end} valid={policyStatus === "Valid" && !dateOrderInvalid} />
+        </div>
       </div>
       <input type="hidden" name="policy_status" value={dateOrderInvalid ? "Invalid" : policyStatus} />
 
       <InsuranceRow number={2} label="NCB Verification">
-        <select name="ncb_verified" value={values.ncb} onChange={(event) => setValues((previous) => ({ ...previous, ncb: event.target.value }))} className="h-10 w-full rounded-md border border-[#C9D4E3] bg-white px-3 text-[13px] text-[#071D49]">
+        <select name="ncb_verified" value={values.ncb} onChange={(event) => setValues((previous) => ({ ...previous, ncb: event.target.value }))} className="h-[34px] w-full rounded-md border border-[#C9D4E3] bg-white px-2.5 text-[12px] text-[#071D49]">
           <option value="">Select</option>
           <option value="Yes">Yes</option>
           <option value="No">No</option>
@@ -219,7 +215,7 @@ function InsuranceRows({
       </InsuranceRow>
 
       <InsuranceRow number={3} label="Hazardous or Non Hazardous Policy">
-        <select name="policy_type_check" value={values.policy} onChange={(event) => setValues((previous) => ({ ...previous, policy: event.target.value }))} className="h-10 w-full rounded-md border border-[#C9D4E3] px-3 text-[13px]">
+        <select name="policy_type_check" value={values.policy} onChange={(event) => setValues((previous) => ({ ...previous, policy: event.target.value }))} className="h-[34px] w-full rounded-md border border-[#C9D4E3] px-2.5 text-[12px]">
           <option value="">Select</option>
           <option>Hazardous</option>
           <option>Non Hazardous</option>
@@ -236,7 +232,7 @@ function InsuranceRows({
               value={values.capacity}
               onChange={(event) => setInsuranceValue(setValues, event.target.value)}
               placeholder={capacityLoading ? "Loading vehicle capacity..." : "Enter value shown on insurance copy"}
-              className={`h-10 w-full rounded-md border border-[#C9D4E3] px-3 text-[13px] ${capacity?.unit ? "pr-20" : "pr-3"}`}
+              className={`h-[34px] w-full rounded-md border border-[#C9D4E3] px-2.5 text-[12px] ${capacity?.unit ? "pr-20" : "pr-3"}`}
             />
             {capacity?.unit ? <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[#68758A]">{capacity.unit}</span> : null}
           </div>
@@ -245,9 +241,7 @@ function InsuranceRows({
         </div>
       </InsuranceRow>
 
-      <div className="px-6 py-3">
-        <div className={`rounded-lg border px-3 py-2 text-[12px] font-semibold ${dateOrderInvalid || policyStatus === "Invalid" ? "border-red-200 bg-red-50 text-red-700" : policyStatus === "Valid" ? "border-green-200 bg-green-50 text-green-700" : "border-slate-200 bg-slate-50 text-slate-600"}`}>Insurance validity status: {validityLabel}</div>
-      </div>
+
     </div>
   );
 }
@@ -257,15 +251,24 @@ function setInsuranceValue(setValues: (next: InsuranceState | ((previous: Insura
 }
 
 function InsuranceRow({ number, label, children }: { number: number; label: string; children: ReactNode }) {
-  return <div className="grid grid-cols-[52px_1fr_420px] items-center gap-4 px-6 py-4"><NumberBadge number={number} /><p className="text-[14px] font-semibold text-[#071D49]">{label} <span className="text-red-600">*</span></p>{children}</div>;
+  return <div className="grid grid-cols-[26px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[26px_minmax(0,1fr)_minmax(0,1.9fr)]"><NumberBadge number={number} /><p className="text-[12px] font-semibold text-[#071D49]">{label} <span className="text-red-600">*</span></p><div className="col-span-2 min-w-0 sm:col-span-1">{children}</div></div>;
 }
 
-function ReadonlyDateInput({ label, name, value, invalid = false, valid = false }: { label: string; name: string; value: string; invalid?: boolean; valid?: boolean }) {
-  return <label><span className="mb-1 block text-[10px] font-semibold text-[#071D49]">{label} <span className="text-red-600">*</span></span><input type="text" value={formatDisplayDate(value)} readOnly className={`h-10 w-full rounded-md border bg-slate-50 px-3 text-[13px] text-[#071D49] ${invalid ? "border-red-300" : valid ? "border-green-300" : "border-[#C9D4E3]"}`} /><input type="hidden" name={name} value={value} /></label>;
+function InsuranceDateInput({ label, name, value, onChange, invalid = false, valid = false }: { label: string; name: string; value: string; onChange: (value: string) => void; invalid?: boolean; valid?: boolean }) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-1 block text-[10px] font-semibold text-[#071D49]">{label} <span className="text-red-600">*</span></span>
+      <span className={`relative flex h-[34px] min-w-0 items-center rounded-md border bg-white pl-2 pr-7 text-[12px] text-[#071D49] focus-within:ring-2 focus-within:ring-blue-300 ${invalid ? "border-red-300" : valid ? "border-green-300" : "border-[#C9D4E3]"}`}>
+        <span aria-hidden="true" className="truncate">{formatIndianDate(value) || "DD/MM/YYYY"}</span>
+        <CalendarDays aria-hidden="true" className="pointer-events-none absolute right-2 h-4 w-4 text-[#2563EB]" />
+        <input name={name} type="date" value={value} required aria-invalid={invalid} onChange={(event) => onChange(event.target.value)} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native control remains available. */ } }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full" />
+      </span>
+    </label>
+  );
 }
 
 function NumberBadge({ number }: { number: number }) {
-  return <span className="grid h-8 w-8 place-items-center rounded-md bg-[#EEF4FF] text-[16px] font-semibold text-[#071D49]">{number}</span>;
+  return <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-[#EEF4FF] text-[13px] font-semibold text-[#071D49]">{number}</span>;
 }
 
 function getStatus(startDate: string, endDate: string, incidentDate: string | null): Status {
@@ -279,15 +282,6 @@ function toDateOnly(value?: string | null) {
   if (Number.isNaN(parsed.getTime())) return null;
   return parsed.toISOString().slice(0, 10);
 }
-
-function formatDisplayDate(value?: string | null) {
-  if (!value) return "";
-  const isoDate = toDateOnly(value);
-  if (!isoDate) return value;
-  const [year, month, day] = isoDate.split("-");
-  return `${day}/${month}/${year}`;
-}
-
 
 function detailText(details: Record<string, unknown> | null | undefined, key: string) {
   const value = details?.[key];

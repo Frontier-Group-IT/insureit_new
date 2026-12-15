@@ -66,6 +66,12 @@ assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"min-w-[72
 assert.ok(customerStagePage.includes('selected.key==="payment_encashment"||selected.key==="delivery_order"?"w-full overflow-x-auto pb-1"'));
 assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"overflow-x-auto p-4":"p-4"'));
 
+// Completed internal stage content must grow naturally; the outer page owns vertical scrolling.
+const completedHeightCss = customerJourneyCss.slice(customerJourneyCss.indexOf("/* Fully completed internal claims"), customerJourneyCss.indexOf("/* Approved completed internal header:"));
+assert.match(completedHeightCss, /\.customer-completed-claim-body \{ flex:1 0 auto;/);
+assert.match(completedHeightCss, /\.customer-completed-claim-details \{ flex:1 0 auto; overflow:visible; \}/);
+assert.doesNotMatch(completedHeightCss, /overflow-y:auto|height:100dvh|grid-template-rows:minmax\(0,1fr\)|flex:1 1 0/, "No nested fixed-height stage scrolling");
+
 assert.match(completedInternalJourney,/allNineCompleted && stage.key === "spot_intimation" \? <section aria-label="Accident & Spot Intimation Details"[\s\S]*?fields.map[\s\S]*?<CompletedCustomerDriverInjurySummary injury=\{spot.injury\} \/>/);
 assert.match(completedInternalJourney,/stage.key === "spot_intimation" && spot.injury \? <ClaimDriverInjurySummary/);
 const completedInjurySource = readFileSync("components/claim-driver-injury-strip.tsx","utf8").split("export function CompletedCustomerDriverInjurySummary")[1];
