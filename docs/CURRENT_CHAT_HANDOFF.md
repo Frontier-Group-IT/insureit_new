@@ -1,3 +1,5 @@
+- **2026-12-15 — PR #5930 document category heading:** Operations Stage 1 and Stage 3 multi-file cards display category name before count, no title +/− glyph, preserving native expansion controls and upload/status actions. Stage 1 non-Operations appearance retained. Extended existing regression; latest CI and authenticated QA pending. No deployment authorized.
+
 - **2026-12-15 — PR #5930 synchronization correction:** fixed accidental replacement of the shared stageActivity declaration and restored Operations-only activityPopup and conditional footer, with stage 1 and 3 placements and golden claim-number highlight retained. Reconciled on main `023d12bb` preserving concurrent mobile changes. Added declaration/render ordering regression. Fresh Web CI and authenticated QA required; merge authorized; deployment not authorized.
 
 - **2026-12-15 — PR #5931 synchronization:** Prior Web Portal CI passed. Preserve concurrent claim changes; compact Spot Survey verification badge uses existing counts and colors. Fresh CI and authenticated visual QA pending; merge authorized. No database or deployment changes.

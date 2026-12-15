@@ -108,3 +108,13 @@ assert.ok(customerMultiple.includes('h-full min-h-[64px] p-2'), "Paired multi-do
 
 assert.doesNotMatch(savedVoice, /<p[^>]*title=\{file\.file_name/, "Saved customer audio must not display filename above player");
 assert.match(savedVoice, /aria-label=\{file\.file_name \|\| "Uploaded voice note"\}/, "Retain accessible audio identity");
+
+// Operations category headings: title precedes count, no visible expansion glyph.
+const stage3Category = read("../components/final-documents/stage3-document-verification-group.tsx");
+assert.match(verificationGroup, /\{item\.title\}\{!operationsArtwork && !integratedAudio \? \(isExpanded \? " −" : " \+"\) : null\}<\/button>\s*\{operationsArtwork \|\| integratedAudio \? <span[^>]*>\{item\.documents\.length\}/, "Operations Stage 1 name precedes count, legacy non-Operations controls unchanged");
+assert.match(stage3Category, /<span[^>]*>\{item\.title\}<\/span>\s*<span[^>]*>\{item\.documents\.length\}/, "Stage 3 name precedes count");
+for (const category of [verificationGroup, stage3Category]) {
+  assert.match(category, /aria-expanded=\{isExpanded\}/);
+  assert.match(category, /toggleExpanded\(\)/);
+  assert.match(category, /actionLabel="Upload" iconOnly/);
+}
