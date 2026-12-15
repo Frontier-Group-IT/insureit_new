@@ -51,3 +51,9 @@ assert.ok(actions.includes('operationsClaimPdfReady(claim.current_status, milest
 assert.ok(actions.includes('else if (claim.policy_service_source === "external")'));
 assert.ok(actions.includes('update.eq("insurer_claim_no", claim.insurer_claim_no)'));
 console.log("Operations Claim Journey header and completed claim number regression passed.");
+
+assert.match(button, /data-operations-claim-number-highlight=\{!accountId \? "true" : undefined\}/, "Only Operations gets the highlight");
+assert.match(button, /accountId \? "bg-white text-\[#174A87\] hover:bg-\[#EAF2FF\]" : "bg-\[#FFF1C2\]/, "Customer retains original colors");
+assert.match(button, /motion-safe:animate-\[claim-number-glow_2s_ease-in-out_3\]/, "Gentle bounded pulse does not move layout");
+assert.match(button, /motion-reduce:animate-none/);
+assert.match(button, /if \(saved\) return <span/, "After save remove highlighted trigger");
