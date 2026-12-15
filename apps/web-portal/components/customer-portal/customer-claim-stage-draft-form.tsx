@@ -96,6 +96,6 @@ export function CustomerClaimStageDraftForm({
     button?.click();
   }
   return <form ref={formRef} id={id} className={className} onInput={event => { saveCustomerClaimDraft(event.currentTarget, key); notify(event.currentTarget); }} onChange={event => { saveCustomerClaimDraft(event.currentTarget, key); notify(event.currentTarget); }} onSubmit={submit}>
-    <div key={resetVersion} className="contents">{children}</div>
+    {explicitSave ? <div key={resetVersion} className="contents">{children}</div> : children}
   </form>;
 }
