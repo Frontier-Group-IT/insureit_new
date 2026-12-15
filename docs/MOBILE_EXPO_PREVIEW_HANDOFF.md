@@ -563,6 +563,9 @@ EAS metadata: isGitWorkingTreeDirty false
 
 The first Start Claim screen was verified to show the duplicate `Vehicle` section label removed. The deeper Spot Intimation/time-picker screen requires selecting a vehicle with an external policy; if the selected vehicle shows `No policy recorded for this vehicle`, the downstream time-picker screen is not reachable from that data state.
 
+
+- **2026-12-15 — Customer App Add Vehicle red required markers:** RC Number now has a red asterisk; Manufacturer, Model, Manufacturing year and Vehicle class markers use #DC2626 without changing label styling. Shared selector opts in only on Add Vehicle; optional fields, existing validation, fetch/save and layout unchanged. Regression coverage updated; Prior mobile and web CI passed; fresh CI and installed-device QA pending. Merge and production OTA authorized; no database or native build changes.
+
 ## 8. Handoff Updates
 
 Latest verified self-managed claim tracker UX OTA:
@@ -911,5 +914,3 @@ Safety:
 - **2026-12-07 — Customer Add Vehicle preview (PR #5655):** compact blue hero, existing bundled private-car fallback, authenticated pre-save model artwork keyed by account/make/model/year/type with debounce and fallback, compact white form sections, navy Save and discard-confirmed Cancel. Existing RC fetch, validation, masked fields, compliance, policy upload and save unchanged. Existing default car reused pending exact blue SUV asset visual approval. CI and authenticated native QA pending; deploy backend before OTA.
 
 - **2026-12-15 — Customer App Add Vehicle compact RC and single-search layout:** IMPLEMENTED on `ui/customer-add-vehicle-compact-single-search-20261215`. Move artwork up/left, keep default and fetched model in identical 76–110dp responsive frame, align RC input and fixed-width Fetch horizontally, and opt five selectors into existing inline search (one input, results below). Existing lookup, model artwork retry/auth, save, insurer lock and custom manufacturer preserved. Prior mobile and web CI passed; fresh CI required after synchronization. Merge and production OTA authorized; installed-device QA pending. No database or native build changes.
-
-- **2026-12-15 — Customer App Add Vehicle red required markers:** RC Number now has a red asterisk; Manufacturer, Model, Manufacturing year and Vehicle class markers use #DC2626 without changing label styling. Shared selector opts in only on Add Vehicle; optional fields, existing validation, fetch/save and layout unchanged. Regression coverage updated; Prior mobile and web CI passed; fresh CI and installed-device QA pending. Merge and production OTA authorized; no database or native build changes.

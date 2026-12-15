@@ -127,7 +127,7 @@ export function VehicleWorkspace({ rows }: { rows: VehicleRow[] }) {
             <tr>
               <th className="w-[16%] py-2 pl-[62px] pr-3 text-left">Vehicle</th>
               <th className="w-[16%] px-2.5 py-2 text-left">Customer</th>
-              <th className="w-[26%] px-2.5 py-2 text-left">Make / model</th>
+              <th className="w-[26%] py-2 pl-[82px] pr-2.5 text-left">Make / model</th>
               <th className="w-[10%] px-2.5 py-2 text-left">Registration</th>
               <th className="w-[11%] px-1.5 py-2 text-left lg:px-2.5">Insurance Status</th>
               <th className="w-[10%] px-1.5 py-2 text-left lg:px-2.5">Insurance Valid Until</th>
