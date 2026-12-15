@@ -1,3 +1,5 @@
+- **2026-12-15 — PR #5928 synchronization after #5929:** Prior Web Portal and claim effective permission RLS CI passed; preserve completed internal injury styling and financial header refinements, including regression coverage for both. Fresh CI and authenticated visual QA pending. Merge authorized; no database or deployment changes.
+
 - **2026-12-15 — PR #5928 synchronization after #5924:** Both prior CI checks passed. Preserve the merged Customer Claim Journey natural-height changes and Operations financial header refinement. Fresh CI and authenticated visual QA pending. Merge authorized; no deployment or database changes.
 
 - **2026-12-15 — PR #5928 synchronization:** Preserve concurrent insurance verification and mobile changes; fresh Web Portal CI and authenticated visual QA required. Merge authorized; no deployment or database changes.
