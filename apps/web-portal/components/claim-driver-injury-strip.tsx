@@ -30,7 +30,7 @@ export function CompletedCustomerDriverInjurySummary({ injury }: { injury: Drive
     <span className={`flex shrink-0 items-center border-r border-[#DCE2EA] pr-3 ${injury.driver_injured ? "lg:col-start-1 lg:row-span-2 lg:row-start-1" : ""}`} aria-hidden="true"><span className="grid h-11 w-12 place-items-center rounded-lg border border-[#DCE2EA] bg-white"><img src="/assets/customer-3d-icons/driver-injury-accident.webp" alt="" width={67} height={51} className="h-9 w-auto object-contain"/></span></span>
     <span className={injury.driver_injured ? "lg:col-start-2 lg:row-start-2 lg:self-center" : ""}>{indicator(injury.driver_injured, "Is the driver injured?")}</span>
     {injury.driver_injured ? <>
-      <span className="border-l border-[#DCE2EA] pl-3 lg:col-start-3 lg:row-start-2 lg:self-center">{indicator(injury.driver_deceased, "Death")}</span>
+      <span className="flex min-h-[34px] items-center border-l border-[#B8C5D6] pl-3 lg:col-start-3 lg:row-start-2 lg:self-stretch">{indicator(injury.driver_deceased, "Death")}</span>
       <div className="min-w-0 flex-[1_1_240px] sm:border-l sm:border-[#DCE2EA] sm:pl-3 lg:contents"><p className="text-[10px] font-semibold uppercase text-[#174EA6] lg:col-start-4 lg:row-start-1">Description</p><div className="mt-1 flex min-h-[34px] items-center lg:col-start-4 lg:row-start-2 lg:mt-0 whitespace-pre-wrap break-words rounded-md border border-[#D2D8E0] bg-white px-2.5 py-1.5 text-[12px] text-[#071D49]">{injury.driver_injury_remarks || "—"}</div></div>
     </> : null}
   </div>;
