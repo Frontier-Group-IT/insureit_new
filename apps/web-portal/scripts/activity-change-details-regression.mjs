@@ -94,3 +94,23 @@ assert.match(claimHeader, /<button type="button" aria-label=\{hideActivity[\s\S]
 assert.match(claimHeader, /setTab\("activity"\);setOpen\(v=>selected==="activity"\?!v:true\)/, "Active Activity tab toggles; inactive tab opens");
 assert.match(claimHeader, /setTab\("remarks"\);setOpen\(v=>selected==="remarks"\?!v:true\)/, "Remarks tab preserves selection and toggles when active");
 assert.match(claimHeader, /<span aria-hidden="true" className="pointer-events-none relative ml-auto/, "Arrow is decorative and clicks pass to full row toggle");
+
+const operationsStages = read("../components/claim-manager/operations-claim-stages.tsx");
+const operationsMotion = read("../components/claim-manager/operations-claim-stages-motion.css");
+assert.match(operationsStages, /const operationsSpotRemarks = !partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney;/, "Operations-only mode excludes all Partner modes");
+assert.match(operationsStages, /data-operations-activity-flow=\{operationsSpotRemarks \? "true" : undefined\}/);
+assert.match(operationsMotion, /\.operations-completed-content\[data-operations-activity-flow="true"\] > \.operations-claim-motion-panel \{ flex:0 0 auto; \}/, "Completed Operations stage must not push activity to the bottom");
+assert.match(operationsMotion, /min-height:calc\(100dvh - 285px\)/, "Completed shell remains full height");
+assert.match(operationsStages, /inlineStageOneAttachments && selected\.key === "spot_intimation"[\s\S]*?form="spot-intimation-form"[\s\S]*?<ClaimStageActivityRemarks key=\{selected\.key\}/, "Activity follows even the Stage 1 separate Save Details footer");
+assert.equal((operationsStages.match(/<ClaimStageActivityRemarks\b/g)??[]).length, 1, "Single shared activity section covers all nine stages");
+assert.match(operationsStages, /activityPopup=\{operationsSpotRemarks\}/, "Popup mode is Operations-only");
+assert.match(claimHeader, /activityPopup && !hideActivity && activityOpen \? <ClaimActivityPopup/, "History modal mounts only on demand");
+assert.match(claimHeader, /aria-haspopup="dialog"/);
+assert.match(claimHeader, /dialog\.showModal\(\)/, "Native modal isolates focus and background");
+assert.match(claimHeader, /onCancel=\{event=>\{event\.preventDefault\(\);onClose\(\);\}\}/, "Escape dismisses the dialog");
+assert.match(claimHeader, /previous\.focus\(\{preventScroll:true\}\)/, "Restore focus on close");
+assert.match(claimHeader, /max-h-\[70dvh\]/);
+assert.match(claimHeader, /min-h-0 flex-1 overflow-y-auto overscroll-contain/, "Only history body scrolls");
+assert.match(claimHeader, /open && \(!activityPopup \|\| selected==="remarks"\)/, "Remarks remains inline; legacy consumers retain inline activity");
+assert.match(claimHeader, /await onSave\(next\)/, "Retain existing authorized Remarks save");
+console.log("Operations all-stage in-flow activity and scrollable modal contracts passed.");
