@@ -57,3 +57,13 @@ assert.match(button, /accountId \? "bg-white text-\[#174A87\] hover:bg-\[#EAF2FF
 assert.match(button, /motion-safe:animate-\[claim-number-glow_2s_ease-in-out_3\]/, "Gentle bounded pulse does not move layout");
 assert.match(button, /motion-reduce:animate-none/);
 assert.match(button, /if \(saved\) return <span/, "After save remove highlighted trigger");
+
+assert.ok(button.includes("hover:bg-[#EAF2FF] hover:text-[#174A87] hover:ring-0 hover:shadow-none motion-safe:hover:animate-none"), "Restore original blue hover and suppress golden glow while hovered");
+const financialSummary = claimPage.slice(claimPage.indexOf('aria-label="Completed claim financial summary"'), claimPage.indexOf('<OperationsClaimStages'));
+assert.ok(financialSummary.indexOf(">100%</span>") < financialSummary.indexOf("Cover Dates"));
+assert.equal((financialSummary.match(/>100%<\/span>/g) || []).length, 1);
+assert.ok(claimPage.includes("lg:grid-cols-[auto_repeat(7,minmax(0,1fr))]"));
+for (const name of ["renewal.png","policy-booked.png","claim-assessment.png"]) {
+ assert.ok(financialSummary.includes(name));
+ assert.ok(readFileSync(new URL("../public/assets/Custom-Icons/optimized-128/"+name,import.meta.url)).length > 0);
+}

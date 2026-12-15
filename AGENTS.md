@@ -1,4 +1,8 @@
+- **2026-12-15 — PR #5943 synchronization:** Preserve concurrent Operations summary and completed external claim layout changes; Customer App Spot Intimation injury display unchanged. Prior Web/Mobile CI passed; fresh CI pending, merge authorized. No DB, native build, OTA or production deployment.
+
 - **2026-12-15 — Customer App Spot Intimation driver injury visibility:** Active tracker previously omitted Driver Injured/Death although start-claim and legacy screens support it. Restore shared read-only DriverInjuryFields after Location, prioritize newest saved spot-intimation injury detail then claim.customer_driver_injury fallback. Preserve document controls and claim data. Mobile CI and installed Android visual verification pending; no DB, merge, APK or OTA requested.
+
+- **2026-12-15 — Operations Claim Journey summary and activity refinement:** IMPLEMENTED on `ui/claim-summary-hover-activity-20261215`. Restore original blue claim-number hover without gold glow; retain normal pulse. Remove duplicate View history trigger, keep Activity Status popup and Remarks. Move completed-layout 100% ring to leading independent track, use existing renewal, policy-booked and claim-assessment artwork on first three metrics, preserve values and other icons. Regression coverage extended; fresh CI and authenticated visual QA pending. No database, merge or deployment authorized.
 
 - **2026-12-15 — PR #5930 reconciliation with exact-document supersession:** Prior head `3f493a48` passed Web CI (49498756842). Preserve main's active-document filtering and supersession workflow while retaining approved Stage 3 activity slot, all other activity changes, claim-number highlight and category headings. Fresh CI required before authorized merge; no migration or deployment performed by this PR. Authenticated visual QA pending.
 
@@ -564,6 +568,8 @@ The private-agent rollout is deliberately isolated from the working Sarvam manag
 The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` remains the compact rule/index surface.
 
 ### Latest implementation ledger
+
+- **2026-12-15 — Completed external Operations claim layout parity — IMPLEMENTED:** Both internal and external claims with all nine persisted completed stages now share the existing compact completed header, blue seven-field financial summary, nine-stage left sidebar and stage content layout. External policy badge, saved details, scoped PDF and unrestricted external stage editing remain intact; incomplete journeys unchanged. Regression extended; fresh Web Portal CI and authenticated visual QA pending. No database changes, merge or deployment authorized.
 
 - **2026-12-15 — Customer App contact editing popup:** IMPLEMENTED on `ui/customer-profile-contact-popup-20261215`. Profile Contact Information stays read-only with Edit, existing phone/email/map actions retained; centered keyboard-aware native modal with four prefilled fields, Cancel discards draft, Save retains existing scoped customer/profile writes, duplicate-submit protection and in-modal retry error. Existing profile synchronization remains best-effort. Source checks passed; mobile CI and installed Android/iOS QA UNVERIFIED. No database, website, merge, OTA or native build authorized.
 
