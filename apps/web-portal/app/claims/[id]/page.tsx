@@ -230,7 +230,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
   const dealershipDetails = extractDealershipDetails(stageRows ?? []);
   // Keep Customer and Operations PDF availability identical: nine persisted stages.
   const { data: pdfMilestones, error: pdfMilestonesError } = await admin
-    .from("claim_milestones").select("milestone_key,milestone_status").eq("claim_id", claim.id);
+    .from("claim_milestones").select("milestone_key,milestone_status,details").eq("claim_id", claim.id);
   const allNineCompletedForPdf = !pdfMilestonesError && !stageRowsError && operationsClaimPdfReady(claim.current_status, pdfMilestones ?? [], stageRows ?? []);
   const canAddClaimNumber = allNineCompletedForPdf && !claim.insurer_claim_no?.trim() && await hasEffectiveCapability(profile, "manage_claims", "edit") && await canAccessCustomer(profile.id, profile.role, claim.customer_id, "manage_claims");
   const pdfUrl = `/claims/${encodeURIComponent(claim.id)}/download`;
@@ -292,15 +292,28 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
     spotDetails: effectiveSpotDetails,
   };
   const isExternalOperationsClaim = claim.policy_service_source === "external";
+  const completedInternalLayout = !isExternalOperationsClaim && !claim.external_policy_id && allNineCompletedForPdf;
+  const financialValue = (key: string, field: string) => {
+    const saved = (stageRows ?? []).find(row => row.details?.milestone_key === key && row.details?.[field] != null)?.details?.[field];
+    const milestone = (pdfMilestones ?? []).find(row => row.milestone_key === key)?.details;
+    return saved ?? (milestone && typeof milestone === "object" && !Array.isArray(milestone) ? (milestone as Record<string, unknown>)[field] : null);
+  };
   const canAdvanceClaimIntimation = !["Claim Complete", "Settled", "Closed"].includes(claim.current_status) && (!isExternalOperationsClaim || claimIntimationStageStatuses.includes(claim.current_status));
 
   return (
     <ClaimManagerShell title={title} backHref={backHref}>
       <div>
-        <SpotClaimHeader headerActions={claimPdfActions} canAddClaimNumber={canAddClaimNumber} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} />
+        <SpotClaimHeader completedLayout={completedInternalLayout} headerActions={claimPdfActions} canAddClaimNumber={canAddClaimNumber} claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} />
       </div>
+      {completedInternalLayout ? <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-[linear-gradient(110deg,#073B9F,#075AD7_65%,#0879E5)] p-3 text-white lg:grid-cols-4" aria-label="Completed claim financial summary">
+        {[{label:"Estimate Amount",value:financialValue("claim_intimation","estimate_amount"),icon:null},{label:"Bill Amount",value:financialValue("billing","bill_amount"),icon:"policy.png"},{label:"Delivery Order",value:financialValue("delivery_order","do_amount"),icon:"claim-intimation.png"},{label:"Amount Received",value:financialValue("payment_encashment","payment_received_amount"),icon:"claim-approval.png"}].map((item,index)=><div key={item.label} className={`flex min-w-0 items-center gap-3 ${index ? "lg:border-l lg:border-white/35 lg:pl-4" : ""}`}>
+          {item.icon ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white"><img src={`/assets/Custom-Icons/optimized-128/${item.icon}`} alt="" className="h-8 w-8 object-contain"/></span> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-[3px] border-[#79E5BA] text-[11px] font-bold">100%</span>}
+          <div className="min-w-0"><p className="text-[11px] font-semibold">{item.label}</p><p className="break-words text-[20px] font-bold tabular-nums">{(typeof item.value === "number" || (typeof item.value === "string" && item.value.trim() !== "")) && Number.isFinite(Number(item.value)) ? new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(Number(item.value)) : "—"}</p></div>
+        </div>)}
+      </div> : null}
       <div className="mt-[6px]">
         <OperationsClaimStages
+          completedLayout={completedInternalLayout}
           claimId={claim.id}
           currentStatus={claim.current_status}
           insurerClaimNo={claim.insurer_claim_no}

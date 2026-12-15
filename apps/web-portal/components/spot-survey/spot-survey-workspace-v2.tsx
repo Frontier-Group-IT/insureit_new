@@ -94,8 +94,8 @@ const claimHeaderIcons = {
   intimation: "/assets/Custom-Icons/optimized-128/claim-intimation.png"
 } as const;
 
-export function SpotClaimHeader({ claim, heading = "Operations claim journey", headerActions, canAddClaimNumber = false }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode; canAddClaimNumber?: boolean }) {
-  return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} canAddClaimNumber={canAddClaimNumber} />;
+export function SpotClaimHeader({ claim, heading = "Operations claim journey", headerActions, canAddClaimNumber = false, completedLayout = false }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode; canAddClaimNumber?: boolean; completedLayout?: boolean }) {
+  return <InfoStrip claim={claim} heading={heading} headerActions={headerActions} canAddClaimNumber={canAddClaimNumber} completedLayout={completedLayout} />;
 }
 
 export function SpotSurveyWorkspace({ claim, documents, verifications = [], surveyorDetails = null, showContext = true, showSpotDetails = true, canReusePolicyCopy = false, inlineStageOneAttachments = false }: { claim: SpotSurveyClaim; documents: SpotSurveyDocument[]; verifications?: SpotSurveyVerification[]; surveyorDetails?: SurveyorDetails | null; showContext?: boolean; showSpotDetails?: boolean; canReusePolicyCopy?: boolean; inlineStageOneAttachments?: boolean }) {
@@ -205,7 +205,7 @@ function SurveyorColumn({ label, value, href, last = false }: { label: string; v
   return href ? <a href={href} className={`${className} transition hover:bg-[#F7FAFF]`}>{content}</a> : <div className={className}>{content}</div>;
 }
 
-function InfoStrip({ claim, heading = "Operations claim journey", headerActions, canAddClaimNumber = false }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode; canAddClaimNumber?: boolean }) {
+function InfoStrip({ claim, heading = "Operations claim journey", headerActions, canAddClaimNumber = false, completedLayout = false }: { claim: SpotSurveyClaim; heading?: string; headerActions?: ReactNode; canAddClaimNumber?: boolean; completedLayout?: boolean }) {
   const customerName = claim.customers?.company_name || claim.customers?.contact_name || "-";
   const make = claim.vehicles?.make || "-";
   const vehicleNumber = claim.vehicles?.vehicle_no || "-";
@@ -213,14 +213,14 @@ function InfoStrip({ claim, heading = "Operations claim journey", headerActions,
   const insurerName = claim.insurance_companies?.name;
 
   return (
-    <section aria-label="Claim Journey summary" className={`${headerStyles.header} overflow-hidden rounded-[20px] text-white`}>
+    <section aria-label="Claim Journey summary" className={`${headerStyles.header} ${completedLayout ? headerStyles.completed : ""} overflow-hidden rounded-[20px] text-white`}>
       <div aria-hidden="true" className={headerStyles.sheen} />
       <div className="relative flex min-h-[48px] items-center justify-between gap-2 border-b border-white/20 px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white bg-white shadow-[0_4px_12px_rgba(0,12,42,0.2)]">
             <Image src={claimHeaderIcons.claim} alt="" width={34} height={34} className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,12,42,0.16)]" />
           </span>
-          <h1 className="text-[16px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[18px]">{heading}</h1>
+          <h1 className="text-[16px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[18px]">{heading}</h1>{completedLayout ? <p className="text-[11px] text-[#526178]">Track your claim progress</p> : null}
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {headerActions}

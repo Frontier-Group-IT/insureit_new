@@ -61,3 +61,10 @@ assert.match(stages, /<input id="spot-injury-remarks" type="text"/, "Native sing
 assert.match(stages, /invisible block h-\[34px\] min-w-\[100px\] max-w-full overflow-hidden whitespace-pre/, "Content-sized field with bounded width");
 assert.match(stages, /absolute inset-0 h-\[34px\] w-full min-w-0 rounded-\[4px\] border border-\[#CEDBEC\] bg-white px-2\.5 text-\[12px\] font-semibold/, "Match Driver Name input dimensions and typography");
 assert.match(stages, /<textarea hidden readOnly name="driver_injury_remarks" value=\{driverInjuryRemarks\}/, "Preserve canonical full-save and draft payload");
+
+assert.match(claimPage,/completedInternalLayout = !isExternalOperationsClaim && !claim.external_policy_id && allNineCompletedForPdf/);
+assert.match(claimPage,/completedLayout=\{completedInternalLayout\}/);
+assert.match(claimPage,/Completed claim financial summary/);
+assert.match(stages,/operations-completed-sidebar/);
+assert.match(stages,/operations-completed-content/);
+assert.match(stages,/Stage \{selectedIndex \+ 1\} of 9 - Completed/);

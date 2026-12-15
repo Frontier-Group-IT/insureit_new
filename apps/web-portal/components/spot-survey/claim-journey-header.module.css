@@ -51,3 +51,18 @@
   .header, .sheen { animation: none; }
   .field { transition: none; }
 }
+
+/* Completed internal Operations only: light summary cards, existing values/actions. */
+.header.completed { background: linear-gradient(110deg,#e8f1fc,#dfeefd); border:1px solid #dce6f3; box-shadow:none; }
+.completed .sheen, .header.completed::before { display:none; }
+.completed > div:nth-child(2) { border-color:transparent; }
+.completed h1 { color:#17365d; }
+.completed h1 + p { color:#526178; }
+.completed [class*="fields"] { gap:6px; padding:0 8px 6px; }
+.completed .field { background:#fff; border:1px solid #e1e8f1; border-radius:8px; padding:6px 8px; }
+.completed .field span[class*="text-white"] { color:#17365d; }
+.completed .field span[class*="text-white/75"], .completed .field span[class*="text-white/80"] { color:#60738a; }
+.completed > div:last-child { background:transparent; color:#17365d; }
+.completed > div:last-child span, .completed > div:last-child a { color:#17365d; }
+.completed a[href="/claims"] { background:#fff; color:#174a87; border:1px solid #dce6f3; }
+.completed a[aria-label="Download PDF"], .completed a[href$="/download"] { background:#075ad7; color:#fff; border-color:#075ad7; }
