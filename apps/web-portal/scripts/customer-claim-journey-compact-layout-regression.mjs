@@ -65,3 +65,9 @@ console.log("Compact full-width customer claim journey regression passed.");
 assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"min-w-[720px] grid-cols-[repeat(3,minmax(0,1fr))] items-start gap-2"'));
 assert.ok(customerStagePage.includes('selected.key==="payment_encashment"||selected.key==="delivery_order"?"w-full overflow-x-auto pb-1"'));
 assert.ok(customerStagePage.includes('selected.key==="delivery_order"?"overflow-x-auto p-4":"p-4"'));
+
+// Completed internal stage content must grow naturally; the outer page owns vertical scrolling.
+const completedHeightCss = customerJourneyCss.slice(customerJourneyCss.indexOf("/* Fully completed internal claims"), customerJourneyCss.indexOf("/* Approved completed internal header:"));
+assert.match(completedHeightCss, /\.customer-completed-claim-body \{ flex:1 0 auto;/);
+assert.match(completedHeightCss, /\.customer-completed-claim-details \{ flex:1 0 auto; overflow:visible; \}/);
+assert.doesNotMatch(completedHeightCss, /overflow-y:auto|height:100dvh|grid-template-rows:minmax\(0,1fr\)|flex:1 1 0/, "No nested fixed-height stage scrolling");
