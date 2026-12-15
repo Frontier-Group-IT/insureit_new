@@ -220,6 +220,7 @@ export function BulkDocumentVerificationGroup({ item, claim, verifications, hide
 function DocumentFileRow({ item, claim, document, verified, rejected, selected, onToggle, showAudioPlayer = false, trailingActions }: { item: BulkDocumentGroupItem; claim: ClaimContext; document: DocumentRow; verified: boolean; rejected: boolean; selected: boolean; onToggle: () => void; showAudioPlayer?:boolean; trailingActions?: ReactNode }) {
   const router = useRouter();
   const [reasonOpen, setReasonOpen] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -269,7 +270,7 @@ function DocumentFileRow({ item, claim, document, verified, rejected, selected, 
         </div>
       </div>
       </div>
-      {showAudioPlayer && document.signedUrl ? <audio controls preload="metadata" src={document.signedUrl} aria-label={document.file_name} className="mt-2 h-9 w-full max-w-full" onLoadedMetadata={event => { const audio = event.currentTarget; if (audio.duration === Infinity && audio.paused) { const restore = () => { if (!Number.isFinite(audio.duration)) return; audio.removeEventListener("durationchange", restore); if (audio.paused) audio.currentTime = 0; }; audio.addEventListener("durationchange", restore); try { audio.currentTime = Number.MAX_SAFE_INTEGER; } catch { audio.removeEventListener("durationchange", restore); } } }} /> : null}
+      {showAudioPlayer && document.signedUrl ? <div className="operations-audio-motion" data-audio-playing={audioPlaying ? "true" : undefined}><span className="operations-audio-wave" aria-hidden="true"><i/><i/><i/><i/></span><audio controls preload="metadata" src={document.signedUrl} onPlaying={() => setAudioPlaying(true)} onPause={() => setAudioPlaying(false)} onEnded={() => setAudioPlaying(false)} onWaiting={() => setAudioPlaying(false)} onError={() => setAudioPlaying(false)} aria-label={document.file_name} className="mt-2 h-9 w-full max-w-full" onLoadedMetadata={event => { const audio = event.currentTarget; if (audio.duration === Infinity && audio.paused) { const restore = () => { if (!Number.isFinite(audio.duration)) return; audio.removeEventListener("durationchange", restore); if (audio.paused) audio.currentTime = 0; }; audio.addEventListener("durationchange", restore); try { audio.currentTime = Number.MAX_SAFE_INTEGER; } catch { audio.removeEventListener("durationchange", restore); } } }} /></div> : null}
       {isReuploadRejected(document) && reasonOpen ? <div id={`rejection-reason-${document.id}`} className="mt-1.5 whitespace-pre-wrap break-words border-t border-red-200 pt-1.5 text-[11px] leading-relaxed text-red-700">{document.rejection_reason || "Please upload a valid replacement."}</div> : null}
       {deleteOpen ? <ClaimDocumentDeleteConfirmation filename={document.file_name} pending={deletePending} onCancel={() => setDeleteOpen(false)} onConfirm={() => void confirmDelete()} /> : null}
       <ClaimStageErrorDialog message={deleteError} onClose={() => setDeleteError(null)} />
@@ -299,7 +300,7 @@ function DocumentCategoryIcon({ category, directArtwork = false }: { category: s
 
 function DocumentVerificationIcon({ verified, selected = false }: { verified: boolean; selected?: boolean }) {
   const Icon = verified || selected ? ShieldCheck : Shield;
-  return <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${verified ? "text-green-600" : "text-[#2563EB]"}`} strokeWidth={2.2} />;
+  return <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${verified ? "operations-verified-shield text-green-600" : "text-[#2563EB]"}`} strokeWidth={2.2} />;
 }
 
 function StatusBadge({ tone, label }: { tone: "green" | "amber" | "slate"; label: string }) {

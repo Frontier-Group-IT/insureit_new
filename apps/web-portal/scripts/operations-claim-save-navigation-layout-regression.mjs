@@ -125,7 +125,7 @@ const customerSubmit = read("components/customer-portal/customer-claim-stage-sub
 assert.match(stages, /const externalExplicitSave = unrestrictedStageEditing && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne/);
 assert.match(stages, /if \(externalExplicitSave\) \{ setFormDirty\(false\); setSpotDirty\(false\); setStageResetVersion/);
 assert.match(pdfPage, /<FinalDocumentsWorkspaceV2 externalExplicitSave=\{isExternalOperationsClaim\}/);
-assert.match(customerStage, /const canEditStage = external && Boolean\(CUSTOMER_EXTERNAL_STAGE_FIELDS\[selected.key\]\)/);
+assert.match(customerStage, /const canEditStage = external && \(selected.key === "spot_intimation" \?/);
 assert.match(customerStage, /externalStageForm=\{completedExternalJourney \? externalStageForm : undefined\}/);
 assert.match(customerStage, /externalStageFooter=\{completedExternalJourney \? externalStageFooter : undefined\}/);
 assert.match(customerJourney, /externalEditAvailable && !externalStageForm/);
@@ -134,3 +134,20 @@ assert.match(customerDraft, /clearCustomerClaimDraft\(key\); setResetVersion/);
 assert.match(customerSubmit, /disabled=\{saving !== null \|\| \(explicitSave && !canSave\)\}/);
 assert.match(customerSubmit, /external-claim-reset/);
 console.log("External-only explicit stage editing and cancel regression passed.");
+
+// External customer Stage 1 uses scoped edit-only correction and preserves workflow state.
+const customerActions = read("app/customer/(protected)/claims/[id]/stage/[stage]/actions.ts");
+assert.match(customerActions, /async function saveCustomerExternalSpotCorrection\(form: FormData, navigate: boolean\)/);
+assert.match(customerActions, /isExternalCustomerClaim\(claim\) \|\| claim.claim_service_mode !== "self_managed"/);
+assert.match(customerActions, /claim.current_status === "Draft"/);
+assert.match(customerActions, /\.eq\("id", claim.id\)\.eq\("customer_id", account.id\)/);
+assert.match(customerActions, /\.eq\("claim_service_mode", "self_managed"\)\.neq\("current_status", "Draft"\)/);
+assert.match(customerActions, /if \(String\(form.get\("stage"\) \|\| ""\) === "spot_intimation"\) return saveCustomerExternalSpotCorrection\(form, navigate\)/);
+assert.doesNotMatch(customerActions.slice(customerActions.indexOf("async function saveCustomerExternalSpotCorrection"), customerActions.indexOf("export async function saveCustomerExternalStage")), /milestone_status:|current_status:|save_self_managed_milestone/);
+assert.match(customerStage, /const externalSpotForm = canEditStage && selected.key === "spot_intimation"/);
+assert.match(customerStage, /CustomerClaimStageDraftForm key=\{"external-spot:" \+ claim.id \+ ":" \+ account.id\} explicitSave/);
+assert.match(customerStage, /externalStageForm = externalSpotForm \?\?/);
+assert.match(customerStage, /selected.key==="spot_intimation" && completed && !canEditStage/);
+assert.match(pdfPage, /const externalDriverName = claim.accident_description\?\.match/);
+assert.match(pdfPage, /externalDriverInjury = readDriverInjury\(claim.customer_driver_injury\)/);
+console.log("Customer external Stage 1 inline editing, scope and save-only regression passed.");

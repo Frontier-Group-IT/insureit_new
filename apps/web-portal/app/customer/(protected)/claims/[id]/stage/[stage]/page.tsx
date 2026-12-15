@@ -60,17 +60,73 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   const descriptionDriverName=description.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim()||null;
   const descriptionDriverNumber=description.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim()||null;
   const spotDetails=milestones.find(item=>item.milestone_key==="spot_intimation")?.details;
-  const injury=readDriverInjury(spotDetails,claim.customer_driver_injury);
+  const injury=external?readDriverInjury(claim.customer_driver_injury,spotDetails):readDriverInjury(spotDetails,claim.customer_driver_injury);
 
   if (selected.key==="spot_intimation" && claim.current_status==="Draft") {
     redirect("/customer/spot-intimation?account="+encodeURIComponent(account.id)+"&id="+encodeURIComponent(claim.id));
   }
-  const canEditStage = external && Boolean(CUSTOMER_EXTERNAL_STAGE_FIELDS[selected.key]) && (completed || activeIndex===currentIndex);
+  const canEditStage = external && (selected.key === "spot_intimation" ? (claim.claim_service_mode === "self_managed" && claim.current_status !== "Draft" && (completed || Boolean(claim.accident_at && claim.spot_intimation_at))) : Boolean(CUSTOMER_EXTERNAL_STAGE_FIELDS[selected.key]) && (completed || activeIndex===currentIndex));
   // Internal claims use the original Spot Intimation form until their first stage is complete.
   // Completed external claims reuse their authorized stage forms in the existing dashboard.
   const completedInternalStages = !external ? (internal_projection?.completedStageCount ?? 0) : 0;
   const completedExternalJourney = external && projection?.completed === true && INTERNAL_JOURNEY_STAGES.every(stage => projection.stages.some(item => item.key === stage.key && item.completed));
-  const externalStageForm = canEditStage ? (
+  const spotIst = (timestamp: string | null | undefined, part: "date" | "time") => {
+    if (!timestamp) return "";
+    const date = new Date(timestamp);
+    if (!Number.isFinite(date.getTime())) return "";
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(date);
+    const get = (type: string) => parts.find(item => item.type === type)?.value || "";
+    return part === "date" ? get("year") + "-" + get("month") + "-" + get("day") : get("hour") + ":" + get("minute");
+  };
+  const externalSpotForm = canEditStage && selected.key === "spot_intimation" ? (
+    <CustomerClaimStageDraftForm key={"external-spot:" + claim.id + ":" + account.id} explicitSave
+      id="customer-claim-stage-details-form" accountId={account.id} claimId={claim.id}
+      stage="spot_intimation" className="customer-claim-ref-details mt-2 rounded-2xl border border-[#DCE3EC] bg-white p-4">
+      <h2 className="mb-3 border-b border-[#D9E3F0] pb-2 text-[14px] font-bold text-[#071D49]">Accident &amp; Spot Intimation Details</h2>
+      <input type="hidden" name="account" value={account.id}/>
+      <input type="hidden" name="claim" value={claim.id}/>
+      <input type="hidden" name="stage" value="spot_intimation"/>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {([
+          ["Accident Date", "accidentDate", "date", spotIst(claim.accident_at, "date")],
+          ["Accident Time", "accidentTime", "time", spotIst(claim.accident_at, "time")],
+          ["Spot Date", "spotDate", "date", spotIst(claim.spot_intimation_at, "date")],
+          ["Spot Time", "spotTime", "time", spotIst(claim.spot_intimation_at, "time")],
+        ] as const).map(([label, name, type, value]) =>
+          <label key={name} className="min-w-0 text-[10px] font-semibold uppercase text-[#5673B0]">{label} *
+            <input name={name} type={type} required defaultValue={value}
+              className="mt-1 block h-[34px] w-full min-w-0 rounded border border-[#D9E3F0] bg-white px-2 text-[12px] font-medium normal-case text-[#071D49]"/>
+          </label>)}
+        {([
+          ["Driver Name", "driver", descriptionDriverName || (typeof spotDetails?.driver_name === "string" ? spotDetails.driver_name : "")],
+          ["Driver Number", "phone", descriptionDriverNumber || (typeof spotDetails?.driver_phone === "string" ? spotDetails.driver_phone : "")],
+          ["Location", "location", claim.accident_location || (typeof spotDetails?.location === "string" ? spotDetails.location : "")],
+        ] as const).map(([label, name, value]) =>
+          <label key={name} className="min-w-0 text-[10px] font-semibold uppercase text-[#5673B0]">{label} *
+            <input name={name} type={name === "phone" ? "tel" : "text"} required
+              maxLength={name === "location" ? 500 : name === "phone" ? 15 : 120}
+              defaultValue={value}
+              className="mt-1 block h-[34px] w-full min-w-0 rounded border border-[#D9E3F0] bg-white px-2 text-[12px] font-medium normal-case text-[#071D49]"/>
+          </label>)}
+      </div>
+      <div className="mt-3 grid gap-3 border-t border-[#D9E3F0] pt-3 sm:grid-cols-3">
+        <label className="text-[10px] font-semibold uppercase text-[#5673B0]">Driver Injured
+          <CustomerClaimBooleanChoice compact name="driverInjured" kind="boolean" value={String(injury?.driver_injured ?? false)}/>
+        </label>
+        <label className="text-[10px] font-semibold uppercase text-[#5673B0]">Driver Deceased
+          <CustomerClaimBooleanChoice compact name="driverDeceased" kind="boolean" value={String(injury?.driver_deceased ?? false)}/>
+        </label>
+        <label className="text-[10px] font-semibold uppercase text-[#5673B0]">Injury Remarks
+          <textarea name="driverInjuryRemarks" maxLength={2000} defaultValue={injury?.driver_injury_remarks ?? ""}
+            className="mt-1 block min-h-[34px] w-full rounded border border-[#D9E3F0] bg-white px-2 py-1 text-[12px] font-medium normal-case text-[#071D49]"/>
+        </label>
+      </div>
+    </CustomerClaimStageDraftForm>
+  ) : null;
+  const externalStageForm = externalSpotForm ?? (canEditStage && selected.key !== "spot_intimation" ? (
       <CustomerClaimStageDraftForm key={selected.key+":"+claim.id+":"+account.id} explicitSave id="customer-claim-stage-details-form" accountId={account.id} claimId={claim.id} stage={selected.key} className="customer-claim-ref-details mt-2 rounded-2xl border border-[#DCE3EC] bg-white p-4">
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#D9E3F0] pb-3"><div className="flex items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#6F5AF1] to-[#3697D5] text-white"><ClipboardList className="h-4 w-4"/></span><div><h2 className="text-[14px] font-bold text-[#071D49]">{selected.key==="work_approval"?"Stage 4 — Work Approval":"Stage Details"}</h2>{selected.key==="work_approval"?<p className="text-[11px] text-[#64748B]">Record insurance approval and surveyor details</p>:null}</div></div>{selected.key==="work_approval"?<span className="shrink-0 rounded-md bg-[#EAF2FF] px-2 py-1 text-[10px] font-semibold text-[#174EA6]">4 of 9</span>:null}</div><div className={selected.key==="payment_encashment"||selected.key==="delivery_order"||selected.key==="work_approval"?"w-full overflow-x-auto pb-1":""}><div className={`grid items-start gap-2 ${selected.key==="payment_encashment"||selected.key==="billing"||selected.key==="delivery_order"?"":"sm:grid-cols-2"} ${selected.key==="spot_status"?"gap-2 lg:grid-cols-4 lg:items-start":selected.key==="payment_encashment"?"min-w-[1120px] grid-cols-[minmax(235px,1.1fr)_minmax(255px,1.2fr)_minmax(190px,1fr)_minmax(190px,1fr)_minmax(185px,0.9fr)] items-start gap-2":selected.key==="work_approval"?"min-w-[900px] !grid-cols-5 items-start":selected.key==="claim_intimation"?"lg:grid-cols-3 xl:grid-cols-5 lg:items-start":selected.key==="delivery_order"?"min-w-[720px] grid-cols-[repeat(3,minmax(0,1fr))] items-start gap-2":selected.key==="repair_ri"?"lg:grid-cols-3":selected.key==="billing"?"grid-cols-3":selected.key==="vehicle_delivery"?"grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-3":"lg:grid-cols-3 2xl:grid-cols-4"}`}>
         <input type="hidden" name="account" value={account.id}/>
@@ -92,7 +148,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         {selected.key==="billing" ? <ExternalClaimBillUpload mode="customer" claimId={claim.id} accountId={account.id} documents={documents.filter(doc=>doc.document_type==="Final Workshop Bill")} reuploadRequestId={selectedRequest?.stage==="billing" ? selectedRequest.id : undefined} compact /> : null}
         </div></div>
       </CustomerClaimStageDraftForm>
-  ) : null;
+  ) : null);
   const externalStageFooter = canEditStage ? <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"><CustomerClaimStageSubmit explicitSave formId="customer-claim-stage-details-form" variant="continue" label="Save Details" /></div> : null;
   if ((!external && completedInternalStages > 0) || (completedExternalJourney && (canEditStage || q.mode !== "edit") && !selectedRequest)) {
     const completedJourneyStages = completedExternalJourney ? INTERNAL_JOURNEY_STAGES.length : completedInternalStages;
@@ -136,8 +192,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         spot={{
           accidentAt:claim.accident_at,
           spotAt:claim.spot_intimation_at,
-          driverName:(typeof spotDetails?.driver_name==="string"&&spotDetails.driver_name.trim())||descriptionDriverName,
-          driverNumber:(typeof spotDetails?.driver_phone==="string"&&spotDetails.driver_phone.trim())||descriptionDriverNumber,
+          driverName:descriptionDriverName||(typeof spotDetails?.driver_name==="string"&&spotDetails.driver_name.trim())||null,
+          driverNumber:descriptionDriverNumber||(typeof spotDetails?.driver_phone==="string"&&spotDetails.driver_phone.trim())||null,
           location:claim.accident_location,
           injury,
         }}
@@ -173,8 +229,8 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
           {([
             ["Accident Date & Time",claim.accident_at],
             ["Spot Intimation Date & Time",claim.spot_intimation_at||(typeof milestone?.details?.spot_intimation_at==="string"?milestone.details.spot_intimation_at:null)],
-            ["Driver Name",milestone?.details?.driver_name||descriptionDriverName],
-            ["Driver Number",milestone?.details?.driver_phone||descriptionDriverNumber],
+            ["Driver Name",descriptionDriverName||milestone?.details?.driver_name],
+            ["Driver Number",descriptionDriverNumber||milestone?.details?.driver_phone],
             ["Location",claim.accident_location||milestone?.details?.location],
           ] as Array<[string,unknown]>).map(([label,value])=>{
             const isDateTime=label==="Accident Date & Time"||label==="Spot Intimation Date & Time";
@@ -225,11 +281,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
     {editMode && canEditStage ? externalStageForm : null}
     {selected.key==="billing" && external && !canEditStage && documents.some(doc=>doc.document_type==="Final Workshop Bill") ? <section className="rounded-xl border border-[#DCE3EC] bg-white p-4"><ExternalClaimBillUpload mode="customer" claimId={claim.id} accountId={account.id} readonly={!Boolean(selectedRequest?.stage==="billing")} reuploadRequestId={selectedRequest?.stage==="billing" ? selectedRequest.id : undefined} documents={documents.filter(doc=>doc.document_type==="Final Workshop Bill")} /></section> : null}
     {selected.key==="spot_intimation" ? <CustomerClaimEvidenceWorkspace documents={documents} claimId={claim.id} accountId={account.id} stage={selected.key} allowUpload={editMode} reuploadDocumentType={selectedRequest?.documentType} reuploadRequestId={selectedRequest?.id} canReusePolicyCopy={canReusePolicyCopy} voiceNote={<CustomerClaimVoiceRecorder claimId={claim.id} accountId={account.id} documents={documents} pairedLayout/>}/> : null}
-    {selected.key==="spot_intimation" && editMode && canEditStage ? (        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-          <Link href={{pathname:"/customer/claims",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] px-5 text-[12px] font-semibold text-[#174A87]">Cancel</Link>
-          <CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label="Save Changes" />
-        </div>) : null}
-    {selected.key==="spot_intimation" && completed ? (
+    {selected.key==="spot_intimation" && completed && !canEditStage ? (
       <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-[#D9E6F7] bg-white px-4 py-3">
         <Link href={{pathname:"/customer/claims",query:{account:account.id}}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] px-5 text-[12px] font-semibold text-[#174A87]">Cancel</Link>
         <form action={confirmCustomerSpotIntimationSaved}><input type="hidden" name="account" value={account.id}/><input type="hidden" name="claim" value={claim.id}/><button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#1253A7] px-6 text-[12px] font-bold text-white hover:bg-[#0B3884]">Save Details</button></form>
