@@ -111,7 +111,7 @@ export async function buildCompletedClaimPdf(
   const ink = rgb(.11, .16, .24), navy = rgb(16 / 255, 41 / 255, 79 / 255);
   const rule = rgb(.74, .78, .83), shade = rgb(.945, .957, .976), muted = rgb(.35, .40, .48);
   const lineHeight = 10, minRowHeight = 18, rowPadding = 7;
-  const labelSize = 7.6, valueSize = 8.3, bandHeight = 16, sectionGap = 4, bodyBottom = 48;
+  const labelSize = 7.6, valueSize = 8.3, bandHeight = 16, sectionGap = 4, bodyBottom = 71;
   const white = rgb(1, 1, 1);
   const glyphs = new Map<string, string>();
 
@@ -164,6 +164,13 @@ export async function buildCompletedClaimPdf(
     return true;
   }).map(([key, value]) => ({ key: key.toLowerCase(), label: fieldLabels[key.toLowerCase()] ?? human(key), value })));
 
+  const splitDateTime = (key: string, value: unknown) => {
+    const formatted = formatCompletedClaimPdfCell(key, value).text;
+    const parts = formatted.match(/^(\d{2}\/\d{2}\/\d{4}), (\d{2}:\d{2} [AP]M)$/);
+    return parts ? { date: parts[1], time: parts[2] } : { date: formatted, time: "Not recorded" };
+  };
+  const accident = splitDateTime("accident_at", claim.accident_at);
+  const spot = splitDateTime("spot_intimation_at", claim.spot_intimation_at);
   const sections: Section[] = [
     { title: "Claim & Policy Details", rows: [
       [{ label: "Claim Type", value: claim.policy_service_source === "external" || Boolean(claim.external_policy_id) ? "External" : "Internal" }, { label: "Insurer Claim No.", value: claim.insurer_claim_no }],
@@ -175,7 +182,8 @@ export async function buildCompletedClaimPdf(
       [{ label: "Vehicle Model", value: claim.vehicle_model }],
     ] },
     { title: "Accident Particulars", rows: [
-      [{ label: "Accident Date / Time", value: claim.accident_at, key: "accident_at" }, { label: "Spot Intimation", value: claim.spot_intimation_at, key: "spot_intimation_at" }],
+      [{ label: "Accident Date", value: accident.date }, { label: "Accident Time", value: accident.time }],
+      [{ label: "Spot Intimation Date", value: spot.date }, { label: "Spot Intimation Time", value: spot.time }],
       [{ label: "Accident Location", value: claim.accident_location }],
     ] },
   ];
@@ -210,6 +218,18 @@ export async function buildCompletedClaimPdf(
     page.drawText(text, { x: right - face.widthOfTextAtSize(text, size), y: baseline, size, font: face, color });
   };
 
+  const fitText = (text: string, maxWidth: number, size: number, face: PDFFont) => {
+    if (face.widthOfTextAtSize(text, size) <= maxWidth) return text;
+    let result = text;
+    while (result.length && face.widthOfTextAtSize(result + "...", size) > maxWidth) result = result.slice(0, -1);
+    return result + "...";
+  };
+  const controlFull = wrap(claim.claim_no, innerWidth / 2 - 8, 11, bold);
+  const statusFull = wrap(claim.current_status, innerWidth / 2 - 8, 10, bold);
+  // Keep anomalously long identifiers from consuming the entire header on every page.
+  // The complete stored values remain available in the body when the header is shortened.
+  if (controlFull.length > 2 || statusFull.length > 2) sections[0].rows.unshift([{ label: "Control No.", value: claim.claim_no }, { label: "Claim Status", value: claim.current_status }]);
+  const headerLines = (lines: string[], size: number) => lines.length <= 2 ? lines : [lines[0], fitText(lines.slice(1).join(" "), innerWidth / 2 - 8, size, bold)];
   const header = () => {
     page.drawImage(logo, { x: margin - 2, y: y - 48, width: 49, height: 49 });
     page.drawText("insureit", { x: margin + 49, y: y - 23, size: 20, font: bold, color: navy });
@@ -222,8 +242,8 @@ export async function buildCompletedClaimPdf(
     page.drawText("CLAIM CONTROL NO.", { x: margin, y, size: 6.7, font: bold, color: muted });
     rightText("CLAIM STATUS", pageWidth - margin, y, 6.7, bold, muted);
     y -= 12;
-    const controlLines = wrap(claim.claim_no, innerWidth / 2 - 8, 11, bold);
-    const statusLines = wrap(claim.current_status, innerWidth / 2 - 8, 10, bold);
+    const controlLines = headerLines(controlFull, 11);
+    const statusLines = headerLines(statusFull, 10);
     controlLines.forEach((line, index) => page.drawText(line, { x: margin, y: y - index * 12, size: 11, font: bold, color: navy }));
     statusLines.forEach((line, index) => rightText(line, pageWidth - margin, y - index * 12, 10, bold));
     y -= 5 + (Math.max(controlLines.length, statusLines.length) - 1) * 12;
@@ -332,13 +352,14 @@ export async function buildCompletedClaimPdf(
   }).format(new Date());
   const pages = pdf.getPages();
   pages.forEach((current, index) => {
-    current.drawLine({ start: { x: margin, y: 39 }, end: { x: pageWidth - margin, y: 39 }, thickness: .7, color: navy });
-    current.drawText("INSUREIT | System-generated claim information | Amounts in INR", { x: margin, y: 29, size: 6.8, font, color: muted });
-    if (hasVerify) current.drawText("Fields marked (verify) require checking against the original claim record.", { x: margin, y: 19, size: 6.8, font, color: muted });
-    const generated = "Generated: " + generation + " IST";
-    current.drawText(generated, { x: margin, y: 9, size: 6.6, font, color: muted });
+    current.drawLine({ start: { x: margin, y: 64 }, end: { x: pageWidth - margin, y: 64 }, thickness: .7, color: navy });
+    const footerIdentity = "INSUREIT | System-generated claim information | Control No.: " + safe(claim.claim_no);
+    current.drawText(fitText(footerIdentity, innerWidth, 6.8, font), { x: margin, y: 54, size: 6.8, font, color: muted });
+    if (hasVerify) current.drawText("Fields marked (verify) require checking against the original claim record.", { x: margin, y: 44, size: 6.8, font, color: muted });
+    const generated = "Generated: " + generation + " IST | Amounts in INR";
+    current.drawText(generated, { x: margin, y: 34, size: 6.6, font, color: muted });
     const number = "Page " + (index + 1) + " of " + pages.length;
-    current.drawText(number, { x: pageWidth - margin - font.widthOfTextAtSize(number, 7), y: 9, size: 7, font, color: muted });
+    current.drawText(number, { x: pageWidth - margin - font.widthOfTextAtSize(number, 7), y: 34, size: 7, font, color: muted });
   });
   return pdf.save();
 }
