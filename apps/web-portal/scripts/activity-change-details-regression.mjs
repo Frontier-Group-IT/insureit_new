@@ -121,7 +121,7 @@ console.log("Operations all-stage in-flow activity and scrollable modal contract
 
 const declarationIndex = operationsStages.indexOf("const stageActivity = <ClaimStageActivityRemarks");
 const activityReturnIndex = operationsStages.indexOf('<section className={`operations-claim-motion', declarationIndex);
-const activityFooterIndex = operationsStages.indexOf('{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}', activityReturnIndex);
+const activityFooterIndex = operationsStages.indexOf('{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails ? <div className="px-4 pb-3">{stageActivity}', activityReturnIndex);
 assert.ok(declarationIndex >= 0 && activityReturnIndex > declarationIndex && activityFooterIndex > activityReturnIndex, "Declare shared activity before render and mount fallback inside JSX; do not replace declaration during branch sync");
 
 assert.doesNotMatch(claimHeader, />View history<\/button>/, "Remove duplicate history trigger");
