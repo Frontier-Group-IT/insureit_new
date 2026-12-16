@@ -128,3 +128,17 @@ console.log("Customer Claim Journey display-only policy source prefix regression
  assert.ok(register.includes('completedExternalJourney ? INTERNAL_JOURNEY_STAGES[0].key'));
  assert.ok(register.includes('completedExternalJourney ? "" : "&mode=edit"'));
  console.log("External completed customer journey parity and edit escape regression passed.");
+const copyResolver = read("../lib/customer-claim-policy-copy.ts");
+const copyRoute = read("../app/customer/(protected)/claims/[id]/policy-copy/route.ts");
+assert.ok(header.indexOf('>Policy Copy</p>') > header.indexOf('label:"Amount Received"'));
+assert.ok(header.includes('completedFinancialSummary.policyCopy.fileName?.trim() || "Policy copy"'));
+assert.ok(!header.includes('>Open policy copy</a>'));
+assert.ok(stagePage.includes('allNineCompleted ? await findCustomerClaimPolicyCopy'));
+assert.ok(copyResolver.includes('claim.customer_id !== accountId'));
+assert.ok(copyResolver.includes('findLinkedClaimPolicyCopy(admin, claim)'));
+assert.ok(copyResolver.includes('.eq("claim_id", claim.id).eq("customer_id", accountId)'));
+assert.ok(copyResolver.includes('.is("superseded_by_document_id", null)'));
+assert.ok(copyResolver.includes('doc.verification_status !== "rejected"'));
+assert.ok(copyRoute.includes('loadCustomerClaimDetail(account.id, id)'));
+assert.ok(copyRoute.includes('createSignedUrl(document.storage_path, 60)'));
+console.log("Completed customer claim Policy Copy column and customer-scope regression passed.");

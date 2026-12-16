@@ -25,6 +25,7 @@ import { resolveCustomerWebScope } from "@/lib/customer-web-data";
 import { loadCustomerClaimDetail, isExternalCustomerClaim, buildExternalClaimProjection } from "@/lib/customer-web-phase2-data";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { findExistingLinkedClaimCopy, findLinkedClaimPolicyCopy } from "@/lib/linked-claim-policy-copy";
+import { findCustomerClaimPolicyCopy } from "@/lib/customer-claim-policy-copy";
 
 export const dynamic="force-dynamic";
 export const revalidate=0;
@@ -156,6 +157,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
     const completedJourneyStages = completedExternalJourney ? INTERNAL_JOURNEY_STAGES.length : completedInternalStages;
     const allNineCompleted = completedJourneyStages === INTERNAL_JOURNEY_STAGES.length;
     const milestoneAmount = (stage: string, field: string) => milestones.find(item => item.milestone_key === stage)?.details?.[field];
+    const policyCopy = allNineCompleted ? await findCustomerClaimPolicyCopy(createSupabaseAdminClient(), claim, account.id).catch(() => null) : null;
     return <div className={`customer-claim-ref-page ${allNineCompleted ? "customer-completed-claim-page" : "space-y-3"}`}>
       <CustomerClaimReuploadNotice requests={reuploadRequests} accountId={account.id} claimId={claim.id}/>
       <CustomerClaimReuploadFocus requestId={selectedRequest?.id ?? null}/>
@@ -167,7 +169,7 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
         completedKeys={INTERNAL_JOURNEY_STAGES.slice(0,completedJourneyStages).map(stage=>stage.key)}
         hideStageNav
         externalClaimNumber={completedExternalJourney ? { value: claim.insurer_claim_no?.trim() || null, canAdd: canAddCompletedExternalClaimNumber } : undefined}
-        completedFinancialSummary={allNineCompleted ? { estimate: milestoneAmount("claim_intimation", "estimate_amount"), claimNumber: claim.insurer_claim_no?.trim() || null, bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount") } : undefined}
+        completedFinancialSummary={allNineCompleted ? { estimate: milestoneAmount("claim_intimation", "estimate_amount"), claimNumber: claim.insurer_claim_no?.trim() || null, bill: milestoneAmount("billing", "bill_amount"), deliveryOrder: milestoneAmount("delivery_order", "do_amount"), received: milestoneAmount("payment_encashment", "payment_received_amount"), policyCopy: policyCopy ? { fileName: policyCopy.file_name } : null } : undefined}
         claimSummary={{
           controlNo:claim.claim_no,
           policyNo:claim.policy_no,
