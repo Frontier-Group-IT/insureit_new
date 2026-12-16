@@ -72,7 +72,7 @@ assert.ok(stagePage.includes('estimate: milestoneAmount("claim_intimation", "est
 assert.ok(stagePage.includes('claimNumber: claim.insurer_claim_no?.trim() || null'));
 assert.ok(!header.includes('Track your claim progress'), 'Approved subtitle removal must remain in effect');
 assert.ok(header.includes('h-10 w-10 shrink-0 place-items-center rounded-full'));
-assert.ok(header.includes('xl:grid-cols-4'));
+assert.ok(header.includes('xl:grid-cols-5'), "Completed financial banner includes the fifth Policy Copy column without changing stage detail grids.");
 assert.ok(header.includes('/assets/customer-3d-icons/claims.png'));
 assert.ok(header.includes('CustomerClaimLogo'));
 assert.ok(layoutCss.includes('.completed-claim-reference-header'));
