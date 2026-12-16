@@ -192,6 +192,18 @@ export async function createOperationsClaim(vehicleId: string, lossAtIso: string
   // Use coverage on the loss date when available; otherwise retain the latest
   // linked policy for reference only. Claim registration does not establish coverage.
   const policy = await getPolicyForLossDateOrLatest(admin, vehicle.id, vehicle.customer_id, lossAt.toISOString().slice(0, 10));
+  // An Operations-created claim must also retain a unique external policy
+  // reference before INSERT so the DB trigger assigns an EXT/ control number.
+  // Never guess when multiple external policies match the same vehicle.
+  const { data: externalMatches, error: externalMatchError } = policy
+    ? { data: null, error: null }
+    : await admin.from("external_policies")
+        .select("id,insurance_company_id")
+        .eq("customer_id", vehicle.customer_id)
+        .eq("vehicle_id", vehicle.id)
+        .limit(2);
+  if (externalMatchError) return { ok: false, message: "The vehicle's external policies could not be checked. Please try again." };
+  const historicalExternalPolicy = !policy && externalMatches?.length === 1 ? externalMatches[0] : null;
 
   let existingRequest = admin
     .from("claims")
@@ -200,6 +212,7 @@ export async function createOperationsClaim(vehicleId: string, lossAtIso: string
     .order("created_at", { ascending: false })
     .limit(20);
   if (policy) existingRequest = existingRequest.eq("policy_id", policy.id);
+  else if (historicalExternalPolicy) existingRequest = existingRequest.eq("external_policy_id", historicalExternalPolicy.id);
 
   const { data: existingRows, error: existingError } = await existingRequest.returns<ExistingClaimRow[]>();
   if (existingError) return { ok: false, message: "Existing claims could not be checked. Please try again." };
@@ -227,12 +240,13 @@ export async function createOperationsClaim(vehicleId: string, lossAtIso: string
         customer_id: vehicle.customer_id,
         vehicle_id: vehicle.id,
         policy_id: policy?.id ?? null,
-        insurance_company_id: policy?.insurance_company_id ?? null,
+        external_policy_id: historicalExternalPolicy?.id ?? null,
+        insurance_company_id: policy?.insurance_company_id ?? historicalExternalPolicy?.insurance_company_id ?? null,
         accident_at: lossAt.toISOString(),
         current_status: "Initial Documents Pending",
         created_by: profile.id,
         claim_service_mode: "broker_managed",
-        policy_service_source: policy ? "sibl" : null,
+        policy_service_source: historicalExternalPolicy ? "external" : policy ? "sibl" : null,
       })
       .select("id,claim_no")
       .single<{ id: string; claim_no: string }>();

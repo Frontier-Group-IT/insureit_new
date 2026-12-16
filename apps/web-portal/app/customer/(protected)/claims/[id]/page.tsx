@@ -52,9 +52,9 @@ export default async function CustomerClaimDetailPage({
 
 
   const claimPrefix=claim.claim_no.trim().toUpperCase();
-  const policySource=claimPrefix.startsWith("SIBL")
+  const policySource=claimPrefix.startsWith("SIBL/")
     ?"Sankalp Policy"
-    :claimPrefix.startsWith("EX")
+    :claimPrefix.startsWith("EXT/")
       ?"External Policy"
       :claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
         ?"External Policy"

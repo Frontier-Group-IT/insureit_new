@@ -28,7 +28,8 @@ assert.match(claimAction,/console\.error\("Customer claim draft creation failed"
 
 const startClaimPage=fs.readFileSync("app/customer/(protected)/start-claim/page.tsx","utf8");
 assert.match(startClaimPage,/vehicle_id: claim\.vehicle_id/,"Selected-vehicle draft detection must include vehicle ID");
-assert.match(selector,/claim\.vehicle_id === vehicleId && !claim\.policy_id && !claim\.external_policy_id/,"Policy-free existing claims must be discovered");
+assert.match(selector, /claim\.vehicle_id === vehicleId && !claim\.policy_id &&/, "Policy-free existing claims remain discoverable");
+assert.match(selector, /historicalExternalPolicy && claim\.external_policy_id === historicalExternalPolicy\.id/, "Historical external drafts resume instead of creating duplicate claims");
 assert.match(selector,/existingClaim\.current_status === "Draft" \? "\/customer\/spot-intimation"/,"Existing drafts should resume at Spot Intimation");
 assert.match(claimAction,/existingClaimResult\(active\.id, active\.current_status, account\.id\)/,"Server must resume drafts through scoped result");
 assert.match(claimAction,/recoveryCode: recoveryError\?\.code/,"Log the actual recovery failure code");

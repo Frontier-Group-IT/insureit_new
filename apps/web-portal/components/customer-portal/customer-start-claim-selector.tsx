@@ -60,10 +60,18 @@ export function CustomerStartClaimSelector({
   const hasActivePolicy = Boolean(policy);
   const displayPolicy = policy || vehiclePolicies[0];
   const policyExpired = Boolean(displayPolicy && displayPolicy.end_date < today);
+  // Mirror the server's unambiguous historical external policy detection so
+  // the customer can resume the same draft after returning to Start Claim.
+  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1
+    && vehiclePolicies[0].source === "external" && vehiclePolicies[0].end_date < today
+    ? vehiclePolicies[0] : null;
   const formatPolicyDate = (date: string) => { const [year, month, day] = date.split("-"); return year && month && day ? `${day}/${month}/${year}` : date; };
   const existingClaim = existingClaims.find((claim) =>
     !["Settled", "Closed", "Claim Complete", "Rejected"].includes(claim.current_status) &&
-    (policy ? (policy.source === "external" ? claim.external_policy_id === policy.id : claim.policy_id === policy.id) : claim.vehicle_id === vehicleId && !claim.policy_id && !claim.external_policy_id),
+    (policy
+      ? (policy.source === "external" ? claim.external_policy_id === policy.id : claim.policy_id === policy.id)
+      : claim.vehicle_id === vehicleId && !claim.policy_id &&
+        (!claim.external_policy_id || Boolean(historicalExternalPolicy && claim.external_policy_id === historicalExternalPolicy.id))),
   );
 
   const vehicleLabel = (item: CustomerVehicleRow) =>

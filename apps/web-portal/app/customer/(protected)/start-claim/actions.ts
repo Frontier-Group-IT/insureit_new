@@ -20,7 +20,22 @@ export async function prepareCustomerClaim(_previous: PrepareCustomerClaimState,
   if (!vehicles.some(v => v.id === vehicleId)) return { error: "This vehicle is not linked to your account. Please refresh and select a vehicle again." };
   const policy = policies.find(p => p.id === policyId && p.vehicle_id === vehicleId);
   if (policyId && !policy) return { error: "This policy is not linked to the selected vehicle." };
-  const active = claims.find(c => (policy ? (policy.source === "external" ? c.external_policy_id === policy.id : c.policy_id === policy.id) : c.vehicle_id === vehicleId && !c.policy_id && !c.external_policy_id) && !["Settled","Closed","Claim Complete","Rejected"].includes(c.current_status));
+  // A single previously insured external policy remains a historical reference
+  // when the user acknowledges that coverage is no longer active.
+  // Never guess between multiple policies or imply that coverage was valid.
+  const vehiclePolicies = policies.filter(item => item.vehicle_id === vehicleId);
+  const today = new Date().toISOString().slice(0, 10);
+  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1
+    && vehiclePolicies[0].source === "external" && vehiclePolicies[0].end_date < today
+    ? vehiclePolicies[0] : null;
+  if (!policy && vehiclePolicies.some(item => item.start_date <= today && item.end_date >= today)) {
+    return { error: "An active policy is available for this vehicle. Please select it before continuing." };
+  }
+  const active = claims.find(c => (policy
+    ? (policy.source === "external" ? c.external_policy_id === policy.id : c.policy_id === policy.id)
+    : c.vehicle_id === vehicleId && !c.policy_id &&
+      (!c.external_policy_id || Boolean(historicalExternalPolicy && c.external_policy_id === historicalExternalPolicy.id))
+  ) && !["Settled","Closed","Claim Complete","Rejected"].includes(c.current_status));
   if (active) return await existingClaimResult(active.id, active.current_status, account.id);
   const supabase = await createCustomerServerSupabaseClient();
   if (policy?.source === "external") {
@@ -39,13 +54,19 @@ export async function prepareCustomerClaim(_previous: PrepareCustomerClaimState,
   const claimWriter = createSupabaseAdminClient();
   const { data: created, error } = await claimWriter.from("claims").insert({
     customer_id: account.id, vehicle_id: vehicleId,
-    policy_id: policy?.id ?? null, insurance_company_id: policy?.insurance_company_id ?? null,
+    policy_id: policy?.id ?? null,
+    external_policy_id: historicalExternalPolicy?.id ?? null,
+    policy_service_source: historicalExternalPolicy ? "external" : policy ? "sibl" : null,
+    insurance_company_id: policy?.insurance_company_id ?? historicalExternalPolicy?.insurance_company_id ?? null,
     current_status: "Draft", created_by: session.user.id,
   }).select("id").single();
   if (error || !created?.id) {
     // Recover a concurrent draft instead of creating a second claim.
     const base = claimWriter.from("claims").select("id,current_status").eq("customer_id", account.id);
-    const scoped = policy ? base.eq("policy_id", policy.id) : base.eq("vehicle_id", vehicleId).is("policy_id", null).is("external_policy_id", null);
+    const scoped = policy ? base.eq("policy_id", policy.id)
+      : historicalExternalPolicy ? base.eq("vehicle_id", vehicleId).is("policy_id", null)
+          .or(`external_policy_id.is.null,external_policy_id.eq.${historicalExternalPolicy.id}`)
+      : base.eq("vehicle_id", vehicleId).is("policy_id", null).is("external_policy_id", null);
     const { data: recovered, error: recoveryError } = await scoped.not("current_status", "in", '("Settled","Closed","Claim Complete","Rejected")').limit(1).maybeSingle();
     if (!recovered?.id) {
       console.error("Customer claim draft creation failed", { code: error?.code, message: error?.message, details: error?.details, hint: error?.hint, recoveryCode: recoveryError?.code, recoveryMessage: recoveryError?.message });
