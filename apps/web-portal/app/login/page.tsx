@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Building2, Car, Headphones, HeartPulse, ShieldCheck, UsersRound, Zap } from "lucide-react";
 import { BrandLockup } from "@/components/brand-lockup";
+import { AuthPortalShell } from "@/components/auth-portal-shell";
 import { LoginForm } from "@/components/login-form";
 import styles from "./login-reference.module.css";
 
@@ -19,9 +20,10 @@ const categories = [
 
 export default function LoginPage() {
   return (
-    <main className={styles.page}>
-      <div className={styles.backdrop} aria-hidden="true" />
-      <header className={styles.header}>
+    <AuthPortalShell
+      title="Sign in to your workspace"
+      subtitle="Access policies, claims, customers and operations."
+      referenceHeader={<>
         <BrandLockup size="hero" />
         <div className={styles.highlights}>
           {highlights.map(({ Icon, first, second }) => (
@@ -31,8 +33,8 @@ export default function LoginPage() {
             </div>
           ))}
         </div>
-      </header>
-      <div className={styles.content}>
+      </>}
+      referenceHero={
         <div className={styles.hero}>
           <div className={styles.copy}>
             <span className={styles.accent} aria-hidden="true" />
@@ -48,15 +50,11 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
-        <section className={styles.card} aria-labelledby="login-heading">
-          <div className={styles.cardLogo}><BrandLockup size="hero" className="max-w-full" /></div>
-          <h1 id="login-heading">Sign in to your workspace</h1>
-          <p className={styles.subtitle}>Access policies, claims, customers and operations.</p>
-          <Suspense fallback={<p className="text-sm text-slate-500">Loading sign-in...</p>}>
-            <LoginForm />
-          </Suspense>
-        </section>
-      </div>
-    </main>
+      }
+    >
+      <Suspense fallback={<p className="text-sm text-slate-500">Loading sign-in...</p>}>
+        <LoginForm />
+      </Suspense>
+    </AuthPortalShell>
   );
 }

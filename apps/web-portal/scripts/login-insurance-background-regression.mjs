@@ -11,7 +11,13 @@ const image = readFileSync(new URL("../public/images/login-background.webp", imp
 assert.equal(createHash("sha256").update(image).digest("hex"), "1da131685e7b69b653eab3dcc242e5471a71bafec5487cf62d7a5c6147322e84");
 assert.ok(image.length < 150_000);
 for (const phrase of ["Your One-Stop", "Insurance Portal", "Complete insurance solutions for your vehicles, business, health and family.", "Trusted", "Insurance Partner", "Quick", "Policy Issuance", "Claim", "Assistance", "Life", "Health", "Motor", "Non-Motor", "Sign in to your workspace", "Access policies, claims, customers and operations."]) assert.ok(login.includes(phrase), phrase);
-assert.equal((login.match(/<BrandLockup /g) || []).length, 2);
+assert.equal((login.match(/<BrandLockup /g) || []).length, 1);
+assert.match(login, /<AuthPortalShell\s/);
+assert.ok(login.includes("referenceHeader={<>") && login.includes("referenceHero={"));
+const referenceShell = shell.slice(shell.indexOf("if (referenceHeader && referenceHero)"), shell.indexOf("  return (\n    <main className={hero ?"));
+assert.ok(referenceShell.includes("<BrandLockup size=\"hero\""));
+assert.ok(referenceShell.includes("{referenceHeader}") && referenceShell.includes("{referenceHero}") && referenceShell.includes("{children}"));
+assert.ok(referenceShell.includes("aria-labelledby=\"login-heading\"") && referenceShell.includes('id="login-heading"'));
 assert.ok(brand.includes("YOUR SAFETY, OUR PROMISE"));
 assert.ok(login.includes("<LoginForm />"));
 assert.ok(!login.includes("Protection for Every Journey."));
@@ -20,8 +26,10 @@ assert.ok(css.includes("prefers-reduced-motion: no-preference"));
 assert.ok(css.includes("max-width: 1100px"));
 assert.ok(css.includes("mask-composite: intersect"));
 assert.ok(shell.includes("bg-[#D8EBFF]") && shell.includes("bg-[#DDF6EC]"));
-for (const path of ["../app/forgot-password/page.tsx", "../app/reset-password/page.tsx"]) {
-  assert.ok(read(path).includes("<AuthPortalShell"));
+for (const path of ["../app/invite/page.tsx", "../app/forgot-password/page.tsx", "../app/reset-password/page.tsx"]) {
+  const recovery = read(path);
+  assert.ok(recovery.includes("<AuthPortalShell"));
+  assert.doesNotMatch(recovery, /referenceHeader=|referenceHero=/);
 }
 for (const token of ["/api/auth/captcha", "verifyCaptcha", "signInWithPassword", "/auth/session", "/forgot-password", "window.location.replace", "maxLength={5}", "Remember me", "(email only)", "Enter Captcha", "Sign In", 'autoComplete="current-password"']) assert.ok(form.includes(token), token);
 assert.ok(form.includes('localStorage.setItem("insureit-remembered-login-email", email.trim())'));
