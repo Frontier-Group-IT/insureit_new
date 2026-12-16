@@ -180,3 +180,12 @@
 @media(min-width:1024px) {
   .operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid { grid-template-columns:repeat(5,minmax(0,1fr))!important; }
 }
+
+/* Stage 3 keeps its independent draft/save and document verification controls. */
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] { padding:0; border-color:#BFD7F6; box-shadow:none; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] > h2 { border-bottom:1px solid #DCE9F8; padding:8px 12px; font-size:14px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] > .grid { margin-top:0; padding:12px; gap:8px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] label > span:first-child { white-space:normal; font-size:10px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-activity] { margin-top:12px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-footer] { border-top:1px solid #D9E3F0; padding-top:12px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-footer] > div { flex-wrap:wrap; gap:8px; justify-content:flex-end; }
