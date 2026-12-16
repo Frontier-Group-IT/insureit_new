@@ -100,3 +100,7 @@ assert.match(compactSaveForm,/<\/form>\s*\{evidence\}\s*<div className="rounded-
 console.log("Compact stage 1 and 3 document and incident layout regression passed.");
 
 assert.doesNotMatch(compactSaveForm, /\{activity\}/, "Customer form must not render Activity Status");
+
+assert.ok(selector.includes('`/customer/claims/${encodeURIComponent(existingClaim.id)}/stage/spot_intimation`'), "View Existing Claim must open the Spot Intimation stage, not the PDF-style detail route");
+assert.ok(claimAction.includes('"/customer/claims/" + encodeURIComponent(claimId) + "/stage/spot_intimation?account=" + encodeURIComponent(accountId)'), "Server-side existing-claim recovery must use the same stage route");
+assert.ok(selector.includes('query: { account: accountId, ...(existingClaim.current_status === "Draft" ? { id: existingClaim.id } : {}) }'), "Preserve customer account and draft resume parameters");
