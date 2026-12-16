@@ -234,7 +234,7 @@ function InfoStrip({ claim, heading = "Operations claim journey", headerActions,
         <Info label="Loss Date" title={formatDateShort(claim.accident_at)} logo={<HeaderIcon src={claimHeaderIcons.lossDate} alt="Loss date" />} />
         <Info label="Policy No." title={claim.policies?.policy_no ?? "-"} singleLine logo={<InsurerLogo name={insurerName} />} />
         <Info label="Control No." title={claim.claim_no} logo={<HeaderIcon src={claimHeaderIcons.control} alt="Control number" />} />
-        <Info label="Claim No." title={claim.insurer_claim_no?.trim() || "-"} logo={<HeaderIcon src={claimHeaderIcons.claim} alt="Claim number" />} valueAction={canAddClaimNumber && !claim.insurer_claim_no?.trim() ? <ClaimNumberHeaderButton key={claim.id} claimId={claim.id}/> : undefined} />
+        <Info label="Claim No." hideLabel={canAddClaimNumber && !claim.insurer_claim_no?.trim()} title={claim.insurer_claim_no?.trim() || "-"} logo={<HeaderIcon src={claimHeaderIcons.claim} alt="Claim number" />} valueAction={canAddClaimNumber && !claim.insurer_claim_no?.trim() ? <ClaimNumberHeaderButton key={claim.id} claimId={claim.id}/> : undefined} />
       </div>
       {!completedLayout ? <div className="relative grid gap-x-3 gap-y-1 bg-[#052755]/55 px-3 py-1.5 text-[10px] sm:grid-cols-2 sm:px-4 lg:grid-cols-4">
         <PolicyMeta label="Policy source" value={claim.policySource === "external" ? "External policy" : "Sankalp policy"} />
@@ -256,14 +256,14 @@ function formatAmount(value: number | null | undefined) {
   return typeof value === "number" ? value.toLocaleString("en-IN") : "Not available";
 }
 
-function Info({ icon, label, title, subtitle, logo, singleLine = false, valueAction }: { icon?: string; label: string; title: string; subtitle?: string | null; logo?: ReactNode; singleLine?: boolean; valueAction?: ReactNode }) {
+function Info({ icon, label, title, subtitle, logo, singleLine = false, valueAction, hideLabel = false }: { icon?: string; label: string; title: string; subtitle?: string | null; logo?: ReactNode; singleLine?: boolean; valueAction?: ReactNode; hideLabel?: boolean }) {
   return (
     <div className={`flex min-h-[48px] min-w-0 items-center gap-2 px-3 py-1.5 ${headerStyles.field}`}>
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white shadow-[0_2px_6px_rgba(0,12,42,.14)]">
         {logo ?? icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[9px] font-semibold uppercase leading-[1.25] tracking-[0.045em] text-white/75">{label}</span>
+        {!hideLabel ? <span className="block text-[9px] font-semibold uppercase leading-[1.25] tracking-[0.045em] text-white/75">{label}</span> : null}
         {valueAction ?? <span title={singleLine ? title : undefined} className={`mt-0.5 block min-w-0 text-[12px] font-bold leading-4 text-white ${singleLine ? "truncate whitespace-nowrap" : "break-words"}`}>{title}</span>}
         {subtitle ? <span className="block break-words text-[10px] font-medium leading-4 text-white/80">{subtitle}</span> : null}
       </span>
