@@ -5,8 +5,8 @@ import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
 
 import { INTERNAL_JOURNEY_STAGES, projectInternalClaim } from "@insureit/claim-journey";
 import Image from "next/image";
-import { FileText, ShieldCheck } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { FileText, LoaderCircle, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { type QueueClaimRow } from "@/components/claim-manager/claim-queue-table";
@@ -89,6 +89,19 @@ function ClaimSection({ title, count, tone, assistanceRequested = 0, children }:
 }
 
 function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRow[]; page: number; onPageChange: (page: number) => void }) {
+  const [processingClaimId, setProcessingClaimId] = useState<string | null>(null);
+  const navigatingClaimRef = useRef<string | null>(null);
+  // Give the clicked row one paint to show Processing before performing a full
+  // browser navigation. The original href still works when JavaScript is off.
+  function proceedToClaim(event: React.MouseEvent<HTMLAnchorElement>, claimId: string) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (navigatingClaimRef.current) return;
+    navigatingClaimRef.current = claimId;
+    const target = event.currentTarget.href;
+    setProcessingClaimId(claimId);
+    window.setTimeout(() => window.location.assign(target), 80);
+  }
   const pageSize = useFullscreenPageSize(NORMAL_PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(Math.max(page, 1), totalPages);
@@ -104,7 +117,7 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
             const customer = claim.customers?.company_name ?? claim.customers?.contact_name ?? "-";
             const insurerName = claim.insurance_companies?.name ?? null;
             const insurerLogo = getInsurerLogo(insurerName);
-            return <tr key={claim.id} className="group bg-white align-middle shadow-[0_1px_0_rgba(226,232,240,0.86)] transition hover:bg-[#F8FBFF]"><td className="border-r border-[#E7ECF3] px-2 py-2"><div className="min-w-0"><span className="block truncate font-medium">{customer}</span><span className="block truncate text-[10px] text-[#344256]">{claim.customers?.phone ?? "-"}</span></div></td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.vehicles?.vehicle_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{[claim.vehicles?.make, claim.vehicles?.model].filter(Boolean).join(" ") || "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{formatDate(claim.accident_at ?? claim.created_at)}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center"><span className="flex items-center justify-center">{insurerLogo ? <Image src={insurerLogo} alt={insurerName ? `${insurerName} logo` : "Insurance company"} width={32} height={32} className="max-h-7 max-w-[34px] w-auto object-contain" /> : <ShieldCheck className="h-4 w-4 text-[#7E91A8]" />}</span></td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.policies?.policy_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.claim_no}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.insurer_claim_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2"><span className="block">{customerProjection.stageLabel}</span></td><td className="px-2 py-2 text-center"><a href={`/claims/${encodeURIComponent(claim.id)}`} aria-label={`Proceed to claim ${claim.claim_no}`} className="inline-flex min-h-9 min-w-[76px] items-center justify-center rounded-md bg-[#003A83] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#071D49] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003A83]">Proceed</a></td></tr>;
+            return <tr key={claim.id} className="group bg-white align-middle shadow-[0_1px_0_rgba(226,232,240,0.86)] transition hover:bg-[#F8FBFF]"><td className="border-r border-[#E7ECF3] px-2 py-2"><div className="min-w-0"><span className="block truncate font-medium">{customer}</span><span className="block truncate text-[10px] text-[#344256]">{claim.customers?.phone ?? "-"}</span></div></td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.vehicles?.vehicle_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{[claim.vehicles?.make, claim.vehicles?.model].filter(Boolean).join(" ") || "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{formatDate(claim.accident_at ?? claim.created_at)}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center"><span className="flex items-center justify-center">{insurerLogo ? <Image src={insurerLogo} alt={insurerName ? `${insurerName} logo` : "Insurance company"} width={32} height={32} className="max-h-7 max-w-[34px] w-auto object-contain" /> : <ShieldCheck className="h-4 w-4 text-[#7E91A8]" />}</span></td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.policies?.policy_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.claim_no}</td><td className="border-r border-[#E7ECF3] px-2 py-2 text-center">{claim.insurer_claim_no ?? "-"}</td><td className="border-r border-[#E7ECF3] px-2 py-2"><span className="block">{customerProjection.stageLabel}</span></td><td className="px-2 py-2 text-center"><a href={`/claims/${encodeURIComponent(claim.id)}`} onClick={(event) => proceedToClaim(event, claim.id)} aria-label={processingClaimId === claim.id ? `Processing claim ${claim.claim_no}` : `Proceed to claim ${claim.claim_no}`} aria-busy={processingClaimId === claim.id} aria-disabled={processingClaimId !== null} className="inline-flex min-h-9 min-w-[76px] items-center justify-center gap-1.5 rounded-md bg-[#003A83] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#071D49] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003A83] aria-disabled:cursor-wait">{processingClaimId === claim.id ? <><LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Processing...</> : "Proceed"}</a></td></tr>;
           })}</tbody>
         </table>
         {!visibleRows.length ? <div className="flex min-h-[290px] flex-1 items-center justify-center bg-white"><RegisterEmptyState kind="claims" prominent title="No matching claims found" description="Try another search or claim-stage filter." /></div> : null}
