@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SupportArtwork, type SupportArtworkKind } from '@/components/customer-support-artwork';
 import { Link, LinkProps, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PropsWithChildren, type ReactNode, isValidElement, useEffect, useRef, useState } from 'react';
@@ -357,6 +358,8 @@ export function UniversalBottomTabs({ role, pathname, bottomInset, customerConte
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const tabs = tabsForRole(role, customerContext);
   const customerNavyTabs = role === 'customer';
+  const supportArtworkTabs = customerNavyTabs && pathname === '/customer/support';
+  const supportTabKinds: Record<string, SupportArtworkKind> = { Home: 'home', Policies: 'policy', Vehicles: 'vehicle', Claim: 'claim', Profile: 'profile', Accounts: 'accounts', Fleet: 'vehicle', Claims: 'claim' };
 
   useEffect(() => {
     const showSubscription = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
@@ -396,11 +399,11 @@ export function UniversalBottomTabs({ role, pathname, bottomInset, customerConte
                   ? styles.customerBottomIconShellActive
                   : [styles.bottomIconShellActive, { borderColor: tabTone(tab.label, tab).accent }]),
               ]}>
-                <MaterialCommunityIcons
+                {supportArtworkTabs && supportTabKinds[tab.label] ? <SupportArtwork kind={supportTabKinds[tab.label]} size={25} /> : <MaterialCommunityIcons
                   name={tab.icon}
                   size={19}
                   color={customerNavyTabs ? (active ? palette.navy : '#D6E0EF') : (active ? tabTone(tab.label, tab).accent : palette.slate)}
-                />
+                />}
               </View>
               <Text
                 style={[
