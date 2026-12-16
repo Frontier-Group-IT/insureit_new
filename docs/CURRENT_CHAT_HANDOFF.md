@@ -1547,6 +1547,9 @@ Policy Onboarding OCR hardening remains an active workstream. Production portal 
 
 **IMPLEMENTED, NOT DEPLOYED:** Policy Onboarding post-save policy-copy persistence was hardened in commit `c4d04cf8`. The save confirmation now carries the transactional policy UUID (`policy_id`) to the server upload action instead of resolving by policy code, and refreshes the policy register after upload/retry success so the stored `policy_documents` row is visible when the entry is reopened. Typecheck, lint (existing warnings only), and `git diff --check` passed; production build compiled but could not prerender `/invite` without configured Supabase environment variables.
 
+
+- **2026-12-16 — Customer App Profile white surface and actionable KYC pulse:** Profile-only white safe-area, fixed heading, sticky stack and scroll surface; retain navy navigation and card styling. Native opacity-only blue border/glow pulse (2.4s cycle) on actionable KYC, stops on blur, review/approval, loading or reduced motion; noninteractive overlays, existing navigation/contact/document behavior retained. Source checks and 16 predicate cases passed; canonical regression extended. CI and device QA pending; no DB/API, merge, OTA or native build authorized.
+
 ## Claim process redesign — first slice implemented
 
 **IMPLEMENTED, NOT DEPLOYED:** Sankalp-managed customers remain limited to Spot Intimation input; post-Spot operational handling remains unchanged. The web Spot Documents Verification checklist now aligns to the mobile Spot Intimation document contract: Accident Photo, RC Copy, Insurance Copy, Driver Licence, GR / Load Bill, and Accident Video. Legacy document labels remain recognized. Missing documents can be uploaded by operations through an **Upload** action; replacement remains available for existing files. Portal upload limits are 5 MB for documents and 50 MB for video.
