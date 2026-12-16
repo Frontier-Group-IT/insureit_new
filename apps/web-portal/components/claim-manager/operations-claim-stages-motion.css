@@ -143,3 +143,49 @@
 
 /* Keep completed Operations shell full height, without separating activity from stage content. */
 @media(min-width:1024px) { .operations-completed-content[data-operations-activity-flow="true"] > .operations-claim-motion-panel { flex:0 0 auto; } }
+
+/* Completed Operations stages 2–9: Stage 1 reference card, activity and footer.
+   The stage form stays independent of the activity editor. */
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-details="true"] {
+  padding:0; overflow:hidden; border-radius:16px; border-color:#BFD7F6;
+  background:#fff;
+}
+.operations-completed-content[data-operations-stage-layout] .operations-stage-details-heading {
+  display:flex; align-items:center; gap:8px; border-bottom:1px solid #DCE9F8; padding:8px 12px;
+}
+.operations-stage-details-heading h3 { font-size:14px; font-weight:600; letter-spacing:-.01em; color:#071D49; }
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] {
+  padding:12px; overflow:visible; min-width:0;
+}
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid {
+  min-width:0!important; grid-template-columns:repeat(1,minmax(0,1fr))!important; align-items:start; gap:8px;
+}
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid > :is(label,fieldset) {
+  min-width:0; max-width:none; width:100%; font-size:10px; white-space:normal;
+}
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid > label > span:first-child,
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid > fieldset > legend {
+  display:block; height:auto; min-height:32px; white-space:normal; line-height:16px;
+}
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] input:not([type="radio"]):not([type="hidden"]),
+.operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] select { border-color:#CEDBEC; }
+.operations-completed-content[data-operations-stage-layout] .operations-stage-activity-slot { padding:0 16px 12px; }
+.operations-completed-content[data-operations-stage-layout] .operations-stage-footer {
+  margin:16px 16px 12px; padding-top:12px; border-top:1px solid #D9E3F0;
+  display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px;
+}
+@media(min-width:640px) {
+  .operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+}
+@media(min-width:1024px) {
+  .operations-completed-content[data-operations-stage-layout] [data-completed-stage-fields="true"] > .grid { grid-template-columns:repeat(5,minmax(0,1fr))!important; }
+}
+
+/* Stage 3 keeps its independent draft/save and document verification controls. */
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] { padding:0; border-color:#BFD7F6; box-shadow:none; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] > h2 { border-bottom:1px solid #DCE9F8; padding:8px 12px; font-size:14px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] > .grid { margin-top:0; padding:12px; gap:8px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-details] label > span:first-child { white-space:normal; font-size:10px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-activity] { margin-top:12px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-footer] { border-top:1px solid #D9E3F0; padding-top:12px; }
+.operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-footer] > div { flex-wrap:wrap; gap:8px; justify-content:flex-end; }

@@ -101,11 +101,11 @@ assert.match(operationsStages, /const operationsSpotRemarks = !partnerReadOnlyJo
 assert.match(operationsStages, /data-operations-activity-flow=\{operationsSpotRemarks \? "true" : undefined\}/);
 assert.match(operationsMotion, /\.operations-completed-content\[data-operations-activity-flow="true"\] > \.operations-claim-motion-panel \{ flex:0 0 auto; \}/, "Completed Operations stage must not push activity to the bottom");
 assert.match(operationsMotion, /min-height:calc\(100dvh - 285px\)/, "Completed shell remains full height");
-assert.match(operationsStages, /\{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments \? <div className="px-4 pb-3">\{stageActivity\}<\/div> : null\}[\s\S]*?inlineStageOneAttachments && selected\.key === "spot_intimation"[\s\S]*?form="spot-intimation-form"/, "Embedded Stage 1 activity follows documents and precedes separate save controls");
+assert.match(operationsStages, /\{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails \? <div className="px-4 pb-3">\{stageActivity\}<\/div> : null\}[\s\S]*?inlineStageOneAttachments && selected\.key === "spot_intimation"[\s\S]*?form="spot-intimation-form"/, "Embedded Stage 1 activity follows documents and precedes separate save controls");
 assert.match(operationsStages, /\{spotContent\}[\s\S]*?OperationsClaimStageOneAttachments[\s\S]*?stageOneActivityBeforeSave \? <div className="mt-2">\{stageActivity\}/, "Nonembedded Operations Stage 1 also places activity after documents");
 assert.match(operationsStages, /cloneElement\(claimIntimationContent, \{ activityAfterDocuments: stageActivity \}\)/, "Stage 3 receives the same Operations activity in its document slot");
 const finalWorkspace = read("../components/final-documents/final-documents-workspace-v2.tsx");
-assert.match(finalWorkspace, /Document Verification[\s\S]*?visibleRows\.map[\s\S]*?\{activityAfterDocuments \? <div className="mt-3">\{activityAfterDocuments\}<\/div> : null\}[\s\S]*?Save as Draft/, "Stage 3 activity sits after document verification and before save controls");
+assert.match(finalWorkspace, /Document Verification[\s\S]*?visibleRows\.map[\s\S]*?\{activityAfterDocuments \? <div data-claim-intimation-activity="true" className="mt-3">\{activityAfterDocuments\}<\/div> : null\}[\s\S]*?Save as Draft/, "Stage 3 activity sits after document verification and before save controls");
 assert.equal((operationsStages.match(/<ClaimStageActivityRemarks\b/g)??[]).length, 1, "Single shared activity section covers all nine stages");
 assert.match(operationsStages, /activityPopup=\{operationsSpotRemarks\}/, "Popup mode is Operations-only");
 assert.match(claimHeader, /activityPopup && !hideActivity && activityOpen \? <ClaimActivityPopup/, "History modal mounts only on demand");
@@ -121,8 +121,10 @@ console.log("Operations all-stage in-flow activity and scrollable modal contract
 
 const declarationIndex = operationsStages.indexOf("const stageActivity = <ClaimStageActivityRemarks");
 const activityReturnIndex = operationsStages.indexOf('<section className={`operations-claim-motion', declarationIndex);
-const activityFooterIndex = operationsStages.indexOf('{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}', activityReturnIndex);
+const activityFooterIndex = operationsStages.indexOf('{!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails ? <div className="px-4 pb-3">{stageActivity}', activityReturnIndex);
 assert.ok(declarationIndex >= 0 && activityReturnIndex > declarationIndex && activityFooterIndex > activityReturnIndex, "Declare shared activity before render and mount fallback inside JSX; do not replace declaration during branch sync");
 
 assert.doesNotMatch(claimHeader, />View history<\/button>/, "Remove duplicate history trigger");
 assert.match(claimHeader, /onClick=\{\(\)=>setActivityOpen\(true\)\}>Activity Status<\/button>/, "Activity Status remains the popup trigger");
+
+assert.match(operationsStages, /completedOperationsDetails \? <><div className="operations-stage-activity-slot">\{stageActivity\}<\/div><div className="operations-stage-footer">[\s\S]*?form="operations-completed-stage-form"/, "Completed editable stages keep activity before the associated save action");

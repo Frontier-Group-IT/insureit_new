@@ -9,7 +9,9 @@ const stageFields = read("../lib/customer-claim-stage-fields.ts");
 // Completed internal stages keep their title and green check, without a
 // redundant "Completed" subtitle or a second "... Details" heading.
 assert.ok(completed.includes('<section key={stage.key}'));
-assert.ok(completed.includes('{stage.label}</span>'));
+assert.ok(completed.includes('{stage.label}{allNineCompleted ? <span'), "Completed stage numbering appears beside the stage title");
+assert.ok(completed.includes('{INTERNAL_JOURNEY_STAGES.findIndex(item => item.key === stage.key) + 1}/{INTERNAL_JOURNEY_STAGES.length}'), "Completed stages display n/9");
+assert.ok(!completed.includes(' · Completed</span>'), "Remove redundant right-side Stage n of 9 · Completed badge");
 assert.ok(completed.includes('<Check className="h-4 w-4"/>'));
 assert.ok(!completed.includes('const status = "Completed"'));
 assert.ok(!completed.includes('{status}</span>'));
