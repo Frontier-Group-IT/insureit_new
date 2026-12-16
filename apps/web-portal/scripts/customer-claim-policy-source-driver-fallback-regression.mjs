@@ -4,9 +4,9 @@ const page = readFileSync(new URL("../app/customer/(protected)/claims/[id]/stage
 assert.ok(page.includes('Boolean(claim.policy_id)'));
 assert.ok(page.includes('Boolean(claim.external_policy_id)'));
 const spotPage = readFileSync(new URL("../app/customer/(protected)/spot-intimation/page.tsx", import.meta.url), "utf8");
-const sourceRule = /const policySource=claim\.policy_service_source==="external"\|\|Boolean\(claim\.external_policy_id\)[\s\S]*?claim\.policy_service_source==="sibl"\|\|Boolean\(claim\.policy_id\)[\s\S]*?claimPrefix\.startsWith\("EX"\)[\s\S]*?claimPrefix\.startsWith\("SIBL"\)/;
+const sourceRule = /const claimPrefix=claim\.claim_no\.trim\(\)\.toUpperCase\(\);[\s\S]*?const policySource=claimPrefix\.startsWith\("SIBL\/"\)[\s\S]*?\?"Sankalp Policy"[\s\S]*?claimPrefix\.startsWith\("EXT\/"\)[\s\S]*?\?"External Policy"[\s\S]*?claim\.policy_service_source==="external"\|\|Boolean\(claim\.external_policy_id\)/;
 const detailPage = readFileSync(new URL("../app/customer/(protected)/claims/[id]/page.tsx", import.meta.url), "utf8");
-for (const source of [page, spotPage, detailPage]) assert.match(source, sourceRule, "All shared headers prioritize explicit linked-policy source before legacy control prefix");
+for (const source of [page, spotPage, detailPage]) assert.match(source, sourceRule, "All shared headers classify SIBL and EXT control-number prefixes first");
 assert.match(spotPage, /insurer:claim\.insurer_name,policySource\}/, "Spot header uses resolved source");
 assert.doesNotMatch(spotPage, /policySource:claim\.policy_service_source==="sibl"/, "Do not revert to nullable source-only check");
 
@@ -29,3 +29,7 @@ assert.match(startClaimAction, /external_policy_id: historicalExternalPolicy\?\.
 assert.match(startClaimAction, /policy_service_source: historicalExternalPolicy \? "external" : policy \? "sibl" : null/, "Policy source is persisted rather than inferred from control prefix");
 assert.match(startClaimAction, /historicalExternalPolicy \? base\.eq\("vehicle_id", vehicleId\)\.is\("policy_id", null\)/, "Duplicate recovery remains scoped to the vehicle and external reference");
 assert.match(startClaimAction, /if \(policy\?\.source === "external"\)/, "Selected active external policy retains its existing self-managed registration flow");
+
+const opsClaimsWorkspace = readFileSync(new URL("../app/claims/claims-workspace.tsx", import.meta.url), "utf8");
+assert.match(opsClaimsWorkspace, /function isExternalClaim\(claim: QueueClaimRow\) \{ return claim\.claim_no\.trim\(\)\.toUpperCase\(\)\.startsWith\("EXT\/"\); \}/, "Operations must classify by control-number prefix only");
+assert.doesNotMatch(opsClaimsWorkspace, /function isExternalClaim\(claim: QueueClaimRow\) \{ return claim\.policy_service_source/, "Do not categorize External based only on policy metadata");
