@@ -46,15 +46,14 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   // Display-only policy source: the claim control number prefix takes priority.
   // Unrecognized prefixes retain the previous policy-link/source fallback.
   const claimPrefix=claim.claim_no.trim().toUpperCase();
-  // Explicit linked source wins over a legacy control-number prefix:
-  // an SIBL-numbered draft can still reference a customer-owned external policy.
-  const policySource=claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
-    ?"External Policy"
-    :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
-      ?"Sankalp Policy"
-      :claimPrefix.startsWith("EX")
+  // Control-number prefix is authoritative for Internal / External classification.
+  const policySource=claimPrefix.startsWith("SIBL/")
+    ?"Sankalp Policy"
+    :claimPrefix.startsWith("EXT/")
+      ?"External Policy"
+      :claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
         ?"External Policy"
-        :claimPrefix.startsWith("SIBL")
+        :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
           ?"Sankalp Policy"
           :"—";
   // Some historical Spot Intimation submissions only persisted driver fields in
