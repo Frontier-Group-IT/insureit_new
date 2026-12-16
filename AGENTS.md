@@ -603,6 +603,8 @@ The rollout Markdown is the detailed chronological source of truth. `AGENTS.md` 
 
 ### Latest implementation ledger
 
+- **2026-12-16 — Customer View Existing Claim route:** Non-draft claims now open `/customer/claims/[id]/stage/spot_intimation` with the authorized account, both from the duplicate dialog and server recovery. Existing draft resume and stage page's own edit-mode normalization/permissions remain unchanged. Regression extended; CI and authenticated browser QA pending. No database, merge or deploy authorized.
+
 - **2026-12-16 — Completed Operations stages 1–9 layout parity:** IMPLEMENTED on `ui/operations-nine-stage-layout-parity-20261216`. Stage 1 unchanged as reference; stages 2–9 use compact white detail cards, responsive aligned fields, consistent activity/remarks and bottom-right actions. Stage 3 retains document and draft controls. Existing form ownership, validation, permissions, save actions and data unchanged by design. Both activity regression ordering assertions updated; synchronized with concurrent Customer Portal and Claims Register changes. Fresh CI and authenticated visual QA pending; merge authorized, no deployment/database changes authorized.
 
 - **2026-12-16 — Customer completed Claim Journey inline stage count — IMPLEMENTED:** Completed internal and external customer claim stage headers show `Spot Intimation 1/9` (and n/9 for the other stages) next to the title, replacing the right-side `Stage n of 9 · Completed` badge. Preserve green check, date, optional external edit, sidebar, partial journeys and all claim evidence/actions. Regression extended; PR CI and authenticated browser QA pending. No DB, native, merge or deployment authorized.
