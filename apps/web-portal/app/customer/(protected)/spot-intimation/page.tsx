@@ -150,7 +150,6 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
   // Resolve legacy claims from the actual linked policy when the stored source is null.
   // External linkage takes priority, matching the Customer Claim Journey details page.
   const claimPrefix=claim.claim_no.trim().toUpperCase();
-  // Control-number prefix is authoritative for Internal / External classification.
   const policySource=claimPrefix.startsWith("SIBL/")
     ?"Sankalp Policy"
     :claimPrefix.startsWith("EXT/")
