@@ -33,3 +33,11 @@ assert.match(startClaimAction, /if \(policy\?\.source === "external"\)/, "Select
 const opsClaimsWorkspace = readFileSync(new URL("../app/claims/claims-workspace.tsx", import.meta.url), "utf8");
 assert.match(opsClaimsWorkspace, /function isExternalClaim\(claim: QueueClaimRow\) \{ return claim\.claim_no\.trim\(\)\.toUpperCase\(\)\.startsWith\("EXT\/"\); \}/, "Operations must classify by control-number prefix only");
 assert.doesNotMatch(opsClaimsWorkspace, /function isExternalClaim\(claim: QueueClaimRow\) \{ return claim\.policy_service_source/, "Do not categorize External based only on policy metadata");
+
+const operationsClaimAction = readFileSync(new URL("../app/claims/new/add-claim-actions.ts",import.meta.url),"utf8");
+assert.match(operationsClaimAction, /\.from\("external_policies"\)/, "Operations also resolves owned external policy references");
+assert.match(operationsClaimAction, /\.eq\("customer_id", vehicle\.customer_id\)/, "Operations external lookup is customer-scoped");
+assert.match(operationsClaimAction, /\.eq\("vehicle_id", vehicle\.id\)/, "Operations external lookup is vehicle-scoped");
+assert.match(operationsClaimAction, /externalMatches\?\.length === 1/, "Never guess among multiple external policies");
+assert.match(operationsClaimAction, /external_policy_id: historicalExternalPolicy\?\.id \?\? null/, "Operations links external policy before INSERT");
+assert.match(operationsClaimAction, /policy_service_source: historicalExternalPolicy \? "external" : policy \? "sibl" : null/, "Database receives correct prefix-driving source");
