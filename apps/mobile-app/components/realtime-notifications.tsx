@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SupportArtwork } from '@/components/customer-support-artwork';
 import { Href, usePathname, useRouter } from 'expo-router';
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -125,7 +126,7 @@ export function NotificationBell({ color = palette.ink }: { color?: string }) {
 
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={togglePanel} style={styles.bellButton}>
-      <MaterialCommunityIcons name={unreadCount > 0 ? 'bell-ring-outline' : 'bell-outline'} size={21} color={color} />
+      {pathname === '/customer/support' ? <SupportArtwork kind="bell" size={25} /> : <MaterialCommunityIcons name={unreadCount > 0 ? 'bell-ring-outline' : 'bell-outline'} size={21} color={color} />}
       {unreadCount > 0 ? <View style={styles.badge}><Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text></View> : null}
     </Pressable>
     {customerMode ? <Modal visible={panelMounted} transparent animationType="none" statusBarTranslucent onRequestClose={closeCustomerPanel}>
