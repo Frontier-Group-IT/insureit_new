@@ -52,7 +52,6 @@ export default async function CustomerClaimDetailPage({
 
 
   const claimPrefix=claim.claim_no.trim().toUpperCase();
-  // Control-number prefix is authoritative for Internal / External classification.
   const policySource=claimPrefix.startsWith("SIBL/")
     ?"Sankalp Policy"
     :claimPrefix.startsWith("EXT/")
