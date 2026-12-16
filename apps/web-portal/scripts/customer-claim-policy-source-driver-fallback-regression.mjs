@@ -22,7 +22,9 @@ assert.ok(page.includes("const injury=preferCustomerSpot?readDriverInjury(claim.
 console.log("Customer claim source and driver fallback regression passed");
 
 const startClaimAction = readFileSync(new URL("../app/customer/(protected)/start-claim/actions.ts", import.meta.url), "utf8");
-assert.match(startClaimAction, /const historicalExternalPolicy = !policy && vehiclePolicies\.length === 1 && vehiclePolicies\[0\]\.source === "external"/, "Single customer-owned historical external policy can be retained when no policy is active");
+assert.match(startClaimAction, /const historicalExternalPolicy = !policy && vehiclePolicies\.length === 1/, "Retain a unique external policy reference when policy expired");
+assert.match(startClaimAction, /vehiclePolicies\[0\]\.source === "external" && vehiclePolicies\[0\]\.end_date < today/, "Never infer a historical external source from an active or future policy");
+assert.match(startClaimAction, /if \(!policy && vehiclePolicies\.some\(item => item\.start_date <= today && item\.end_date >= today\)\)/, "Do not allow skipping a currently active policy");
 assert.match(startClaimAction, /external_policy_id: historicalExternalPolicy\?\.id \?\? null/, "Historical external policy is linked in the claim draft");
 assert.match(startClaimAction, /policy_service_source: historicalExternalPolicy \? "external" : policy \? "sibl" : null/, "Policy source is persisted rather than inferred from control prefix");
 assert.match(startClaimAction, /historicalExternalPolicy \? base\.eq\("vehicle_id", vehicleId\)\.is\("policy_id", null\)/, "Duplicate recovery remains scoped to the vehicle and external reference");
