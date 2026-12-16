@@ -43,13 +43,16 @@ assert.match(fraud, /const tipColors = \['#E2EEFD','#FFF0DF','#E5F5EC','#F0E9FC'
 assert.match(fraud, /heroCopy:\{flex:1,minWidth:0/);
 assert.match(fraud, /heroArtwork:\{width:'38%'/);
 assert.match(fraud, /<ArtworkDefs\/>/);
-assert.match(fraud, /Recognise suspicious insurance offers, payment requests and account activity\./);
+assert.doesNotMatch(fraud, /Recognise suspicious insurance offers, payment requests and account activity\./);
+assert.match(fraud, /<View style=\{styles\.heroHeadingRow\}>\s*<MaterialCommunityIcons name="shield-check-outline" size=\{19\} color="#226DCA"\/>\s*<Text style=\{styles\.heroTitle\}>Stay Protected<\/Text>/);
+assert.doesNotMatch(fraud, /styles\.heroBody/);
 assert.match(fraud, /This centre provides safety guidance\. It does not automatically verify policies, monitor transactions or block fraudulent activity\./);
-console.log('Fraud Protection reference artwork, five pastel cards, original copy, navigation and scrolling contracts passed.');
+console.log('Fraud Protection artwork, five pastel cards, unchanged safety-tip copy, navigation and scrolling contracts passed.');
 
 // Compact page only: keep full body text and natural card heights.
-assert.match(fraud, /hero:\{[^\n]*padding:10,minHeight:116/);
-assert.match(fraud, /heroTitle:\{fontSize:18,lineHeight:22/);
+assert.match(fraud, /hero:\{[^\n]*padding:10,minHeight:94/);
+assert.match(fraud, /heroHeadingRow:\{flexDirection:'row',alignItems:'center',gap:7\}/);
+assert.match(fraud, /heroTitle:\{fontSize:16,lineHeight:20/);
 assert.match(fraud, /card:\{[^\n]*borderRadius:12,padding:8,marginBottom:5,minHeight:76/);
 assert.match(fraud, /artwork:\{width:'20%',aspectRatio:1,maxWidth:68/);
 assert.match(fraud, /body:\{color:'#334155',fontSize:12,lineHeight:16,marginTop:2/);

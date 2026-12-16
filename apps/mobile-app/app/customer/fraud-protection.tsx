@@ -103,10 +103,10 @@ export default function FraudProtectionScreen(){
     <View style={styles.hero}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%"><Defs><LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><Stop stopColor="#F0F7FF"/><Stop offset="1" stopColor="#B8D5F5"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#hero)"/></Svg></View>
       <View style={styles.heroCopy}>
-        <MaterialCommunityIcons name="shield-check-outline" size={19} color="#226DCA"/>
-        <Text style={styles.heroTitle}>Stay Protected</Text>
-        <Text style={styles.heroBody}>Recognise suspicious insurance offers, payment requests and account activity.</Text>
-        
+        <View style={styles.heroHeadingRow}>
+          <MaterialCommunityIcons name="shield-check-outline" size={19} color="#226DCA"/>
+          <Text style={styles.heroTitle}>Stay Protected</Text>
+        </View>
       </View>
       <View accessible={false} pointerEvents="none" style={styles.heroArtwork}><HeroArtwork/></View>
     </View>
@@ -124,9 +124,11 @@ export default function FraudProtectionScreen(){
   </Screen>;
 }
 const styles=StyleSheet.create({
-  hero:{backgroundColor:'#E2EEFD',borderRadius:14,padding:10,minHeight:116,flexDirection:'row',alignItems:'center',overflow:'hidden',marginBottom:6},
-  heroCopy:{flex:1,minWidth:0,zIndex:1,gap:3},heroArtwork:{width:'38%',maxWidth:128,aspectRatio:180/156,alignSelf:'center'},
-  heroTitle:{fontSize:18,lineHeight:22,fontWeight:'900',color:'#091F48'},heroBody:{fontSize:12,lineHeight:16,color:'#334155'},
+  hero:{backgroundColor:'#E2EEFD',borderRadius:14,padding:10,minHeight:94,flexDirection:'row',alignItems:'center',overflow:'hidden',marginBottom:6},
+  heroCopy:{flex:1,minWidth:0,zIndex:1},
+  heroHeadingRow:{flexDirection:'row',alignItems:'center',gap:7},
+  heroArtwork:{width:'38%',maxWidth:128,aspectRatio:180/156,alignSelf:'center'},
+  heroTitle:{fontSize:16,lineHeight:20,fontWeight:'900',color:'#091F48',flexShrink:1},
   heading:{color:palette.navy,fontSize:16,fontWeight:'800',marginBottom:5},
   card:{flexDirection:'row',alignItems:'center',gap:8,borderRadius:12,padding:8,marginBottom:5,minHeight:76},
   artwork:{width:'20%',aspectRatio:1,maxWidth:68},
