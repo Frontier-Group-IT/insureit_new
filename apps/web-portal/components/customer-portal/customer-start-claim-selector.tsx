@@ -62,7 +62,8 @@ export function CustomerStartClaimSelector({
   const policyExpired = Boolean(displayPolicy && displayPolicy.end_date < today);
   // Mirror the server's unambiguous historical external policy detection so
   // the customer can resume the same draft after returning to Start Claim.
-  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1 && vehiclePolicies[0].source === "external"
+  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1
+    && vehiclePolicies[0].source === "external" && vehiclePolicies[0].end_date < today
     ? vehiclePolicies[0] : null;
   const formatPolicyDate = (date: string) => { const [year, month, day] = date.split("-"); return year && month && day ? `${day}/${month}/${year}` : date; };
   const existingClaim = existingClaims.find((claim) =>
