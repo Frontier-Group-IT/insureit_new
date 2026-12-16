@@ -1,0 +1,35 @@
+/* Login-only artwork. The shared recovery shell retains its original decoration. */
+.loginLayout {
+  background-color: #f4f9ff;
+  background-image: linear-gradient(rgba(244, 249, 255, 0.86), rgba(244, 249, 255, 0.86)), url("/images/login-background.webp");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.loginArtwork {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-image: url("/images/login-background.webp");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  border-radius: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .loginLayout {
+    background-image: linear-gradient(110deg, #f8fbff, #e3f0fc);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loginHero {
+    animation: loginHeroEnter 450ms ease-out both;
+  }
+}
+
+@keyframes loginHeroEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
