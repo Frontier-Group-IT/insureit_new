@@ -81,8 +81,8 @@ assert.match(empty, /resizeMode="contain"/);
 console.log('Full-height customer register empty states, no duplicate CTAs, and existing filtered results verified.');
 
 assert.ok(active.includes("const whiteRegisterPage = ['/customer/policies', '/customer/vehicles', '/customer/claims'].includes(pathname)"));
-assert.equal((active.match(/\(vehicleDetailPage \|\| addPolicyPage \|\| whiteRegisterPage\) && localStyles\.whiteSurface/g) || []).length, 3);
-assert.ok(active.includes('localStyles.stickyStack, (vehicleDetailPage || whiteRegisterPage) && localStyles.whiteSurface'));
+assert.equal((active.match(/\(vehicleDetailPage \|\| addPolicyPage \|\| whiteRegisterPage \|\| profilePage\) && localStyles\.whiteSurface/g) || []).length, 3);
+assert.ok(active.includes('localStyles.stickyStack, (vehicleDetailPage || whiteRegisterPage || profilePage) && localStyles.whiteSurface'));
 assert.match(empty, /section: \{[^\n]*backgroundColor: '#FFFFFF'/);
 assert.doesNotMatch(empty, /waveTop|waveBottom|#EEF7FF/);
 console.log('White register backgrounds and decoration removal verified.');
