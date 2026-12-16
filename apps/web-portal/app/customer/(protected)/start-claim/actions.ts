@@ -33,19 +33,19 @@ export async function prepareCustomerClaim(_previous: PrepareCustomerClaimState,
     if (!claimId) return { error: "We could not confirm your claim draft. Please try again." };
     return await existingClaimResult(claimId, "Draft", account.id);
   }
-  // Customer scope and vehicle ownership were verified above. Customer-web
+  // When coverage is not currently active, the customer can still open a draft. If the\n  // selected vehicle has exactly one known policy and it is externally owned,\n  // retain that historical policy as a *reference*, not proof of claim coverage.\n  // Multiple policies remain unlinked rather than guessing the insured source.\n  const vehiclePolicies = policies.filter(item => item.vehicle_id === vehicleId);\n  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1 && vehiclePolicies[0].source === "external"\n    ? vehiclePolicies[0] : null;\n  // Customer scope and vehicle ownership were verified above. Customer-web
   // sessions are not Supabase Auth sessions, so the ordinary RLS client cannot
   // INSERT claims (42501). Use the trusted server client only for this scoped write.
   const claimWriter = createSupabaseAdminClient();
   const { data: created, error } = await claimWriter.from("claims").insert({
     customer_id: account.id, vehicle_id: vehicleId,
-    policy_id: policy?.id ?? null, insurance_company_id: policy?.insurance_company_id ?? null,
+    policy_id: policy?.id ?? null, external_policy_id: historicalExternalPolicy?.id ?? null,\n    policy_service_source: historicalExternalPolicy ? "external" : policy ? "sibl" : null,\n    insurance_company_id: policy?.insurance_company_id ?? historicalExternalPolicy?.insurance_company_id ?? null,
     current_status: "Draft", created_by: session.user.id,
   }).select("id").single();
   if (error || !created?.id) {
     // Recover a concurrent draft instead of creating a second claim.
     const base = claimWriter.from("claims").select("id,current_status").eq("customer_id", account.id);
-    const scoped = policy ? base.eq("policy_id", policy.id) : base.eq("vehicle_id", vehicleId).is("policy_id", null).is("external_policy_id", null);
+    const scoped = policy ? base.eq("policy_id", policy.id)\n      : historicalExternalPolicy ? base.eq("external_policy_id", historicalExternalPolicy.id)\n      : base.eq("vehicle_id", vehicleId).is("policy_id", null).is("external_policy_id", null);
     const { data: recovered, error: recoveryError } = await scoped.not("current_status", "in", '("Settled","Closed","Claim Complete","Rejected")').limit(1).maybeSingle();
     if (!recovered?.id) {
       console.error("Customer claim draft creation failed", { code: error?.code, message: error?.message, details: error?.details, hint: error?.hint, recoveryCode: recoveryError?.code, recoveryMessage: recoveryError?.message });
