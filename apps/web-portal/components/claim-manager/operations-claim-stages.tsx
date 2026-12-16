@@ -370,6 +370,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
 
   const stageActivity = <ClaimStageActivityRemarks key={selected.key} stage={selected.key} showSpotRemarks={operationsSpotRemarks} showOperationsRemarks={operationsSpotRemarks} activityPopup={operationsSpotRemarks} claimRemark={operationsSpotRemarks ? savedSpotRemark : undefined} activity={activityContent} remarks={selected.key === "spot_intimation" && operationsSpotRemarks ? savedSpotRemark : selectedStageSharedRemark || (operationsSpotRemarks ? savedSpotRemark : "")} onSave={selected.key === "spot_intimation" ? (operationsSpotRemarks && selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined) : operationsSpotRemarks ? selectedAvailable && selectedStageSharedRemark ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : selectedAvailable && savedSpotRemark.trim() ? persistSpotRemark : undefined : activityContent && !partnerReadOnlyJourney && selectedAvailable ? (value)=>editSharedClaimStageRemark(claimId,selected.key,value) : undefined} />;
   const stageOneActivityBeforeSave = operationsSpotRemarks && selected.key === "spot_intimation" && !inlineStageOneAttachments;
+  const completedOperationsDetails = completedLayout && operationsSpotRemarks && stageEditable;
   const stageThreeActivityInDocuments = operationsSpotRemarks && selected.key === "claim_intimation" && isValidElement<{ activityAfterDocuments?: ReactNode }>(claimIntimationContent);
 
   return (
@@ -410,7 +411,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         })}
       </ol>
       </div>
-      <div className={completedLayout ? "operations-completed-content" : "contents"} data-operations-activity-flow={operationsSpotRemarks ? "true" : undefined}>
+      <div className={completedLayout ? "operations-completed-content" : "contents"} data-operations-activity-flow={operationsSpotRemarks ? "true" : undefined} data-operations-stage-layout={completedLayout && operationsSpotRemarks ? selected.key : undefined}>
         {completedLayout ? <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-2"><h2 className="flex items-center gap-2 text-[14px] font-bold text-[#17365D]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#16834F] text-white">✓</span>{selected.label} <span className="text-[11px] font-medium text-[#536782]">{selectedIndex + 1}/9</span></h2><span className="rounded-full bg-[#E5F6EC] px-2 py-1 text-[10px] font-semibold text-[#166534]">{completedPolicySource || "—"}</span></div> : null}
       <div key={selected.key} data-claim-stage-panel={selected.key} className="operations-claim-motion-panel p-4">
         {selected.key === "spot_intimation" && (!partnerReadOnlyJourney || partnerInternalStageOne) && !partnerManagedJourney ? (
@@ -476,12 +477,13 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
           </div>
         ) : null}
         {stageEditable ? (
-          <form ref={stageFormRef} action={formAction} onInput={(event) => updateFormDirty(event.currentTarget)} onChange={(event) => updateFormDirty(event.currentTarget)} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3">
+          <form ref={stageFormRef} action={formAction} onInput={(event) => updateFormDirty(event.currentTarget)} onChange={(event) => updateFormDirty(event.currentTarget)} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3" data-completed-stage-details={completedOperationsDetails ? "true" : undefined}>
+            {completedOperationsDetails ? <div className="operations-stage-details-heading"><h3>{selected.label} Details</h3></div> : null}
             <input type="hidden" name="milestone_key" value={selected.key} />
             <input type="hidden" name="next_status" value={stageTarget ?? ""} />
             <input type="hidden" name="save_only" value={partnerManagedJourney || selectedSaveOnly ? "true" : "false"} />
             <input type="hidden" name="notes" value={selectedSaveOnly ? `Operations edited ${selected.label} details.` : `Operations completed ${selected.label} and opened the next journey stage.`} />
-            <div className={selected.key === "delivery_order" || selected.key === "work_approval" ? "w-full overflow-x-auto pb-1" : ""}>
+            <div data-completed-stage-fields={completedOperationsDetails ? "true" : undefined} className={selected.key === "delivery_order" || selected.key === "work_approval" ? "w-full overflow-x-auto pb-1" : ""}>
             <div className={`grid min-w-0 items-start gap-2 ${selected.key === "payment_encashment" || selected.key === "billing" || selected.key === "delivery_order" || selected.key === "spot_status" ? "" : "sm:grid-cols-2"} ${selected.key === "spot_status" ? "grid-cols-4 gap-2 items-start" : selected.key === "delivery_order" ? "min-w-[720px] grid-cols-[repeat(3,minmax(0,1fr))] gap-2 items-start" : selected.key === "payment_encashment" ? "w-full grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.05fr)_minmax(0,0.85fr)] gap-2 items-start" : selected.key === "work_approval" ? "min-w-[900px] !grid-cols-5 items-start" : selected.key === "billing" ? "grid-cols-3 gap-2" : selected.key === "repair_ri" ? "lg:grid-cols-3" : selected.key === "vehicle_delivery" ? "lg:grid-cols-2" : "lg:grid-cols-3 2xl:grid-cols-4"}`}>
               {fields[selected.key].map((field) => {
                 const value = field.name === "insurer_claim_no" ? insurerClaimNo ?? fieldValue(selectedDetails, field.name) : fieldValue(selectedDetails, field.name);
@@ -539,7 +541,8 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             </div>
             </div>
 
-            <div className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
+            {completedOperationsDetails ? <div className="operations-stage-activity-slot">{stageActivity}</div> : null}
+            <div data-completed-stage-actions={completedOperationsDetails ? "true" : undefined} className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
               {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] bg-white px-4 text-[12px] font-semibold text-[#174A87]">Cancel</button> : null}
               <FormSubmitButton
                 label={completedLayout ? "Save Details" : selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
@@ -554,7 +557,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
         ) : null}
       </div>
 
-      {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments ? <div className="px-4 pb-3">{stageActivity}</div> : null}
+      {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails ? <div className="px-4 pb-3">{stageActivity}</div> : null}
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
                 type="button"
