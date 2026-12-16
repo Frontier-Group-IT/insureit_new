@@ -68,3 +68,18 @@ assert.ok(bulk.includes('onPlaying={() => setAudioPlaying(true)}'));
 assert.ok(bulk.includes('onPause={() => setAudioPlaying(false)}'));
 assert.ok(bulk.includes('onEnded={() => setAudioPlaying(false)}'));
 console.log("Completed Operations scoped financial, navigation and playback motion regression passed.");
+
+const finalWorkspace = read("../components/final-documents/final-documents-workspace-v2.tsx");
+assert.ok(operations.includes('const completedOperationsDetails = completedLayout && operationsSpotRemarks && stageEditable;'));
+assert.ok(operations.includes('data-operations-stage-layout={completedLayout && operationsSpotRemarks ? selected.key : undefined}'));
+assert.ok(operations.includes('data-completed-stage-details={completedOperationsDetails ? "true" : undefined}'));
+assert.ok(operations.includes('id={completedOperationsDetails ? "operations-completed-stage-form" : undefined}'));
+assert.ok(operations.includes('form="operations-completed-stage-form" label="Save Details" pendingLabel="Saving..." forcePending={stageSubmitting} disabled={trackChanges && selectedSaveOnly && !formDirty}'));
+assert.ok(operations.includes('!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails'));
+assert.ok(motion.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
+assert.ok(motion.includes('.operations-stage-footer'));
+assert.ok(finalWorkspace.includes('data-claim-intimation-details="true"'));
+assert.ok(finalWorkspace.includes('data-claim-intimation-activity="true"'));
+assert.ok(finalWorkspace.includes('data-claim-intimation-footer="true"'));
+assert.ok(finalWorkspace.includes('Save as Draft'));
+console.log("Completed Operations nine-stage layout parity and existing form controls regression passed.");
