@@ -7,7 +7,7 @@ import { INTERNAL_JOURNEY_STAGES, projectInternalClaim } from "@insureit/claim-j
 import Image from "next/image";
 import { FileText, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import Link from "next/link";
 import { type QueueClaimRow } from "@/components/claim-manager/claim-queue-table";
 import { OperationsSearchAutocomplete } from "@/components/operations-search-autocomplete";
@@ -93,7 +93,7 @@ function LocalClaimQueueTable({ rows, page, onPageChange }: { rows: QueueClaimRo
   const navigatingClaimRef = useRef<string | null>(null);
   // Give the clicked row one paint to show Processing before performing a full
   // browser navigation. The original href still works when JavaScript is off.
-  function proceedToClaim(event: React.MouseEvent<HTMLAnchorElement>, claimId: string) {
+  function proceedToClaim(event: MouseEvent<HTMLAnchorElement>, claimId: string) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (navigatingClaimRef.current) return;
