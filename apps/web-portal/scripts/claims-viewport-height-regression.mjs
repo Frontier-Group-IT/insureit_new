@@ -17,6 +17,13 @@ console.log("Claims viewport-filling card, compact rows, and bottom pagination r
 
 // Proceed must remain a real, same-origin browser navigation even when the
 // client-side app router is stalled; claim access is checked on the server.
-assert.match(source, /<a href=\{\`\/claims\/\$\{encodeURIComponent\(claim\.id\)\}\`\} aria-label=\{\`Proceed to claim \$\{claim\.claim_no\}\`\}/, "Proceed opens its exact claim through native browser navigation");
+assert.match(source, /<a href=\{\`\/claims\/\$\{encodeURIComponent\(claim\.id\)\}\`\} onClick=\{\(event\) => proceedToClaim\(event, claim\.id\)\}/, "Proceed opens the exact claim with immediate loading feedback");
 assert.match(source, /min-h-9 min-w-\[76px\]/, "Proceed has a usable compact touch/click target");
 assert.doesNotMatch(source, /<Link prefetch=\{false\} href=\{\`\/claims\/\$\{claim\.id\}\`\}/, "Proceed must not depend on the client-side router");
+
+assert.match(source, /const \[processingClaimId, setProcessingClaimId\] = useState<string \| null>\(null\)/, "Track the clicked claim only");
+assert.match(source, /if \(navigatingClaimRef\.current\) return;/, "Prevent double navigation on repeated clicks");
+assert.match(source, /setProcessingClaimId\(claimId\);/, "Show Processing immediately on click");
+assert.match(source, /window\.setTimeout\(\(\) => window\.location\.assign\(target\), 80\)/, "Allow spinner to paint before full browser navigation");
+assert.match(source, /<LoaderCircle aria-hidden="true" className="h-3\.5 w-3\.5 animate-spin" \/>Processing\.\.\./, "Clicked row displays animated Processing");
+assert.match(source, /aria-busy=\{processingClaimId === claim\.id\}/, "Announce row processing accessibly");
