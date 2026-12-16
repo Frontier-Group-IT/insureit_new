@@ -2,9 +2,9 @@ import { readClaimDocumentBytes } from '@/lib/claim-document-upload';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Animated, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState, Message, Screen } from '@/components/ui';
@@ -46,6 +46,21 @@ export default function ProfileScreen() {
   const [documentError, setDocumentError] = useState<string | null>(null);
   const documentBusy = useRef(false);
   const float = useRef(new Animated.Value(0)).current;
+  const kycPulse = useRef(new Animated.Value(0)).current;
+  const [reduceKycMotion, setReduceKycMotion] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    let preferenceChanged = false;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', enabled => {
+      preferenceChanged = true;
+      if (active) setReduceKycMotion(enabled);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
+      if (active && !preferenceChanged) setReduceKycMotion(enabled);
+    }).catch(() => {});
+    return () => { active = false; subscription.remove(); };
+  }, []);
   const successToastOpacity = useRef(new Animated.Value(0)).current;
   const successToastLift = useRef(new Animated.Value(-8)).current;
 
@@ -141,6 +156,19 @@ export default function ProfileScreen() {
   const kycAwaitingReview = onboarding?.status === 'submitted' || onboarding?.status === 'under_review';
   const kycStarted = Boolean(onboarding && !['not_started', 'approved', 'rejected', 'cancelled'].includes(onboarding.status));
   const kycRoute = '/customer/kyc/individual' as const;
+  const shouldPulseKyc = !loading && !kycCompleted && !kycAwaitingReview && !reduceKycMotion;
+  useFocusEffect(useCallback(() => {
+    kycPulse.setValue(0);
+    if (!shouldPulseKyc) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(kycPulse, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
+      Animated.timing(kycPulse, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
+    ]));
+    loop.start();
+    return () => { loop.stop(); kycPulse.setValue(0); };
+  }, [kycPulse, shouldPulseKyc]));
+  const kycPulseOpacity = kycPulse.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.8] });
+  const kycGlowOpacity = kycPulse.interpolate({ inputRange: [0, 1], outputRange: [0, 0.18] });
 
   function resetContactDraft() {
     setDraft({
@@ -469,7 +497,7 @@ export default function ProfileScreen() {
         <View style={styles.identity}><Text style={styles.customerName}>{displayName}</Text><Text style={styles.customerId}>{customer ? `Customer ID: ${customer.customer_code}` : 'Customer profile not activated'}</Text></View>
       </View>
 
-      {!kycCompleted ? <Pressable accessibilityRole="button" disabled={kycAwaitingReview} onPress={() => router.push(kycRoute)} style={styles.kycActionCard}><View style={styles.kycActionIcon}><MaterialCommunityIcons name={kycAwaitingReview ? 'clipboard-clock-outline' : 'shield-account-outline'} size={25} color="#0A43A3" /></View><View style={styles.kycActionCopy}><Text style={styles.kycActionTitle}>{kycAwaitingReview ? 'Verification in progress' : kycStarted ? 'Continue KYC' : 'Complete your KYC'}</Text><Text style={styles.kycActionText}>{kycAwaitingReview ? 'Your submitted details are being reviewed.' : 'Complete your individual KYC details and documents.'}</Text></View>{kycAwaitingReview ? <View style={styles.reviewPill}><Text style={styles.reviewPillText}>Submitted</Text></View> : <MaterialCommunityIcons name="chevron-right" size={23} color="#0A43A3" />}</Pressable> : null}
+      {!kycCompleted ? <Pressable accessibilityRole="button" disabled={kycAwaitingReview} onPress={() => router.push(kycRoute)} style={styles.kycActionCard}>{shouldPulseKyc ? <><Animated.View pointerEvents="none" accessible={false} style={[styles.kycPulseGlow, { opacity: kycGlowOpacity }]} /><Animated.View pointerEvents="none" accessible={false} style={[styles.kycPulseBorder, { opacity: kycPulseOpacity }]} /></> : null}<View style={styles.kycActionIcon}><MaterialCommunityIcons name={kycAwaitingReview ? 'clipboard-clock-outline' : 'shield-account-outline'} size={25} color="#0A43A3" /></View><View style={styles.kycActionCopy}><Text style={styles.kycActionTitle}>{kycAwaitingReview ? 'Verification in progress' : kycStarted ? 'Continue KYC' : 'Complete your KYC'}</Text><Text style={styles.kycActionText}>{kycAwaitingReview ? 'Your submitted details are being reviewed.' : 'Complete your individual KYC details and documents.'}</Text></View>{kycAwaitingReview ? <View style={styles.reviewPill}><Text style={styles.reviewPillText}>Submitted</Text></View> : <MaterialCommunityIcons name="chevron-right" size={23} color="#0A43A3" />}</Pressable> : null}
 
       <Section
         title="Contact Information"
@@ -679,7 +707,7 @@ async function email(address?: string | null) { if (address) await Linking.openU
 async function openMap(address?: string) { if (address) await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`); }
 
 const styles = StyleSheet.create({
-  profileRoot: { flex: 1, position: 'relative' },
+  profileRoot: { flex: 1, position: 'relative', backgroundColor: '#FFFFFF' },
   successToast: { position: 'absolute', left: 18, right: 18, zIndex: 30, elevation: 12, minHeight: 68, borderRadius: 18, borderWidth: 1, borderColor: '#B7E4CF', backgroundColor: '#F0FBF5', paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 11, shadowColor: '#0B3D2E', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   successToastIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   successToastCopy: { flex: 1, gap: 2 },
@@ -687,6 +715,8 @@ const styles = StyleSheet.create({
   successToastText: { color: '#067647', fontSize: 13, lineHeight: 18, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   pageHeading: { marginTop: 0, marginBottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, pageTitle: { color: palette.ink, fontSize: 18, lineHeight: 23, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   hero: { minHeight: 122, marginHorizontal: -14, marginTop: 0, paddingHorizontal: 22, paddingTop: 0, paddingBottom: 4, backgroundColor: 'transparent', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 14 }, avatarStage: { width: 118, height: 118, position: 'relative', alignItems: 'center', justifyContent: 'center' }, avatarShell: { width: 112, height: 112, borderRadius: 56, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#EAF2FF', overflow: 'hidden', shadowColor: '#000000', shadowOpacity: .3, shadowRadius: 12, elevation: 5 }, avatarFallback: { backgroundColor: '#0B3D78', alignItems: 'center', justifyContent: 'center' }, avatarImage: { width: '100%', height: '100%' }, avatarInitials: { color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: Platform.OS === 'ios' ? '400' : '900', letterSpacing: 1.2 }, avatarCamera: { position: 'absolute', right: 1, bottom: 5, width: 34, height: 34, borderRadius: 17, backgroundColor: '#0B63CE', borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 3, elevation: 7, shadowColor: '#000000', shadowOpacity: .22, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } }, avatarCameraDisabled: { opacity: .62 }, identity: { flex: 1, minWidth: 0 }, customerName: { color: palette.navy, fontSize: 21, fontWeight: Platform.OS === 'ios' ? '500' : '900' }, customerId: { color: palette.slate, fontSize: 11.5, fontWeight: Platform.OS === 'ios' ? '400' : '700', marginTop: 4 }, verified: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, backgroundColor: '#E2F5EC', paddingHorizontal: 8, paddingVertical: 5 }, verifiedText: { color: '#08734E', fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '400' : '900' }, pendingVerification: { backgroundColor: '#FFF3D6' }, pendingVerificationText: { color: '#875B0E' },
+  kycPulseGlow: { position: 'absolute', top: -3, bottom: -3, left: -3, right: -3, borderRadius: 19, borderWidth: 4, borderColor: '#2370CF' },
+  kycPulseBorder: { ...StyleSheet.absoluteFillObject, borderRadius: 16, borderWidth: 1.5, borderColor: '#2370CF' },
   kycActionCard: { minHeight: 74, marginTop: 10, borderRadius: 16, backgroundColor: '#F1F7FF', borderWidth: 1, borderColor: '#CFE1F7', paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, kycActionIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D4E6FA', alignItems: 'center', justifyContent: 'center' }, kycActionCopy: { flex: 1, minWidth: 0 }, kycActionTitle: { color: palette.navy, fontSize: 13.5, fontWeight: Platform.OS === 'ios' ? '500' : '800' }, kycActionText: { color: '#5E6E82', fontSize: 9.8, lineHeight: 14, marginTop: 3 }, reviewPill: { borderRadius: 99, backgroundColor: '#FFF3D6', paddingHorizontal: 8, paddingVertical: 5 }, reviewPillText: { color: '#875B0E', fontSize: 8.8, fontWeight: Platform.OS === 'ios' ? '400' : '700' },
   section: { borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE8F4', marginTop: 10, overflow: 'hidden', shadowColor: palette.ink, shadowOpacity: .035, shadowRadius: 8, elevation: 1 }, sectionHeader: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E8EEF5' }, sectionTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 9 }, sectionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F5F8FC', alignItems: 'center', justifyContent: 'center' }, cardHeaderArtwork: { width: 27, height: 27 }, cardHeaderArtworkLarge: { width: 37, height: 37 }, sectionTitle: { ...customerProfileSectionTypography }, sectionAction: { minHeight: 30, paddingHorizontal: 5, justifyContent: 'center' }, sectionActionText: { color: '#0B63CE', fontSize: 11, fontWeight: Platform.OS === 'ios' ? '500' : '900' },
   actionRow: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#EEF2F6' }, rowIcon: { width: 27, alignItems: 'center' }, rowLabel: { flex: 1, ...customerProfileRowTypography }, rowValue: { maxWidth: 105, color: palette.slate, fontSize: 10.5, fontWeight: Platform.OS === 'ios' ? '500' : '800', textAlign: 'right' },
