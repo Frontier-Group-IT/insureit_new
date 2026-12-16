@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SupportArtwork } from '@/components/customer-support-artwork';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -228,7 +229,7 @@ function CustomerFixedScreen({
               onPress={openBack}
               style={[baseStyles.backButton, baseStyles.customerBackButton]}
             >
-              <MaterialCommunityIcons name="chevron-left" size={25} color="#FFFFFF" />
+              {pathname === '/customer/support' ? <SupportArtwork kind="back" size={25} /> : <MaterialCommunityIcons name="chevron-left" size={25} color="#FFFFFF" />}
             </Pressable>
           ) : null}
           <View style={baseStyles.fixedBrandSlot}>
