@@ -106,8 +106,8 @@ const noLink = { policy_service_source: null, policy_id: null, external_policy_i
 for (const [claim_no, overrides, expected] of [
   ["SIBL/1164", {}, "Sankalp Policy"],
   [" sibl/123 ", { policy_service_source: "external", external_policy_id: "external" }, "Sankalp Policy"],
-  ["EX/123", {}, "External Policy"],
-  ["ex/123", { policy_service_source: "sibl", policy_id: "internal" }, "External Policy"],
+  ["EXT/123", {}, "External Policy"],
+  ["ext/123", { policy_service_source: "sibl", policy_id: "internal" }, "External Policy"],
   ["OTHER/123", { policy_service_source: "external" }, "External Policy"],
   ["OTHER/123", { external_policy_id: "external" }, "External Policy"],
   ["OTHER/123", { policy_service_source: "sibl" }, "Sankalp Policy"],
