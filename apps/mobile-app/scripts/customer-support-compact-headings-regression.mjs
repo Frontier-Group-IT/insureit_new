@@ -32,6 +32,12 @@ assert.ok(wrapper.includes('return 66;'));
 assert.ok(wrapper.includes('height: insets.top + 58'));
 console.log('Customer Support/FAQ/Report compact headings and retained safety guidance regression passed.');
 
-assert.ok(support.includes('Help &amp; Support') && support.includes('How can we help you today?'));
-assert.match(support, /helpBanner: \{[^\n]*minHeight: 78/);
+assert.ok(support.includes('Help &amp; Support') && !support.includes('How can we help you today?'));
+assert.match(support, /helpBanner: \{[^\n]*minHeight: 62/);
 assert.match(support, /searchBox: \{ minHeight: 44/);
+
+const artwork = read('components/customer-support-artwork.tsx');
+assert.ok(!support.includes('MaterialCommunityIcons') && !support.includes('helpSubtitle'));
+for (const kind of ['phone','mail','message','faq','claim','policy','upload','endorsement']) assert.ok(support.includes("icon: '" + kind + "' as const"));
+for (const kind of ['headset','search','plus']) assert.ok(support.includes('kind="' + kind + '"'));
+assert.ok(artwork.includes('LinearGradient') && artwork.includes('Ellipse'));
