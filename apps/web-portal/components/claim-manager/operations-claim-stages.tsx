@@ -477,7 +477,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
           </div>
         ) : null}
         {stageEditable ? (
-          <form ref={stageFormRef} action={formAction} onInput={(event) => updateFormDirty(event.currentTarget)} onChange={(event) => updateFormDirty(event.currentTarget)} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3" data-completed-stage-details={completedOperationsDetails ? "true" : undefined}>
+          <form id={completedOperationsDetails ? "operations-completed-stage-form" : undefined} ref={stageFormRef} action={formAction} onInput={(event) => updateFormDirty(event.currentTarget)} onChange={(event) => updateFormDirty(event.currentTarget)} onInvalidCapture={(event) => { event.preventDefault(); const target=event.target; const invalid=target instanceof HTMLInputElement?surveyorContactError(target.name,target.value):null; setErrorNotice(invalid??"Please complete all required fields before saving this stage."); }} onSubmit={(event)=>{const data=new FormData(event.currentTarget);for(const field of ["surveyor_phone","surveyor_email"]){const invalid=surveyorContactError(field,String(data.get(field)??""));if(invalid){event.preventDefault();setErrorNotice(invalid);return;}}}} className="mt-3 rounded-xl border border-[#D9E6F7] bg-white p-3" data-completed-stage-details={completedOperationsDetails ? "true" : undefined}>
             {completedOperationsDetails ? <div className="operations-stage-details-heading"><h3>{selected.label} Details</h3></div> : null}
             <input type="hidden" name="milestone_key" value={selected.key} />
             <input type="hidden" name="next_status" value={stageTarget ?? ""} />
@@ -541,8 +541,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             </div>
             </div>
 
-            {completedOperationsDetails ? <div className="operations-stage-activity-slot">{stageActivity}</div> : null}
-            <div data-completed-stage-actions={completedOperationsDetails ? "true" : undefined} className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
+            {!completedOperationsDetails ? <div className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
               {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] bg-white px-4 text-[12px] font-semibold text-[#174A87]">Cancel</button> : null}
               <FormSubmitButton
                 label={completedLayout ? "Save Details" : selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
@@ -550,13 +549,17 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                 disabled={trackChanges && selectedSaveOnly && !formDirty}
                 className={selected.key === "work_approval" ? "inline-flex min-h-9 min-w-[148px] items-center justify-center rounded-lg bg-[#1253A7] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60" : "inline-flex min-h-9 items-center justify-center rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60"}
               />
-            </div>
+            </div> : null}
           </form>
         ) : selected.key !== "spot_intimation" && selected.key !== "claim_intimation" ? (
           <p className="mt-3 rounded-lg border border-[#E4ECF6] bg-[#FBFCFE] px-3 py-2 text-[12px] font-medium text-[#526178]">This stage will open when the previous stage is completed.</p>
         ) : null}
       </div>
 
+      {completedOperationsDetails ? <><div className="operations-stage-activity-slot">{stageActivity}</div><div className="operations-stage-footer">
+        {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="rounded-lg border border-[#B8C5D6] bg-white px-4 py-2 text-[11px] font-semibold text-[#071D49]">Cancel</button> : null}
+        <FormSubmitButton form="operations-completed-stage-form" label="Save Details" pendingLabel="Saving..." forcePending={stageSubmitting} disabled={trackChanges && selectedSaveOnly && !formDirty} className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50" />
+      </div></> : null}
       {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails ? <div className="px-4 pb-3">{stageActivity}</div> : null}
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
               <button
