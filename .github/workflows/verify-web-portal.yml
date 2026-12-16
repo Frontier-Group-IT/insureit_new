@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: apps/web-portal/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Login artwork and route-scope regression
+        run: node scripts/login-insurance-background-regression.mjs
       - name: Policy Intake source RM handoff regression
         run: node scripts/policy-intake-rm-source-handoff-regression.mjs
       - name: Royal Sundaram insured-name second-stage recovery safety regression
