@@ -14,3 +14,9 @@ assert.match(source,/activeMode === "external" \? "External claims" : "Internal 
 assert.match(source,/onPageChange\(safePage - 1\)/);
 assert.match(source,/onPageChange\(safePage \+ 1\)/);
 console.log("Claims viewport-filling card, compact rows, and bottom pagination regression passed.");
+
+// Proceed must remain a real, same-origin browser navigation even when the
+// client-side app router is stalled; claim access is checked on the server.
+assert.match(source, /<a href=\{\`\/claims\/\$\{encodeURIComponent\(claim\.id\)\}\`\} aria-label=\{\`Proceed to claim \$\{claim\.claim_no\}\`\}/, "Proceed opens its exact claim through native browser navigation");
+assert.match(source, /min-h-9 min-w-\[76px\]/, "Proceed has a usable compact touch/click target");
+assert.doesNotMatch(source, /<Link prefetch=\{false\} href=\{\`\/claims\/\$\{claim\.id\}\`\}/, "Proceed must not depend on the client-side router");
