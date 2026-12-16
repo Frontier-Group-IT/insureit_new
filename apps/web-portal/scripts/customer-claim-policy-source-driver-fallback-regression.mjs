@@ -4,9 +4,9 @@ const page = readFileSync(new URL("../app/customer/(protected)/claims/[id]/stage
 assert.ok(page.includes('Boolean(claim.policy_id)'));
 assert.ok(page.includes('Boolean(claim.external_policy_id)'));
 const spotPage = readFileSync(new URL("../app/customer/(protected)/spot-intimation/page.tsx", import.meta.url), "utf8");
-const sourceRule = /const claimPrefix=claim\.claim_no\.trim\(\)\.toUpperCase\(\);\s*const policySource=claimPrefix\.startsWith\("SIBL"\)[\s\S]*?\?"Sankalp Policy"[\s\S]*?claimPrefix\.startsWith\("EX"\)[\s\S]*?\?"External Policy"[\s\S]*?claim\.policy_service_source==="external"\|\|Boolean\(claim\.external_policy_id\)[\s\S]*?\?"External Policy"[\s\S]*?claim\.policy_service_source==="sibl"\|\|Boolean\(claim\.policy_id\)[\s\S]*?\?"Sankalp Policy"[\s\S]*?:"—"/;
+const sourceRule = /const claimPrefix=claim\\.claim_no\\.trim\\(\\)\\.toUpperCase\\(\\);[\\s\\S]*?const policySource=claim\\.policy_service_source==="external"\\|\\|Boolean\\(claim\\.external_policy_id\\)[\\s\\S]*?\\?"External Policy"[\\s\\S]*?claim\\.policy_service_source==="sibl"\\|\\|Boolean\\(claim\\.policy_id\\)[\\s\\S]*?\\?"Sankalp Policy"[\\s\\S]*?claimPrefix\\.startsWith\\("EX"\\)[\\s\\S]*?claimPrefix\\.startsWith\\("SIBL"\\)/;
 const detailPage = readFileSync(new URL("../app/customer/(protected)/claims/[id]/page.tsx", import.meta.url), "utf8");
-for (const source of [page, spotPage, detailPage]) assert.match(source, sourceRule, "All shared headers prioritize control prefix and preserve linked-policy fallback");
+for (const source of [page, spotPage, detailPage]) assert.match(source, sourceRule, "All shared headers prioritize explicit linked-policy source before legacy control prefix");
 assert.match(spotPage, /insurer:claim\.insurer_name,policySource\}/, "Spot header uses resolved source");
 assert.doesNotMatch(spotPage, /policySource:claim\.policy_service_source==="sibl"/, "Do not revert to nullable source-only check");
 
