@@ -64,6 +64,6 @@ async function existingClaimResult(claimId: string, status: string, accountId: s
   if (error || !data?.claim_no) return { error: "The claim was located, but its control number could not be confirmed. Please try again." };
   const destination = status === "Draft"
     ? "/customer/spot-intimation?account=" + encodeURIComponent(accountId) + "&id=" + encodeURIComponent(claimId)
-    : "/customer/claims/" + encodeURIComponent(claimId) + "?account=" + encodeURIComponent(accountId);
+    : "/customer/claims/" + encodeURIComponent(claimId) + "/stage/spot_intimation?account=" + encodeURIComponent(accountId);
   return { error: null, claimId, controlNo: data.claim_no, accountId, destination };
 }
