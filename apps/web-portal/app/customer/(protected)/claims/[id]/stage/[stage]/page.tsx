@@ -46,7 +46,6 @@ export default async function CustomerClaimStage({params,searchParams}:{params:P
   // Display-only policy source: the claim control number prefix takes priority.
   // Unrecognized prefixes retain the previous policy-link/source fallback.
   const claimPrefix=claim.claim_no.trim().toUpperCase();
-  // Control-number prefix is authoritative for Internal / External classification.
   const policySource=claimPrefix.startsWith("SIBL/")
     ?"Sankalp Policy"
     :claimPrefix.startsWith("EXT/")
