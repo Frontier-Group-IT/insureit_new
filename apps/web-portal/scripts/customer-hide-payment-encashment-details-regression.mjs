@@ -9,7 +9,9 @@ const stageFields = read("../lib/customer-claim-stage-fields.ts");
 // Completed internal stages keep their title and green check, without a
 // redundant "Completed" subtitle or a second "... Details" heading.
 assert.ok(completed.includes('<section key={stage.key}'));
-assert.ok(completed.includes('{stage.label}</span>'));
+assert.ok(completed.includes('{stage.label}{allNineCompleted ? <span'), "Completed stage numbering appears beside the stage title");
+assert.ok(completed.includes('{INTERNAL_JOURNEY_STAGES.findIndex(item => item.key === stage.key) + 1}/{INTERNAL_JOURNEY_STAGES.length}'), "Completed stages display n/9");
+assert.ok(!completed.includes(' · Completed</span>'), "Remove redundant right-side Stage n of 9 · Completed badge");
 assert.ok(completed.includes('<Check className="h-4 w-4"/>'));
 assert.ok(!completed.includes('const status = "Completed"'));
 assert.ok(!completed.includes('{status}</span>'));
@@ -72,7 +74,7 @@ assert.ok(stagePage.includes('estimate: milestoneAmount("claim_intimation", "est
 assert.ok(stagePage.includes('claimNumber: claim.insurer_claim_no?.trim() || null'));
 assert.ok(!header.includes('Track your claim progress'), 'Approved subtitle removal must remain in effect');
 assert.ok(header.includes('h-10 w-10 shrink-0 place-items-center rounded-full'));
-assert.ok(header.includes('xl:grid-cols-5'), "Completed financial banner includes the fifth Policy Copy column without changing stage detail grids.");
+assert.ok(header.includes('xl:grid-cols-5'));
 assert.ok(header.includes('/assets/customer-3d-icons/claims.png'));
 assert.ok(header.includes('CustomerClaimLogo'));
 assert.ok(layoutCss.includes('.completed-claim-reference-header'));
@@ -128,6 +130,7 @@ console.log("Customer Claim Journey display-only policy source prefix regression
  assert.ok(register.includes('completedExternalJourney ? INTERNAL_JOURNEY_STAGES[0].key'));
  assert.ok(register.includes('completedExternalJourney ? "" : "&mode=edit"'));
  console.log("External completed customer journey parity and edit escape regression passed.");
+
 const copyResolver = read("../lib/customer-claim-policy-copy.ts");
 const copyRoute = read("../app/customer/(protected)/claims/[id]/policy-copy/route.ts");
 assert.ok(header.indexOf('>Policy Copy</p>') > header.indexOf('label:"Amount Received"'));
