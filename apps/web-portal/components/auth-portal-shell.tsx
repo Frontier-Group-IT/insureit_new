@@ -1,8 +1,27 @@
 import type { ReactNode } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
 import styles from "./auth-portal-shell.module.css";
+import referenceStyles from "@/app/login/login-reference.module.css";
 
-export function AuthPortalShell({ title, subtitle, eyebrow, icon, hero, children }: { title: string; subtitle: string; eyebrow?: string; icon?: ReactNode; hero?: ReactNode; children: ReactNode }) {
+export function AuthPortalShell({ title, subtitle, eyebrow, icon, hero, referenceHeader, referenceHero, children }: { title: string; subtitle: string; eyebrow?: string; icon?: ReactNode; hero?: ReactNode; referenceHeader?: ReactNode; referenceHero?: ReactNode; children: ReactNode }) {
+  if (referenceHeader && referenceHero) {
+    return (
+      <main className={referenceStyles.page}>
+        <div className={referenceStyles.backdrop} aria-hidden="true" />
+        <header className={referenceStyles.header}>{referenceHeader}</header>
+        <div className={referenceStyles.content}>
+          {referenceHero}
+          <section className={referenceStyles.card} aria-labelledby="login-heading">
+            <div className={referenceStyles.cardLogo}><BrandLockup size="hero" className="max-w-full" /></div>
+            <h1 id="login-heading">{title}</h1>
+            <p className={referenceStyles.subtitle}>{subtitle}</p>
+            {children}
+          </section>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className={hero ? `${styles.loginLayout} relative grid min-h-screen items-center justify-items-center gap-8 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,470px)] lg:px-[clamp(2rem,4vw,5rem)]` : "relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F4F9FF] p-4 sm:p-6"}>
       {hero ? <div className="hidden w-full min-w-0 lg:block">{hero}</div> : (

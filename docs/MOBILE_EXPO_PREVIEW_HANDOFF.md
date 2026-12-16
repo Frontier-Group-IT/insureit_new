@@ -566,6 +566,9 @@ The first Start Claim screen was verified to show the duplicate `Vehicle` sectio
 
 - **2026-12-15 — Customer App Add Vehicle red required markers:** RC Number now has a red asterisk; Manufacturer, Model, Manufacturing year and Vehicle class markers use #DC2626 without changing label styling. Shared selector opts in only on Add Vehicle; optional fields, existing validation, fetch/save and layout unchanged. Regression coverage updated; Prior mobile and web CI passed; fresh CI and installed-device QA pending. Merge and production OTA authorized; no database or native build changes.
 
+
+- **2026-12-16 — Customer App Profile white surface and actionable KYC pulse:** Profile-only white safe-area, fixed heading, sticky stack and scroll surface; retain navy navigation and card styling. Native opacity-only blue border/glow pulse (2.4s cycle) on actionable KYC, stops on blur, review/approval, loading or reduced motion; noninteractive overlays, existing navigation/contact/document behavior retained. Source checks and 16 predicate cases passed; canonical regression extended. CI and device QA pending; no DB/API, merge, OTA or native build authorized.
+
 ## 8. Handoff Updates
 
 Latest verified self-managed claim tracker UX OTA:

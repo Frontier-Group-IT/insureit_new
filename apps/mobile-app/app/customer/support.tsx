@@ -1,5 +1,5 @@
 import { formatAppDate } from '@/lib/indian-date';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SupportArtwork, type SupportArtworkKind } from '@/components/customer-support-artwork';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { CustomerAnimatedSearchInput } from '@/components/customer-animated-search-input';
@@ -28,10 +28,10 @@ type ActivityFilter = typeof activityFilters[number]['key'];
 function matchesActivity(status: string, filter: ActivityFilter) { return filter === 'all' || status === filter || (filter === 'resolved' && status === 'closed'); }
 
 const quickHelp = [
-  { title: 'Claim Support', body: 'Track claims, status, and settlement help', icon: 'shield-check-outline' as const, category: 'claim', color: '#0874BD', tint: '#E8F4FF' },
-  { title: 'Policy Support', body: 'Policy details, changes, and endorsements', icon: 'file-document-edit-outline' as const, category: 'policy', color: '#00896A', tint: '#E5F6EF' },
-  { title: 'Upload Help', body: 'Documents and file upload assistance', icon: 'cloud-upload-outline' as const, category: 'documents', color: '#0874BD', tint: '#E8F4FF' },
-  { title: 'Endorsement', body: 'Request policy detail or ownership changes', icon: 'shield-edit-outline' as const, category: 'policy', color: '#7952B3', tint: '#F0EAFC' },
+  { title: 'Claim Support', body: 'Track claims, status, and settlement help', icon: 'claim' as const, category: 'claim', color: '#0874BD', tint: '#E8F4FF' },
+  { title: 'Policy Support', body: 'Policy details, changes, and endorsements', icon: 'policy' as const, category: 'policy', color: '#00896A', tint: '#E5F6EF' },
+  { title: 'Upload Help', body: 'Documents and file upload assistance', icon: 'upload' as const, category: 'documents', color: '#0874BD', tint: '#E8F4FF' },
+  { title: 'Endorsement', body: 'Request policy detail or ownership changes', icon: 'endorsement' as const, category: 'policy', color: '#7952B3', tint: '#F0EAFC' },
 ];
 
 export default function SupportScreen() {
@@ -86,29 +86,27 @@ export default function SupportScreen() {
       <View style={styles.helpBanner}>
         <View style={styles.helpBannerCopy}>
           <Text accessibilityRole="header" style={styles.helpTitle}>Help &amp; Support</Text>
-          <Text style={styles.helpSubtitle}>How can we help you today?</Text>
           <View style={styles.helpAccent} />
         </View>
         <View accessible={false} style={styles.helpArtwork}>
-          <MaterialCommunityIcons name="headset" size={43} color="#174F95" />
-          <View style={styles.helpArtworkBadge}><MaterialCommunityIcons name="shield-check" size={19} color="#FFFFFF" /></View>
+          <SupportArtwork kind="headset" size={60} />
         </View>
       </View>
       <View style={styles.searchBox}>
-        <MaterialCommunityIcons name="magnify" size={22} color="#193B65" />
+        <SupportArtwork kind="search" size={24} />
         <CustomerAnimatedSearchInput value={search} onChangeText={setSearch} placeholder="Search tickets or enquiries" idleHints={["Search tickets or enquiries", "Search by request number", "Search by subject"]} style={styles.searchInput} />
       </View>
 
       <View style={styles.contactActions}>
         {([
-          { title: 'Call Us', icon: 'phone-outline' as const, color: '#059669', tint: '#DDF9EA', action: () => void callPhone(fallbackPhone), hint: 'Call INSUREIT support' },
-          { title: 'Email Help', icon: 'email-outline' as const, color: '#168BDB', tint: '#E4F5FF', action: () => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'other' } }), hint: 'Create a support ticket for email assistance' },
-          { title: 'Message Us', icon: 'message-text-outline' as const, color: '#059669', tint: '#E0F8EE', action: () => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'other' } }), hint: 'Create a support ticket to message our team' },
-          { title: 'FAQs', icon: 'help-circle-outline' as const, color: '#6D46B7', tint: '#F0E9FF', action: () => router.push('/customer/help-faqs'), hint: 'Read frequently asked questions' },
+          { title: 'Call Us', icon: 'phone' as const, color: '#059669', tint: '#DDF9EA', action: () => void callPhone(fallbackPhone), hint: 'Call INSUREIT support' },
+          { title: 'Email Help', icon: 'mail' as const, color: '#168BDB', tint: '#E4F5FF', action: () => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'other' } }), hint: 'Create a support ticket for email assistance' },
+          { title: 'Message Us', icon: 'message' as const, color: '#059669', tint: '#E0F8EE', action: () => router.push({ pathname: '/customer/raise-support-ticket', params: { category: 'other' } }), hint: 'Create a support ticket to message our team' },
+          { title: 'FAQs', icon: 'faq' as const, color: '#6D46B7', tint: '#F0E9FF', action: () => router.push('/customer/help-faqs'), hint: 'Read frequently asked questions' },
         ]).map(item => (
           <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} accessibilityHint={item.hint} onPress={item.action} style={({ pressed }) => [styles.contactAction, pressed && styles.cardPressed]}>
             <View style={[styles.contactActionIcon, { backgroundColor: item.tint }]}>
-              <MaterialCommunityIcons name={item.icon} size={25} color={item.color} />
+              <SupportArtwork kind={item.icon} size={34} />
             </View>
             <Text style={styles.contactActionText} numberOfLines={2}>{item.title}</Text>
           </Pressable>
@@ -124,7 +122,7 @@ export default function SupportScreen() {
         {quickHelp.map((item) => (
           <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => router.push({ pathname: '/customer/raise-support-ticket', params: { category: item.category } })} style={({ pressed }) => [styles.supportRow, pressed && styles.cardPressed]}>
             <View style={[styles.supportRowIcon, { backgroundColor: item.tint }]}>
-              <MaterialCommunityIcons name={item.icon} size={23} color={item.color} />
+              <SupportArtwork kind={item.icon} size={36} />
             </View>
             <View style={styles.supportRowCopy}>
               <Text style={styles.supportRowTitle}>{item.title}</Text>
@@ -136,14 +134,14 @@ export default function SupportScreen() {
 
       <View style={styles.ticketBanner}>
         <View style={styles.ticketBannerIllustration}>
-          <MaterialCommunityIcons name="headset" size={30} color="#C5E5FF" />
+          <SupportArtwork kind="headset" size={36} />
         </View>
         <View style={styles.ticketBannerCopy}>
           <Text style={styles.ticketBannerTitle}>Still need help?</Text>
           <Text style={styles.ticketBannerBody}>We’re here to assist you.</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.push('/customer/raise-support-ticket')} style={styles.bannerButton}>
-          <MaterialCommunityIcons name="plus" size={15} color="#102D58" />
+          <SupportArtwork kind="plus" size={17} />
           <Text style={styles.bannerButtonText}>Raise Ticket</Text>
         </Pressable>
       </View>
@@ -162,14 +160,14 @@ export default function SupportScreen() {
 
       {filteredEnquiries.map((item) => (
         <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({ pathname: item.service_type === 'support_ticket' ? '/customer/support-ticket-detail' : '/customer/service-enquiry-detail', params: { id: item.id } })} style={({ pressed }) => [styles.ticketCard, pressed && styles.cardPressed]}>
-          <View style={[styles.ticketIcon, { backgroundColor: item.service_type === 'insurance_quote' ? '#EEF5FF' : '#EAF9F7' }]}><MaterialCommunityIcons name={item.service_type === 'insurance_quote' ? 'file-document-edit-outline' : 'ticket-confirmation-outline'} size={20} color={item.service_type === 'insurance_quote' ? '#0B63CE' : '#0F9F9A'} /></View>
+          <View style={[styles.ticketIcon, { backgroundColor: item.service_type === 'insurance_quote' ? '#EEF5FF' : '#EAF9F7' }]}><SupportArtwork kind={item.service_type === 'insurance_quote' ? 'policy' : 'ticket'} size={34} /></View>
           <View style={styles.ticketCopy}><View style={styles.ticketTitleRow}><Text style={styles.ticketNo}>{item.enquiry_no}</Text><View style={[styles.ticketStatus, { backgroundColor: ticketTone(item.status).soft }]}><Text style={[styles.ticketStatusText, { color: ticketTone(item.status).accent }]}>{statusLabel(item.status)}</Text></View></View><Text style={styles.ticketSubject} numberOfLines={1}>{item.service_type === 'support_ticket' ? item.subject : item.service_type === 'insurance_quote' ? 'Insurance Quote' : 'Challan Assistance'}</Text><Text style={styles.ticketMeta}>{formatDate(item.updated_at ?? item.created_at)}</Text></View>
         </Pressable>
       ))}
 
       {filteredTickets.map((ticket) => (
         <Pressable key={ticket.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/customer/support-ticket-detail', params: { id: ticket.id } })} style={({ pressed }) => [styles.ticketCard, pressed && styles.cardPressed]}>
-          <View style={[styles.ticketIcon, { backgroundColor: ticketTone(ticket.status).soft }]}><MaterialCommunityIcons name={categoryIcon(ticket.category)} size={20} color={ticketTone(ticket.status).accent} /></View>
+          <View style={[styles.ticketIcon, { backgroundColor: ticketTone(ticket.status).soft }]}><SupportArtwork kind={categoryArtwork(ticket.category)} size={34} /></View>
           <View style={styles.ticketCopy}><View style={styles.ticketTitleRow}><Text style={styles.ticketNo}>{ticket.ticket_no}</Text><View style={[styles.ticketStatus, { backgroundColor: ticketTone(ticket.status).soft }]}><Text style={[styles.ticketStatusText, { color: ticketTone(ticket.status).accent }]}>{statusLabel(ticket.status)}</Text></View></View><Text style={styles.ticketSubject} numberOfLines={1}>{ticket.subject}</Text><Text style={styles.ticketMeta}>{formatDate(ticket.updated_at ?? ticket.created_at)}</Text></View>
         </Pressable>
       ))}
@@ -181,20 +179,18 @@ export default function SupportScreen() {
   );
 }
 
-function categoryIcon(category: SupportTicket['category']): keyof typeof MaterialCommunityIcons.glyphMap { return category === 'policy' ? 'file-document-edit-outline' : category === 'documents' ? 'cloud-upload-outline' : category === 'roadside' ? 'car-wrench' : category === 'other' ? 'message-question-outline' : 'shield-check-outline'; }
+function categoryArtwork(category: SupportTicket['category']): SupportArtworkKind { return category === 'policy' ? 'policy' : category === 'documents' ? 'upload' : category === 'roadside' ? 'roadside' : category === 'other' ? 'message' : 'claim'; }
 function ticketTone(status: SupportTicket['status']) { return status === 'resolved' || status === 'closed' ? { accent: '#12805C', soft: '#E8F8F0' } : status === 'in_progress' ? { accent: '#0B63CE', soft: '#EEF5FF' } : { accent: '#B7791F', soft: '#FFF4E2' }; }
 function statusLabel(status: SupportTicket['status']) { return status === 'in_progress' ? 'In progress' : status === 'resolved' ? 'Resolved' : status === 'closed' ? 'Closed' : 'Open'; }
 function formatDate(value?: string) { return formatAppDate(value, 'Today'); }
 async function callPhone(phone: string) { await Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`); }
 
 const styles = StyleSheet.create({
-  helpBanner: { flexDirection: 'row', alignItems: 'center', minHeight: 78, gap: 8, marginBottom: 8, paddingHorizontal: 4 },
+  helpBanner: { flexDirection: 'row', alignItems: 'center', minHeight: 62, gap: 8, marginBottom: 8, paddingHorizontal: 4 },
   helpBannerCopy: { flex: 1, minWidth: 0, gap: 3 },
   helpTitle: { color: '#091F46', fontSize: 22, fontWeight: '800' },
-  helpSubtitle: { color: '#64748B', fontSize: 12, lineHeight: 16 },
   helpAccent: { width: 35, height: 3, borderRadius: 2, backgroundColor: '#19A8D8', marginTop: 4 },
-  helpArtwork: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#E3F0FD', alignItems: 'center', justifyContent: 'center', marginRight: 5 },
-  helpArtworkBadge: { position: 'absolute', right: 2, bottom: 5, width: 27, height: 27, borderRadius: 9, backgroundColor: '#1864AC', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  helpArtwork: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#E3F0FD', alignItems: 'center', justifyContent: 'center', marginRight: 5 },
   activityFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 8 },
   filterChip: { minHeight: 36, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 9, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE6EE' },
   filterChipActive: { backgroundColor: '#102D58', borderColor: '#102D58' },
