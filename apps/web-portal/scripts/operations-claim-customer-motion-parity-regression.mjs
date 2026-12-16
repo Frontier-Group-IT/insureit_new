@@ -74,7 +74,7 @@ assert.ok(operations.includes('const completedOperationsDetails = completedLayou
 assert.ok(operations.includes('data-operations-stage-layout={completedLayout && operationsSpotRemarks ? selected.key : undefined}'));
 assert.ok(operations.includes('data-completed-stage-details={completedOperationsDetails ? "true" : undefined}'));
 assert.ok(operations.includes('id={completedOperationsDetails ? "operations-completed-stage-form" : undefined}'));
-assert.ok(operations.includes('form="operations-completed-stage-form" label="Save Details" pendingLabel="Saving..." forcePending={stageSubmitting} disabled={trackChanges && selectedSaveOnly && !formDirty}'));
+assert.ok(operations.includes('form="operations-completed-stage-form" label="Save Details" pendingLabel="Saving..." forcePending={stageSubmitting} disabled={externalExplicitSave ? !formDirty : trackChanges && selectedSaveOnly && !formDirty}'), "Completed Operations footer retains the canonical form and dirty-gates external Save while preserving internal/partner behavior.");
 assert.ok(operations.includes('!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails'));
 assert.ok(motion.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
 assert.ok(motion.includes('.operations-stage-footer'));
