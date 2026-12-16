@@ -27,7 +27,7 @@ const actions = read(new URL("../app/customer/(protected)/claims/[id]/stage/[sta
 const spot = read(new URL("../app/customer/(protected)/spot-intimation/spot-intimation-save-form.tsx", import.meta.url), "utf8");
 const spotPage = read(new URL("../app/customer/(protected)/spot-intimation/page.tsx", import.meta.url), "utf8");
 const choice = read(new URL("../components/customer-portal/customer-claim-boolean-choice.tsx", import.meta.url), "utf8");
-assert.match(page, /CustomerClaimStageDraftForm id="customer-claim-stage-details-form"/, "Customer stage details must be draft-protected");
+assert.match(page, /CustomerClaimStageDraftForm[^>]*id="customer-claim-stage-details-form"/, "All external customer stage details, including Stage 1, must be draft-protected");
 assert.doesNotMatch(page, /<form id="customer-claim-stage-details-form" action=/, "No second native action path must remain");
 assert.match(draft, /event\.preventDefault\(\)/, "Enter must use the guarded submit handler");
 assert.match(draft, /window\.sessionStorage\.setItem\(key/, "Drafts must be saved on input");

@@ -55,7 +55,7 @@ type DocumentVisual = {
   fallbackIcon: string;
 };
 
-export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, allowStageAdvance = true, showClaimNumberPrompt = false, activityAfterDocuments }: { claimId: string; rows: FinalDocumentRowV2[]; dealershipDetails?: DealershipDetailsV2 | null; allowStageAdvance?: boolean; showClaimNumberPrompt?: boolean; activityAfterDocuments?: ReactNode }) {
+export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, allowStageAdvance = true, showClaimNumberPrompt = false, externalExplicitSave = false, activityAfterDocuments }: { claimId: string; rows: FinalDocumentRowV2[]; dealershipDetails?: DealershipDetailsV2 | null; allowStageAdvance?: boolean; showClaimNumberPrompt?: boolean; externalExplicitSave?: boolean; activityAfterDocuments?: ReactNode }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(0);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -245,7 +245,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
   // existing claim-specific session draft until they can pass server validation.
   // Serialize writes so an older request cannot finish after a newer edit.
   useEffect(() => {
-    if (!allowStageAdvance || !dirtyDetailFieldsRef.current.size) return;
+    if (externalExplicitSave || !allowStageAdvance || !dirtyDetailFieldsRef.current.size) return;
     const snapshot = { ...details };
     latestDetailsRef.current = snapshot;
     const complete = Object.values(snapshot).every((value) => value.trim().length > 0);
@@ -279,7 +279,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
       });
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [claimId, details, draftKey, allowStageAdvance]);
+  }, [claimId, details, draftKey, allowStageAdvance, externalExplicitSave]);
 
   function closeClaimNumberPrompt(advanceToWorkApproval = advanceAfterClaimNumber) {
     setClaimNumberPromptOpen(false);
@@ -482,7 +482,7 @@ export function FinalDocumentsWorkspaceV2({ claimId, rows, dealershipDetails, al
         )}
 
         {activityAfterDocuments ? <div data-claim-intimation-activity="true" className="mt-3">{activityAfterDocuments}</div> : null}
-        <div data-claim-intimation-footer="true" className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" onClick={() => { try { window.sessionStorage.removeItem(draftKey); } catch {} router.push("/claims"); }} className="rounded-lg border border-[#B9CBE2] bg-white px-4 py-2 text-[12px] font-semibold text-[#174A87]">Cancel</button><button type="button" disabled={isPending || (!allowStageAdvance && !detailsDirty && !showClaimNumberPrompt)} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
+        <div data-claim-intimation-footer="true" className="mt-4 flex justify-end"><div className="flex items-center gap-3"><button type="button" disabled={isPending} onClick={() => { setValidateDetails(false); run("draft", () => submitFinalDocumentsDraft(stageDetailsForm())); }} className="rounded-lg border border-[#D9E3F0] bg-white px-5 py-2 text-[12px] font-semibold text-[#071D49] transition disabled:cursor-not-allowed disabled:bg-[#F1F4F8] disabled:text-[#8A97A8] disabled:opacity-70">{isPending && pendingAction === "draft" ? "Saving..." : "Save as Draft"}</button><button type="button" onClick={() => { try { window.sessionStorage.removeItem(draftKey); } catch {} if (externalExplicitSave) { if (savedDetailsSignature) { const saved=JSON.parse(savedDetailsSignature) as ClaimIntimationDetails; dirtyDetailFieldsRef.current.clear(); latestDetailsRef.current=saved; setDetails(saved); setValidateDetails(false); setResult(null); } } else router.push("/claims"); }} className="rounded-lg border border-[#B9CBE2] bg-white px-4 py-2 text-[12px] font-semibold text-[#174A87]">Cancel</button><button type="button" disabled={isPending || (externalExplicitSave ? !detailsDirty || missingDetails.length>0 || !Number.isFinite(Number(details.estimate_amount)) || Number(details.estimate_amount)<0 : (!allowStageAdvance && !detailsDirty && !showClaimNumberPrompt))} onClick={saveAndContinue} className="rounded-lg bg-[#071D49] px-5 py-2 text-[12px] font-semibold text-white disabled:bg-[#A9B4C5]">{isPending && pendingAction === "save-continue" ? "Saving..." : "Save Details"}</button></div></div>
       </section>
 
       <ClaimStageErrorDialog

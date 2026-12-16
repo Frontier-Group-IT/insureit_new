@@ -17,6 +17,7 @@ import { canAccessCustomer } from "@/lib/employee-access-scope";
 import { requireCapability } from "@/lib/master-data-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { readInternalSpotIntimationDetails, type InternalSpotIntimationDetails } from "@/lib/internal-spot-intimation";
+import { readDriverInjury } from "@/lib/customer-spot-driver-injury";
 import { findExistingLinkedClaimCopy, findLinkedClaimPolicyCopy } from "@/lib/linked-claim-policy-copy";
 
 type ClaimDetail = SpotSurveyClaim & {
@@ -301,8 +302,21 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
         .eq("customer_id", claim.customer_id)
         .maybeSingle<{ fields: Record<string, unknown> }>()
     : { data: null };
+  // External customer Stage 1 corrections persist on the customer-owned claim.
+  // Read the latest claim fields before older milestone/stage snapshots.
+  const externalDriverName = claim.claim_service_mode === "self_managed" ? claim.accident_description?.match(/(?:^|\n)Driver:\s*([^\n]+)/i)?.[1]?.trim() || null : null;
+  const externalDriverPhone = claim.claim_service_mode === "self_managed" ? claim.accident_description?.match(/(?:^|\n)Driver phone:\s*([^\n]+)/i)?.[1]?.trim() || null : null;
+  const externalDriverInjury = claim.claim_service_mode === "self_managed" ? readDriverInjury(claim.customer_driver_injury) : null;
+  const externalMilestoneSpot = mergeExternalSpotDetails(spotDetails, customerSpotIntimationDetails);
   const submittedSpotDetails = claim.policy_service_source === "external"
-    ? mergeExternalSpotDetails(spotDetails, customerSpotIntimationDetails)
+    ? {
+        ...externalMilestoneSpot,
+        driver_name: externalDriverName ?? externalMilestoneSpot.driver_name,
+        driver_phone: externalDriverPhone ?? externalMilestoneSpot.driver_phone,
+        driver_injured: externalDriverInjury?.driver_injured ?? externalMilestoneSpot.driver_injured,
+        driver_deceased: externalDriverInjury?.driver_deceased ?? externalMilestoneSpot.driver_deceased,
+        driver_injury_remarks: externalDriverInjury ? externalDriverInjury.driver_injury_remarks : externalMilestoneSpot.driver_injury_remarks,
+      }
     : spotDetails;
   const effectiveSpotDetails = mergeCustomerSpotDraft(submittedSpotDetails, spotDraft?.fields);
   const effectiveClaimWithSpotIntimation = {
@@ -361,7 +375,7 @@ export default async function ClaimDetailPage({ params, searchParams }: { params
           inlineStageOneAttachments
           spotContent={<SpotSurveyWorkspace inlineStageOneAttachments claim={{ ...effectiveClaimWithSpotIntimation, policySource: externalPolicy ? "external" : "sibl", policyCopy }} documents={signedDocs} verifications={mergedVerifications} surveyorDetails={surveyorDetails} showContext={false} showSpotDetails={false} canReusePolicyCopy={Boolean(policyDocument && !hasLinkedClaimPolicyCopy && (claim.claim_service_mode === "broker_managed" || claim.policy_service_source === "external" || claim.external_policy_id))} />}
           billDocuments={signedDocs.filter(document=>document.document_type==="Final Workshop Bill").map(document=>({id:document.id,file_name:document.file_name,verification_status:document.verification_status,rejection_reason:document.rejection_reason,superseded_by_document_id:document.superseded_by_document_id}))}
-          claimIntimationContent={<FinalDocumentsWorkspaceV2 claimId={claim.id} rows={finalRows} dealershipDetails={dealershipDetails} allowStageAdvance={canAdvanceClaimIntimation} showClaimNumberPrompt={claim.policy_service_source !== "external" && !claim.insurer_claim_no?.trim()} />}
+          claimIntimationContent={<FinalDocumentsWorkspaceV2 externalExplicitSave={isExternalOperationsClaim} claimId={claim.id} rows={finalRows} dealershipDetails={dealershipDetails} allowStageAdvance={canAdvanceClaimIntimation} showClaimNumberPrompt={claim.policy_service_source !== "external" && !claim.insurer_claim_no?.trim()} />}
           initialStageKey={requestedStage}
           externalCustomerMilestones={externalCustomerMilestones?.map((milestone) => ({ key: milestone.milestone_key, status: milestone.milestone_status }))}
           unrestrictedStageEditing={isExternalOperationsClaim}

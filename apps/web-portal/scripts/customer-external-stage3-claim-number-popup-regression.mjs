@@ -49,3 +49,30 @@ assert.ok(button.includes('saveCustomerExternalInsurerClaimNumber(accountId, cla
 assert.ok(button.includes('setSaved(value); setOpen(false); router.refresh()'));
 assert.ok(actions.includes('update.eq("insurer_claim_no", claim.insurer_claim_no)'));
 console.log("External Stage 3 optional insurer claim number popup and later header regression passed.");
+
+
+// Customer external Stage 1 correction uses the same scoped save flow as other inline stages.
+const draftForm = read("../components/customer-portal/customer-claim-stage-draft-form.tsx");
+const completedJourney = read("../components/customer-portal/customer-internal-completed-journey.tsx");
+const stageOneSave = actions.slice(actions.indexOf("async function saveCustomerExternalSpotCorrection"), actions.indexOf("export async function saveCustomerExternalStage"));
+assert.ok(stageOneSave.includes('resolveCustomerWebScope(String(form.get("account") || ""))'), "Stage 1 resolves the signed-in customer account.");
+assert.ok(stageOneSave.includes("loadCustomerClaimDetail(account.id, claimId)"), "Stage 1 reloads the account-scoped claim.");
+assert.ok(stageOneSave.includes('!isExternalCustomerClaim(claim) || claim.claim_service_mode !== "self_managed"'), "Internal and broker-managed claims may not use the external correction action.");
+assert.ok(stageOneSave.includes('["completed", "not_applicable"].includes(stageOne.milestone_status)'), "Stage 1 checks existing milestone completion.");
+assert.ok(stageOneSave.includes('.eq("id", claim.id).eq("customer_id", account.id)'), "Stage 1 updates only the authorized customer-owned claim.");
+assert.ok(stageOneSave.includes('.eq("claim_service_mode", "self_managed").neq("current_status", "Draft")'), "Race-safe write filters retain self-managed and non-draft limits.");
+assert.ok(stageOneSave.includes("parseDriverInjury(form)"), "Stage 1 preserves validated driver injury data.");
+assert.ok(stageOneSave.includes('if (spot < incident)'), "Spot intimation cannot precede the accident.");
+assert.doesNotMatch(stageOneSave, /claim_milestones|\.rpc\(|service_role|createSupabaseAdminClient|milestone_status:/, "Stage 1 correction must not advance workflow or use elevated access.");
+assert.match(actions, /if \(String\(form\.get\("stage"\) \|\| ""\) === "spot_intimation"\) return saveCustomerExternalSpotCorrection\(form, navigate\)/, "Existing stage-save action routes only Stage 1 to its guarded correction.");
+assert.ok(page.includes('const externalSpotForm = canEditStage && selected.key === "spot_intimation"'), "External Stage 1 renders its inline form only when authorized.");
+assert.ok(page.includes('stage="spot_intimation" className="customer-claim-ref-details'), "Stage 1 includes the existing explicit-save draft form.");
+assert.ok(page.includes("externalStageForm={completedExternalJourney ? externalStageForm : undefined}"), "Completed journeys show authorized inline form.");
+assert.ok(completedJourney.includes("{externalStageForm ? externalStageForm :"), "Completed journey embeds the saved form in the stage panel.");
+assert.ok(page.includes('const externalStageFooter = canEditStage'), "Save and Cancel are gated by server-derived edit eligibility.");
+assert.ok(draftForm.includes('form.dispatchEvent(new CustomEvent("external-claim-dirty"'), "Save availability follows the changed-field signature.");
+assert.ok(draftForm.includes('form.addEventListener("external-claim-reset", reset)'), "Cancel clears the draft and resets the form.");
+assert.ok(submit.includes('document.getElementById(formId)?.dispatchEvent(new Event("external-claim-reset"))'), "Cancel remains in place.");
+assert.ok(submit.includes("form.reportValidity()"), "Save validates entered data.");
+assert.ok(submit.includes("saveCustomerClaimStageWithFeedback(mode, data)"), "Save uses the existing safe server action.");
+assert.ok(page.includes("canAddCompletedExternalClaimNumber"), "The synchronized branch retains PR #5954's completed claim number button.");

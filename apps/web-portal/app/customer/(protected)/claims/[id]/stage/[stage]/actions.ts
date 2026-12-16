@@ -47,7 +47,80 @@ const stageDates:Record<string,string>={
   payment_encashment:"payment_received_date",
 };
 
+
+/**
+ * External self-managed Stage 1 correction: update customer-owned claim fields
+ * without re-finalizing the draft, modifying milestone status or advancing stages.
+ */
+async function saveCustomerExternalSpotCorrection(form: FormData, navigate: boolean) {
+  const { account } = await resolveCustomerWebScope(String(form.get("account") || ""));
+  const claimId = String(form.get("claim") || "");
+  const { claim, milestones } = await loadCustomerClaimDetail(account.id, claimId);
+  const stageOne = milestones.find(row => row.milestone_key === "spot_intimation");
+  if (!isExternalCustomerClaim(claim) || claim.claim_service_mode !== "self_managed" ||
+      claim.current_status === "Draft" ||
+      !(stageOne && ["completed", "not_applicable"].includes(stageOne.milestone_status)) &&
+      !(claim.accident_at && claim.spot_intimation_at)) {
+    throw new Error("Stage 1 corrections are not available for this claim.");
+  }
+  const parseIst = (dateKey: string, timeKey: string) => {
+    const date = String(form.get(dateKey) || "");
+    const time = String(form.get(timeKey) || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time))
+      throw new Error("Enter valid accident and spot intimation dates.");
+    const value = new Date(date + "T" + time + ":00+05:30");
+    if (!Number.isFinite(value.getTime()) || value.getTime() > Date.now())
+      throw new Error("Enter valid accident and spot intimation dates.");
+    const canonical = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(value);
+    const part = (type: string) => canonical.find(item => item.type === type)?.value || "";
+    if (part("year") + "-" + part("month") + "-" + part("day") !== date ||
+        part("hour") + ":" + part("minute") !== time)
+      throw new Error("Enter valid accident and spot intimation dates.");
+    return value;
+  };
+  const incident = parseIst("accidentDate", "accidentTime");
+  const spot = parseIst("spotDate", "spotTime");
+  if (spot < incident) throw new Error("Spot Intimation cannot be earlier than the accident.");
+  const driver = String(form.get("driver") || "").trim();
+  const phone = String(form.get("phone") || "").trim();
+  const location = String(form.get("location") || "").trim();
+  if (driver.length > 120 || location.length > 500 || !driver || !location ||
+      !/^\+?[0-9 ]{10,15}$/.test(phone)) {
+    throw new Error("Enter a valid driver name, phone number and accident location.");
+  }
+  let injury: ReturnType<typeof parseDriverInjury>;
+  try { injury = parseDriverInjury(form); }
+  catch { throw new Error("Enter injury remarks (up to 2,000 characters)."); }
+  const remainingDescription = (claim.accident_description || "").split("\n")
+    .filter(line => !/^\s*Driver(?: phone)?:\s*/i.test(line)).join("\n").trim();
+  const description = [remainingDescription, "Driver: " + driver, "Driver phone: " + phone].filter(Boolean).join("\n");
+  const db = await createCustomerServerSupabaseClient();
+  const { data, error } = await db.from("claims").update({
+    accident_at: incident.toISOString(),
+    spot_intimation_at: spot.toISOString(),
+    accident_location: location,
+    accident_description: description,
+    customer_driver_injury: injury,
+  }).eq("id", claim.id).eq("customer_id", account.id)
+    .eq("claim_service_mode", "self_managed").neq("current_status", "Draft")
+    .select("id").maybeSingle();
+  if (error || !data) {
+    console.error("Customer external Stage 1 correction rejected", { code: error?.code ?? null });
+    throw new Error("Stage 1 details could not be saved. Please reload and try again.");
+  }
+  revalidatePath("/customer/claims/" + encodeURIComponent(claim.id), "layout");
+  revalidatePath("/claims/" + encodeURIComponent(claim.id));
+  const destination = "/customer/claims/" + encodeURIComponent(claim.id) +
+    "/stage/spot_intimation?account=" + encodeURIComponent(account.id) + "&mode=edit";
+  if (navigate) redirect(destination);
+  return destination;
+}
+
 export async function saveCustomerExternalStage(form:FormData, navigate = true) {
+  if (String(form.get("stage") || "") === "spot_intimation") return saveCustomerExternalSpotCorrection(form, navigate);
   const accountId=String(form.get("account")||"");
   const claimId=String(form.get("claim")||"");
   const key=String(form.get("stage")||"");
@@ -252,6 +325,12 @@ export async function saveCustomerClaimStageWithFeedback(mode: "draft" | "detail
       "Invalid choice", "Value too long", "RI requested date must not precede repair complete date",
       "RI done date must not precede repair complete date", "Payment date must not precede document submission",
       "Enter the vehicle received date", "Complete the preceding claim stage first",
+      "Stage 1 corrections are not available for this claim.",
+      "Enter valid accident and spot intimation dates.",
+      "Spot Intimation cannot be earlier than the accident.",
+      "Enter a valid driver name, phone number and accident location.",
+      "Enter injury remarks (up to 2,000 characters).",
+      "Stage 1 details could not be saved. Please reload and try again.",
       "Claim Intimation cannot be edited", "Claim stage editing is not available",
       "Could not save claim stage", "Could not save Claim Intimation draft",
       "Delivery Order amount cannot exceed the saved Bill Amount. Check the Billing stage and enter an amount up to the bill value.",

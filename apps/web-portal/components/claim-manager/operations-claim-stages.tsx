@@ -244,18 +244,21 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
   const baselineRef = useRef<string | null>(null);
   const [formDirty, setFormDirty] = useState(false);
   const [spotDirty, setSpotDirty] = useState(false);
+  const [stageResetVersion, setStageResetVersion] = useState(0);
+  const externalExplicitSave = unrestrictedStageEditing && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne;
   const trackChanges = !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne;
   useEffect(() => {
     const form = stageFormRef.current;
     baselineRef.current = form ? claimFormSignature(form) : null;
     setFormDirty(false);
-  }, [claimId, selected.key]);
+  }, [claimId, selected.key, stageResetVersion]);
   function updateFormDirty(form: HTMLFormElement) {
-    setFormDirty(baselineRef.current !== null && claimFormSignature(form) !== baselineRef.current);
+    setFormDirty(baselineRef.current !== null && claimFormSignature(form) !== baselineRef.current && (!externalExplicitSave || form.checkValidity()));
   }
   function cancelStage() {
     try { window.sessionStorage.removeItem(`insureit:spot-intimation-draft:${claimId}`); } catch { /* optional storage */ }
     setErrorNotice(null);
+    if (externalExplicitSave) { setFormDirty(false); setSpotDirty(false); setStageResetVersion(value=>value+1); return; }
     router.push(partnerManagedJourney ? "/partner/claims" : "/claims");
   }
 
@@ -413,7 +416,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
       </div>
       <div className={completedLayout ? "operations-completed-content" : "contents"} data-operations-activity-flow={operationsSpotRemarks ? "true" : undefined} data-operations-stage-layout={completedLayout && operationsSpotRemarks ? selected.key : undefined}>
         {completedLayout ? <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-2"><h2 className="flex items-center gap-2 text-[14px] font-bold text-[#17365D]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#16834F] text-white">✓</span>{selected.label} <span className="text-[11px] font-medium text-[#536782]">{selectedIndex + 1}/9</span></h2><span className="rounded-full bg-[#E5F6EC] px-2 py-1 text-[10px] font-semibold text-[#166534]">{completedPolicySource || "—"}</span></div> : null}
-      <div key={selected.key} data-claim-stage-panel={selected.key} className="operations-claim-motion-panel p-4">
+      <div key={externalExplicitSave ? `${selected.key}:${stageResetVersion}` : selected.key} data-claim-stage-panel={selected.key} className="operations-claim-motion-panel p-4">
         {selected.key === "spot_intimation" && (!partnerReadOnlyJourney || partnerInternalStageOne) && !partnerManagedJourney ? (
           <>
             <StageOneForm
@@ -431,7 +434,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
               spotIntimationAt={spotIntimationAt}
               formAction={spotCurrentEditable && !partnerInternalStageOne ? formAction : spotFormAction}
               standalone={!spotCurrentEditable || partnerInternalStageOne}
-              independentRemarks={!partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney}
+              independentRemarks={!externalExplicitSave && !partnerReadOnlyJourney && !partnerInternalStageOne && !partnerManagedJourney}
               onDirtyChange={setSpotDirty}
               onSubmitStart={() => setSpotSubmitting(true)}
               onInvalidField={(message) => setErrorNotice(message)}
@@ -451,7 +454,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                 label="Save Details"
                 pendingLabel="Saving..."
                 forcePending={spotSubmitting || spotActionPending || stageSubmitting}
-                disabled={trackChanges && !spotCurrentEditable && !spotDirty}
+                disabled={externalExplicitSave ? !spotDirty : trackChanges && !spotCurrentEditable && !spotDirty}
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>) : null}
@@ -544,9 +547,9 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
             {!completedOperationsDetails ? <div className={selected.key === "spot_status" || selected.key === "delivery_order" || selected.key === "vehicle_delivery" || selected.key === "payment_encashment" || selected.key === "work_approval" ? "mt-3 flex min-h-10 flex-wrap items-center justify-end gap-2" : "mt-4 flex min-h-10 flex-wrap items-center justify-end gap-2 border-t border-[#D9E3F0] pt-3"}>
               {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#B9CBE2] bg-white px-4 text-[12px] font-semibold text-[#174A87]">Cancel</button> : null}
               <FormSubmitButton
-                label={completedLayout ? "Save Details" : selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
+                label={externalExplicitSave || completedLayout ? "Save Details" : selected.key === "work_approval" ? "Save & Continue" : selectedSaveOnly ? "Save Details" : selected.key === "payment_encashment" ? "Save & complete claim" : `Save & move to ${nextStageLabel}`}
                 pendingLabel="Saving..."
-                disabled={trackChanges && selectedSaveOnly && !formDirty}
+                disabled={externalExplicitSave ? !formDirty : trackChanges && selectedSaveOnly && !formDirty}
                 className={selected.key === "work_approval" ? "inline-flex min-h-9 min-w-[148px] items-center justify-center rounded-lg bg-[#1253A7] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60" : "inline-flex min-h-9 items-center justify-center rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white disabled:opacity-60"}
               />
             </div> : null}
@@ -558,7 +561,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
 
       {completedOperationsDetails ? <><div className="operations-stage-activity-slot">{stageActivity}</div><div className="operations-stage-footer">
         {(trackChanges || selected.key === "work_approval") ? <button type="button" onClick={cancelStage} className="rounded-lg border border-[#B8C5D6] bg-white px-4 py-2 text-[11px] font-semibold text-[#071D49]">Cancel</button> : null}
-        <FormSubmitButton form="operations-completed-stage-form" label="Save Details" pendingLabel="Saving..." forcePending={stageSubmitting} disabled={trackChanges && selectedSaveOnly && !formDirty} className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50" />
+        <FormSubmitButton form="operations-completed-stage-form" label="Save Details" pendingLabel="Saving..." forcePending={stageSubmitting} disabled={externalExplicitSave ? !formDirty : trackChanges && selectedSaveOnly && !formDirty} className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50" />
       </div></> : null}
       {!stageOneActivityBeforeSave && !stageThreeActivityInDocuments && !completedOperationsDetails ? <div className="px-4 pb-3">{stageActivity}</div> : null}
       {inlineStageOneAttachments && selected.key === "spot_intimation" && !partnerReadOnlyJourney && !partnerManagedJourney && !partnerInternalStageOne ? <div className="px-4 pb-3">            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#D9E3F0] pt-3">
@@ -572,7 +575,7 @@ export function OperationsClaimStages({ claimId, currentStatus, insurerClaimNo, 
                 label="Save Details"
                 pendingLabel="Saving..."
                 forcePending={spotSubmitting || spotActionPending || stageSubmitting}
-                disabled={trackChanges && !spotCurrentEditable && !spotDirty}
+                disabled={externalExplicitSave ? !spotDirty : trackChanges && !spotCurrentEditable && !spotDirty}
                 className="rounded-lg bg-[#071D49] px-4 py-2 text-[11px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div></div> : null}

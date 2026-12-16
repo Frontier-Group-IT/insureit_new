@@ -18,8 +18,10 @@ const stages = [
 for (const stage of stages) {
   assert.match(claims, new RegExp('key: "' + stage + '"'), "Claim journey must retain " + stage);
 }
-assert.match(claims, /key=\{selected\.key\} data-claim-stage-panel=\{selected\.key\}/,
-  "Changing any of the nine selected stages must trigger a shared panel entrance.");
+assert.ok(claims.includes('key={externalExplicitSave ? `${selected.key}:${stageResetVersion}` : selected.key} data-claim-stage-panel={selected.key}'),
+  "All nine stages must remount their animated panel on selection while explicit Cancel can remount it again.");
+assert.match(claims, /setStageResetVersion\(value\s*=>\s*value\s*\+\s*1\)/,
+  "Explicit Cancel must reset stage fields without losing the selected stage animation.");
 assert.match(claims, /operations-claim-motion-panel p-4/,
   "Every stage must use the same scoped panel animation.");
 assert.match(claimMotion, /@keyframes operationsClaimPanelEnter/,

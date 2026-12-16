@@ -59,9 +59,9 @@ const stagePage=fs.readFileSync("app/customer/(protected)/claims/[id]/stage/[sta
 const stageActions=fs.readFileSync("app/customer/(protected)/claims/[id]/stage/[stage]/actions.ts","utf8");
 assert.match(stagePage,/selected\.key==="spot_intimation" && claim\.current_status==="Draft"/,"Draft Stage 1 should use editable incident form");
 assert.match(stagePage,/redirect\("\/customer\/spot-intimation\?account="/,"Draft Stage 1 must route to editable form");
-assert.match(stagePage,/const canEditStage = external && Boolean\(CUSTOMER_EXTERNAL_STAGE_FIELDS\[selected\.key\]\)/,"Stage editing must stay gated to external claims with configured fields");
+assert.match(stagePage,/const canEditStage = external && \(selected.key === "spot_intimation" \? \(claim.claim_service_mode === "self_managed"[^\n]+: Boolean\(CUSTOMER_EXTERNAL_STAGE_FIELDS\[selected.key\]\)/,"External Stage 1 requires self-managed ownership; other stages require configured fields");
 assert.match(stagePage,/completed \|\| activeIndex===currentIndex/,"Completed external claim stages must remain editable while upcoming stages stay gated");
-assert.match(stagePage, /<CustomerClaimStageSubmit formId="customer-claim-stage-details-form" variant="continue" label="Save Changes" \/>/, "Eligible stages share the compact Save Changes action.");
+assert.match(stagePage, /<CustomerClaimStageSubmit explicitSave formId="customer-claim-stage-details-form" variant="continue" label="Save Details" \/>/, "Eligible stages share the compact explicit Save Details action.");
 const stageSubmit=fs.readFileSync("components/customer-portal/customer-claim-stage-submit.tsx","utf8");
 assert.match(stageSubmit,/variant === "continue" \? "Save & Continue"/,"Shared action must display Save & Continue for eligible stages");
 assert.match(stageSubmit,/saveCustomerClaimStageWithFeedback/,"Shared action must preserve the authenticated stage save path");
