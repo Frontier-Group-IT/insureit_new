@@ -38,7 +38,7 @@ for (const key of stageKeys) {
 }
 
 // External claim ownership and live Customer-detail fallback remain intact.
-assert(claimsWorkspace.includes('claim.policy_service_source === "external"'), 'External Claims must be classified by policy source.');
+assert(claimsWorkspace.includes('claim.claim_no.trim().toUpperCase().startsWith("EXT/")'), 'External Claims must be classified by their EXT/ control-number prefix.');
 assert(claimsWorkspace.includes('href={`/claims/${encodeURIComponent(claim.id)}`}'), 'External Claim Proceed must navigate directly to its exact scoped claim view.');
 assert(!claimPage.includes('if (claim.claim_service_mode === "self_managed" && claim.policy_service_source !== "external")'), 'Internal and external self-managed claims must use the editable Operations journey.');
 assert(!claimPage.includes('<AssistanceIntakePanel'), 'Operations claim detail must not route self-managed claims into a separate read-only viewer.');
