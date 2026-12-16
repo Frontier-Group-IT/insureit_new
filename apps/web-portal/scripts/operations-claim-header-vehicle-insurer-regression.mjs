@@ -76,3 +76,11 @@ assert.ok(billing.includes("deleteVerifiedSpotSurveyDocument(claimId, deleteTarg
 assert.ok(billing.includes('actionLabel="Replace" iconOnly'));
 assert.ok(claimPage.includes('{policyCopy.fileName || "Policy copy"}'));
 assert.ok(!button.includes("#FFF1C2") && !button.includes("251,191,36"));
+
+// No redundant "Claim No." label above the Add Claim No. trigger.
+assert.match(header, /hideLabel=\{canAddClaimNumber && !claim\.insurer_claim_no\?\.trim\(\)\}/, "Hide Claim No. label only while the editable claim number is missing");
+assert.match(header, /\{!hideLabel \? <span className="block text-\[9px\]/, "Other claim summary labels, including saved claim numbers, stay visible");
+const claimNumberButton = read("../components/claim-manager/claim-number-header-button.tsx");
+assert.match(claimNumberButton, /if \(saved\) return <span role="status"/, "Saved claim number replaces the button immediately");
+assert.match(claimNumberButton, />Claim No\.<\/span><span className="mt-0\.5 block break-words/, "After save show Claim No. followed by the saved number");
+assert.match(claimNumberButton, /router\.refresh\(\)/, "Keep the existing claim save refresh");
