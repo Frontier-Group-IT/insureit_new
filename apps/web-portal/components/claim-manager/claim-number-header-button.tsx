@@ -36,7 +36,7 @@ export function ClaimNumberHeaderButton({ claimId, accountId }: { claimId: strin
     } catch { setError("Unable to save claim number. Please try again."); }
     finally { lock.current = false; setBusy(false); }
   }
-  if (saved) return <span className="block break-words text-[12px] font-bold text-white" role="status">{saved}</span>;
+  if (saved) return <span role="status" className="block min-w-0"><span className="block text-[9px] font-semibold uppercase leading-[1.25] tracking-[0.045em] text-white/75">Claim No.</span><span className="mt-0.5 block break-words text-[12px] font-bold leading-4 text-white">{saved}</span></span>;
   return <>
     {!accountId ? <style>{`@keyframes claim-number-glow { 0%, 100% { box-shadow: 0 0 5px rgba(37,99,235,.35); } 50% { box-shadow: 0 0 12px 2px rgba(37,99,235,.75); } }`}</style> : null}
     <button ref={trigger} type="button" onClick={() => {setNumber("");setError("");setOpen(true);}} data-operations-claim-number-highlight={!accountId ? "true" : undefined} className={`inline-flex min-h-6 max-w-full items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${accountId ? "bg-white text-[#174A87] hover:bg-[#EAF2FF]" : "bg-[#EAF2FF] text-[#174A87] ring-1 ring-inset ring-[#174EA6] shadow-[0_0_7px_rgba(37,99,235,0.55)] hover:bg-[#EAF2FF] hover:text-[#174A87] hover:ring-0 hover:shadow-none motion-safe:hover:animate-none transition-colors motion-safe:animate-[claim-number-glow_2s_ease-in-out_3] motion-reduce:animate-none"}`}><Plus className="h-3 w-3 shrink-0" aria-hidden="true"/>Add Claim No.</button>
