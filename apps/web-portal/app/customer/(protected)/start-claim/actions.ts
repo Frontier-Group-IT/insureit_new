@@ -24,8 +24,13 @@ export async function prepareCustomerClaim(_previous: PrepareCustomerClaimState,
   // when the user acknowledges that coverage is no longer active.
   // Never guess between multiple policies or imply that coverage was valid.
   const vehiclePolicies = policies.filter(item => item.vehicle_id === vehicleId);
-  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1 && vehiclePolicies[0].source === "external"
+  const today = new Date().toISOString().slice(0, 10);
+  const historicalExternalPolicy = !policy && vehiclePolicies.length === 1
+    && vehiclePolicies[0].source === "external" && vehiclePolicies[0].end_date < today
     ? vehiclePolicies[0] : null;
+  if (!policy && vehiclePolicies.some(item => item.start_date <= today && item.end_date >= today)) {
+    return { error: "An active policy is available for this vehicle. Please select it before continuing." };
+  }
   const active = claims.find(c => (policy
     ? (policy.source === "external" ? c.external_policy_id === policy.id : c.policy_id === policy.id)
     : c.vehicle_id === vehicleId && !c.policy_id &&
