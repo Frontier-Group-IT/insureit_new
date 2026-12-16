@@ -150,15 +150,14 @@ export default async function CustomerSpotIntimation({searchParams}:{searchParam
   // Resolve legacy claims from the actual linked policy when the stored source is null.
   // External linkage takes priority, matching the Customer Claim Journey details page.
   const claimPrefix=claim.claim_no.trim().toUpperCase();
-  // Explicit linked source wins over a legacy control-number prefix:
-  // an SIBL-numbered draft can still reference a customer-owned external policy.
-  const policySource=claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
-    ?"External Policy"
-    :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
-      ?"Sankalp Policy"
-      :claimPrefix.startsWith("EX")
+  // Control-number prefix is authoritative for Internal / External classification.
+  const policySource=claimPrefix.startsWith("SIBL/")
+    ?"Sankalp Policy"
+    :claimPrefix.startsWith("EXT/")
+      ?"External Policy"
+      :claim.policy_service_source==="external"||Boolean(claim.external_policy_id)
         ?"External Policy"
-        :claimPrefix.startsWith("SIBL")
+        :claim.policy_service_source==="sibl"||Boolean(claim.policy_id)
           ?"Sankalp Policy"
           :"—";
   return <div className="mx-auto w-full max-w-[90rem] space-y-3">
