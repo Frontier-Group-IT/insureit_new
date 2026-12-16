@@ -145,7 +145,7 @@ function matchesQueue(status: ClaimStatus, queue?: string) {
   if (queue === "closed") return terminalClaimStatuses.includes(status);
   return true;
 }
-function isExternalClaim(claim: QueueClaimRow) { return claim.policy_service_source === "external"; }
+function isExternalClaim(claim: QueueClaimRow) { return claim.claim_no.trim().toUpperCase().startsWith("EXT/"); }
 function formatDate(value?: string | null) {
   if (!value) return "-";
   return new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
