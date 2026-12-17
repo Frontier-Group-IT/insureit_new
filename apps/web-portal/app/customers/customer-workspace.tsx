@@ -54,7 +54,6 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
   const [copied, setCopied] = useState(false);
   const partnerModalOpen = searchParams.get("choose_partner") === "1";
   const customerType = title.startsWith("External") ? "External" : "Internal";
-  const showCity = customerType === "External";
   const customerRegisterUrl = customerType === "External" ? "/customers?segment=external" : "/customers";
 
   const stats = useMemo(() => {
@@ -168,33 +167,31 @@ export function CustomerWorkspace({ rows, title = "Customer Portfolio" }: { rows
         </div>
 
         <div className="hidden overflow-x-auto md:block md:flex-1">
-          <table className="w-full min-w-[820px] table-fixed text-left text-[11px] text-[#1E293B]">
+          <table className="w-full min-w-[760px] table-fixed text-left text-[11px] text-[#1E293B]">
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[9px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
               <tr>
-                <th className="w-9 px-2.5 py-2"><input aria-label="Select all customers on this page" type="checkbox" checked={allPageSelected} ref={(element) => { if (element) element.indeterminate = somePageSelected && !allPageSelected; }} onChange={toggleCurrentPage} className="h-4 w-4" /></th>
-                <th className={`${showCity ? "w-[230px]" : "w-[330px]"} px-2.5 py-2`}>Customer</th>
-                {showCity ? <th className="w-[100px] px-2.5 py-2">City</th> : null}
-                <th className="w-[130px] px-2.5 py-2">Mobile</th>
-                <th className="w-[90px] px-2.5 py-2 text-center">Fleet Size</th>
-                <th className="w-[100px] px-2.5 py-2 text-center">Total Policies</th>
-                <th className="w-[100px] px-2.5 py-2">Next Renewal</th>
-                <th className="w-[120px] px-2.5 py-2">Status</th>
-                <th className="w-[60px] px-2.5 py-2 text-center">More</th>
+                <th className="w-9 px-2 py-2"><input aria-label="Select all customers on this page" type="checkbox" checked={allPageSelected} ref={(element) => { if (element) element.indeterminate = somePageSelected && !allPageSelected; }} onChange={toggleCurrentPage} className="h-4 w-4" /></th>
+                <th className={"w-[29%] px-2 py-2"}>Customer</th>
+                <th className="w-[17%] px-2 py-2">Mobile</th>
+                <th className="w-[11%] px-2 py-2 text-center">Fleet Size</th>
+                <th className="w-[13%] px-2 py-2 text-center">Total Policies</th>
+                <th className="w-[13%] px-2 py-2">Next Renewal</th>
+                <th className="w-[12%] px-2 py-2">Status</th>
+                <th className="w-[7%] px-2 py-2 text-center">More</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EEF2F6]">
               {pageRows.map((customer) => (
                 <tr key={customer.id} className={`h-9 ${selectedIds.has(customer.id) ? "bg-[#F5F3FF]" : "hover:bg-[#FAFCFF]"}`}>
-                  <td className="px-2.5"><input aria-label={`Select ${customer.contact_name}`} type="checkbox" checked={selectedIds.has(customer.id)} onChange={() => toggleRow(customer.id)} className="h-4 w-4" /></td>
-                  <td className="px-2.5">
+                  <td className="px-2"><input aria-label={`Select ${customer.contact_name}`} type="checkbox" checked={selectedIds.has(customer.id)} onChange={() => toggleRow(customer.id)} className="h-4 w-4" /></td>
+                  <td className="px-2">
                     <Link prefetch={false} href={`/customers/${customer.id}/edit`} className="block truncate text-[12px] font-normal text-[#0F172A] hover:text-[#17365D]">{properCase(customer.contact_name)}</Link>
                   </td>
-                  {showCity ? <td className="px-2.5"><p className="truncate text-[#334155]">{customer.city?.trim() || "—"}</p></td> : null}
                   <td className="px-2.5 tabular-nums">{customer.phone}</td>
                   <td className="px-2.5 text-center font-medium tabular-nums">{vehicleCount(customer)}</td>
                   <td className="px-2.5 text-center font-medium tabular-nums">{policyCount(customer)}</td>
                   <td className="px-2.5 tabular-nums whitespace-nowrap">{renewalDate(customer.next_renewal)}</td>
-                  <td className="px-2.5"><CustomerStatus status={customer.onboarding_status} /></td>
+                  <td className="px-2"><CustomerStatus status={customer.onboarding_status} /></td>
                   <td className="px-2.5 text-center"><RowActions customer={customer} /></td>
                 </tr>
               ))}
