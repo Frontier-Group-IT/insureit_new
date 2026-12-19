@@ -196,6 +196,13 @@ export async function previewSemiAutoN8nExtraction(
       "held_uiic_endorsement_requires_review",
       "held_iffco_commercial_vehicle_endorsement_requires_review",
       "n8n_layout_untrained_oriental_bharat_sookshma_udyam_suraksha",
+      // Tata AIG source/contract failures are validation holds, not HTTP outages.
+      // Keep them out of automatic transport retries and surface their exact
+      // allowlisted diagnostic without exposing source PDF data.
+      "n8n_tata_aig_amount_invalid","n8n_tata_aig_receipt_date_invalid",
+      "n8n_tata_aig_printed_issue_invalid","n8n_tata_aig_vehicle_or_policy_invalid",
+      "n8n_tata_aig_registration_invalid","n8n_tata_aig_saod_liability_invalid",
+      "n8n_tata_aig_cpa_period_invalid","n8n_tata_aig_warning_invalid",
       "n8n_review_required","n8n_shriram_issuance_not_verified","n8n_uiic_printed_zero_cubic_capacity_review","n8n_financial_validation_failed",
       // Insurer printed conflicting V-series models: deterministic source hold,
       // never retry as an unavailable n8n webhook.
