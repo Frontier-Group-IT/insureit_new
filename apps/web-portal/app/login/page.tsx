@@ -1,15 +1,9 @@
 import { Suspense } from "react";
-import { Building2, Car, Headphones, HeartPulse, ShieldCheck, UsersRound, Zap } from "lucide-react";
+import { Building2, Car, HeartPulse, UsersRound } from "lucide-react";
 import { BrandLockup } from "@/components/brand-lockup";
 import { AuthPortalShell } from "@/components/auth-portal-shell";
 import { LoginForm } from "@/components/login-form";
 import styles from "./login-reference.module.css";
-
-const highlights = [
-  { Icon: ShieldCheck, first: "Trusted", second: "Insurance Partner" },
-  { Icon: Zap, first: "Quick", second: "Policy Issuance" },
-  { Icon: Headphones, first: "Claim", second: "Assistance" },
-];
 
 const categories = [
   { Icon: UsersRound, name: "Life", position: "life" },
@@ -25,21 +19,13 @@ export default function LoginPage() {
       subtitle="Access policies, claims, customers and operations."
       referenceHeader={<>
         <BrandLockup size="hero" />
-        <div className={styles.highlights}>
-          {highlights.map(({ Icon, first, second }) => (
-            <div className={styles.highlight} key={first}>
-              <Icon aria-hidden="true" />
-              <span>{first}<br />{second}</span>
-            </div>
-          ))}
-        </div>
-      </>}
+        </>}
       referenceHero={
         <div className={styles.hero}>
           <div className={styles.copy}>
             <span className={styles.accent} aria-hidden="true" />
-            <p className={styles.headline}>Every Risk.<br />One Solution.</p>
-            <p className={styles.description}>Motor • Health • Life • Business</p>
+            <p className={styles.headline}>Every Risk. One Solution.</p>
+            <p className={styles.description}>Motor, Health, Life, Business</p>
           </div>
           <div className={styles.artwork}>
             {categories.map(({ Icon, name, position }) => (
