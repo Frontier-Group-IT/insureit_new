@@ -98,3 +98,12 @@ assert.deepEqual(splitCaseRemarkHistory("Legacy note\n\n[" + first + "] Line 1\n
 assert.deepEqual(splitCaseRemarkHistory("[" + first + "] Text [not a timestamp]"), [{message:"Text [not a timestamp]",timestamp:first}]);
 assert.deepEqual(splitCaseRemarkHistory("[" + first + "] A\r\n\r\n[" + second + "] B"), [{message:"A",timestamp:first},{message:"B",timestamp:second}]);
 console.log("Life/Health case history timestamp layout and legacy remarks regression passed");
+
+// Issued policy rejection timestamps omit the comma after the year.
+// Verify both formats with real parser output, rather than source-string matching.
+assert.deepEqual(splitCaseRemarkHistory("[21 Dec 2026 04:36 PM] Issued policy rejected: Free-look Cancelled"), [
+  {message:"Issued policy rejected: Free-look Cancelled",timestamp:"21 Dec 2026 04:36 PM"},
+]);
+assert.deepEqual(splitCaseRemarkHistory("[21 Dec 2026, 04:36 PM] Earlier remark"), [
+  {message:"Earlier remark",timestamp:"21 Dec 2026, 04:36 PM"},
+]);

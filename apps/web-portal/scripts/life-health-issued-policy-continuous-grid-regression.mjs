@@ -22,7 +22,7 @@ for (const label of columnOrder) {
   last = index;
 }
 assert.match(source, /function Section\(/, "Use the existing shared responsive Section grid.");
-assert.match(source, /className="grid gap-2\.5 p-3 md:grid-cols-2 xl:grid-cols-4"/, "Shared Section keeps a continuous grid with two medium and four wide-screen columns.");
+assert.match(source, /className="grid gap-2\.5 p-3 md:grid-cols-2 xl:grid-cols-5"/, "Shared Section keeps a continuous grid with two medium and five wide-screen columns.");
 assert.doesNotMatch(section, /<label[^>]*>Remarks/, "Remark popup belongs in the separate Activity Status / Remarks section.");
 assert.match(source, /aria-label="Activity status and remarks"/, "Retain separate activity and remarks controls.");
 console.log("Life/Health issued policy continuous field grid regression passed.");

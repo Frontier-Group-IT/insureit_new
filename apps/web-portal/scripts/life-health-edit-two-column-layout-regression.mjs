@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const form=readFileSync("components/life-health-issued-policy-edit-form.tsx","utf8");
-assert.match(form, /function Section\([\s\S]*?className="grid gap-2\.5 p-3 md:grid-cols-2 xl:grid-cols-4"/, "Standard sections use compact four-column desktop grid");
+assert.match(form, /function Section\([\s\S]*?className="grid gap-2\.5 p-3 md:grid-cols-2 xl:grid-cols-5"/, "Standard sections use compact five-column desktop grid");
 assert.equal((form.match(/col-span-full grid gap-2\.5 md:grid-cols-2 xl:grid-cols-5/g)||[]).length,2,"Source and customer sections restore the previous five-field desktop rows");
 assert.match(form, /className="mt-3 space-y-3"/, "Compact vertical section spacing remains");
 assert.doesNotMatch(form, /xl:grid-cols-\[minmax\(0,1fr\)_336px\]/, "Keep the current full-width editor; do not restore the old sticky sidebar");
