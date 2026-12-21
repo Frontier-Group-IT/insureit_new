@@ -38,8 +38,8 @@ export default function LoginPage() {
         <div className={styles.hero}>
           <div className={styles.copy}>
             <span className={styles.accent} aria-hidden="true" />
-            <p className={styles.headline}>Your One-Stop<br />Insurance Portal</p>
-            <p className={styles.description}>Complete insurance solutions for your vehicles, business, health and family.</p>
+            <p className={styles.headline}>Every Risk.<br />One Solution.</p>
+            <p className={styles.description}>Motor • Health • Life • Business</p>
           </div>
           <div className={styles.artwork}>
             {categories.map(({ Icon, name, position }) => (

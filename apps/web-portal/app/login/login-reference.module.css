@@ -42,29 +42,29 @@
 .content {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 30%);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 370px);
+  align-items: start;
   flex: 1;
-  gap: 16px;
-  padding: 8px clamp(26px, 3vw, 60px) clamp(54px, 6vw, 100px) 0;
+  gap: 12px;
+  padding: 0 clamp(20px, 2.5vw, 48px) clamp(54px, 6vw, 100px) 0;
 }
 .hero { position: relative; min-height: clamp(520px, 44vw, 780px); align-self: stretch; }
 .copy {
   position: absolute;
-  top: 9%;
+  top: 8%;
   left: clamp(26px, 3vw, 60px);
   z-index: 2;
-  width: 39%;
+  width: min(40%, 390px);
 }
 .accent { display: block; width: 64px; height: 5px; border-radius: 6px; background: #168bcb; margin-bottom: 22px; }
-.headline { font-size: clamp(28px, 3.05vw, 54px); font-weight: 800; line-height: 1.08; letter-spacing: -.045em; }
-.description { margin-top: 16px; max-width: 340px; font-size: clamp(14px, 1.25vw, 21px); line-height: 1.35; color: #334155; }
+.headline { color: #071d49; text-shadow: 0 1px 12px rgba(255,255,255,.95); font-size: clamp(28px, 3.05vw, 54px); font-weight: 800; line-height: 1.08; letter-spacing: -.045em; }
+.description { font-weight: 650; text-shadow: 0 1px 8px rgba(255,255,255,.95); margin-top: 16px; max-width: 340px; font-size: clamp(14px, 1.25vw, 21px); line-height: 1.35; color: #334155; }
 .artwork {
   position: absolute;
-  width: 113%;
+  width: 106%;
   aspect-ratio: 16 / 9;
   bottom: 0;
-  left: -2%;
+  left: 8%;
   background: url("/images/login-background.webp") center / contain no-repeat;
   mask-image: linear-gradient(to right, transparent, black 8%, black 86%, transparent), linear-gradient(to bottom, transparent, black 8%, black 89%, transparent);
   mask-composite: intersect;
@@ -75,13 +75,13 @@
   justify-items: center;
   gap: 3px;
   color: #071d49;
-  font-size: clamp(10px, 1.02vw, 17px);
+  font-size: clamp(12px, 1.05vw, 17px);
   font-weight: 800;
   line-height: 1.08;
   text-align: center;
-  text-shadow: 0 0 7px white, 0 0 12px white;
+  text-shadow: 0 1px 2px #fff, 0 0 10px #fff, 0 0 18px #fff;
 }
-.category svg { width: clamp(23px, 2.5vw, 40px); height: clamp(23px, 2.5vw, 40px); stroke-width: 1.75; filter: drop-shadow(0 0 4px white); }
+.category svg { width: clamp(23px, 2.5vw, 40px); height: clamp(23px, 2.5vw, 40px); stroke-width: 2.4; filter: drop-shadow(0 1px 3px white) drop-shadow(0 0 7px white); }
 .life { left: 33%; top: 25%; }
 .health { left: 61%; top: 25%; }
 .motor { left: 28%; top: 46%; }
@@ -90,22 +90,28 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  max-width: 500px;
+  max-width: 370px;
+  margin-top: clamp(0px, 2.5vh, 28px);
   justify-self: end;
   background: rgba(255,255,255,.97);
   border: 1px solid rgba(215,230,245,.9);
   border-radius: 28px;
-  padding: clamp(22px, 2.15vw, 38px);
+  padding: clamp(20px, 1.7vw, 28px);
   box-shadow: 0 20px 65px rgba(22,90,145,.13);
 }
 .cardLogo { display: flex; justify-content: center; margin-bottom: 26px; }
 .card h1 { font-size: clamp(21px, 1.85vw, 30px); line-height: 1.15; font-weight: 800; text-align: center; letter-spacing: -.035em; }
 .subtitle { text-align: center; font-size: clamp(11px, .95vw, 15px); line-height: 1.45; color: #475569; margin: 8px 0 22px; }
+@media (min-width: 1101px) and (max-width: 1350px) {
+  .content { grid-template-columns: minmax(0, 1fr) 340px; }
+  .copy { width: 43%; }
+  .artwork { left: 6%; width: 108%; }
+}
 @media (max-width: 1100px) {
   .header { display: none; }
   .content { display: flex; justify-content: center; padding: 26px 16px 60px; }
   .hero { display: none; }
-  .card { max-width: 470px; }
+  .card { max-width: 470px; margin-top: 0; }
   .page { background-image: linear-gradient(rgba(244,249,255,.90), rgba(244,249,255,.90)), url("/images/login-background.webp"); background-size: cover; background-position: center; }
   .backdrop { display: none; }
 }
