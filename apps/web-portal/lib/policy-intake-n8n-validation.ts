@@ -52,6 +52,8 @@ export type N8nVerifiedPremiumBreakdown = {
     paidDriverLiability: number; passengerPa: number;
     /** Printed Tata AIG TA20 third-party property-damage charge; never owner CPA. */
     additionalTpPropertyDamage?: number;
+    /** Independently printed TA21 optional owner-driver PA extension, separate from compulsory CPA. */
+    additionalOwnerDriverPa?: number;
     roadsideAssistance: number; printedNet: number; ncbDiscount: number;
   };
 };
@@ -561,6 +563,7 @@ export function validateTataAigN8nResponse(
   const paidDriver = amount(money.paid_driver_liability);
   const passengerPa = amount(money.passenger_pa);
   const additionalTpPropertyDamage = amount(money.additional_tp_property_damage ?? 0);
+  const additionalOwnerDriverPa = amount(money.additional_owner_driver_pa ?? 0);
   const roadside = amount(money.roadside_assistance);
   const liability = amount(money.total_liability_premium);
   const printedNet = amount(money.printed_net_premium);
@@ -576,16 +579,16 @@ export function validateTataAigN8nResponse(
   });
   const addonSum = odAddons.reduce((sum, item) => sum + item.amount, 0);
   const projectedTp = basicTp + cngKitTp + paidDriver + passengerPa + additionalTpPropertyDamage
-    + (product === "Stand-Alone Own Damage" ? 0 : roadside);
+    + additionalOwnerDriverPa + (product === "Stand-Alone Own Damage" ? 0 : roadside);
   const projectedAddons = addonSubtotal + (product === "Stand-Alone Own Damage" ? roadside : 0);
   // Verify separately printed IMT25 OD/TP charges rather than silently
   // reclassifying the extra premiums as basic OD, TP, add-on or CPA.
   const cngFuel = ["CNG", "LPG"].includes(get("vehicle_fuel_type").toUpperCase());
-  if ((additionalTpPropertyDamage > 0 && (!twoWheeler || product !== "Bundled"))
+  if (((additionalTpPropertyDamage > 0 || additionalOwnerDriverPa > 0) && (!twoWheeler || product !== "Bundled"))
     || (cngFuel && (cngKitOd <= 0 || cngKitTp <= 0))
     || (!cngFuel && (cngKitOd !== 0 || cngKitTp !== 0))
     || !near(basicOd + cngKitOd - ncb, postNcbOd, 0.03) || !near(addonSum, addonSubtotal, 0.04)
-    || !near(basicTp + cngKitTp + cpa + paidDriver + passengerPa + additionalTpPropertyDamage, liability, 0.02)
+    || !near(basicTp + cngKitTp + cpa + paidDriver + passengerPa + additionalTpPropertyDamage + additionalOwnerDriverPa, liability, 0.02)
     || !near(postNcbOd + addonSubtotal + liability + roadside, net, 0.04)
     || !near(net, printedNet, 1.01) || cents(printedNet + tax) !== cents(gross)
     || !eq("od_premium", postNcbOd) || !eq("add_on_premium", projectedAddons)
@@ -614,7 +617,7 @@ export function validateTataAigN8nResponse(
       odSubtotal:basicOd + addonSubtotal, odDeductions:ncb,
       tataAig:{
         product, postNcbOd, addonSubtotal, cngKitOd, cngKitTp, paidDriverLiability:paidDriver,
-        passengerPa, additionalTpPropertyDamage, roadsideAssistance:roadside, printedNet, ncbDiscount:ncb,
+        passengerPa, additionalTpPropertyDamage, additionalOwnerDriverPa, roadsideAssistance:roadside, printedNet, ncbDiscount:ncb,
       },
     },
   };

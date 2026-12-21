@@ -236,6 +236,59 @@ for(const entry of combos){
     invalid(raw,x=>{x.fields.find(f=>f.key==="vehicle_registration_number").value="NEW";},"n8n_tata_aig_registration_invalid");
   }
 }
+
+// Two real Tata AIG bundled two-wheeler PDFs (Dec 2026) carry a separately
+// printed TA21 additional owner-driver PA extension of Rs.220 under liability.
+// Preserve TA20 Rs.120, compulsory CPA Rs.375 and the signed-source totals.
+const ta21Pdf=copy(read("bundled"));
+ta21Pdf.parser_id="tata_aig_two_wheeler_bundled_n8n_native_pdf";
+const ta21Money=ta21Pdf.premium_components;
+Object.assign(ta21Money,{
+  basic_od_premium:1048.44,post_ncb_od_premium:1048.44,ncb_deduction:0,
+  od_addons:[
+    {name:"Depreciation Allowance",code:"TA16",amount:625.56},
+    {name:"Electric Surge Secure",code:"TA27",amount:450.40},
+  ],
+  addon_subtotal:1075.96,basic_tp_premium:3273,
+  owner_driver_cpa:375,paid_driver_liability:0,passenger_pa:0,
+  additional_tp_property_damage:120,additional_owner_driver_pa:220,
+  total_liability_premium:3988,roadside_assistance:0,
+  component_net_premium:6112.4,printed_net_premium:6112,
+  printed_total_tax:1100,gross_premium:7212,
+});
+for(const [key,value] of Object.entries({
+  policy_product:"Bundled",vehicle_class:"TWP",vehicle_fuel_type:"ELECTRIC",
+  vehicle_registration_status:"unregistered",policy_number:"61087403020000",
+  vehicle_capacity:"4",vehicle_motor_power_kw:"4",
+  policy_start_date:"2026-12-04",policy_end_date:"2027-12-03",
+  third_party_start_date:"2026-12-04",third_party_end_date:"2031-12-03",
+  cpa_start_date:"2026-12-04",cpa_end_date:"2027-12-03",
+  od_premium:"1048.44",add_on_premium:"1075.96",tp_premium:"3613",
+  cpa_premium:"375",cpa_opted:"Yes",idv:"125112",
+})) {
+  const item=ta21Pdf.fields.find(f=>f.key===key);
+  if(item)item.value=value;
+  else ta21Pdf.fields.push({key,label:key,value,confidence:null,page:3,evidence:"Tata AIG original PDF"});
+}
+ta21Pdf.fields=ta21Pdf.fields.filter(f=>f.key!=="vehicle_registration_number");
+const verifiedTa21=validateTataAigN8nResponse(ta21Pdf,IDS);
+assert.equal(verifiedTa21.checksPassed,18,"TA21 source-bound bundled policy must pass every check");
+assert.deepEqual(mapVerifiedN8nMotorPremium(verifiedTa21.premium),{
+  od:"1048.44",addOnPremium:"1075.96",tp:"3613",cpa:"375",cpaOpted:"Yes",
+});
+for(const mutation of [
+  x=>delete x.premium_components.additional_owner_driver_pa,
+  x=>x.premium_components.additional_owner_driver_pa=0,
+  x=>x.premium_components.additional_owner_driver_pa=22,
+  x=>x.premium_components.additional_owner_driver_pa=-220,
+  x=>x.fields.find(f=>f.key==="tp_premium").value="3393",
+  x=>x.premium_components.owner_driver_cpa=595,
+])invalid(ta21Pdf,mutation,"n8n_(?:premium_reconciliation_failed|tata_aig_amount_invalid)");
+const rejectedTa21Car=copy(ta21Pdf);
+rejectedTa21Car.parser_id="tata_aig_private_car_bundled_n8n_native_pdf";
+rejectedTa21Car.fields.find(f=>f.key==="vehicle_class").value="PCP";
+invalid(rejectedTa21Car,()=>{},"n8n_tata_aig_vehicle_or_policy_invalid");
+
 const eligibility=fs.readFileSync(fileURLToPath(new URL("../lib/policy-intake-n8n-layout-eligibility.ts",import.meta.url)),"utf8");
 const bridge=fs.readFileSync(fileURLToPath(new URL("../lib/policy-intake-n8n-bridge.ts",import.meta.url)),"utf8");
 const panel=fs.readFileSync(fileURLToPath(new URL("../components/policy-ocr-import-panel.tsx",import.meta.url)),"utf8");
