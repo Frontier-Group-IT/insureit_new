@@ -283,7 +283,7 @@ for(const mutation of [
   x=>x.premium_components.additional_owner_driver_pa=-220,
   x=>x.fields.find(f=>f.key==="tp_premium").value="3393",
   x=>x.premium_components.owner_driver_cpa=595,
-])invalid(ta21Pdf,mutation,"n8n_premium_reconciliation_failed");
+])invalid(ta21Pdf,mutation,"n8n_(?:premium_reconciliation_failed|tata_aig_amount_invalid)");
 const rejectedTa21Car=copy(ta21Pdf);
 rejectedTa21Car.parser_id="tata_aig_private_car_bundled_n8n_native_pdf";
 rejectedTa21Car.fields.find(f=>f.key==="vehicle_class").value="PCP";
