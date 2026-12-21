@@ -82,7 +82,7 @@ function nextInstallmentFrom(start:string,frequency:string){
 }
 
 export function LifeHealthCaseDetail({caseData,insurers,documents,activities,readOnly=false}:Props){
-  const router=useRouter(),isIssued=Boolean(caseData.finalPolicyId),isRejected=caseData.status==="rejected",isClosed=isIssued||isRejected||readOnly,docMap=useMemo(()=>new Map(documents.map(d=>[d.document_type,d])),[documents]);
+  const router=useRouter(),isIssued=Boolean(caseData.finalPolicyId)&&caseData.status!=="rejected",isRejected=caseData.status==="rejected",isClosed=isIssued||isRejected||readOnly,docMap=useMemo(()=>new Map(documents.map(d=>[d.document_type,d])),[documents]);
   const[uploading,startUpload]=useTransition(),[converting,startConvert]=useTransition(),[saving,startSave]=useTransition(),[deleting,startDelete]=useTransition();
   const[documentToDelete,setDocumentToDelete]=useState<DocumentRow|null>(null),[deleteError,setDeleteError]=useState<string|null>(null),[deletingDocumentId,setDeletingDocumentId]=useState<string|null>(null),[error,setError]=useState<string|null>(null),[saveSuccess,setSaveSuccess]=useState(false),[copy,setCopy]=useState<File|null>(null),[uploadingType,setUploadingType]=useState<string|null>(null);
   const[form,setForm]=useState({customerName:caseData.customerName,customerPhone:caseData.customerPhone,customerAddress:caseData.customerAddress,insurerId:caseData.insurerId,productName:caseData.productName,proposalNumber:caseData.proposalNumber,ppt:caseData.ppt,pd:caseData.pd,paymentFrequency:canonicalPaymentFrequency(caseData.paymentFrequency),paymentMode:normalizeCasePaymentMode(caseData.paymentMode),premiumAmount:String(caseData.premiumAmount||""),sourcingDate:caseData.sourcingDate});
