@@ -241,6 +241,7 @@ for(const entry of combos){
 // printed TA21 additional owner-driver PA extension of Rs.220 under liability.
 // Preserve TA20 Rs.120, compulsory CPA Rs.375 and the signed-source totals.
 const ta21Pdf=copy(read("bundled"));
+ta21Pdf.parser_id="tata_aig_two_wheeler_bundled_n8n_native_pdf";
 const ta21Money=ta21Pdf.premium_components;
 Object.assign(ta21Money,{
   basic_od_premium:1048.44,post_ncb_od_premium:1048.44,ncb_deduction:0,
@@ -284,6 +285,7 @@ for(const mutation of [
   x=>x.premium_components.owner_driver_cpa=595,
 ])invalid(ta21Pdf,mutation,"n8n_premium_reconciliation_failed");
 const rejectedTa21Car=copy(ta21Pdf);
+rejectedTa21Car.parser_id="tata_aig_private_car_bundled_n8n_native_pdf";
 rejectedTa21Car.fields.find(f=>f.key==="vehicle_class").value="PCP";
 invalid(rejectedTa21Car,()=>{},"n8n_premium_reconciliation_failed");
 
