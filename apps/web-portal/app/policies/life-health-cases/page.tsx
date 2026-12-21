@@ -47,8 +47,8 @@ export default async function LifeHealthCasesPage({ searchParams }: { searchPara
   const allRows = rows ?? [];
   const lineRows = lineFilter === "all" ? allRows : allRows.filter((row) => row.business_line.trim().toLowerCase() === lineFilter);
   const pendingCount = lineFilter === "all" && caseSummary ? caseSummary.pending : lineRows.filter((row) => !row.final_policy_id && row.status !== "rejected").length;
-  const rejectedCount = lineFilter === "all" && caseSummary ? caseSummary.rejected : lineRows.filter((row) => row.status === "rejected" && !row.final_policy_id).length;
-  const issuedCount = lineFilter === "all" && caseSummary ? caseSummary.issued : lineRows.filter((row) => Boolean(row.final_policy_id)).length;
+  const rejectedCount = lineFilter === "all" && caseSummary ? caseSummary.rejected : lineRows.filter((row) => row.status === "rejected").length;
+  const issuedCount = lineFilter === "all" && caseSummary ? caseSummary.issued : lineRows.filter((row) => Boolean(row.final_policy_id) && row.status !== "rejected").length;
   const allCount = lineFilter === "all" && caseSummary ? caseSummary.all : lineRows.length;
   const customerIds = Array.from(new Set(allRows.map((row) => row.customer_id)));
   const insurerIds = Array.from(new Set(allRows.map((row) => row.insurance_company_id)));
