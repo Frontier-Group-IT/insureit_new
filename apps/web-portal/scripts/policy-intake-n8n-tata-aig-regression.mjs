@@ -258,6 +258,7 @@ Object.assign(ta21Money,{
 for(const [key,value] of Object.entries({
   policy_product:"Bundled",vehicle_class:"TWP",vehicle_fuel_type:"ELECTRIC",
   vehicle_registration_status:"unregistered",policy_number:"61087403020000",
+  vehicle_capacity:"4",vehicle_motor_power_kw:"4",
   policy_start_date:"2026-12-04",policy_end_date:"2027-12-03",
   third_party_start_date:"2026-12-04",third_party_end_date:"2031-12-03",
   cpa_start_date:"2026-12-04",cpa_end_date:"2027-12-03",
