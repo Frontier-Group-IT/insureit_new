@@ -50,7 +50,7 @@ test("validator requires independent paid-TA20 source amount in liability and ha
  for(const token of [
   "additionalTpPropertyDamage = amount(money.additional_tp_property_damage ?? 0)",
   "const projectedTp = basicTp + cngKitTp + paidDriver + passengerPa + additionalTpPropertyDamage",
-  "basicTp + cngKitTp + cpa + paidDriver + passengerPa + additionalTpPropertyDamage, liability",
+  "basicTp + cngKitTp + cpa + paidDriver + passengerPa + additionalTpPropertyDamage + additionalOwnerDriverPa, liability",
   "additionalTpPropertyDamage > 0 && (!twoWheeler || product !== \"Bundled\")",
   "passengerPa, additionalTpPropertyDamage, roadsideAssistance:roadside",
  ])assert.ok(validator.includes(token),token);
