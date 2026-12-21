@@ -7,7 +7,7 @@ declare
   v_policy public.policies%rowtype;
   v_case public.life_health_cases%rowtype;
   v_now timestamptz := clock_timestamp();
-  v_reason text := btrim(regexp_replace(coalesce(p_reason,''), '\\s+', ' ', 'g'));
+  v_reason text := btrim(regexp_replace(coalesce(p_reason,''), '[[:space:]]+', ' ', 'g'));
   v_entry text;
   v_remarks text;
 begin
@@ -24,7 +24,7 @@ begin
     raise exception 'Linked issued Life case is missing or has changed';
   end if;
   v_entry := '[' || to_char(v_now at time zone 'Asia/Kolkata','DD Mon YYYY HH12:MI AM') || '] Issued policy rejected: ' || v_reason;
-  v_remarks := concat_ws(E'\\n\\n', nullif(btrim(v_case.remarks),''), v_entry);
+  v_remarks := concat_ws(chr(10)||chr(10), nullif(btrim(v_case.remarks),''), v_entry);
   if length(v_remarks)>50000 then raise exception 'Case remarks history is full'; end if;
   update public.policies set status='rejected', updated_at=v_now where id=p_policy_id;
   update public.life_health_cases
