@@ -4,6 +4,8 @@
   isolation: isolate;
   min-height: 100vh;
   min-height: 100svh;
+  height: 100svh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -45,10 +47,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(340px, 370px);
   align-items: start;
   flex: 1;
+  min-height: 0;
   gap: 12px;
-  padding: 0 clamp(20px, 2.5vw, 48px) clamp(54px, 6vw, 100px) 0;
+  padding: 0 clamp(20px, 2.5vw, 48px) clamp(12px, 2vh, 28px) 0;
 }
-.hero { position: relative; min-height: clamp(520px, 44vw, 780px); align-self: stretch; }
+.hero { position: relative; min-height: 0; height: 100%; align-self: stretch; overflow: hidden; }
 .copy {
   position: absolute;
   top: 8%;
@@ -63,6 +66,7 @@
   position: absolute;
   width: 106%;
   aspect-ratio: 16 / 9;
+  max-height: 100%;
   bottom: 0;
   left: 8%;
   background: url("/images/login-background.webp") center / contain no-repeat;
@@ -91,17 +95,27 @@
   z-index: 3;
   width: 100%;
   max-width: 370px;
-  margin-top: clamp(0px, 2.5vh, 28px);
+  margin-top: clamp(0px, 1.5vh, 16px);
   justify-self: end;
   background: rgba(255,255,255,.97);
   border: 1px solid rgba(215,230,245,.9);
   border-radius: 28px;
-  padding: clamp(20px, 1.7vw, 28px);
+  padding: clamp(16px, 1.5vw, 24px);
   box-shadow: 0 20px 65px rgba(22,90,145,.13);
 }
-.cardLogo { display: flex; justify-content: center; margin-bottom: 26px; }
+.cardLogo { display: flex; justify-content: center; margin-bottom: clamp(10px, 1.8vh, 22px); }
 .card h1 { font-size: clamp(21px, 1.85vw, 30px); line-height: 1.15; font-weight: 800; text-align: center; letter-spacing: -.035em; }
-.subtitle { text-align: center; font-size: clamp(11px, .95vw, 15px); line-height: 1.45; color: #475569; margin: 8px 0 22px; }
+.subtitle { text-align: center; font-size: clamp(11px, .95vw, 15px); line-height: 1.45; color: #475569; margin: 6px 0 clamp(10px, 1.8vh, 18px); }
+@media (min-width: 1101px) and (max-height: 780px) {
+  .header { padding-top: 12px; padding-bottom: 6px; }
+  .copy { top: 5%; }
+  .accent { margin-bottom: 12px; }
+  .description { margin-top: 10px; }
+  .card { margin-top: 0; padding: 16px 20px; }
+  .cardLogo { margin-bottom: 8px; }
+  .cardLogo img { max-height: 48px; width: auto; }
+  .subtitle { margin-bottom: 10px; }
+}
 @media (min-width: 1101px) and (max-width: 1350px) {
   .content { grid-template-columns: minmax(0, 1fr) 340px; }
   .copy { width: 43%; }
@@ -109,11 +123,15 @@
 }
 @media (max-width: 1100px) {
   .header { display: none; }
-  .content { display: flex; justify-content: center; padding: 26px 16px 60px; }
+  .content { display: flex; align-items: center; justify-content: center; padding: 16px; }
   .hero { display: none; }
   .card { max-width: 470px; margin-top: 0; }
-  .page { background-image: linear-gradient(rgba(244,249,255,.90), rgba(244,249,255,.90)), url("/images/login-background.webp"); background-size: cover; background-position: center; }
+  .page { overflow-y: auto; background-image: linear-gradient(rgba(244,249,255,.90), rgba(244,249,255,.90)), url("/images/login-background.webp"); background-size: cover; background-position: center; }
   .backdrop { display: none; }
+}
+@media (max-width: 1100px) and (max-height: 650px) {
+  .page { height: auto; min-height: 100dvh; }
+  .content { align-items: flex-start; }
 }
 @media (max-width: 420px) {
   .card { padding: 20px 16px; border-radius: 22px; }
