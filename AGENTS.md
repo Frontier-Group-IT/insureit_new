@@ -17,6 +17,20 @@
 
 ---
 
+## Mandatory operator-only manual deployment restriction (2026-12-21)
+
+**HIGHEST PRIORITY REPOSITORY RELEASE RULE — ALL AI AGENTS AND CONNECTED TOOLS.** The human operator alone starts deployments. A request to implement, fix, merge, release, deploy, or "finish and deploy" is NOT permission for an agent to initiate a deployment; even explicit "deploy now" means prepare a manual handoff, not execute it.
+
+- **NEVER initiate a deployment:** no GitHub Actions `workflow_dispatch` for deployment/release workflows, Vercel create/redeploy/promote/alias operations, Vercel deploy hooks or CLI, Cloudflare Pages/Workers deploys, Expo OTA/build publishing, mobile store releases, n8n workflow publishing/activation, or other production/preview release mechanisms. This prohibition applies even when the tool is connected and the user requests deployment.
+- **NEVER bypass manual release controls:** do not alter Vercel Ignored Build Step, project build settings, automatic deployment switches, deployment protection, domains/aliases, GitHub deployment workflow triggers, credentials, environment variables, or release gates to force a deploy. Do not use a direct API as an alternative to the existing manual workflow.
+- **Approved agent work:** investigate, edit code, run required non-deployment CI, open PRs, and merge only when authorized. Read deployment state/logs sparingly if necessary, but never perform a deployment write or trigger.
+- **Required handoff after merge:** say clearly **MERGED — NOT DEPLOYED**; identify the exact merged PR and commit, CI status, outstanding schema/security prerequisites, and instruct the user to open GitHub → `Frontier-Group-IT/insureit_new` → Actions → **Deploy production to Vercel** (`.github/workflows/deploy-production.yml`) → **Run workflow** on `main`. This workflow validates merged-PR verification provenance and schema gates before invoking the configured Vercel hook. Do not run it for the user.
+- **Scope:** applies to production, staging, preview, hotfixes, rollback, and infrastructure changes. If a safety-critical emergency requires a release, report the emergency and request the operator to run the approved manual process; do not self-deploy.
+- **Status honesty:** merge/CI success is not deployment success. Only report **DEPLOYED** after the operator has run the workflow and authoritative runtime evidence confirms it.
+- **Conflict resolution:** this section overrides any older AGENTS.md note suggesting agents may dispatch deployments after a verbal "deploy now" authorization. Higher-priority system/security requirements still apply.
+
+---
+
 ## INSUREIT strict tool-use budgets and production gates (2026-12-21)
 
 **Read alongside the mandatory AI usage controls above.** These are default budgets for routine tasks, not hard caps on safety-critical verification. Do not weaken authorization, security, CI, financial reconciliation, idempotency, or production checks to meet a budget.
@@ -1586,7 +1600,7 @@ If the answer to either of the first two questions is no, do not save it.
 - Vercel deploys from `main`.
 - Automatic Vercel deployment from ordinary Git commits is intentionally disabled.
 - `.deploy/production-trigger.json` is retained only as historical release metadata and no longer triggers deployment. Ordinary development commits must not modify it.
-- Trigger one batched production deployment only after the user explicitly says **deploy now** or **finish and deploy**. Dispatch `.github/workflows/deploy-production.yml` directly with the successful feature-PR verification run ID and its verified head commit. Do not create a deployment-trigger commit or deployment-trigger pull request.
+- **Operator-only manual deployment:** Even when the user says **deploy now** or **finish and deploy**, the agent MUST NOT dispatch `.github/workflows/deploy-production.yml`, call Vercel APIs/hooks, or initiate any deployment. After approved merge, provide the operator with GitHub Actions → **Deploy production to Vercel** → **Run workflow** (`main`) instructions. The workflow itself resolves the verified PR run and commit. Do not create deployment-trigger commits or pull requests.
 - A successful GitHub Actions hook request proves only that Vercel accepted the request. Check the Vercel build/deployment result before claiming production success.
 - A committed migration is not proof that it has been applied in Supabase.
 - Do not claim build, deployment, migration or live workflow success without direct evidence.
