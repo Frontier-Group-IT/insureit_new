@@ -5,7 +5,7 @@ import { useFullEndorsementEditor, type FullEndorsementContext } from "@/compone
 import { PolicyEndorsementEntryButton } from "@/components/policy-endorsement-entry-button";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ChevronDown, FileCheck2, FileText, HandCoins, MessageSquareText, Phone, RefreshCw, Trash2, Upload } from "lucide-react";
 import { rejectIssuedLifePolicy } from "@/app/policies/life-issued-policy-reject-actions";
 import { appendIssuedLifeHealthRemark, updateIssuedLifeHealthPolicy } from "@/app/policies/life-health-issued-policy-edit-actions";
@@ -34,6 +34,15 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
   const [form,setForm] = useState(initial);
   const [infoTab,setInfoTab] = useState<"activity"|"remarks">("activity");
   const [infoExpanded,setInfoExpanded] = useState(false);
+  const infoSectionRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!infoExpanded)return;
+    const closeOnOutside=(event:PointerEvent)=>{
+      if(event.target instanceof Node&&!infoSectionRef.current?.contains(event.target))setInfoExpanded(false);
+    };
+    document.addEventListener("pointerdown",closeOnOutside);
+    return ()=>document.removeEventListener("pointerdown",closeOnOutside);
+  },[infoExpanded]);
   const [savedRemarks,setSavedRemarks] = useState(initial.remarks);
   const [remarksModalOpen,setRemarksModalOpen] = useState(false);
   const [remarkDraft,setRemarkDraft] = useState("");
@@ -297,11 +306,11 @@ export function LifeHealthIssuedPolicyEditForm({ initial, insurers, sources, act
       </section>
     </div>
     {error?<div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[10px] font-semibold text-red-700">{error}</div>:null}
-    <div className="mt-4 overflow-hidden rounded-2xl border border-[#DDE4EE] bg-white shadow-sm">
-      <div className="flex min-h-12 items-center gap-2 bg-[#F8FAFC] px-3 py-2" aria-label="Activity status and remarks">
-        <button type="button" aria-pressed={infoTab==="activity"} aria-expanded={infoExpanded&&infoTab==="activity"} aria-controls="issued-policy-info-panel" onClick={()=>{setInfoExpanded(current=>infoTab==="activity"?!current:true);setInfoTab("activity");}} className={`rounded-xl px-4 py-2.5 text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17365D] ${infoTab==="activity"?"bg-[#17365D] text-white shadow-sm":"text-[#667085] hover:bg-white hover:text-[#17365D]"}`}>Activity Status</button>
-        <button type="button" aria-pressed={infoTab==="remarks"} aria-expanded={infoExpanded&&infoTab==="remarks"} aria-controls="issued-policy-info-panel" onClick={()=>{setInfoExpanded(current=>infoTab==="remarks"?!current:true);setInfoTab("remarks");}} className={`rounded-xl px-4 py-2.5 text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17365D] ${infoTab==="remarks"?"bg-[#17365D] text-white shadow-sm":"text-[#667085] hover:bg-white hover:text-[#17365D]"}`}>Remarks</button>
-        <button type="button" className="ml-auto rounded-lg border border-[#D6E2F0] bg-white px-3 py-2 text-[10px] font-semibold text-[#17365D]" aria-expanded={infoExpanded} aria-controls="issued-policy-info-panel" aria-label={infoExpanded?"Collapse Activity Status and Remarks":"Expand Activity Status and Remarks"} onClick={()=>setInfoExpanded(current=>!current)}><ChevronDown className={`h-4 w-4 transition-transform ${infoExpanded?"rotate-180":""}`} aria-hidden="true"/></button>
+    <div ref={infoSectionRef} className="mt-4 overflow-hidden rounded-2xl border border-[#DDE4EE] bg-white shadow-sm">
+      <div className="flex min-h-12 cursor-pointer items-center gap-2 bg-[#F8FAFC] px-3 py-2" aria-label="Activity status and remarks" onClick={()=>setInfoExpanded(current=>!current)}>
+        <button type="button" aria-pressed={infoTab==="activity"} aria-expanded={infoExpanded&&infoTab==="activity"} aria-controls="issued-policy-info-panel" onClick={(event)=>{event.stopPropagation();setInfoExpanded(current=>infoTab==="activity"?!current:true);setInfoTab("activity");}} className={`rounded-xl px-4 py-2.5 text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17365D] ${infoTab==="activity"?"bg-[#17365D] text-white shadow-sm":"text-[#667085] hover:bg-white hover:text-[#17365D]"}`}>Activity Status</button>
+        <button type="button" aria-pressed={infoTab==="remarks"} aria-expanded={infoExpanded&&infoTab==="remarks"} aria-controls="issued-policy-info-panel" onClick={(event)=>{event.stopPropagation();setInfoExpanded(current=>infoTab==="remarks"?!current:true);setInfoTab("remarks");}} className={`rounded-xl px-4 py-2.5 text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17365D] ${infoTab==="remarks"?"bg-[#17365D] text-white shadow-sm":"text-[#667085] hover:bg-white hover:text-[#17365D]"}`}>Remarks</button>
+        <button type="button" className="ml-auto rounded-lg border border-[#D6E2F0] bg-white px-3 py-2 text-[10px] font-semibold text-[#17365D]" aria-expanded={infoExpanded} aria-controls="issued-policy-info-panel" aria-label={infoExpanded?"Collapse Activity Status and Remarks":"Expand Activity Status and Remarks"} onClick={(event)=>{event.stopPropagation();setInfoExpanded(current=>!current);}}><ChevronDown className={`h-4 w-4 transition-transform ${infoExpanded?"rotate-180":""}`} aria-hidden="true"/></button>
       </div>
       {infoExpanded?<div id="issued-policy-info-panel" role="region" aria-label={infoTab==="activity"?"Activity Status":"Remarks"} className="border-t border-[#E6EBF1] p-3">{infoTab==="activity"?<StandardActivityStatusCard items={activityItems} emptyText="Activity not recorded" embedded/>:<div className="rounded-xl border border-[#DDE4EE] bg-[#FBFCFE] p-4"><p className="whitespace-pre-wrap break-words text-[11px] leading-5 text-[#17365D]">{savedRemarks.trim()||"No remarks added yet."}</p></div>}</div>:null}
     </div>
@@ -350,7 +359,7 @@ function ModalSelect({label,value,onChange,options}:{label:string;value:string;o
 function CalculatedField({label,value,negative=false}:{label:string;value:string;negative?:boolean}){return <div><label className={labelClass}>{label}</label><div className={`grid h-10 w-full items-center rounded-xl border border-[#D8DEE9] bg-[#F8FAFC] px-3 text-[11px] font-semibold ${negative?"text-red-600":"text-[#17203A]"}`}>{value}</div></div>}
 function commercialNumeric(value:string){const cleaned=value.replace(/[^0-9.]/g,"");const [whole,...rest]=cleaned.split(".");return rest.length?`${whole}.${rest.join("").slice(0,2)}`:whole}
 function moneyPrecise(value:number){return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number.isFinite(value)?value:0)}
-function Section({number,title,children}:{number:string;title:string;children:React.ReactNode}){return <section className="overflow-hidden rounded-xl border border-[#D9E2F0] bg-white shadow-sm"><div className="flex items-center gap-2.5 border-b border-[#E5ECF5] px-3 py-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365D] text-[10px] font-bold text-white">{number}</span><h2 className="text-[12px] font-semibold text-[#17365D]">{title}</h2></div><div className="grid gap-2.5 p-3 md:grid-cols-2 xl:grid-cols-4">{children}</div></section>}
+function Section({number,title,children}:{number:string;title:string;children:React.ReactNode}){return <section className="overflow-hidden rounded-xl border border-[#D9E2F0] bg-white shadow-sm"><div className="flex items-center gap-2.5 border-b border-[#E5ECF5] px-3 py-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#17365D] text-[10px] font-bold text-white">{number}</span><h2 className="text-[12px] font-semibold text-[#17365D]">{title}</h2></div><div className="grid gap-2.5 p-3 md:grid-cols-2 xl:grid-cols-5">{children}</div></section>}
 function Field({label,value,onChange,type="text",disabled=false,required=false}:{label:string;value:string;onChange?:(v:string)=>void;type?:string;disabled?:boolean;required?:boolean}){return <div><label className={labelClass}>{label}{required?<Req/>:null}</label><input type={type} className={inputClass} value={value} onChange={(e)=>onChange?.(e.target.value)} disabled={disabled}/></div>}
 function Select({label,value,onChange,options,optional=false}:{label:string;value:string;onChange:(v:string)=>void;options:string[];optional?:boolean}){return <div><label className={labelClass}>{label}{optional?null:<Req/>}</label><select className={inputClass} value={value} onChange={(e)=>onChange(e.target.value)}>{optional?<option value="">Select term</option>:null}{options.map((o)=><option key={o} value={o}>{o}</option>)}</select></div>}
 function Meta({label,value}:{label:string;value:string}){return <span className="mt-1.5 text-[10px] font-semibold text-[#244C73]"><span className="mr-1 text-[8px] uppercase text-[#7A8799]">{label}</span>{value}</span>}
