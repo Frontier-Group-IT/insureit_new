@@ -287,7 +287,7 @@ for(const mutation of [
 const rejectedTa21Car=copy(ta21Pdf);
 rejectedTa21Car.parser_id="tata_aig_private_car_bundled_n8n_native_pdf";
 rejectedTa21Car.fields.find(f=>f.key==="vehicle_class").value="PCP";
-invalid(rejectedTa21Car,()=>{},"n8n_premium_reconciliation_failed");
+invalid(rejectedTa21Car,()=>{},"n8n_tata_aig_vehicle_or_policy_invalid");
 
 const eligibility=fs.readFileSync(fileURLToPath(new URL("../lib/policy-intake-n8n-layout-eligibility.ts",import.meta.url)),"utf8");
 const bridge=fs.readFileSync(fileURLToPath(new URL("../lib/policy-intake-n8n-bridge.ts",import.meta.url)),"utf8");
