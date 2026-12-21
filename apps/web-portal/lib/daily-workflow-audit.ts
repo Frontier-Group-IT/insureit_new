@@ -17,6 +17,7 @@ const ALLOWED = {
     "life_health_case_edited",
     "life_health_case_remark_added",
     "life_health_case_rejected",
+    "issued_life_policy_rejected",
   ]),
 } as const;
 

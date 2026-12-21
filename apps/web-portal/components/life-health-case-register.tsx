@@ -51,9 +51,9 @@ export function LifeHealthCaseRegister({
 
   const filteredRows = useMemo(() => {
     // Search all authorized cases regardless of the active status tab.
-    if (!normalizedQuery) return rows.filter((row) => statusFilter === "all" || (statusFilter === "issued" ? Boolean(row.finalPolicyId) : statusFilter === "rejected" ? row.status === "rejected" && !row.finalPolicyId : !row.finalPolicyId && row.status !== "rejected"));
+    if (!normalizedQuery) return rows.filter((row) => statusFilter === "all" || (statusFilter === "issued" ? Boolean(row.finalPolicyId) && row.status !== "rejected" : statusFilter === "rejected" ? row.status === "rejected" : !row.finalPolicyId && row.status !== "rejected"));
     return rows.filter((row) => {
-      const status = row.finalPolicyId ? "issued" : row.status === "rejected" ? "rejected" : "awaiting policy";
+      const status = row.status === "rejected" ? "rejected" : row.finalPolicyId ? "issued" : "awaiting policy";
       const searchable = [
         row.caseNumber,
         row.businessLine,
@@ -158,13 +158,13 @@ export function LifeHealthCaseRegister({
                 </td>
                 <td className="px-3 py-3 text-center font-semibold">₹{Number(row.premiumAmount || 0).toLocaleString("en-IN")}</td>
                 <td className="whitespace-nowrap px-3 py-3">
-                  <span data-register-status={row.finalPolicyId ? "green" : row.status === "rejected" ? "red" : "amber"} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${motion.statusPill} ${row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : row.status === "rejected" ? "bg-red-50 text-red-700" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
+                  <span data-register-status={row.status === "rejected" ? "red" : row.finalPolicyId ? "green" : "amber"} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[8px] font-bold ${motion.statusPill} ${row.status === "rejected" ? "bg-red-50 text-red-700" : row.finalPolicyId ? "bg-[#EAF7F2] text-[#18794E]" : "bg-[#FFF3CD] text-[#A96A00]"}`}>
                     <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse motion-reduce:animate-none" />
-                    {row.finalPolicyId ? "Issued" : row.status === "rejected" ? "Rejected" : "Awaiting policy"}
+                    {row.status === "rejected" ? "Rejected" : row.finalPolicyId ? "Issued" : "Awaiting policy"}
                   </span>
                 </td>
                 <td className="whitespace-nowrap px-3 py-3 text-center">
-                  {row.finalPolicyId ? (
+                  {row.finalPolicyId && row.status !== "rejected" ? (
                     row.readOnly ? <Link href={`/policies/${encodeURIComponent(row.finalPolicyId)}`} className="inline-flex rounded-lg border border-[#CAD7E7] px-2.5 py-1.5 font-bold text-[#315B9A]">View policy</Link> : <LifeHealthIssuedPolicyButton policyId={row.finalPolicyId} />
                   ) : (
                     <Link href={`/policies/life-health-cases/${row.id}`} className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[#CAD7E7] bg-white px-2.5 py-1.5 text-[8.5px] font-bold text-[#315B9A]">
