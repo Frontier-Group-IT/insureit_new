@@ -127,6 +127,14 @@ export function acceptGoDigitNewJcbExtraction(
  const cpaField=by.get("cpa_premium");
  const ownerDriver=p.ownerDriverCpa,basicTp=p.basicThirdPartyLiability,
    paidDriver=p.paidDriverLiability;
+ // Some original Digit JCB schedules separately charge a paid cleaner,
+ // in addition to the paid driver and owner-driver PA. Never relabel the
+ // cleaner fee as driver liability or omit it from TP reconciliation.
+ const hasPaidCleaner=Object.prototype.hasOwnProperty.call(p,"paidCleanerLiability");
+ const paidCleaner=hasPaidCleaner?p.paidCleanerLiability:0;
+ const verifiedPaidCleaner=!hasPaidCleaner||(money(paidCleaner)
+   &&Number(paidCleaner)>0
+   &&p.paidCleanerSource==="Digit PDF Legal Liability to Paid Cleaner (Persons:1) (printed)");
  // A strictly source-proven ZERO-ADDITIONAL-TP variant exists for NEW JCB
  // schedules where the document prints PA ' -- ', Basic TP equals Total TP,
  // and no separate paid-driver amount is present. A missing liability line
@@ -139,7 +147,8 @@ export function acceptGoDigitNewJcbExtraction(
    &&money(basicTp) &&Math.round((basicTp as number)*100)===Math.round(tp*100);
  const standardTpPremium=money(ownerDriver)&&money(basicTp)&&money(paidDriver)
    &&(ownerDriver as number)>0 &&(ownerDriver as number)<=tp
-   &&Math.round(((basicTp as number)+(paidDriver as number)+(ownerDriver as number))*100)===Math.round(tp*100)
+   &&verifiedPaidCleaner
+   &&Math.round(((basicTp as number)+(paidDriver as number)+(ownerDriver as number)+Number(paidCleaner))*100)===Math.round(tp*100)
    &&p.tpZeroSurchargeBasis===undefined;
  if(cpaField?.evidence!=="Digit PDF PA cover for Owner-Driver (printed)"
     ||!money(ownerDriver)||!money(basicTp)
