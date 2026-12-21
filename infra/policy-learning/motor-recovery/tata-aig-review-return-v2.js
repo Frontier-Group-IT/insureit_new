@@ -73,8 +73,8 @@ add('cpa_end_date',f.cpa_end_date,'Owner driver PA end');
 add('od_premium',money(f.od_premium),'Own damage after NCB');
 const saod = r.parser_id === 'tata_aig_private_car_saod_n8n_native_pdf';
 add('add_on_premium',money(Number(f.addon_premium||0)+(saod?Number(p.roadside_assistance||0):0)),'OD add-ons and SAOD extras');
-const legal=Number(p.paid_driver_liability||0), passenger=Number(p.unnamed_passenger_pa||0),rsa=Number(p.roadside_assistance||0),propertyDamage=Number(p.additional_tp_property_damage||0);
-add('tp_premium',money(Number(p.basic_tp||0)+Number(p.cng_kit_tp||0)+legal+passenger+propertyDamage+(saod?0:rsa)),'TP and non-owner liability');
+const legal=Number(p.paid_driver_liability||0), passenger=Number(p.unnamed_passenger_pa||0),rsa=Number(p.roadside_assistance||0),propertyDamage=Number(p.additional_tp_property_damage||0),ownerPaExtension=Number(p.additional_owner_driver_pa||0);
+add('tp_premium',money(Number(p.basic_tp||0)+Number(p.cng_kit_tp||0)+legal+passenger+propertyDamage+ownerPaExtension+(saod?0:rsa)),'TP and non-owner liability');
 add('cpa_premium',money(p.owner_driver_cpa||0),'Owner-driver CPA only');
 add('cpa_opted',Number(p.owner_driver_cpa||0)>0?'Yes':'No','Owner-driver CPA opted');
 const premium_components = {
@@ -86,7 +86,7 @@ const premium_components = {
  od_addons:p.addons.map(a=>({name:a.name,amount:a.amount,code:a.code})),
  addon_subtotal:p.addon_total, basic_tp_premium:p.basic_tp,
  owner_driver_cpa:p.owner_driver_cpa, paid_driver_liability:legal,
- additional_tp_property_damage:propertyDamage,
+ additional_tp_property_damage:propertyDamage,additional_owner_driver_pa:ownerPaExtension,
  passenger_pa:passenger,roadside_assistance:rsa,
  total_liability_premium:p.total_liability,
  printed_net_premium:p.printed_net,component_net_premium:p.component_net,
