@@ -5,7 +5,7 @@ export type CaseRemarkEntry = { message: string; timestamp: string | null };
 export function splitCaseRemarkHistory(value: string): CaseRemarkEntry[] {
   const text = value.trim();
   if (!text) return [];
-  const marker = /(?:^|\r?\n\r?\n)\[(\d{1,2}\s+[A-Za-z]{3}\s+\d{4},\s*\d{1,2}:\d{2}\s*(?:am|pm))\][ \t]*/gi;
+  const marker = /(?:^|\r?\n\r?\n)\[(\d{1,2}\s+[A-Za-z]{3}\s+\d{4},?\s+\d{1,2}:\d{2}\s*(?:am|pm))\][ \t]*/gi;
   const matches = Array.from(text.matchAll(marker));
   if (!matches.length) return [{ message: text, timestamp: null }];
   const entries: CaseRemarkEntry[] = [];
