@@ -417,6 +417,12 @@ async function preparePolicyIntakeHandoffInternal(
       warnings:verified.warnings,fields:verified.fields,
       commercialPremium:verified.commercialPremium,
     });
+    const uiicPcvReview=assessUiicPcvDirectConversion({
+      parserId:verified.parserId,checksPassed:verified.checksPassed,
+      warnings:verified.warnings,fields:verified.fields,
+      commercialPremium:verified.commercialPremium,
+      candidateCanonicalPremium:verified.candidateCanonicalPremium,
+    });
     const uiicPrivateCarReview=assessUiicPrivateCarDirectConversion({
       parserId:verified.parserId,checksPassed:verified.checksPassed,
       warnings:verified.warnings,fields:verified.fields,
