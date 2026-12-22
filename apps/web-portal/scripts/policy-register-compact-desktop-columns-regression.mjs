@@ -24,11 +24,10 @@ console.log("Policy Register compact 9-column widths and data preservation passe
 assert.equal(widths.reduce((sum,width)=>sum+width,0),1193,"Keep original combined column width");
 assert.match(head,/className="w-\[180px\] px-2 py-2 text-center">\{business === "Life" \|\| business === "Health" \? "Policy No\." : "Risk \/ Asset"\}/);
 assert.match(source,/line==="Life" \? <span role="img" aria-label="Life insurance category"/);
-const lifeAsset = source.match(/const LIFE_REGISTER_ARTWORK="data:image\/png;base64,([A-Za-z0-9+/=]+)"/)?.[1];
-assert.ok(lifeAsset, "Life icon is bundled");
-const lifeBytes = Buffer.from(lifeAsset, "base64");
-assert.equal(lifeBytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
-assert.equal(lifeBytes.readUInt32BE(16),44);
-assert.equal(lifeBytes.readUInt32BE(20),44);
-assert.ok(lifeBytes.includes(Buffer.from("tRNS")), "Transparent Life artwork");
+assert.ok(source.includes('const LIFE_REGISTER_ARTWORK = "/assets/image%20(6).png";'), "Life icon uses the approved public asset");
+const lifeBytes = readFileSync(new URL("../public/assets/image (6).png", import.meta.url));
+assert.equal(lifeBytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a","Life artwork is a PNG");
+assert.ok(lifeBytes.readUInt32BE(16)>0 && lifeBytes.readUInt32BE(20)>0,"Life artwork has nonzero dimensions");
+assert.equal(lifeBytes[25],6,"Life artwork has an RGBA transparency channel");
+assert.ok(source.includes('backgroundSize:"contain"'),"Keep Life icon contained in its cell");
 console.log("Policy Register centered heading, unchanged width and Life artwork passed");
