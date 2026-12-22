@@ -18,7 +18,7 @@ const date=(s:string)=>/^\d{4}-\d\d-\d\d$/.test(s)
 export function certifyUiicPcvPremiumSource(p:Printed, fields:readonly Field[]):Canonical {
  const all=[p.od,p.tp,p.net,p.gst,p.gross,p.cpa,p.odBasic,p.odAddOnSubtotal,
  p.odTyreCover,p.odNilDep,p.tpBasic,p.paidDriver,p.passengerLiability,p.stampDuty];
- if(!all.every(money)||!(p.od>0&&p.tp>0&&p.cpa!>0)
+ if(!all.every(money)||!(p.od>0&&p.tp>0&&(p.cpa??0)>0)
    ||p.stampDuty!==1
    ||Math.abs(cents(p.odTyreCover!+p.odNilDep!)-cents(p.odAddOnSubtotal!))>1
    ||Math.abs(p.odBasic!+p.odAddOnSubtotal!-p.od)>.5
