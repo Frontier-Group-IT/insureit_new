@@ -65,8 +65,12 @@ function digit(t){
    :/\b3\s*DX\s*2WD\s*\/\s*BACKHOE\s+LOADER\b/i.test(section)
      ?'3 DX 2WD / BACKHOE LOADER'
      :/\b3\s*DX\s*PLUS\s*CEV\s*V\s*\/\s*BACKHOE\s+LOADER\b/i.test(section)
-       ?'3 DX PLUS CEV V / BACKHOE LOADER':null;
- const engine=grab(t,/Engine No\.\s*(H\d{8})/i)||grab(section,/\b(H\d{8})\b/i);
+       ?'3 DX PLUS CEV V / BACKHOE LOADER'
+      :/\b3\s*DX\s*CEV\s*V\s*\/\s*BACKHOE\s+LOADER\b/i.test(section)
+        ?'3 DX CEV V / BACKHOE LOADER':null;
+ // Source-printed engine variant HO + seven digits; keep H + eight digits.
+ // Match the letter O literally; do not substitute zero for O.
+ const engine=grab(t,/Engine No\.\s*(H(?:\d{8}|O\d{7}))\b/i)||grab(section,/\b(H(?:\d{8}|O\d{7}))\b/i);
 // Native PDF reading order places the chassis BEFORE its heading.
  // RAJ and HAR are separate printed JCB 3DX chassis prefix variants.
  // The unlabeled-order fallback must be unambiguous in the vehicle block.
@@ -127,7 +131,7 @@ function digit(t){
    ?regYearCandidates[0]:null;
  const base={policy_number:id,insured_name:name,policy_product:'Digit Commercial Vehicle Insurance',policy_start_date:start,policy_end_date:end,policy_issuance_date:issue,third_party_start_date:start,third_party_end_date:end,vehicle_registration_number:reg,vehicle_registration_status:plate(reg)?'registered':'registration_pending',vehicle_make:make,vehicle_model:model,vehicle_class:'Commercial Vehicle - Miscellaneous Class D',vehicle_fuel_type:grab(section,/Fuel Type\s*(Diesel|Petrol|CNG|Electric)/i)||(/\bDiesel\b/i.test(section)?'Diesel':null),vehicle_chassis_number:chassis,vehicle_engine_number:engine,vehicle_capacity:digitCapacity,vehicle_rto_name:digitRtoCity,vehicle_rto_state:digitRtoState,vehicle_manufacturing_year:digitManufacturingYear,vehicle_registration_year:regYear,idv};
  const originalNewJcb=newPrinted&&make==='JCB'
-   &&['3 DX PLUS CEV V / BACKHOE LOADER','3 DX ECO XPERT / BACKHOE LOADER'].includes(model)
+   &&['3 DX PLUS CEV V / BACKHOE LOADER','3 DX ECO XPERT / BACKHOE LOADER','3 DX CEV V / BACKHOE LOADER'].includes(model)
    &&/YOUR VEHICLE DETAILS[\s\S]{0,300}?Make\s*\nModel\/Vehicle Variant\s*\n\(Sub-Type\)\s*\nEngine No\.\s*\nFuel Type\s*\nGoods Type\s*\nJCB/i.test(t);
  // Source-only exception for a printed NEW JCB: no charged CPA, Basic TP
  // equals the separately reconciled Total TP, and no paid-driver or other

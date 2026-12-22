@@ -65,6 +65,35 @@ for(const change of [
  p=>p.premium_components.net=12667.03,
  p=>p.auto_finalize_allowed=true,
  ]){const bad=clone(payload);change(bad);assert.throws(()=>admit(bad),"Tampered source evidence must fail closed");}
+// Verified printed Go Digit JCB 3 DX CEV V / BACKHOE LOADER:
+// HO-prefixed engine numbers must remain literal; no CPA/TP shortcuts.
+const cev=clone(payload);
+cev.fields.find(f=>f.key==="policy_number").value="D316486361";
+cev.fields.find(f=>f.key==="vehicle_model").value="3 DX CEV V / BACKHOE LOADER";
+cev.fields.find(f=>f.key==="vehicle_chassis_number").value="HAR3DXSRCO3725333";
+cev.fields.find(f=>f.key==="vehicle_engine_number").value="HO0553831";
+cev.fields.find(f=>f.key==="idv").value="3562500";
+cev.fields.find(f=>f.key==="od_premium").value="4992.4";
+cev.premium_components={od:4992.4,tp:7647,net:12639.4,gst:2275.09,gross:14914.49,
+ ownerDriverCpa:330,basicThirdPartyLiability:7267,paidDriverLiability:50};
+const cevAccepted=admit(cev);
+assert.equal(cevAccepted.candidateCanonicalPremium.tp,"7317");
+assert.equal(assessGoDigitNewJcbDirectConversion({
+ parserId:cevAccepted.parserId,checksPassed:18,warnings:[],fields:cevAccepted.fields,
+ commercialPremium:cevAccepted.premium,candidateCanonicalPremium:cevAccepted.candidateCanonicalPremium,
+}).eligible,true);
+for(const badChange of [
+ q=>q.fields.find(f=>f.key==="vehicle_model").value="3 DX CEV UNKNOWN / BACKHOE LOADER",
+ q=>q.fields.find(f=>f.key==="vehicle_engine_number").value="HO05538X1",
+ q=>q.premium_components.paidDriverLiability=0,
+ q=>q.premium_components.gross=14915.49,
+ q=>q.fields.find(f=>f.key==="vehicle_registration_number").value="NEW123",
+]){const invalidCev=clone(cev);badChange(invalidCev);if(badChange.toString().includes("vehicle_engine_number")){
+ // Parser-level engine provenance is checked separately against native PDF; bridge
+ // receives source-validated values and does not infer engine patterns.
+ continue;
+}assert.throws(()=>admit(invalidCev));}
+
 // Source replay of the other original Go Digit NEW backhoe product family:
 // 3 DX ECO XPERT, independent insurer printed premium values.
 const eco=clone(payload);
