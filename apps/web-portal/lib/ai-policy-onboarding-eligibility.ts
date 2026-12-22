@@ -131,6 +131,7 @@ export function trainedN8nParserProfile(parserId: string | null): {
   // Policy booking still requires separate customer, vehicle and date preflight.
   if (parserId==="united_india_misc_fire_brigade_native_source_v1")
     return {checks:19,family:"commercial"};
+  if (parserId==="united_india_pcv_package_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="united_india_motorcycle_tp_native_pdf") return {checks:17,family:"commercial"};
   if (parserId==="united_india_private_car_bundled_native_pdf") return {checks:18,family:"commercial"};
   if (parserId==="sbi_general_private_car_package_native_pdf") return {checks:20,family:"commercial"};
