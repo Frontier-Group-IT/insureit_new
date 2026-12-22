@@ -10,6 +10,7 @@ import { assessHeldInsurerCandidate, recognizeHeldInsurerLayout } from "@/lib/po
 import { assessUiicMiscSpecialSource, classifyUiicMiscFireCanonicalHold, extractUiicFireVerifiedSource } from "@/lib/policy-uiic-misc-special-source-candidate.mjs";
 import { verifyOrientalCmsSigningDate, type OrientalSignedIssuanceEvidence } from "@/lib/policy-oriental-cms-issuance";
 import { acceptGoDigitNewJcbExtraction } from "@/lib/policy-digit-new-jcb-extraction";
+import { certifyUiicPcvPremiumSource } from "@/lib/policy-uiic-pcv-source";
 import { niaIntraModelVariantConflict } from "@/lib/policy-nia-intra-source-conflict";
 import { assessNationalGcvRecordSource } from "@/lib/policy-national-gcv-record-source";
 import { normalizeNationalGcvLeadingDot } from "@/lib/policy-national-gcv-insured-name";
@@ -17,7 +18,7 @@ import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-n
 import { certifyNiaRajasthanRtoOnlyPrefix, NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE } from "@/lib/policy-nia-rajasthan-rto-source.mjs";
 import {certifyMagmaHondaWaiverSource} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 
-type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
+type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_pcv_package_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf" | "royal_sundaram_private_car_package_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
@@ -34,7 +35,7 @@ export type NonTataCommercialRead = {
   fields: OcrField[];
   warnings: string[];
   checksPassed: number;
-  premium: { od: number; tp: number; net: number; gst: number; gross: number; cpa?: number; addOn?: number; odBasic?: number; ncbPercent?: number; ncbDiscount?: number; odBasicAfterNcb?: number; cgst?:number; sgst?:number; taxRegime?:string };
+  premium: { od: number; tp: number; net: number; gst: number; gross: number; cpa?: number; addOn?: number; odBasic?: number; ncbPercent?: number; ncbDiscount?: number; odBasicAfterNcb?: number; cgst?:number; sgst?:number; taxRegime?:string; odAddOnSubtotal?:number; odTyreCover?:number; odNilDep?:number; tpBasic?:number; paidDriver?:number; passengerLiability?:number; stampDuty?:number };
   candidateCanonicalPremium?: {od:string;tp:string;addOnPremium:string;cpa:string;cpaOpted:"Yes"|"No"};
 };
 // Use the SAME approved self-hosted webhook as the production ICICI/Tata bridge.
@@ -70,6 +71,7 @@ const REQUIRED_EXTRA: Record<ExistingInsurer, string[]> = {
   iffco_tokio_cv_native_pdf: ["iffco_layout", "printed_tax_table", "invoice_taxable_matches", "invoice_gross_matches"],
   go_digit_cv_native_pdf: ["digit_layout", "registered_plate", "od_basic_ncb", "tp_itemization"],
   united_india_gcv_native_pdf: ["uiic_layout", "igst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
+  united_india_pcv_package_native_pdf: ["pcv_layout","policy_certificate_match","premium_itemization_reconciled","single_igst_stamp_evidenced"],
   united_india_gcv_punjab_split_gst_native_pdf: ["uiic_layout", "split_cgst_sgst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
   united_india_gcv_haryana_mahindra_split_gst_native_pdf: ["uiic_layout", "split_cgst_sgst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
   united_india_private_car_package_native_pdf: ["uiic_private_car_layout", "igst_18_printed", "cpa_disposition_verified", "ncb_premium_reconciled"],
@@ -115,6 +117,10 @@ function insurerForText(head: string): Insurer | null {
   if (/National Insurance Co(?:mpany)?\.?\s*(?:Ltd\.?|Limited)/i.test(normalized)
       && /Policy Schedule-Motor\s*-\s*Goods Carrying Vehicle\s*-\s*Package/i.test(normalized))
     matches.push("national_gcv_package_native_pdf");
+  if (/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer)
+      && /PCV 4 WHEELER EXCEEDING 6 or 3 WHEELER EXCEEDING 18 PACKAGE/i.test(product)
+      && /IRDAN545RP0048V02199900/i.test(product))
+    matches.push("united_india_pcv_package_native_pdf");
   if (/UNITED INDIA INSURANCE COMPANY LIMITED/i.test(issuer) && /GCV PUBLIC CARRIER/i.test(product)){
     // Exact source-certified Punjab/BharatBenz four-component split tax.
     // Keep existing IGST-based UIIC classifications untouched.
@@ -863,7 +869,7 @@ function validate(payload: unknown, insurer: Insurer,
   const isIffcoNewVehicle = insurer === "iffco_tokio_cv_native_pdf"
     && /^MP\/NEW\/\d{3,6}$/i.test(printedPlate)
     && byKey.get("vehicle_registration_status") === "registration_pending";
-  const isUnitedNewVehicle = insurer === "united_india_gcv_native_pdf"
+  const isUnitedNewVehicle = ["united_india_gcv_native_pdf","united_india_pcv_package_native_pdf"].includes(insurer)
     && printedPlate === "NEW"
     && byKey.get("vehicle_registration_status") === "registration_pending";
   if (isNewIndiaUnregistered || isIffcoNewVehicle || isUnitedNewVehicle) {
@@ -908,6 +914,9 @@ function validate(payload: unknown, insurer: Insurer,
     return w;
   });
 
+  const uiicPcv=insurer==="united_india_pcv_package_native_pdf"
+    ?certifyUiicPcvPremiumSource(premium as Parameters<typeof certifyUiicPcvPremiumSource>[0],fields)
+    :undefined;
   return {
     parserId: insurer, parserVersion: "non-tata-cv-v2",
     // IFFCO MP/NEW is a PDF-printed *internal reference*, not an RTO plate.
@@ -923,7 +932,16 @@ function validate(payload: unknown, insurer: Insurer,
       insurer),
     warnings,
     checksPassed: expected.filter((key) => checks[key] === true).length,
-    premium: { od, tp, net, gst, gross },
+    premium: { od, tp, net, gst, gross,
+      ...(uiicPcv?{
+        cpa:premium.cpa as number,odBasic:premium.odBasic as number,
+        odAddOnSubtotal:premium.odAddOnSubtotal as number,
+        odTyreCover:premium.odTyreCover as number,odNilDep:premium.odNilDep as number,
+        tpBasic:premium.tpBasic as number,paidDriver:premium.paidDriver as number,
+        passengerLiability:premium.passengerLiability as number,
+        stampDuty:premium.stampDuty as number,
+      }:{}) },
+    ...(uiicPcv?{candidateCanonicalPremium:uiicPcv}:{}),
   };
 }
 

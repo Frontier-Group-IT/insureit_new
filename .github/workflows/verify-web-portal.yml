@@ -72,6 +72,8 @@ jobs:
         run: node lib/policy-canonical-booking-reason.test.mjs
       - name: Non-Tata normal Read and registered/unregistered review regression
         run: node scripts/non-tata-normal-read-regression.mjs
+      - name: UIIC PCV original source and canonical premium safety regression
+        run: node --experimental-strip-types scripts/uiic-pcv-source-regression.mjs
       - name: Go Digit NEW JCB printed CPA, registration and canonical split regression
         run: node --experimental-strip-types scripts/go-digit-new-jcb-cpa-regression.mjs
       - name: Customer Vehicles save success dialog regression

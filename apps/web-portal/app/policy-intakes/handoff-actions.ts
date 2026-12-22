@@ -4,6 +4,7 @@ import type { PolicyIntakeOcrField } from "@/app/policy-intakes/ocr-actions";
 import { loadPolicyIntakeDuplicateMatches } from "@/lib/policy-intake-duplicate";
 import { buildPolicyOcrOnboardingUpdate } from "@/lib/policy-ocr-onboarding-apply";
 import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-direct-eligibility";
+import { assessUiicPcvDirectConversion } from "@/lib/policy-uiic-pcv-source";
 import { certifiedDigitNewJcbProduct } from "@/lib/policy-digit-new-jcb-package-handoff.mjs";
 import { selectPolicyIntakeCustomerMatch, type PolicyIntakeCustomerIdentityCandidate } from "@/lib/policy-intake-customer-match";
 import { requirePolicyIntakeFinalizer, requirePolicyIntakeReviewer } from "@/lib/policy-intake-server";
@@ -421,6 +422,12 @@ async function preparePolicyIntakeHandoffInternal(
       warnings:verified.warnings,fields:verified.fields,
       commercialPremium:verified.commercialPremium,
     });
+    const uiicPcvReview=assessUiicPcvDirectConversion({
+      parserId:verified.parserId,checksPassed:verified.checksPassed,
+      warnings:verified.warnings,fields:verified.fields,
+      commercialPremium:verified.commercialPremium,
+      candidateCanonicalPremium:verified.candidateCanonicalPremium,
+    });
     const uiicReview=assessUiicGcvDirectConversion({
       parserId:verified.parserId,checksPassed:verified.checksPassed,
       warnings:verified.warnings,fields:verified.fields,
@@ -515,7 +522,7 @@ async function preparePolicyIntakeHandoffInternal(
       &&Boolean(verified.candidateCanonicalPremium)
       &&policyDateDecision(verified.fields.find(field=>field.key==="policy_issuance_date")?.value??"")==="allowed";
     const eligibleForVerifiedConversion=verifiedIcici3005||tata18Ready||verifiedTataTp||autoEligibleGoDigit||certifiedDigitNew||nationalGcvRecordReady||iffcoReview.eligible
-      ||standardReview.eligible||niaReview.eligible||niaAdditionalReview.eligible||uiicReview.eligible||uiicPrivateCarReview.eligible||productVariantReview.eligible
+      ||standardReview.eligible||niaReview.eligible||niaAdditionalReview.eligible||uiicReview.eligible||uiicPcvReview.eligible||uiicPrivateCarReview.eligible||productVariantReview.eligible
       ||heldReady;
     const specificMissingYear=goDigit&&missingGoDigit.includes("vehicle_manufacturing_year");
     const{error}=await admin.from("policy_intake_ai_processing_queue").update({
@@ -536,6 +543,7 @@ async function preparePolicyIntakeHandoffInternal(
                   verified.fields.find(f=>f.key==="vehicle_model")?.value??"")
                  ?niaAdditionalReview.reason:niaReview.reason)
           :["united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf"].includes(verified.parserId)?uiicReview.reason
+          :verified.parserId==="united_india_pcv_package_native_pdf"?uiicPcvReview.reason
           :verified.parserId==="united_india_private_car_package_native_pdf"?uiicPrivateCarReview.reason
           :PRODUCT_VARIANT_PARSERS.has(verified.parserId)?productVariantReview.reason
            :["magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",

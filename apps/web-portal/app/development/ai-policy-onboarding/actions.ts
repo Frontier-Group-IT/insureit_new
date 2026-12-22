@@ -14,6 +14,7 @@ import { loadPolicyIntakeDuplicateMatches, type PolicyIntakeDuplicateCandidate }
 import { buildPolicyOcrOnboardingUpdate, normalizeVerifiedMotorPowerKw } from "@/lib/policy-ocr-onboarding-apply";
 import { policyDateDecision } from "@/lib/policy-date-rule";
 import { assessGoDigitNewJcbDirectConversion } from "@/lib/policy-digit-new-jcb-direct-eligibility";
+import { assessUiicPcvDirectConversion } from "@/lib/policy-uiic-pcv-source";
 import { mapVerifiedGoDigitCommercialPremium, mapVerifiedIffcoCommercialPremium, mapVerifiedNiaCommercialPremium, mapVerifiedUiicGcvCommercialPremium, mapVerifiedN8nMotorPremium, verifiedCpaSelectionMatches } from "@/lib/policy-n8n-onboarding-premium";
 import { assessProductVariantDirectConversion, mapVerifiedProductVariantPremium, PRODUCT_VARIANT_PARSERS } from "@/lib/policy-product-variant-direct-eligibility";
 import { assessIffcoAutoOnboarding } from "@/lib/policy-iffco-auto-eligibility";
@@ -798,6 +799,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
   const nia=extracted.preview.parserId==="new_india_cv_native_pdf";
   const uiic=["united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf"].includes(extracted.preview.parserId);
   const uiicPrivateCar=extracted.preview.parserId==="united_india_private_car_package_native_pdf";
+  const uiicPcv=extracted.preview.parserId==="united_india_pcv_package_native_pdf";
   const productVariant=PRODUCT_VARIANT_PARSERS.has(extracted.preview.parserId);
   const heldCandidate=process.env.INSUREIT_ENABLE_HELD_INSURER_CANDIDATES==="1"
     &&heldParserIds.has(extracted.preview.parserId)
@@ -876,6 +878,17 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
         return fail("New India CPA","Owner-driver CPA must be independently printed and verified.");
       try{verifiedMoney=mapVerifiedNiaCommercialPremium(commercial,Number(cpaFields[0].value));}
       catch{return fail("New India premium","Printed basic TP, CPA, paid-driver LL, mixed GST, net or gross is inconsistent.");}
+    }else if(uiicPcv){
+      const assessment=assessUiicPcvDirectConversion({
+        parserId:extracted.preview.parserId,checksPassed:extracted.preview.checksPassed,
+        warnings:extracted.preview.warnings,fields:extracted.preview.fields,
+        commercialPremium:commercial,candidateCanonicalPremium:extracted.preview.candidateCanonicalPremium,
+      });
+      if(!assessment.eligible)return fail("United India PCV evidence",
+        "This Passenger Carrying Vehicle policy is not source-certified: "+assessment.reason);
+      const candidate=extracted.preview.candidateCanonicalPremium;
+      if(!candidate)return fail("United India PCV premium","The source-certified CPA and add-on split is unavailable.");
+      verifiedMoney=candidate;
     }else if(uiicPrivateCar){
       const assessment=assessUiicPrivateCarDirectConversion({
         parserId:extracted.preview.parserId,checksPassed:extracted.preview.checksPassed,
@@ -970,7 +983,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     :heldCandidate
       ?pdfField("vehicle_class")==="Private Car"?"PCP"
         :pdfField("vehicle_class")==="Goods Carrying Vehicle"?"GCV":""
-      :uiicPrivateCar?"PCP":/Goods Carrying/i.test(pdfField("vehicle_class"))?"GCV":"MISD";
+      :uiicPcv?"PCV":uiicPrivateCar?"PCP":/Goods Carrying/i.test(pdfField("vehicle_class"))?"GCV":"MISD";
   const expectedCommercialProduct=productVariant
     ?variantParser==="go_digit_two_wheeler_od_native_pdf"?"SAOD"
       :["sbi_general_private_car_package_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(variantParser)?"Package"
