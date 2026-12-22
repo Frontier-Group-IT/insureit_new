@@ -159,13 +159,13 @@ export function resolveApprovedPolicyManufacturer(input: {
   const key = exactKey(raw);
   // Passenger-carrying *commercial* vehicles are not private passenger cars.
   const vehicleClass = input.vehicleClass.toUpperCase();
-  const segment = /\\b(PCV|GCV|GOODS CARRYING|PASSENGER CARRYING|TAXI|BUS|COMMERCIAL|SCHOOL VAN)\\b/.test(vehicleClass)
+  const segment = /\b(PCV|GCV|GOODS CARRYING|PASSENGER CARRYING|TAXI|BUS|COMMERCIAL|SCHOOL VAN)\b/.test(vehicleClass)
     ? "COMMERCIAL_VEHICLE"
-    : /\\b(TWO WHEELER|TWP|MOTORCYCLE|SCOOTER)\\b/.test(vehicleClass)
+    : /\b(TWO WHEELER|TWP|MOTORCYCLE|SCOOTER)\b/.test(vehicleClass)
       ? "TWO_WHEELER"
-      : /\\b(CONSTRUCTION|EXCAVATOR|BACKHOE|EARTHMOVING)\\b/.test(vehicleClass)
+      : /\b(CONSTRUCTION|EXCAVATOR|BACKHOE|EARTHMOVING)\b/.test(vehicleClass)
         ? "CONSTRUCTION_EQUIPMENT"
-        : /\\b(PRIVATE CAR|PASSENGER VEHICLE)\\b/.test(vehicleClass)
+        : /\b(PRIVATE CAR|PASSENGER VEHICLE)\b/.test(vehicleClass)
           ? "PASSENGER_VEHICLE" : null;
   const eligible = input.manufacturers.filter(m => m.is_active
     && (!segment || input.segments.some(s => s.manufacturer_id === m.id && s.segment_code === segment)));
