@@ -126,3 +126,53 @@
   .content { animation: referenceEnter 350ms ease-out both; }
 }
 @keyframes referenceEnter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Login screenshot fidelity: 1399x704 reference proportions. */
+.page { background-position: center center; }
+.header { min-height: 124px; padding: 25px clamp(28px,2.9vw,46px) 12px; align-items: flex-start; }
+.headerBenefits { display: flex; align-items: center; gap: 0; margin-top: 9px; }
+.headerBenefit { display: flex; align-items: center; gap: 10px; padding: 0 23px; min-height: 37px; border-left: 1px solid #d5e1eb; font-size: 12px; font-weight: 500; line-height: 1.2; color: #15283d; }
+.headerBenefit:first-child { border-left: 0; }
+.headerBenefit svg { width: 24px; height: 24px; color: #41566c; stroke-width: 1.8; flex-shrink: 0; }
+.content { grid-template-columns: minmax(0,1fr) minmax(365px,400px); gap: 18px; padding: 0 clamp(28px,3.5vw,52px) 6.1vh 0; align-items: start; }
+.copy { top: 5.3%; left: clamp(28px,2.9vw,46px); }
+.headline { font-size: clamp(20px,1.55vw,26px); font-weight: 600; letter-spacing: -.035em; }
+.description { font-size: clamp(11px,.9vw,14px); font-weight: 400; margin-top: 10px; }
+.artwork { width: 100%; left: 0; bottom: 0; }
+.category { font-size: clamp(10px,.88vw,13px); gap: 1px; }
+.category svg { width: clamp(19px,1.8vw,27px); height: clamp(19px,1.8vw,27px); }
+.life { left: 37%; top: 26%; }
+.health { left: 67%; top: 26%; }
+.motor { left: 31%; top: 48%; }
+.nonMotor { left: 70%; top: 48%; }
+.card { max-width: 400px; margin-top: 1.8vh; border: 0; border-radius: 24px; padding: clamp(24px,2.25vw,34px) clamp(24px,2.25vw,34px) 30px; background: rgba(255,255,255,.97); box-shadow: 0 18px 56px rgba(36,87,130,.10); }
+.cardLogo { margin-bottom: 24px; }
+.cardLogo img { width: 57px !important; height: 57px !important; }
+.cardLogo > div { gap: 12px; }
+.cardLogo > div > div { width: auto; }
+.cardLogo > div > div > div:first-child { font-size: 39px; }
+.cardLogo > div > div > div:last-child { font-size: 9px; margin-top: 5px; }
+.card h1 { font-size: clamp(20px,1.7vw,25px); font-weight: 700; text-align: left; letter-spacing: -.035em; }
+.subtitle { text-align: left; font-size: 12px; margin: 6px 0 19px; }
+.card input:not([type="checkbox"]) { height: 36px; border-radius: 7px; background-color: #eaf1fb; border: 1px solid #d2dce9; font-size: 12px; }
+.card input:focus-visible { outline: 2px solid #6257e9; outline-offset: 1px; }
+.card button[type="submit"] { min-height: 45px; border-radius: 9px; background: linear-gradient(105deg,#6a43e5,#497ce9); font-size: 15px; box-shadow: 0 8px 18px rgba(82,84,219,.19); }
+.card button[type="submit"]:hover { background: linear-gradient(105deg,#5832d2,#396cdd); }
+@media (min-width:1101px) and (max-height:780px) {
+ .header { min-height: 123px; padding-top: 23px; }
+ .card { margin-top: 0; padding-top: 26px; padding-bottom: 26px; }
+ .cardLogo { margin-bottom: 18px; }
+ .cardLogo img { max-height: 57px; }
+ .subtitle { margin-bottom: 15px; }
+ .copy { top: 4%; }
+}
+@media (min-width:1101px) and (max-width:1350px) {
+ .content { grid-template-columns: minmax(0,1fr) 365px; }
+ .artwork { left: 0; width: 100%; }
+}
+@media (max-width:1100px) {
+ .content { padding: 16px; }
+ .card { max-width: 470px; }
+ .card h1, .subtitle { text-align: center; }
+ .cardLogo { margin-bottom: 20px; }
+}

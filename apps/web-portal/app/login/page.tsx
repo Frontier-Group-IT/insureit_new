@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Building2, Car, HeartPulse, UsersRound } from "lucide-react";
+import { Building2, Car, Headphones, HeartPulse, ShieldCheck, UsersRound, Zap } from "lucide-react";
 import { BrandLockup } from "@/components/brand-lockup";
 import { AuthPortalShell } from "@/components/auth-portal-shell";
 import { LoginForm } from "@/components/login-form";
@@ -18,12 +18,16 @@ export default function LoginPage() {
       title="Sign in to your workspace"
       subtitle="Access policies, claims, customers and operations."
       referenceHeader={<>
-        <BrandLockup size="hero" />
+        <BrandLockup size="default" />
+        <div className={styles.headerBenefits} aria-label="INSUREIT services">
+          <div className={styles.headerBenefit}><ShieldCheck aria-hidden="true" /><span>Trusted<br />Insurance Partner</span></div>
+          <div className={styles.headerBenefit}><Zap aria-hidden="true" /><span>Quick<br />Policy Issuance</span></div>
+          <div className={styles.headerBenefit}><Headphones aria-hidden="true" /><span>Claim<br />Assistance</span></div>
+        </div>
         </>}
       referenceHero={
         <div className={styles.hero}>
           <div className={styles.copy}>
-            <span className={styles.accent} aria-hidden="true" />
             <p className={styles.headline}>Every Risk. One Solution.</p>
             <p className={styles.description}>Motor, Health, Life, Business</p>
           </div>
