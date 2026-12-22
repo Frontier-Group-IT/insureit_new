@@ -1,7 +1,7 @@
 // Review-only commercial-motor response. No policy/customer/vehicle writes.
 const result = $input.first()?.json ?? {};
 const request = $('Validate Policy Intake Request').first().json;
-const recognized = new Set(['new_india_cv_native_pdf','iffco_tokio_cv_native_pdf','go_digit_cv_native_pdf','united_india_gcv_native_pdf','united_india_private_car_package_native_pdf','oriental_gccv_native_pdf']);
+const recognized = new Set(['new_india_cv_native_pdf','iffco_tokio_cv_native_pdf','go_digit_cv_native_pdf','united_india_gcv_native_pdf','united_india_pcv_package_native_pdf','united_india_private_car_package_native_pdf','oriental_gccv_native_pdf']);
 const checks = result.checks && typeof result.checks === 'object' && !Array.isArray(result.checks) ? result.checks : {};
 const failedChecks = Object.entries(checks).filter(([key, passed]) => /^[a-z][a-z0-9_]{0,64}$/.test(key) && passed !== true).map(([key]) => key).slice(0,25);
 const ok = recognized.has(result.parser_id) && result.ok === true && result.validation_passed === true
