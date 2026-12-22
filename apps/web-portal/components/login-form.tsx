@@ -114,7 +114,7 @@ export function LoginForm() {
     window.location.replace(nextPath);
   }
 
-  return <form className="space-y-3.5" onSubmit={handleSubmit}>
+  return <form className="space-y-3" onSubmit={handleSubmit}>
     <div className="relative">
       <label htmlFor="email" className="sr-only">Email</label>
       <Mail className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#071D49]" aria-hidden="true" />
@@ -128,10 +128,10 @@ export function LoginForm() {
     </div>
     <div className="grid gap-2.5">
       <div className="flex gap-3">
-        <div className="flex h-[44px] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-[#D8E0EA] bg-[#FBFCFE]">
+        <div className="flex h-[38px] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-[#D8E0EA] bg-[#FBFCFE]">
           {captchaImage ? <img src={captchaImage} alt="Captcha challenge" className="h-full w-full object-contain" draggable={false} /> : <span className="text-xs font-medium text-[#7A8798]">{captchaLoading ? "Loading captcha..." : "Captcha unavailable"}</span>}
         </div>
-        <button type="button" onClick={() => void loadCaptcha()} disabled={isSubmitting || captchaLoading} aria-label="Refresh captcha" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#071D49] text-white hover:bg-[#123F67] disabled:opacity-50">
+        <button type="button" onClick={() => void loadCaptcha()} disabled={isSubmitting || captchaLoading} aria-label="Refresh captcha" className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#7646e7] to-[#5079ed] text-white hover:brightness-110 disabled:opacity-50">
           <RefreshCw className={`h-[18px] w-[18px] ${captchaLoading ? "animate-spin" : ""}`} />
         </button>
       </div>
@@ -147,7 +147,7 @@ export function LoginForm() {
         }} className="!h-4 !w-4 !p-0 accent-[#071D49]" />
         <span>Remember me <span className="text-[10px] text-slate-500">(email only)</span></span>
       </label>
-      <Link href="/forgot-password" className="text-[12px] font-semibold text-[#155AA0] hover:underline">Forgot Password?</Link>
+      <Link href="/forgot-password" className="text-[11px] font-medium text-[#155AA0] hover:underline">Forgot Password?</Link>
     </div>
     {isSubmitting ? <BlockingWorkPanel title="Signing you in" detail="Verifying security and preparing your workspace." /> : null}
     {message ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p> : null}
