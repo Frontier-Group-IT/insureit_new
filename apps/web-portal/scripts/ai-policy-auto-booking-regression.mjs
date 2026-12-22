@@ -93,10 +93,10 @@ assert.match(splitSql,/move_policy_intake_automation_to_manual_v2/);
 // PDF-extracted vehicle make or bypassing downstream booking preflight.
 const intakeWorker=src("lib/ai-policy-onboarding-queue-server.ts");
 const manufacturerResolver=src("lib/vehicle-manufacturer-resolution.ts");
-assert.match(intakeWorker,/resolveApprovedPolicyManufacturer\\(/);
+assert.match(intakeWorker,/resolveApprovedPolicyManufacturer\(/);
 assert.match(intakeWorker,/vehicle_manufacturer_aliases/);
 assert.match(intakeWorker,/vehicle_manufacturer_segments/);
-assert.match(intakeWorker,/manufacturerBrandsError\\|\\|segmentsError/);
-assert.match(manufacturerResolver,/candidates\\.length !== 1/);
+assert.match(intakeWorker,/manufacturerBrandsError\|\|segmentsError/);
+assert.match(manufacturerResolver,/candidates\.length !== 1/);
 assert.match(manufacturerResolver,/COMMERCIAL_VEHICLE/);
-assert.match(manufacturerResolver,/ownerBrands\\.filter\\(b => b\\.is_primary\\)/);
+assert.match(manufacturerResolver,/ownerBrands\.filter\(b => b\.is_primary\)/);
