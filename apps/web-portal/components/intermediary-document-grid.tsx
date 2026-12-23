@@ -67,6 +67,7 @@ export function IntermediaryDocumentGrid({
   const [selectedMarksheetType, setSelectedMarksheetType] = useState(() => currentEducationType(documents));
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null);
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: string; title: string } | null>(null);
 
   useEffect(() => {
     setResolvedDocuments(documents);
@@ -146,6 +147,33 @@ export function IntermediaryDocumentGrid({
     } catch (error) {
       setMaintenanceMessage(error instanceof Error ? error.message : "The document could not be renamed.");
       return false;
+    } finally {
+      setMaintenanceBusy(false);
+    }
+  }
+
+  async function deleteDocument() {
+    if (!resolvedApplicationId || !deleteTarget || maintenanceBusy) return;
+    setMaintenanceBusy(true);
+    setMaintenanceMessage(null);
+    try {
+      const response = await fetch("/api/intermediary-documents/delete", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        credentials: "same-origin", cache: "no-store",
+        body: JSON.stringify({ application_id: resolvedApplicationId, document_type: deleteTarget.type }),
+      });
+      const result = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+      if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not delete document.");
+      setResolvedDocuments((current) => current.filter((document) => document.document_type !== deleteTarget.type));
+      setSelectedNames((current) => {
+        const next = { ...current };
+        delete next[deleteTarget.type];
+        return next;
+      });
+      setMaintenanceMessage("Document deleted. Upload a replacement if required.");
+      setDeleteTarget(null);
+    } catch (error) {
+      setMaintenanceMessage(error instanceof Error ? error.message : "Could not delete document.");
     } finally {
       setMaintenanceBusy(false);
     }
@@ -236,6 +264,14 @@ export function IntermediaryDocumentGrid({
                       {existingDocument || selectedName ? <RefreshIcon /> : <PlusIcon />}
                     </label>
                   ) : null}
+                  {editable && existingDocument ? (
+                    <button type="button" disabled={maintenanceBusy}
+                      onClick={() => setDeleteTarget({ type: existingDocument.document_type, title })}
+                      aria-label={`Delete ${title}`} title="Delete"
+                      className={`${compactActionClass} text-red-600 hover:border-red-300 hover:bg-red-50 disabled:opacity-50`}>
+                      <TrashIcon />
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             >
@@ -282,6 +318,18 @@ export function IntermediaryDocumentGrid({
 
       {maintenanceMessage ? <p className="mt-3 rounded-xl border border-[#DCE5EF] bg-[#F8FAFC] px-3 py-2 text-[9px] font-semibold text-[#475569]">{maintenanceMessage}</p> : null}
 
+      {deleteTarget ? (
+        <div className="fixed inset-0 z-[9999] grid place-items-center bg-slate-950/60 p-4" role="presentation">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-intermediary-document-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <h2 id="delete-intermediary-document-title" className="text-base font-bold text-[#17365D]">Delete document?</h2>
+            <p className="mt-2 text-xs text-[#475569]">Delete {deleteTarget.title}? This removes the uploaded document. Required documents must be uploaded again before completion.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" disabled={maintenanceBusy} onClick={() => setDeleteTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold disabled:opacity-50">Cancel</button>
+              <button type="button" disabled={maintenanceBusy} onClick={() => void deleteDocument()} className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{maintenanceBusy ? "Deleting…" : "Delete"}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {customDialog ? (
         <CustomDocumentDialog
           state={customDialog}
@@ -324,6 +372,10 @@ function EyeIcon() {
       <circle cx="12" cy="12" r="2.6" />
     </svg>
   );
+}
+
+function TrashIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 4h4m-8 3 1 13h10l1-13M10 11v6m4-6v6"/></svg>;
 }
 
 function RefreshIcon() {
