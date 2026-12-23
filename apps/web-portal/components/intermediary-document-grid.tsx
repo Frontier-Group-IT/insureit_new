@@ -66,6 +66,7 @@ export function IntermediaryDocumentGrid({
   const [customDialog, setCustomDialog] = useState<CustomDialogState>(null);
   const [customLabels, setCustomLabels] = useState<Record<string, string>>(() => customLabelMap(documents));
   const [selectedNames, setSelectedNames] = useState<Record<string, string>>({});
+  const [fileInputVersions, setFileInputVersions] = useState<Record<string, number>>({});
   const [selectedMarksheetType, setSelectedMarksheetType] = useState(() => currentEducationType(documents));
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null);
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
@@ -267,6 +268,21 @@ export function IntermediaryDocumentGrid({
                     >
                       {existingDocument || selectedName ? <RefreshIcon /> : <PlusIcon />}
                     </label>
+                  ) : null}
+                  {editable && selectedName && !existingDocument && !slot.system ? (
+                    <button type="button" disabled={maintenanceBusy}
+                      onClick={() => {
+                        setSelectedNames((current) => {
+                          const next = { ...current };
+                          delete next[slot.key];
+                          return next;
+                        });
+                        setFileInputVersions((current) => ({ ...current, [slot.key]: (current[slot.key] ?? 0) + 1 }));
+                      }}
+                      aria-label={`Remove selected ${title}`} title="Remove selected file"
+                      className={`${compactActionClass} text-red-600 hover:border-red-300 hover:bg-red-50 disabled:opacity-50`}>
+                      <TrashIcon />
+                    </button>
                   ) : null}
                   {editable && existingDocument ? (
                     <button type="button" disabled={maintenanceBusy}
