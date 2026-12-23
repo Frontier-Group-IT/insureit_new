@@ -17,7 +17,7 @@ export async function DELETE(request: Request) {
   const applicationId = payload?.application_id?.trim();
   const documentType = payload?.document_type?.trim();
   const ownerApplicationId = payload?.owner_application_id?.trim() || applicationId;
-  if (!applicationId || !documentType || !ALLOWED_TYPES.has(documentType)) {
+  if (!applicationId || !ownerApplicationId || !documentType || !ALLOWED_TYPES.has(documentType)) {
     return NextResponse.json({ ok: false, message: "Invalid document deletion request." }, { status: 400 });
   }
   const reviewer = await getScopedPospMispManager(applicationId);
