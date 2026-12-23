@@ -118,3 +118,68 @@ export function resolveActiveManufacturerBrand(rawValue: string | null | undefin
   if (item.brands.length === 1) return item.brands[0].name;
   return null;
 }
+
+/**
+ * Strict approved-master resolver for policy intake automation.
+ * A make may map only to one active OEM after source aliases and vehicle
+ * segment are considered. No fuzzy guessing, inserts, or PDF field rewriting.
+ */
+export type PolicyManufacturerMasterRow = {
+  id: string;
+  name: string;
+  display_name: string | null;
+  is_active: boolean;
+};
+export type PolicyManufacturerAliasRow = {
+  manufacturer_id: string;
+  alias: string;
+  is_active: boolean;
+};
+export type PolicyManufacturerBrandRow = {
+  manufacturer_id: string;
+  brand_name: string;
+  is_primary: boolean;
+  is_active: boolean;
+};
+export type PolicyManufacturerSegmentRow = {
+  manufacturer_id: string;
+  segment_code: string;
+};
+export function resolveApprovedPolicyManufacturer(input: {
+  make: string;
+  vehicleClass: string;
+  manufacturers: PolicyManufacturerMasterRow[];
+  aliases: PolicyManufacturerAliasRow[];
+  brands: PolicyManufacturerBrandRow[];
+  segments: PolicyManufacturerSegmentRow[];
+}): string | null {
+  const raw = input.make.trim();
+  if (!raw) return null;
+  const exactKey = (v: string) => v.normalize("NFKC").toUpperCase().replace(/&/g,"AND").replace(/[^A-Z0-9]/g,"");
+  const key = exactKey(raw);
+  // Passenger-carrying *commercial* vehicles are not private passenger cars.
+  const vehicleClass = input.vehicleClass.toUpperCase();
+  const segment = /\b(PCV|GCV|GOODS CARRYING|PASSENGER CARRYING|TAXI|BUS|COMMERCIAL|SCHOOL VAN)\b/.test(vehicleClass)
+    ? "COMMERCIAL_VEHICLE"
+    : /\b(TWO WHEELER|TWP|MOTORCYCLE|SCOOTER)\b/.test(vehicleClass)
+      ? "TWO_WHEELER"
+      : /\b(CONSTRUCTION|EXCAVATOR|BACKHOE|EARTHMOVING)\b/.test(vehicleClass)
+        ? "CONSTRUCTION_EQUIPMENT"
+        : /\b(PRIVATE CAR|PASSENGER VEHICLE)\b/.test(vehicleClass)
+          ? "PASSENGER_VEHICLE" : null;
+  const eligible = input.manufacturers.filter(m => m.is_active
+    && (!segment || input.segments.some(s => s.manufacturer_id === m.id && s.segment_code === segment)));
+  const candidates = eligible.filter(m => [m.name, m.display_name,
+    ...input.aliases.filter(a => a.is_active && a.manufacturer_id === m.id).map(a => a.alias),
+    ...input.brands.filter(b => b.is_active && b.manufacturer_id === m.id).map(b => b.brand_name),
+  ].some(v => v && exactKey(v) === key));
+  // Duplicate brand labels (e.g. TATA on two OEMs) are not sufficient evidence.
+  if (candidates.length !== 1) return null;
+  const owner = candidates[0];
+  const ownerBrands = input.brands.filter(b => b.is_active && b.manufacturer_id === owner.id);
+  const exactBrand = ownerBrands.filter(b => exactKey(b.brand_name) === key);
+  if (exactBrand.length === 1) return exactBrand[0].brand_name;
+  const primary = ownerBrands.filter(b => b.is_primary);
+  if (primary.length === 1) return primary[0].brand_name;
+  return ownerBrands.length === 1 ? ownerBrands[0].brand_name : null;
+}

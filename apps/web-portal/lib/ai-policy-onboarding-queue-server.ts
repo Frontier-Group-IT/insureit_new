@@ -12,6 +12,7 @@ import { assessNiaNamedAuthorityUnregisteredConversion } from "@/lib/policy-comm
 import { assessNiaAdditionalGcvSource } from "@/lib/policy-nia-additional-gcv-source.mjs";
 import {MAGMA_HONDA_CPA_WAIVER_SOURCE} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 import { verifiedPolicyManufacturerBrand } from "@/lib/policy-trained-make-alias";
+import { resolveApprovedPolicyManufacturer } from "@/lib/vehicle-manufacturer-resolution";
 import type { PolicyIntakeOcrField } from "@/lib/policy-intake-ocr-service";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { isPolicyN8nHealthy } from "@/lib/policy-n8n-health-guard.mjs";
@@ -411,7 +412,11 @@ async function processClaim(item: Claimed, parserRevision: string) {
   // All matching is read-only. Never select or create a customer in the worker.
   stage="master_lookup";
   const [{data:matches,error:customerError},{data:draft,error:draftError},
-    {data:brands,error:brandsError},{data:related,error:relatedError}] = await Promise.all([
+    {data:brands,error:brandsError},{data:related,error:relatedError},
+    {data:manufacturers,error:manufacturersError},
+    {data:aliases,error:aliasesError},
+    {data:manufacturerBrands,error:manufacturerBrandsError},
+    {data:segments,error:segmentsError}] = await Promise.all([
     fetchAllPages<Customer,unknown>((from,to)=>admin.from("customers")
       .select("id,phone,contact_name,company_name").ilike("phone","%"+phone)
       .order("id",{ascending:true}).range(from,to).returns<Customer[]>(),200),
@@ -423,8 +428,12 @@ async function processClaim(item: Claimed, parserRevision: string) {
       .eq("customer_mobile",intake.customer_mobile).neq("id",intake.id)
       .in("status",["processing","ready_for_review","in_review","needs_attention"])
       .limit(51).returns<Array<{id:string;ocr_fields:PolicyIntakeOcrField[]|null}>>(),
+    admin.from("vehicle_manufacturers").select("id,name,display_name,is_active").eq("is_active",true).limit(2000),
+    admin.from("vehicle_manufacturer_aliases").select("manufacturer_id,alias,is_active").eq("is_active",true).limit(5000),
+    admin.from("vehicle_manufacturer_brands").select("manufacturer_id,brand_name,is_primary,is_active").eq("is_active",true).limit(5000),
+    admin.from("vehicle_manufacturer_segments").select("manufacturer_id,segment_code").limit(5000),
   ]);
-  if(customerError||draftError||brandsError||relatedError)throw new Error("AI assessment master lookup failed");
+  if(customerError||draftError||brandsError||relatedError||manufacturersError||aliasesError||manufacturerBrandsError||segmentsError)throw new Error("AI assessment master lookup failed");
   const phoneMatches=(matches??[]).filter(x=>normalizedPhone(x.phone)===phone);
   const exact=phoneMatches.filter(x=>[x.company_name,x.contact_name].some(n=>normalizedName(n??"")===customerName));
   const customerMatch:AiPolicyEvidence["customerMatch"]=((matches?.length??0)>2000) || exact.length>1?"multiple"
@@ -538,8 +547,19 @@ async function processClaim(item: Claimed, parserRevision: string) {
   });
   const make=recognizedChetak?"BAJAJ":recognizedNiaTata?"TATA":certifiedBrand??rawMake;
   const enabledMakes=new Set((brands??[]).map(x=>normalizedName(x.brand_name)));
+  // Approved master aliases are shared across insurers. Never infer an OEM from
+  // a substring or rewrite PDF fields. An ambiguous alias remains review-only.
+  const masterBrand=resolveApprovedPolicyManufacturer({
+    make:rawMake,
+    vehicleClass:values.get("vehicle_class")??"",
+    manufacturers:manufacturers??[],
+    aliases:aliases??[],
+    brands:manufacturerBrands??[],
+    segments:segments??[],
+  });
   const matchedManufacturer=enabledMakes.has(make)
-    || (recognizedChetak&&[...enabledMakes].some(x=>x.startsWith("BAJAJ AUTO")));
+    || (recognizedChetak&&[...enabledMakes].some(x=>x.startsWith("BAJAJ AUTO")))
+    || Boolean(masterBrand&&enabledMakes.has(normalizedName(masterBrand)));
 
   const savedDraft=draft?.draft_payload;
   const savedDraftConflictsWithPdf=Boolean(savedDraft && (

@@ -88,3 +88,15 @@ console.log("Guarded automatic booking regression contract passed.");
 const splitSql=readFileSync(new URL("../../../supabase/migrations/20261201053032_policy_intake_manual_ai_queue_isolation.sql",import.meta.url),"utf8");
 assert.match(splitSql,/enforce_automation_lane_for_ai_booking_attempt/);
 assert.match(splitSql,/move_policy_intake_automation_to_manual_v2/);
+
+// Approved OEM master lookup must be used by the queue, without altering
+// PDF-extracted vehicle make or bypassing downstream booking preflight.
+const intakeWorker=src("lib/ai-policy-onboarding-queue-server.ts");
+const manufacturerResolver=src("lib/vehicle-manufacturer-resolution.ts");
+assert.match(intakeWorker,/resolveApprovedPolicyManufacturer\(/);
+assert.match(intakeWorker,/vehicle_manufacturer_aliases/);
+assert.match(intakeWorker,/vehicle_manufacturer_segments/);
+assert.match(intakeWorker,/manufacturerBrandsError\|\|segmentsError/);
+assert.match(manufacturerResolver,/candidates\.length !== 1/);
+assert.match(manufacturerResolver,/COMMERCIAL_VEHICLE/);
+assert.match(manufacturerResolver,/ownerBrands\.filter\(b => b\.is_primary\)/);
