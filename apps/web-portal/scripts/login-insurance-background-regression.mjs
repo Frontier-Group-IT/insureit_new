@@ -10,7 +10,7 @@ const brand = read("../components/brand-lockup.tsx");
 const image = readFileSync(new URL("../public/images/login-background.webp", import.meta.url));
 assert.equal(createHash("sha256").update(image).digest("hex"), "1da131685e7b69b653eab3dcc242e5471a71bafec5487cf62d7a5c6147322e84");
 assert.ok(image.length < 150_000);
-for (const phrase of ["Every Risk.", "One Solution.", "Motor, Health, Life, Business", "Life", "Health", "Motor", "Non-Motor", "Sign in to your workspace", "Access policies, claims, customers and operations."]) assert.ok(login.includes(phrase), phrase);
+for (const phrase of ["Motor, Health, Life, Business", "Sign in to your workspace", "Access policies, claims, customers and operations."]) assert.ok(login.includes(phrase), phrase);
 assert.equal((login.match(/<BrandLockup /g) || []).length, 1);
 assert.match(login, /<AuthPortalShell\s/);
 assert.ok(login.includes("referenceHeader={<>") && login.includes("referenceHero={"));
@@ -27,7 +27,8 @@ assert.ok(css.includes("max-width: 1100px"));
 assert.ok(css.includes("background: none;"));
 assert.ok(css.includes("center center / cover no-repeat"));
 assert.ok(!login.includes("styles.highlights"));
-assert.ok(login.includes("Every Risk. One Solution."));
+assert.ok(!login.includes("Every Risk. One Solution."));
+assert.doesNotMatch(login, /styles\.category|styles\[position\]|Life Insurance|Health Insurance|Motor Insurance|Non-Motor Insurance/);
 assert.ok(shell.includes("bg-[#D8EBFF]") && shell.includes("bg-[#DDF6EC]"));
 for (const path of ["../app/invite/page.tsx", "../app/forgot-password/page.tsx", "../app/reset-password/page.tsx"]) {
   const recovery = read(path);
