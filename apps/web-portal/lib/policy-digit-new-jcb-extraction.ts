@@ -145,8 +145,8 @@ export function acceptGoDigitNewJcbExtraction(
    &&paidDriver===null
    &&p.tpZeroSurchargeBasis==="digit_jcb_tp_equals_basic_no_paid_driver_line_and_pa_dash"
    &&money(basicTp) &&Math.round((basicTp as number)*100)===Math.round(tp*100);
- const standardTpPremium=money(ownerDriver)&&money(basicTp)&&money(paidDriver)
-   &&(ownerDriver as number)>0 &&(ownerDriver as number)<=tp
+ // A printed owner-driver PA '--' means zero, even when a paid-driver\n // liability is separately charged. All source and TP sum checks remain.\n const standardTpPremium=money(ownerDriver)&&money(basicTp)&&money(paidDriver)
+   &&(ownerDriver as number)>=0 &&(ownerDriver as number)<=tp
    &&verifiedPaidCleaner
    &&Math.round(((basicTp as number)+(paidDriver as number)+(ownerDriver as number)+Number(paidCleaner))*100)===Math.round(tp*100)
    &&p.tpZeroSurchargeBasis===undefined;
