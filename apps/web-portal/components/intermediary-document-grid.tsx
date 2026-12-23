@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
 import { DocumentVisualCard } from "@/components/document-visual-card";
 import {
   buildIntermediaryDocumentSlots,
@@ -19,6 +20,7 @@ const marksheetOptions = [
 
 type GridDocument = IntermediaryDocumentRecord & {
   href?: string | null;
+  owner_application_id?: string;
 };
 
 type ContextPayload = {
@@ -67,7 +69,9 @@ export function IntermediaryDocumentGrid({
   const [selectedMarksheetType, setSelectedMarksheetType] = useState(() => currentEducationType(documents));
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null);
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{ type: string; title: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: string; title: string; ownerApplicationId?: string } | null>(null);
+  const [modalMounted, setModalMounted] = useState(false);
+  useEffect(() => setModalMounted(true), []);
 
   useEffect(() => {
     setResolvedDocuments(documents);
@@ -160,7 +164,7 @@ export function IntermediaryDocumentGrid({
       const response = await fetch("/api/intermediary-documents/delete", {
         method: "DELETE", headers: { "Content-Type": "application/json" },
         credentials: "same-origin", cache: "no-store",
-        body: JSON.stringify({ application_id: resolvedApplicationId, document_type: deleteTarget.type }),
+        body: JSON.stringify({ application_id: resolvedApplicationId, document_type: deleteTarget.type, owner_application_id: deleteTarget.ownerApplicationId }),
       });
       const result = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
       if (!response.ok || !result?.ok) throw new Error(result?.message || "Could not delete document.");
@@ -266,7 +270,7 @@ export function IntermediaryDocumentGrid({
                   ) : null}
                   {editable && existingDocument ? (
                     <button type="button" disabled={maintenanceBusy}
-                      onClick={() => setDeleteTarget({ type: existingDocument.document_type, title })}
+                      onClick={() => setDeleteTarget({ type: existingDocument.document_type, title, ownerApplicationId: existingDocument.owner_application_id })}
                       aria-label={`Delete ${title}`} title="Delete"
                       className={`${compactActionClass} text-red-600 hover:border-red-300 hover:bg-red-50 disabled:opacity-50`}>
                       <TrashIcon />
@@ -318,7 +322,7 @@ export function IntermediaryDocumentGrid({
 
       {maintenanceMessage ? <p className="mt-3 rounded-xl border border-[#DCE5EF] bg-[#F8FAFC] px-3 py-2 text-[9px] font-semibold text-[#475569]">{maintenanceMessage}</p> : null}
 
-      {deleteTarget ? (
+      {deleteTarget && modalMounted ? createPortal(
         <div className="fixed inset-0 z-[9999] grid place-items-center bg-slate-950/60 p-4" role="presentation">
           <div role="alertdialog" aria-modal="true" aria-labelledby="delete-intermediary-document-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
             <h2 id="delete-intermediary-document-title" className="text-base font-bold text-[#17365D]">Delete document?</h2>
@@ -328,7 +332,7 @@ export function IntermediaryDocumentGrid({
               <button type="button" disabled={maintenanceBusy} onClick={() => void deleteDocument()} className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{maintenanceBusy ? "Deleting…" : "Delete"}</button>
             </div>
           </div>
-        </div>
+        </div>, document.body
       ) : null}
       {customDialog ? (
         <CustomDocumentDialog
