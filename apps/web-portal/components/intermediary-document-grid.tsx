@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { DocumentVisualCard } from "@/components/document-visual-card";
 import {
@@ -58,6 +58,7 @@ export function IntermediaryDocumentGrid({
   onFileSelection,
 }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const routeApplicationId = pathname.match(/^\/intermediaries\/applications\/([^/]+)/)?.[1] ?? null;
   const resolvedApplicationId = applicationId ?? routeApplicationId;
   const [resolvedDocuments, setResolvedDocuments] = useState<GridDocument[]>(documents);
@@ -177,6 +178,7 @@ export function IntermediaryDocumentGrid({
       });
       setMaintenanceMessage("Document deleted. Upload a replacement if required.");
       setDeleteTarget(null);
+      router.refresh();
     } catch (error) {
       setMaintenanceMessage(error instanceof Error ? error.message : "Could not delete document.");
     } finally {
