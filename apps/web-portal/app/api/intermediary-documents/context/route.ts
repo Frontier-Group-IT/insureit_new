@@ -8,6 +8,7 @@ type StoredDocument = {
   file_name: string;
   storage_bucket: string;
   storage_path: string;
+  owner_application_id?: string;
 };
 
 type LinkedApplication = {
@@ -65,7 +66,7 @@ export async function GET(request: Request) {
     || draft.legacy_mode === "existing"
     || draft.record_source === "legacy_import";
 
-  const resolvedDocuments = [...(documents ?? [])];
+  const resolvedDocuments = (documents ?? []).map((document) => ({ ...document, owner_application_id: applicationId }));
 
   // A signed POSP/MISP registration certificate belongs to the child account,
   // but it is also compliance evidence for the parent Partner. Project the same
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
         .eq("application_id", linkedApplication.id)
         .eq("document_type", "signed_registration_form")
         .maybeSingle<StoredDocument>();
-      if (linkedCertificate) resolvedDocuments.push(linkedCertificate);
+      if (linkedCertificate) resolvedDocuments.push({ ...linkedCertificate, owner_application_id: linkedApplication.id });
     }
   }
 
@@ -88,6 +89,7 @@ export async function GET(request: Request) {
       .from(document.storage_bucket)
       .createSignedUrl(document.storage_path, 900);
     return {
+      owner_application_id: document.owner_application_id ?? applicationId,
       document_type: document.document_type,
       document_label: document.document_label,
       file_name: document.file_name,
