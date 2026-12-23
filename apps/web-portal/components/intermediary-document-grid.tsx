@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { DocumentVisualCard } from "@/components/document-visual-card";
 import {
@@ -58,6 +58,7 @@ export function IntermediaryDocumentGrid({
   onFileSelection,
 }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const routeApplicationId = pathname.match(/^\/intermediaries\/applications\/([^/]+)/)?.[1] ?? null;
   const resolvedApplicationId = applicationId ?? routeApplicationId;
   const [resolvedDocuments, setResolvedDocuments] = useState<GridDocument[]>(documents);
@@ -66,6 +67,7 @@ export function IntermediaryDocumentGrid({
   const [customDialog, setCustomDialog] = useState<CustomDialogState>(null);
   const [customLabels, setCustomLabels] = useState<Record<string, string>>(() => customLabelMap(documents));
   const [selectedNames, setSelectedNames] = useState<Record<string, string>>({});
+  const [fileInputVersions, setFileInputVersions] = useState<Record<string, number>>({});
   const [selectedMarksheetType, setSelectedMarksheetType] = useState(() => currentEducationType(documents));
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null);
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
@@ -176,6 +178,7 @@ export function IntermediaryDocumentGrid({
       });
       setMaintenanceMessage("Document deleted. Upload a replacement if required.");
       setDeleteTarget(null);
+      router.refresh();
     } catch (error) {
       setMaintenanceMessage(error instanceof Error ? error.message : "Could not delete document.");
     } finally {
@@ -267,6 +270,21 @@ export function IntermediaryDocumentGrid({
                     >
                       {existingDocument || selectedName ? <RefreshIcon /> : <PlusIcon />}
                     </label>
+                  ) : null}
+                  {editable && selectedName && !existingDocument && !slot.system ? (
+                    <button type="button" disabled={maintenanceBusy}
+                      onClick={() => {
+                        setSelectedNames((current) => {
+                          const next = { ...current };
+                          delete next[slot.key];
+                          return next;
+                        });
+                        setFileInputVersions((current) => ({ ...current, [slot.key]: (current[slot.key] ?? 0) + 1 }));
+                      }}
+                      aria-label={`Remove selected ${title}`} title="Remove selected file"
+                      className={`${compactActionClass} text-red-600 hover:border-red-300 hover:bg-red-50 disabled:opacity-50`}>
+                      <TrashIcon />
+                    </button>
                   ) : null}
                   {editable && existingDocument ? (
                     <button type="button" disabled={maintenanceBusy}
