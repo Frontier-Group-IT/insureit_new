@@ -177,5 +177,5 @@ export function acceptGoDigitNewJcbExtraction(
  return{parserId:"go_digit_jcb_new_unregistered_native_pdf",fields,
   checksPassed:18,premium:{od,tp,net,gst,gross,cpa},
   candidateCanonicalPremium:{od:paisa(od),tp:paisa(tp-cpa),addOnPremium:"0",
-    cpa:paisa(cpa),cpaOpted:zeroLiabilityPremium?"No":"Yes"}};
+    cpa:paisa(cpa),cpaOpted:cpa===0?"No":"Yes"}};
 }
