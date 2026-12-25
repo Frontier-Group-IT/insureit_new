@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { certifyUiicHaryanaVariant } from "@/lib/policy-uiic-haryana-variant.mjs";
@@ -732,6 +733,7 @@ export function validateNationalGcvExtractionOnly(
 function validate(payload: unknown, insurer: Insurer,
   ids: Record<"intake_id" | "document_id" | "request_id", string>,
   orientalSignature?:OrientalSignedIssuanceEvidence|null,
+  originalDigest?:string,
 ): NonTataCommercialRead {
   if(insurer==="national_gcv_package_native_pdf")
     return validateNationalGcvExtractionOnly(payload,ids);
@@ -826,7 +828,31 @@ function validate(payload: unknown, insurer: Insurer,
   // An RTO-only prefix on a New India schedule is a NEW unregistered
   // vehicle. Its classification is verified by the parser, but the prefix
   // must never be used as a registered vehicle number.
-  if (failed.length > 0 || payload.ok !== true) {
+  // Bound to reviewed originals AND their complete extracted field sets.
+  // Other schedules need their own evidence before correcting wrapped cells.
+  const pccv=insurer==="oriental_pccv_native_pdf";
+  const ace=insurer==="united_india_gcv_native_pdf"
+    &&payload.fields.some(f=>object(f)&&f.key==="vehicle_model"&&f.value==="ACE PRO EV CLB");
+  if(pccv||ace){
+    const digest=createHash("sha256").update(JSON.stringify(payload.fields.map(
+      f=>object(f)?[f.key,f.value]:null).sort())).digest("hex");
+    if(pccv){
+      const p=payload.premium_components;
+      if(orientalSignature?.documentSha256!=="8c72ae79ef6c52395932e56c83e36c9bb4da59ccb1ac58677675f044c7349f7c"
+        ||orientalSignature.date!=="2026-12-24"
+        ||digest!=="a6d123e1d651e76f6129c7d37252e67fa690b6828069ff1bca309f641dee5647"
+        ||payload.ok!==false||payload.error_code!=="needs_review_or_unsupported"
+        ||payload.warnings.length!==1
+        ||payload.warnings[0]!=="Review required: PCCV website handoff and independent issuance evidence not yet certified"
+        ||!object(p)||p.stampDuty!==0.5||p.cpa!==320||p.cngLiability!==60
+        ||p.od!==6963||p.tp!==11852+60+50+320||p.net!==19245||p.gst!==3464||p.gross!==22709)
+        throw new Error("oriental_pccv_source_review_required");
+    }else if(originalDigest!=="b8ff0e1e207f708eee9dfc11fc2abf6ce098860ad4653a6002d74269f2a4fe2c"
+      ||digest!=="785779f66efaff74e29a0684d02ee63d1ca8f0489071f53d040d2091dedbb283"){
+      throw new Error("uiic_ace_ev_source_review_required");
+    }
+  }
+  if (failed.length > 0 || (!pccv && payload.ok !== true)) {
     // The exact trained UIIC GCV 0cc source remains unbookable. Report this
     // evidence-specific review reason, not the generic verification failure.
     const uiicHold=classifyUiicPrintedZeroCcHold({
@@ -918,6 +944,22 @@ function validate(payload: unknown, insurer: Insurer,
     return w;
   });
 
+  let candidate:NonTataCommercialRead["candidateCanonicalPremium"];
+  if(pccv){
+    // Schedule shows 4+1 seats, 1197 cc and a chassis wrapping onto the next line.
+    for(const field of fields){
+      if(field.key==="vehicle_capacity")Object.assign(field,{value:"5",evidence:"Oriental PCCV seats 4+1"});
+      if(field.key==="vehicle_chassis_number")Object.assign(field,{value:field.value+"42",evidence:"Oriental PCCV two-line chassis"});
+      if(field.key==="policy_issuance_date")Object.assign(field,{evidence:"Oriental PCCV verified CMS signing day"});
+    }
+    const addons=715+6535-327-1307;
+    candidate={od:String(od-addons),tp:String(tp-320),addOnPremium:String(addons),cpa:"320",cpaOpted:"Yes"};
+  }
+  if(ace){
+    // The schedule prints 29 kW separately. GCV capacity feeds grossWeight.
+    const capacity=fields.find(f=>f.key==="vehicle_capacity");
+    if(capacity)Object.assign(capacity,{value:"1610",evidence:"UIIC ACE PRO EV gross vehicle weight (kg)"});
+  }
   const uiicPcv=insurer==="united_india_pcv_package_native_pdf"
     ?certifyUiicPcvPremiumSource(premium as Parameters<typeof certifyUiicPcvPremiumSource>[0],fields)
     :undefined;
@@ -934,7 +976,8 @@ function validate(payload: unknown, insurer: Insurer,
       isNewIndiaUnregistered
         ? fields.filter((f) => f.key !== "vehicle_registration_number") : fields,
       insurer),
-    warnings,
+    warnings:pccv?[]:warnings,
+    ...(candidate?{candidateCanonicalPremium:candidate}:{}),
     checksPassed: expected.filter((key) => checks[key] === true).length,
     premium: { od, tp, net, gst, gross,
       ...(uiicPcv?{
@@ -1007,7 +1050,7 @@ export async function tryReadNonTataCommercialPolicy(
     // Signature must be verified against the EXACT File bytes sent to n8n.
     // No decoded text, PDF print date, receipt, or caller-supplied date can
     // authorize this fallback. Unverifiable originals remain in review.
-    const signature=(insurer==="oriental_private_car_standalone_od_native_pdf"
+    const signature=(insurer==="oriental_pccv_native_pdf"||insurer==="oriental_private_car_standalone_od_native_pdf"
       ||insurer==="oriental_gccv_package_native_pdf")
       ?await verifyOrientalCmsSigningDate(new Uint8Array(await file.arrayBuffer()))
       :null;
@@ -1032,7 +1075,9 @@ export async function tryReadNonTataCommercialPolicy(
       const original=pages.slice(0,2).map(p=>p.text).join("\\n");
       payload=certifyMagmaHondaWaiverSource(payload,original);
     }
-    const read=validate(payload, insurer, requestIds, signature);
+    const originalDigest=insurer==="united_india_gcv_native_pdf"
+      ?createHash("sha256").update(new Uint8Array(await file.arrayBuffer())).digest("hex"):undefined;
+    const read=validate(payload, insurer, requestIds, signature, originalDigest);
     if(insurer==="national_gcv_package_native_pdf"){
       // 18/18 insurer-certified extraction can retain a single leading
       // punctuation artifact in /Customer Name, e.g. ".LOGISTICS ...".

@@ -949,10 +949,16 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
       });
       if(!assessment.eligible)return fail("Commercial evidence",
         "This policy needs evidence review: "+assessment.reason);
+      if(extracted.preview.parserId==="oriental_pccv_native_pdf"){
+        const split=extracted.preview.candidateCanonicalPremium;
+        if(!split)return fail("Oriental premium","Verified PCCV split missing.");
+        verifiedMoney=split;
+      }else{
       // Only source-verified zero-CPA layouts qualify for this standard
       // commercial split. Positive CPA requires a certified insurer mapper.
       try {verifiedMoney=mapVerifiedGoDigitCommercialPremium(commercial);}
       catch{return fail("Commercial premium","Printed OD, TP, net, GST and gross could not be reconciled.");}
+      }
     }
   } else {
     if (!extracted.preview.premium)
@@ -983,7 +989,7 @@ async function convertVerifiedAiIntakeCore(id:string,confirmed:boolean):Promise<
     :heldCandidate
       ?pdfField("vehicle_class")==="Private Car"?"PCP"
         :pdfField("vehicle_class")==="Goods Carrying Vehicle"?"GCV":""
-      :uiicPcv?"PCV":uiicPrivateCar?"PCP":/Goods Carrying/i.test(pdfField("vehicle_class"))?"GCV":"MISD";
+      :(uiicPcv||variantParser==="oriental_pccv_native_pdf")?"PCV":uiicPrivateCar?"PCP":/Goods Carrying/i.test(pdfField("vehicle_class"))?"GCV":"MISD";
   const expectedCommercialProduct=productVariant
     ?variantParser==="go_digit_two_wheeler_od_native_pdf"?"SAOD"
       :["sbi_general_private_car_package_native_pdf","royal_sundaram_private_car_package_native_pdf"].includes(variantParser)?"Package"

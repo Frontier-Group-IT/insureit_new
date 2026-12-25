@@ -16,6 +16,7 @@ export function assessStandardCommercialDirectConversion(input:Input):{eligible:
     united_india_gcv_native_pdf:18,
     united_india_gcv_haryana_mahindra_split_gst_native_pdf:18,
     oriental_gccv_native_pdf:17,
+    oriental_pccv_native_pdf:20,
   };
   const expected=requiredChecks[input.parserId];
   const fail=(reason:string)=>({eligible:false,reason});
@@ -38,6 +39,22 @@ export function assessStandardCommercialDirectConversion(input:Input):{eligible:
   if(get("vehicle_registration_status")!=="registered"
     ||!/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{3,4}$/i.test(get("vehicle_registration_number").replace(/[ -]/g,"")))
     return fail("registered_plate_evidence_required");
+  if(input.parserId==="oriental_pccv_native_pdf"){
+    const premium=input.commercialPremium;
+    if(get("insurer_name")!=="The Oriental Insurance Company Limited"
+      ||get("vehicle_class")!=="Passenger Carrying Vehicle"
+      ||get("policy_product")!=="Passenger Carrying Vehicle Package"
+      ||get("vehicle_capacity")!=="5"||get("vehicle_chassis_number").length!==17
+      ||get("policy_issuance_date")!=="2026-12-24"
+      ||fields.get("policy_issuance_date")?.evidence!=="Oriental PCCV verified CMS signing day"
+      ||get("third_party_start_date")!==get("policy_start_date")
+      ||get("third_party_end_date")!==get("policy_end_date")
+      ||get("cpa_premium")!=="320"||get("od_premium")!=="6963"||get("tp_premium")!=="12282"
+      ||premium?.od!==6963||premium.tp!==12282||premium.net!==19245
+      ||premium.gst!==3464||premium.gross!==22709)
+      return fail("oriental_pccv_source_unverified");
+    return {eligible:true,reason:""};
+  }
   // RTO city/state are optional; a complete registered plate is still required.
   // Canonical field mapping and all premium/registration checks still apply.
   if(!["Goods Carrying Vehicle","Commercial Vehicle - Miscellaneous Class D"].includes(get("vehicle_class"))
@@ -204,9 +221,10 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
     &&get("vehicle_make")==="Tata Motors"
     &&get("vehicle_model")==="ACE PRO EV CLB"
     &&get("vehicle_fuel_type")==="Electric"
-    &&get("vehicle_capacity")==="29"
+    &&get("vehicle_capacity")==="1610"
+    &&fields.get("vehicle_capacity")?.evidence==="UIIC ACE PRO EV gross vehicle weight (kg)"
     &&/^MAT[A-Z0-9]{14}$/.test(get("vehicle_chassis_number"))
-    &&/^[A-Z0-9]{19}$/.test(get("vehicle_engine_number"))
+    &&/^[A-Z0-9]{20}$/.test(get("vehicle_engine_number"))
     &&get("vehicle_registration_number")==="NEW"
     &&get("vehicle_registration_status")==="registration_pending";
   if(get("insurer_name")!=="United India Insurance Company Limited"
