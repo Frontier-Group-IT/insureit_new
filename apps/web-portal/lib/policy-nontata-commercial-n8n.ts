@@ -18,7 +18,7 @@ import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-n
 import { certifyNiaRajasthanRtoOnlyPrefix, NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE } from "@/lib/policy-nia-rajasthan-rto-source.mjs";
 import {certifyMagmaHondaWaiverSource} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 
-type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_pcv_package_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
+type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_pcv_package_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf" | "oriental_pccv_native_pdf";
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf" | "royal_sundaram_private_car_package_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
@@ -75,6 +75,7 @@ const REQUIRED_EXTRA: Record<ExistingInsurer, string[]> = {
   united_india_gcv_punjab_split_gst_native_pdf: ["uiic_layout", "split_cgst_sgst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
   united_india_gcv_haryana_mahindra_split_gst_native_pdf: ["uiic_layout", "split_cgst_sgst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
   united_india_private_car_package_native_pdf: ["uiic_private_car_layout", "igst_18_printed", "cpa_disposition_verified", "ncb_premium_reconciled"],
+  oriental_pccv_native_pdf: ["pccv_product_evidenced","vehicle_row_evidenced","tp_itemization_reconciled","printed_header_reconciled","od_schedule_evidenced","stamp_separately_printed"],
   oriental_gccv_native_pdf: ["oicl_layout", "four_tax_components_printed", "stamp_charge_reconciled"],
 };
 const ALLOWED_FIELDS = new Set([
@@ -148,6 +149,9 @@ function insurerForText(head: string): Insurer | null {
   if (/THE ORIENTAL INSURANCE COMPANY LIMITED/i.test(issuer) && /GCCV-PUBLIC CARRIERS/i.test(product)
       &&heldOriental!=="oriental_gccv_package_native_pdf")
     matches.push("oriental_gccv_native_pdf");
+  if (/THE ORIENTAL INSURANCE COMPANY LIMITED/i.test(issuer)
+      && /PCCV-4 wheelers - carrying passengers-capacity NOT > 6 PACKAGE POLICY - ZONE [A-C]/i.test(product))
+    matches.push("oriental_pccv_native_pdf");
   // Specific product extensions precede the old CV classifiers. They never
   // route an existing Digit Commercial Vehicle or United GCV layout here.
   if (/Zurich Kotak General Insurance Company \(India\) Limited/i.test(issuer)
