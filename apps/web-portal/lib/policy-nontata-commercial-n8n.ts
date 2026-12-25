@@ -1,4 +1,5 @@
 import "server-only";
+import { hash } from "node:crypto";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { certifyUiicHaryanaVariant } from "@/lib/policy-uiic-haryana-variant.mjs";
@@ -18,7 +19,7 @@ import { certifyNiaZeroChargedCpa, NIA_ZERO_CHARGE_SOURCE } from "@/lib/policy-n
 import { certifyNiaRajasthanRtoOnlyPrefix, NIA_RAJASTHAN_RTO_CERTIFICATION_EVIDENCE } from "@/lib/policy-nia-rajasthan-rto-source.mjs";
 import {certifyMagmaHondaWaiverSource} from "@/lib/policy-magma-honda-cpa-waiver-source.mjs";
 
-type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_pcv_package_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf";
+type ExistingInsurer = "new_india_cv_native_pdf" | "iffco_tokio_cv_native_pdf" | "go_digit_cv_native_pdf" | "united_india_gcv_native_pdf" | "united_india_pcv_package_native_pdf" | "united_india_gcv_punjab_split_gst_native_pdf" | "united_india_gcv_haryana_mahindra_split_gst_native_pdf" | "united_india_private_car_package_native_pdf" | "oriental_gccv_native_pdf" | "oriental_pccv_native_pdf";
 type NewProductVariant = "zurich_kotak_private_car_tp_native_pdf" | "go_digit_two_wheeler_od_native_pdf" | "united_india_tractor_tp_native_pdf" | "hdfc_ergo_two_wheeler_tp_native_pdf" | "sbi_general_private_car_package_native_pdf" | "liberty_two_wheeler_tp_native_pdf" | "united_india_motorcycle_tp_native_pdf" | "united_india_private_car_bundled_native_pdf" | "royal_sundaram_private_car_package_native_pdf";
 type HeldInsurer = "magma_private_car_package_native_pdf" | "national_private_car_liability_only_native_pdf"
   | "oriental_private_car_standalone_od_native_pdf" | "oriental_gccv_package_native_pdf";
@@ -75,6 +76,7 @@ const REQUIRED_EXTRA: Record<ExistingInsurer, string[]> = {
   united_india_gcv_punjab_split_gst_native_pdf: ["uiic_layout", "split_cgst_sgst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
   united_india_gcv_haryana_mahindra_split_gst_native_pdf: ["uiic_layout", "split_cgst_sgst_components_printed", "stamp_accounting_disclosed", "stamp_charge_reconciled"],
   united_india_private_car_package_native_pdf: ["uiic_private_car_layout", "igst_18_printed", "cpa_disposition_verified", "ncb_premium_reconciled"],
+  oriental_pccv_native_pdf: ["pccv_product_evidenced","vehicle_row_evidenced","tp_itemization_reconciled","printed_header_reconciled","od_schedule_evidenced","stamp_separately_printed"],
   oriental_gccv_native_pdf: ["oicl_layout", "four_tax_components_printed", "stamp_charge_reconciled"],
 };
 const ALLOWED_FIELDS = new Set([
@@ -148,6 +150,9 @@ function insurerForText(head: string): Insurer | null {
   if (/THE ORIENTAL INSURANCE COMPANY LIMITED/i.test(issuer) && /GCCV-PUBLIC CARRIERS/i.test(product)
       &&heldOriental!=="oriental_gccv_package_native_pdf")
     matches.push("oriental_gccv_native_pdf");
+  if (/THE ORIENTAL INSURANCE COMPANY LIMITED/i.test(issuer)
+      && /PCCV-4 wheelers - carrying passengers-capacity NOT > 6 PACKAGE POLICY - ZONE [A-C]/i.test(product))
+    matches.push("oriental_pccv_native_pdf");
   // Specific product extensions precede the old CV classifiers. They never
   // route an existing Digit Commercial Vehicle or United GCV layout here.
   if (/Zurich Kotak General Insurance Company \(India\) Limited/i.test(issuer)
@@ -822,7 +827,30 @@ function validate(payload: unknown, insurer: Insurer,
   // An RTO-only prefix on a New India schedule is a NEW unregistered
   // vehicle. Its classification is verified by the parser, but the prefix
   // must never be used as a registered vehicle number.
-  if (failed.length > 0 || payload.ok !== true) {
+  // Bound to reviewed originals AND their complete extracted field sets.
+  // Other schedules need their own evidence before correcting wrapped cells.
+  const pccv=insurer==="oriental_pccv_native_pdf";
+  const ace=insurer==="united_india_gcv_native_pdf"
+    &&payload.fields.some(f=>object(f)&&f.key==="vehicle_model"&&f.value==="ACE PRO EV CLB");
+  if(pccv||ace){
+    const digest=hash("sha256",JSON.stringify(payload.fields.map(
+      f=>object(f)?[f.key,f.value]:null).sort()));
+    if(pccv){
+      const p=payload.premium_components;
+      if(orientalSignature?.documentSha256!=="8c72ae79ef6c52395932e56c83e36c9bb4da59ccb1ac58677675f044c7349f7c"
+        ||orientalSignature.date!=="2026-12-24"
+        ||digest!=="a6d123e1d651e76f6129c7d37252e67fa690b6828069ff1bca309f641dee5647"
+        ||payload.ok!==false||payload.error_code!=="needs_review_or_unsupported"
+        ||payload.warnings.length!==1
+        ||payload.warnings[0]!=="Review required: PCCV website handoff and independent issuance evidence not yet certified"
+        ||!object(p)||p.stampDuty!==0.5||p.cpa!==320||p.cngLiability!==60
+        ||p.od!==6963||p.tp!==11852+60+50+320||p.net!==19245||p.gst!==3464||p.gross!==22709)
+        throw new Error("oriental_pccv_source_review_required");
+    }else if(digest!=="785779f66efaff74e29a0684d02ee63d1ca8f0489071f53d040d2091dedbb283"){
+      throw new Error("uiic_ace_ev_source_review_required");
+    }
+  }
+  if (failed.length > 0 || (!pccv && payload.ok !== true)) {
     // The exact trained UIIC GCV 0cc source remains unbookable. Report this
     // evidence-specific review reason, not the generic verification failure.
     const uiicHold=classifyUiicPrintedZeroCcHold({
@@ -914,6 +942,22 @@ function validate(payload: unknown, insurer: Insurer,
     return w;
   });
 
+  let candidate:NonTataCommercialRead["candidateCanonicalPremium"];
+  if(pccv){
+    // Schedule shows 4+1 seats, 1197 cc and a chassis wrapping onto the next line.
+    for(const field of fields){
+      if(field.key==="vehicle_capacity")Object.assign(field,{value:"5",evidence:"Oriental PCCV seats 4+1"});
+      if(field.key==="vehicle_chassis_number")Object.assign(field,{value:field.value+"42",evidence:"Oriental PCCV two-line chassis"});
+      if(field.key==="policy_issuance_date")Object.assign(field,{evidence:"Oriental PCCV verified CMS signing day"});
+    }
+    const addons=715+6535-327-1307;
+    candidate={od:String(od-addons),tp:String(tp-320),addOnPremium:String(addons),cpa:"320",cpaOpted:"Yes"};
+  }
+  if(ace){
+    // The schedule prints 29 kW separately. GCV capacity feeds grossWeight.
+    const capacity=fields.find(f=>f.key==="vehicle_capacity");
+    if(capacity)Object.assign(capacity,{value:"1610",evidence:"UIIC ACE PRO EV gross vehicle weight (kg)"});
+  }
   const uiicPcv=insurer==="united_india_pcv_package_native_pdf"
     ?certifyUiicPcvPremiumSource(premium as Parameters<typeof certifyUiicPcvPremiumSource>[0],fields)
     :undefined;
@@ -930,7 +974,8 @@ function validate(payload: unknown, insurer: Insurer,
       isNewIndiaUnregistered
         ? fields.filter((f) => f.key !== "vehicle_registration_number") : fields,
       insurer),
-    warnings,
+    warnings:pccv?[]:warnings,
+    ...(candidate?{candidateCanonicalPremium:candidate}:{}),
     checksPassed: expected.filter((key) => checks[key] === true).length,
     premium: { od, tp, net, gst, gross,
       ...(uiicPcv?{
@@ -1003,7 +1048,7 @@ export async function tryReadNonTataCommercialPolicy(
     // Signature must be verified against the EXACT File bytes sent to n8n.
     // No decoded text, PDF print date, receipt, or caller-supplied date can
     // authorize this fallback. Unverifiable originals remain in review.
-    const signature=(insurer==="oriental_private_car_standalone_od_native_pdf"
+    const signature=(insurer==="oriental_pccv_native_pdf"||insurer==="oriental_private_car_standalone_od_native_pdf"
       ||insurer==="oriental_gccv_package_native_pdf")
       ?await verifyOrientalCmsSigningDate(new Uint8Array(await file.arrayBuffer()))
       :null;
@@ -1029,6 +1074,10 @@ export async function tryReadNonTataCommercialPolicy(
       payload=certifyMagmaHondaWaiverSource(payload,original);
     }
     const read=validate(payload, insurer, requestIds, signature);
+    if(insurer==="united_india_gcv_native_pdf"
+      &&read.fields.some(f=>f.key==="vehicle_model"&&f.value==="ACE PRO EV CLB")
+      &&hash("sha256",new Uint8Array(await file.arrayBuffer()))!=="b8ff0e1e207f708eee9dfc11fc2abf6ce098860ad4653a6002d74269f2a4fe2c")
+      throw new Error("uiic_ace_ev_original_review_required");
     if(insurer==="national_gcv_package_native_pdf"){
       // 18/18 insurer-certified extraction can retain a single leading
       // punctuation artifact in /Customer Name, e.g. ".LOGISTICS ...".

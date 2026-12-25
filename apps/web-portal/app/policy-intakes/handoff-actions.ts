@@ -227,7 +227,7 @@ export async function prepareVerifiedN8nIntakeHandoff(
   // Never attempt to pass its commercial totals through ICICI/Tata rules.
   const commercialChecksOk=Boolean(commercial)
     && (["go_digit_cv_native_pdf","iffco_tokio_cv_native_pdf","new_india_cv_native_pdf",
-        "united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf","united_india_private_car_package_native_pdf","oriental_gccv_native_pdf"].includes(parsed.preview.parserId)
+        "united_india_gcv_native_pdf","united_india_gcv_punjab_split_gst_native_pdf","united_india_gcv_haryana_mahindra_split_gst_native_pdf","united_india_private_car_package_native_pdf","oriental_gccv_native_pdf","oriental_pccv_native_pdf"].includes(parsed.preview.parserId)
        || PRODUCT_VARIANT_PARSERS.has(parsed.preview.parserId)
        ||digitNew.eligible||nationalRecordReady
        ||(Boolean(parsed.preview.candidateCanonicalPremium)
@@ -281,7 +281,7 @@ export async function prepareVerifiedN8nIntakeHandoff(
     checksPassed:parsed.preview.checksPassed,fingerprint:parsed.preview.fingerprint,
     warnings:parsed.preview.warnings,premium:parsed.preview.premium,
     ...(commercial?{commercialPremium:commercial}:{}),
-    ...((heldCandidate||digitNew.eligible||nationalRecordReady)&&parsed.preview.candidateCanonicalPremium
+    ...((heldCandidate||digitNew.eligible||nationalRecordReady||parsed.preview.parserId==="oriental_pccv_native_pdf")&&parsed.preview.candidateCanonicalPremium
       ?{candidateCanonicalPremium:parsed.preview.candidateCanonicalPremium}:{}),fillEmptyFields,
     replaceExistingDraft,
     reviewedIssueDateReplacement,
@@ -549,7 +549,7 @@ async function preparePolicyIntakeHandoffInternal(
            :["magma_private_car_package_native_pdf","national_private_car_liability_only_native_pdf",
               "oriental_private_car_standalone_od_native_pdf","oriental_gccv_package_native_pdf"]
               .includes(verified.parserId)?"held_insurer_source_or_date_unverified"
-           :["united_india_gcv_native_pdf","oriental_gccv_native_pdf"].includes(verified.parserId)?standardReview.reason
+           :["united_india_gcv_native_pdf","oriental_gccv_native_pdf","oriental_pccv_native_pdf"].includes(verified.parserId)?standardReview.reason
           :"bulk_conversion_review_required"),
       processed_at:new Date().toISOString(),
       retry_after:new Date(Date.now()+24*60*60*1000).toISOString(),
