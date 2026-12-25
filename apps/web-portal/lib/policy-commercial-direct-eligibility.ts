@@ -200,6 +200,15 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
     "od_premium","tp_premium","cpa_premium"]){
     if(!get(key))return fail("uiic_missing_verified_"+key);
   }
+  const aceEv=input.parserId==="united_india_gcv_native_pdf"
+    &&get("vehicle_make")==="Tata Motors"
+    &&get("vehicle_model")==="ACE PRO EV CLB"
+    &&get("vehicle_fuel_type")==="Electric"
+    &&get("vehicle_capacity")==="29"
+    &&/^MAT[A-Z0-9]{14}$/.test(get("vehicle_chassis_number"))
+    &&/^[A-Z0-9]{19}$/.test(get("vehicle_engine_number"))
+    &&get("vehicle_registration_number")==="NEW"
+    &&get("vehicle_registration_status")==="registration_pending";
   if(get("insurer_name")!=="United India Insurance Company Limited"
     ||get("policy_product")!=="Goods Carrying Vehicle Package"
     ||get("vehicle_class")!=="Goods Carrying Vehicle"
@@ -216,12 +225,12 @@ export function assessUiicGcvDirectConversion(input:Input):{eligible:boolean;rea
           ||get("vehicle_fuel_type")!=="Diesel"
           ||fields.get("vehicle_make")?.evidence!=="UIIC PDF MAHINDRA & MAHINDRA LIMITED canonical manufacturer")
         :(get("vehicle_make")!=="Tata Motors"
-          ||!["Petrol","Diesel"].includes(get("vehicle_fuel_type")))))
+          ||(!aceEv&&!["Petrol","Diesel"].includes(get("vehicle_fuel_type"))))))
     return fail("uiic_insurer_product_vehicle_conflict");
   const year=Number(get("vehicle_manufacturing_year"));
   if(!/^20\d{2}$/.test(get("vehicle_manufacturing_year"))
     ||year>new Date().getUTCFullYear()
-    ||! /^\d{3,5}$/.test(get("vehicle_capacity"))
+    ||(!aceEv&&! /^\d{3,5}$/.test(get("vehicle_capacity")))
     ||Number(get("vehicle_capacity"))<=0
     ||!Number.isFinite(Number(get("idv")))||Number(get("idv"))<=0)
     return fail("uiic_vehicle_specifications_unverified");
