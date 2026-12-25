@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 
 import { extractNativePdfTextPages } from "@/lib/policy-ocr-native-pdf";
 import { certifyUiicHaryanaVariant } from "@/lib/policy-uiic-haryana-variant.mjs";
@@ -733,7 +733,6 @@ export function validateNationalGcvExtractionOnly(
 function validate(payload: unknown, insurer: Insurer,
   ids: Record<"intake_id" | "document_id" | "request_id", string>,
   orientalSignature?:OrientalSignedIssuanceEvidence|null,
-  originalDigest?:string,
 ): NonTataCommercialRead {
   if(insurer==="national_gcv_package_native_pdf")
     return validateNationalGcvExtractionOnly(payload,ids);
@@ -834,8 +833,8 @@ function validate(payload: unknown, insurer: Insurer,
   const ace=insurer==="united_india_gcv_native_pdf"
     &&payload.fields.some(f=>object(f)&&f.key==="vehicle_model"&&f.value==="ACE PRO EV CLB");
   if(pccv||ace){
-    const digest=createHash("sha256").update(JSON.stringify(payload.fields.map(
-      f=>object(f)?[f.key,f.value]:null).sort())).digest("hex");
+    const digest=hash("sha256",JSON.stringify(payload.fields.map(
+      f=>object(f)?[f.key,f.value]:null).sort()));
     if(pccv){
       const p=payload.premium_components;
       if(orientalSignature?.documentSha256!=="8c72ae79ef6c52395932e56c83e36c9bb4da59ccb1ac58677675f044c7349f7c"
@@ -847,8 +846,7 @@ function validate(payload: unknown, insurer: Insurer,
         ||!object(p)||p.stampDuty!==0.5||p.cpa!==320||p.cngLiability!==60
         ||p.od!==6963||p.tp!==11852+60+50+320||p.net!==19245||p.gst!==3464||p.gross!==22709)
         throw new Error("oriental_pccv_source_review_required");
-    }else if(originalDigest!=="b8ff0e1e207f708eee9dfc11fc2abf6ce098860ad4653a6002d74269f2a4fe2c"
-      ||digest!=="785779f66efaff74e29a0684d02ee63d1ca8f0489071f53d040d2091dedbb283"){
+    }else if(digest!=="785779f66efaff74e29a0684d02ee63d1ca8f0489071f53d040d2091dedbb283"){
       throw new Error("uiic_ace_ev_source_review_required");
     }
   }
@@ -1075,9 +1073,11 @@ export async function tryReadNonTataCommercialPolicy(
       const original=pages.slice(0,2).map(p=>p.text).join("\\n");
       payload=certifyMagmaHondaWaiverSource(payload,original);
     }
-    const originalDigest=insurer==="united_india_gcv_native_pdf"
-      ?createHash("sha256").update(new Uint8Array(await file.arrayBuffer())).digest("hex"):undefined;
-    const read=validate(payload, insurer, requestIds, signature, originalDigest);
+    const read=validate(payload, insurer, requestIds, signature);
+    if(insurer==="united_india_gcv_native_pdf"
+      &&read.fields.some(f=>f.key==="vehicle_model"&&f.value==="ACE PRO EV CLB")
+      &&hash("sha256",new Uint8Array(await file.arrayBuffer()))!=="b8ff0e1e207f708eee9dfc11fc2abf6ce098860ad4653a6002d74269f2a4fe2c")
+      throw new Error("uiic_ace_ev_original_review_required");
     if(insurer==="national_gcv_package_native_pdf"){
       // 18/18 insurer-certified extraction can retain a single leading
       // punctuation artifact in /Customer Name, e.g. ".LOGISTICS ...".
