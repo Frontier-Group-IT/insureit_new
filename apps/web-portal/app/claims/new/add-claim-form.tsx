@@ -17,6 +17,8 @@ export function AddClaimForm() {
   const router = useRouter();
   const requestId = useRef(0);
   const [vehicleNumber, setVehicleNumber] = useState("");
+  const [chassisNumber, setChassisNumber] = useState("");
+  const [registrationMode, setRegistrationMode] = useState<"registered" | "unregistered">("registered");
   const [lossDateTime, setLossDateTime] = useState("");
   const [lookup, setLookup] = useState<AddClaimLookup | null>(null);
   const [lookupMessage, setLookupMessage] = useState("");
@@ -26,7 +28,8 @@ export function AddClaimForm() {
   const [existingClaim, setExistingClaim] = useState<{ id: string; claimNo: string } | null>(null);
 
   useEffect(() => {
-    const normalized = normalizeVehicleNumber(vehicleNumber);
+    const lookupValue = registrationMode === "unregistered" ? chassisNumber : vehicleNumber;
+    const normalized = normalizeVehicleNumber(lookupValue);
     const nextRequestId = ++requestId.current;
     setSaveMessage("");
     setExistingClaim(null);
@@ -40,7 +43,7 @@ export function AddClaimForm() {
 
     setLoadingLookup(true);
     const timer = window.setTimeout(() => {
-      void lookupClaimVehicle(vehicleNumber)
+      void lookupClaimVehicle(lookupValue, registrationMode)
         .then((result) => {
           if (requestId.current !== nextRequestId) return;
           if (result.ok) {
@@ -62,7 +65,7 @@ export function AddClaimForm() {
     }, 500);
 
     return () => window.clearTimeout(timer);
-  }, [vehicleNumber]);
+  }, [vehicleNumber, chassisNumber, registrationMode]);
 
   function handleLossDateTimeChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -115,28 +118,32 @@ export function AddClaimForm() {
       <form onSubmit={saveClaim} className="space-y-3 pb-5">
         <ClaimOnboardingHeader />
 
-        <ClaimSection number="01" title="Claim Details" columns="two">
+        <ClaimSection number="01" title="Claim Details" columns="three" headerActions={<div className="flex items-center gap-1 rounded-full bg-[#F1F5F9] p-1" role="group" aria-label="Vehicle registration status">{(["registered", "unregistered"] as const).map((mode) => <button key={mode} type="button" aria-pressed={registrationMode === mode} onClick={() => { setRegistrationMode(mode); setLookup(null); setLookupMessage(""); }} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${registrationMode === mode ? "bg-[#17365D] text-white" : "text-[#475467] hover:bg-white"}`}>{mode === "registered" ? "Registered" : "Unregistered"}</button>)}</div>}>
+          {registrationMode === "unregistered" ? <label className="block w-full min-w-0">
+            <span className={labelClass}>Chassis Number *</span>
+            <div className="relative"><input autoFocus value={chassisNumber} onChange={(event) => setChassisNumber(event.target.value.toUpperCase())} placeholder="Enter chassis number" autoComplete="off" aria-label="Chassis Number" required className={`${inputClass} pr-24 font-semibold uppercase`} /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9px] text-[#667085]">{loadingLookup ? "Fetching..." : lookup ? "Details found" : ""}</span></div>
+            {lookupMessage ? <span role="alert" className="mt-1 block text-[10px] text-[#B42318]">{lookupMessage}</span> : null}
+          </label> : null}
           <label className="block w-full min-w-0">
-            <span className={labelClass}>Vehicle Number</span>
+            <span className={labelClass}>Vehicle Number{registrationMode === "registered" ? " *" : ""}</span>
             <div className="relative">
               <input
-                autoFocus
+                autoFocus={registrationMode === "registered"}
                 value={vehicleNumber}
                 onChange={(event) => setVehicleNumber(event.target.value.toUpperCase())}
                 placeholder="Enter vehicle number"
                 autoComplete="off"
                 aria-label="Vehicle Number"
-                className={`${inputClass} pr-28 font-semibold uppercase tracking-[0.02em]`}
+                required={registrationMode === "registered"}
+                className={`${inputClass} ${registrationMode === "registered" ? "pr-28" : ""} font-semibold uppercase tracking-[0.02em]`}
               />
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9.5px] font-semibold text-[#667085]">
-                {loadingLookup ? "Fetching..." : lookup ? "Details found" : ""}
-              </span>
+              {registrationMode === "registered" ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9.5px] font-semibold text-[#667085]">{loadingLookup ? "Fetching..." : lookup ? "Details found" : ""}</span> : null}
             </div>
-            {lookupMessage ? <span role="alert" className="mt-1.5 block text-[10px] font-medium text-[#B42318]">{lookupMessage}</span> : null}
+            {registrationMode === "registered" && lookupMessage ? <span role="alert" className="mt-1.5 block text-[10px] font-medium text-[#B42318]">{lookupMessage}</span> : null}
           </label>
 
           <label className="block w-full min-w-0">
-            <span className={labelClass}>Loss Date &amp; Time</span>
+            <span className={labelClass}>Loss Date &amp; Time *</span>
             <input
               type="datetime-local"
               value={lossDateTime}
