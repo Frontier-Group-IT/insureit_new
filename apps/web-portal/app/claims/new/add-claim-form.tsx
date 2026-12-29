@@ -17,6 +17,8 @@ export function AddClaimForm() {
   const router = useRouter();
   const requestId = useRef(0);
   const [vehicleNumber, setVehicleNumber] = useState("");
+  const [chassisNumber, setChassisNumber] = useState("");
+  const [registrationMode, setRegistrationMode] = useState<"registered" | "unregistered">("registered");
   const [lossDateTime, setLossDateTime] = useState("");
   const [lookup, setLookup] = useState<AddClaimLookup | null>(null);
   const [lookupMessage, setLookupMessage] = useState("");
@@ -26,7 +28,8 @@ export function AddClaimForm() {
   const [existingClaim, setExistingClaim] = useState<{ id: string; claimNo: string } | null>(null);
 
   useEffect(() => {
-    const normalized = normalizeVehicleNumber(vehicleNumber);
+    const lookupValue = registrationMode === "unregistered" ? chassisNumber : vehicleNumber;
+    const normalized = normalizeVehicleNumber(lookupValue);
     const nextRequestId = ++requestId.current;
     setSaveMessage("");
     setExistingClaim(null);
@@ -40,7 +43,7 @@ export function AddClaimForm() {
 
     setLoadingLookup(true);
     const timer = window.setTimeout(() => {
-      void lookupClaimVehicle(vehicleNumber)
+      void lookupClaimVehicle(lookupValue, registrationMode)
         .then((result) => {
           if (requestId.current !== nextRequestId) return;
           if (result.ok) {
@@ -62,7 +65,7 @@ export function AddClaimForm() {
     }, 500);
 
     return () => window.clearTimeout(timer);
-  }, [vehicleNumber]);
+  }, [vehicleNumber, chassisNumber, registrationMode]);
 
   function handleLossDateTimeChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -115,28 +118,32 @@ export function AddClaimForm() {
       <form onSubmit={saveClaim} className="space-y-3 pb-5">
         <ClaimOnboardingHeader />
 
-        <ClaimSection number="01" title="Claim Details" columns="two">
+        <ClaimSection number="01" title="Claim Details" columns="three" headerActions={<div className="flex items-center gap-1 rounded-full bg-[#F1F5F9] p-1" role="group" aria-label="Vehicle registration status">{(["registered", "unregistered"] as const).map((mode) => <button key={mode} type="button" aria-pressed={registrationMode === mode} onClick={() => { setRegistrationMode(mode); setLookup(null); setLookupMessage(""); }} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${registrationMode === mode ? "bg-[#17365D] text-white" : "text-[#475467] hover:bg-white"}`}>{mode === "registered" ? "Registered" : "Unregistered"}</button>)}</div>}>
+          {registrationMode === "unregistered" ? <label className="block w-full min-w-0">
+            <span className={labelClass}>Chassis Number *</span>
+            <div className="relative"><input autoFocus value={chassisNumber} onChange={(event) => setChassisNumber(event.target.value.toUpperCase())} placeholder="Enter chassis number" autoComplete="off" aria-label="Chassis Number" required className={`${inputClass} pr-24 font-semibold uppercase`} /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9px] text-[#667085]">{loadingLookup ? "Fetching..." : lookup ? "Details found" : ""}</span></div>
+            {lookupMessage ? <span role="alert" className="mt-1 block text-[10px] text-[#B42318]">{lookupMessage}</span> : null}
+          </label> : null}
           <label className="block w-full min-w-0">
-            <span className={labelClass}>Vehicle Number</span>
+            <span className={labelClass}>Vehicle Number{registrationMode === "registered" ? " *" : ""}</span>
             <div className="relative">
               <input
-                autoFocus
+                autoFocus={registrationMode === "registered"}
                 value={vehicleNumber}
                 onChange={(event) => setVehicleNumber(event.target.value.toUpperCase())}
                 placeholder="Enter vehicle number"
                 autoComplete="off"
                 aria-label="Vehicle Number"
-                className={`${inputClass} pr-28 font-semibold uppercase tracking-[0.02em]`}
+                required={registrationMode === "registered"}
+                className={`${inputClass} ${registrationMode === "registered" ? "pr-28" : ""} font-semibold uppercase tracking-[0.02em]`}
               />
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9.5px] font-semibold text-[#667085]">
-                {loadingLookup ? "Fetching..." : lookup ? "Details found" : ""}
-              </span>
+              {registrationMode === "registered" ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9.5px] font-semibold text-[#667085]">{loadingLookup ? "Fetching..." : lookup ? "Details found" : ""}</span> : null}
             </div>
-            {lookupMessage ? <span role="alert" className="mt-1.5 block text-[10px] font-medium text-[#B42318]">{lookupMessage}</span> : null}
+            {registrationMode === "registered" && lookupMessage ? <span role="alert" className="mt-1.5 block text-[10px] font-medium text-[#B42318]">{lookupMessage}</span> : null}
           </label>
 
           <label className="block w-full min-w-0">
-            <span className={labelClass}>Loss Date &amp; Time</span>
+            <span className={labelClass}>Loss Date &amp; Time *</span>
             <input
               type="datetime-local"
               value={lossDateTime}
@@ -294,15 +301,16 @@ function ClaimOnboardingHeader() {
   );
 }
 
-function ClaimSection({ number, title, children, columns }: { number: string; title: string; children: ReactNode; columns: "two" | "four" }) {
-  const grid = columns === "two" ? "grid-cols-2 min-w-[620px] items-start" : "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[700px] items-start";
+function ClaimSection({ number, title, children, columns, headerActions }: { number: string; title: string; children: ReactNode; columns: "two" | "three" | "four"; headerActions?: ReactNode }) {
+  const grid = columns === "two" ? "grid-cols-2 min-w-[620px] items-start" : columns === "three" ? "grid-cols-3 min-w-[750px] items-start" : "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[700px] items-start";
   return (
     <section className="overflow-hidden rounded-xl border border-[#D9E2F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-      <div className="flex min-h-[50px] items-center border-b border-[#E4EAF1] bg-[#FBFCFE] px-4 py-2.5">
+      <div className="flex min-h-[50px] items-center justify-between gap-3 border-b border-[#E4EAF1] bg-[#FBFCFE] px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#17365D] text-[9.5px] font-bold text-white">{number}</span>
           <h2 className="text-[13px] font-semibold text-[#17203A]">{title}</h2>
         </div>
+        {headerActions}
       </div>
       <div className="w-full min-w-0 overflow-x-auto"><div className={`grid gap-x-3 gap-y-3 p-3.5 sm:p-4 ${grid}`}>{children}</div></div>
     </section>

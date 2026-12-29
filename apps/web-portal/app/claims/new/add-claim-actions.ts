@@ -87,14 +87,14 @@ type ExistingClaimRow = {
   claim_service_mode: "broker_managed" | "self_managed" | null;
 };
 
-export async function lookupClaimVehicle(vehicleNumber: string): Promise<AddClaimLookupResult> {
+export async function lookupClaimVehicle(vehicleNumber: string, mode: "registered" | "unregistered" = "registered"): Promise<AddClaimLookupResult> {
   const profile = await requireCapability("manage_claims", "edit");
   const normalized = normalizeVehicleNumber(vehicleNumber);
-  if (normalized.length < 4) return { ok: false, message: "Enter a valid vehicle number." };
+  if (normalized.length < 4) return { ok: false, message: mode === "unregistered" ? "Enter a valid chassis number." : "Enter a valid vehicle number." };
 
   const admin = createSupabaseAdminClient();
-  const vehicle = await findVehicle(admin, vehicleNumber, normalized);
-  if (!vehicle) return { ok: false, message: "No vehicle record was found for this number." };
+  const vehicle = mode === "unregistered" ? await findVehicleByChassis(admin, normalized) : await findVehicle(admin, vehicleNumber, normalized);
+  if (!vehicle) return { ok: false, message: mode === "unregistered" ? "No vehicle record was found for this chassis number. Register the vehicle before creating a claim." : "No vehicle record was found for this number." };
 
   const allowed = await canAccessCustomer(profile.id, profile.role, vehicle.customer_id, "manage_claims");
   if (!allowed) return { ok: false, message: "No vehicle record was found for this number." };
@@ -314,6 +314,19 @@ async function findVehicle(
     .returns<VehicleRow[]>();
 
   return (fallback.data ?? []).find((vehicle) => normalizeVehicleNumber(vehicle.vehicle_no) === normalizedValue) ?? null;
+}
+
+async function findVehicleByChassis(admin: ReturnType<typeof createSupabaseAdminClient>, normalized: string): Promise<VehicleRow | null> {
+  // Both NEW-CHASSIS and CHASSIS refer to the same canonical chassis identity.
+  const chassis = normalized.replace(/^NEW/, "");
+  if (chassis.length < 4) return null;
+  const { data, error } = await admin.from("vehicles")
+    .select("id,customer_id,vehicle_no,make,model,chassis_no")
+    .ilike("chassis_no", chassis)
+    .limit(2);
+  if (error) throw new Error("Vehicle chassis lookup failed.");
+  if (!data || data.length !== 1) return null;
+  return data[0];
 }
 
 async function getMostRecentPolicy(
