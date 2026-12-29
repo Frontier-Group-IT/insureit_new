@@ -301,15 +301,16 @@ function ClaimOnboardingHeader() {
   );
 }
 
-function ClaimSection({ number, title, children, columns }: { number: string; title: string; children: ReactNode; columns: "two" | "four" }) {
-  const grid = columns === "two" ? "grid-cols-2 min-w-[620px] items-start" : "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[700px] items-start";
+function ClaimSection({ number, title, children, columns, headerActions }: { number: string; title: string; children: ReactNode; columns: "two" | "three" | "four"; headerActions?: ReactNode }) {
+  const grid = columns === "two" ? "grid-cols-2 min-w-[620px] items-start" : columns === "three" ? "grid-cols-3 min-w-[750px] items-start" : "grid-flow-col auto-cols-[minmax(170px,1fr)] min-w-[700px] items-start";
   return (
     <section className="overflow-hidden rounded-xl border border-[#D9E2F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-      <div className="flex min-h-[50px] items-center border-b border-[#E4EAF1] bg-[#FBFCFE] px-4 py-2.5">
+      <div className="flex min-h-[50px] items-center justify-between gap-3 border-b border-[#E4EAF1] bg-[#FBFCFE] px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#17365D] text-[9.5px] font-bold text-white">{number}</span>
           <h2 className="text-[13px] font-semibold text-[#17203A]">{title}</h2>
         </div>
+        {headerActions}
       </div>
       <div className="w-full min-w-0 overflow-x-auto"><div className={`grid gap-x-3 gap-y-3 p-3.5 sm:p-4 ${grid}`}>{children}</div></div>
     </section>
