@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { findLifeHealthProposalConflict } from "@/lib/life-health-proposal-conflict";
 import { requirePolicyCreator, requireLifeTeamSalesCaseWrite } from "@/lib/policy-access-server";
 import { getAuthenticatedProfile, getServerAccessToken } from "@/lib/auth-server";
 import { requireOperationsHeadRecordOwnership } from "@/lib/operations-head-record-authorization";
@@ -42,11 +43,16 @@ export async function updateLifeHealthCaseDetails(formData: FormData) {
   if (!PAYMENT_FREQUENCIES.has(paymentFrequency)) return { ok: false as const, error: "Select a valid payment frequency." };
   if (!PAYMENT_MODES.has(paymentMode)) return { ok: false as const, error: "Select a valid payment mode." };
 
-  const { data: row } = await admin.from("life_health_cases").select("id,customer_id,final_policy_id,status,insurance_company_id,product_name,proposal_number,premium_paying_term,policy_duration,payment_frequency,payment_mode,premium_amount,sourcing_date").eq("id", caseId).maybeSingle<{ id: string; customer_id: string; final_policy_id: string | null; status: string; insurance_company_id:string;product_name:string;proposal_number:string;premium_paying_term:string|null;policy_duration:string|null;payment_frequency:string;payment_mode:string;premium_amount:number;sourcing_date:string }>();
+  const { data: row } = await admin.from("life_health_cases").select("id,customer_id,final_policy_id,status,business_line,insurance_company_id,product_name,proposal_number,premium_paying_term,policy_duration,payment_frequency,payment_mode,premium_amount,sourcing_date").eq("id", caseId).maybeSingle<{ id: string; customer_id: string; final_policy_id: string | null; status: string; business_line:string;insurance_company_id:string;product_name:string;proposal_number:string;premium_paying_term:string|null;policy_duration:string|null;payment_frequency:string;payment_mode:string;premium_amount:number;sourcing_date:string }>();
   if (!row) return { ok: false as const, error: "This case is no longer available." };
   if (row.final_policy_id || row.status === "rejected") return { ok: false as const, error: "Issued or rejected cases cannot be edited." };
   if (!row.customer_id) return { ok: false as const, error: "The case customer reference is missing." };
 
+  const nextProposalNumber = clean(formData.get("proposalNumber")).toUpperCase();
+  if (!nextProposalNumber) return {ok:false as const,error:"Enter the Case / Proposal Number."};
+  const duplicate = await findLifeHealthProposalConflict(admin, {businessLine: row.business_line, insurerId, proposalNumber: nextProposalNumber, excludeCaseId: caseId});
+  if (duplicate.error) return {ok:false as const,error:duplicate.error};
+  if (duplicate.caseNumber) return {ok:false as const,error:`Proposal number already exists in case ${duplicate.caseNumber} (${duplicate.status}). Open the existing case instead.`};
   const {data:oldCustomer}=await admin.from("customers").select("contact_name,phone,address_street").eq("id",row.customer_id).maybeSingle<{contact_name:string;phone:string;address_street:string|null}>();
   if(!oldCustomer)return {ok:false as const,error:"Customer details could not be verified for this edit."};
   const { error: customerError } = await admin.from("customers").update({ contact_name: customerName, phone: customerPhone, address: customerAddress || null, address_street: customerAddress || null, updated_at: new Date().toISOString() }).eq("id", row.customer_id);
