@@ -534,6 +534,8 @@ export async function onboardPolicyForVerifiedActor(payload: PolicyOnboardingPay
   const createNewCustomer = payload.resolution?.createNewCustomer === true;
 
   let diagnosticStage = "customer_resolution";
+  const saveStartedAt = Date.now();
+  let bookingStartedAt: number | null = null;
   try {
     if (selectedCustomerId) {
       const selectedCustomer = await findCustomerById(selectedCustomerId);
@@ -638,7 +640,8 @@ export async function onboardPolicyForVerifiedActor(payload: PolicyOnboardingPay
     let rpcResult;
     if (replacementRequested && replacementPolicyId) {
       diagnosticStage = "rpc:replace_active_motor_policy_v1";
-      rpcResult = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
+      bookingStartedAt = Date.now();
+rpcResult = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null, 
         p_operation: "replace",
         p_existing_policy_id: replacementPolicyId,
         p_payload: rpcPayload,
@@ -690,11 +693,20 @@ export async function onboardPolicyForVerifiedActor(payload: PolicyOnboardingPay
       }
 
       diagnosticStage = "rpc:finalize_policy_intake_motor_v1";
-      rpcResult = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null,  p_operation:"intake", p_intake_id:payload.sourceIntakeId, p_payload:rpcPayload, p_expected_revision:payload.draftRevision });
+      bookingStartedAt = Date.now();
+rpcResult = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null,  p_operation:"intake", p_intake_id:payload.sourceIntakeId, p_payload:rpcPayload, p_expected_revision:payload.draftRevision });
     } else {
       diagnosticStage = "rpc:onboard_motor_policy_commercial_status_v2";
-      rpcResult = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null,  p_operation:"create", p_payload: rpcPayload });
+      bookingStartedAt = Date.now();
+rpcResult = await admin.rpc("save_motor_policy_with_date_approval_v1", { p_requester: profile.id, p_approval_id: payload.dateApprovalId ?? null,  p_operation:"create", p_payload: rpcPayload });
     }
+    const bookingDurationMs = bookingStartedAt === null ? null : Date.now() - bookingStartedAt;
+    console.info("policy_onboarding_save_perf", {
+      sourceIntake: Boolean(payload.sourceIntakeId),
+      prebooking_ms: bookingStartedAt === null ? null : bookingStartedAt - saveStartedAt,
+      booking_rpc_ms: bookingDurationMs,
+      rpc_failed: Boolean(rpcResult.error),
+    });
     const { data, error } = rpcResult;
     if (error) {
       console.error("policy_onboarding_rpc_error", {
@@ -788,6 +800,7 @@ export async function onboardPolicyForVerifiedActor(payload: PolicyOnboardingPay
         error: policyOnboardingErrorForServerLog(refreshError),
       });
     }
+    console.info("policy_onboarding_postbooking_perf", { sourceIntake: Boolean(payload.sourceIntakeId), postbooking_ms: bookingStartedAt === null ? null : Date.now() - bookingStartedAt - (bookingDurationMs ?? 0), total_ms: Date.now() - saveStartedAt });
     return { ok: true, policyId: result.policyId, policyCode: result.policyCode, customerId: result.customerId, vehicleId: result.vehicleId, status: "active" };
   } catch (error) {
     console.error("policy_onboarding_server_error", {
