@@ -1,0 +1,30 @@
+/* Claim Portfolio only: raised purple-to-blue water-glass Proceed links. */
+.claim-portfolio-proceed {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  white-space:nowrap;
+  border:2px solid #6545d5;
+  border-radius:13px;
+  color:#fff;
+  text-shadow:0 1px 2px rgba(35,18,99,.4);
+  background:linear-gradient(115deg,#8543e9 0%,#7950ed 38%,#5a6eef 72%,#31a9eb 100%);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.75),inset 0 -4px 3px rgba(26,47,171,.34),0 4px 9px rgba(79,55,157,.25);
+  transition:filter 160ms ease,transform 160ms ease,box-shadow 160ms ease;
+}
+.claim-portfolio-proceed::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:3px 6px 43%;
+  border-radius:10px 10px 50% 50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.06));
+  pointer-events:none;
+}
+.claim-portfolio-proceed:hover {
+  filter:brightness(1.07);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.8),inset 0 -4px 3px rgba(26,47,171,.36),0 6px 12px rgba(79,55,157,.3);
+}
+.claim-portfolio-proceed:active { transform:translateY(1px); }
+.claim-portfolio-proceed:focus-visible { outline:2px solid #1b65d7; outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { .claim-portfolio-proceed { transition:none; } }
