@@ -189,3 +189,128 @@
 .operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-activity] { margin-top:12px; }
 .operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-footer] { border-top:1px solid #D9E3F0; padding-top:12px; }
 .operations-completed-content[data-operations-stage-layout="claim_intimation"] [data-claim-intimation-footer] > div { flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+
+
+/* Reference-matched water-gloss treatment, scoped to completed Operations claims.
+   Keep all existing stage, form, document and authorization behavior intact. */
+.operations-completed-layout {
+  background:#fff;
+  border:1px solid #a9c8e5;
+  box-shadow:inset 0 2px 1px #fff,0 4px 12px rgba(12,66,124,.16);
+}
+.operations-completed-layout .operations-completed-sidebar {
+  background:#fff;
+  border-right:1px solid #b8d3e9;
+  box-shadow:inset 1px 1px 1px #fff,2px 0 7px rgba(25,78,128,.06);
+}
+.operations-completed-layout .operations-claim-motion-step {
+  border:1px solid #c2d8e9;
+  border-radius:12px;
+  background:linear-gradient(180deg,#fff 0%,#f7fcff 48%,#e6f2fa 100%);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 1px #d4e6f4,0 2px 4px rgba(24,75,120,.14);
+}
+.operations-completed-layout .operations-claim-motion-active,
+.operations-completed-layout .operations-claim-motion-step-button[data-completed-selected="true"] {
+  background:linear-gradient(180deg,#e7f9ff 0%,#b9eaff 42%,#73c9f6 100%);
+  border-color:#2b9bd6;
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,88,168,.16),0 3px 7px rgba(0,93,167,.24);
+}
+.operations-completed-layout .operations-claim-motion-panel {
+  background:#fff;
+}
+.operations-completed-layout .operations-claim-motion-panel > :is(form,section,div.mt-3),
+.operations-completed-layout [data-completed-stage-details="true"] {
+  border:1px solid #bed6e9;
+  border-radius:15px;
+  background:#fff;
+  box-shadow:inset 0 1px 1px #fff,0 2px 5px rgba(21,79,128,.11);
+}
+.operations-completed-layout .operations-claim-motion-panel :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  background:linear-gradient(180deg,#fff,#f9fcff);
+  border-color:#b8cfe1;
+  box-shadow:inset 0 1px 3px rgba(19,66,112,.07),0 1px 0 #fff;
+}
+.operations-completed-layout .operations-claim-motion-panel :is(button,[role="button"]) {
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -2px 3px rgba(4,52,106,.12),0 2px 5px rgba(12,61,113,.16);
+}
+.operations-completed-layout .operations-claim-motion-panel :is(button,[role="button"]):not(:disabled):active {
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 4px rgba(4,52,106,.17),0 1px 2px rgba(12,61,113,.1);
+}
+@media (prefers-reduced-motion:reduce) {
+  .operations-completed-layout .operations-claim-motion-panel :is(button,[role="button"]) { transition:none; }
+}
+
+
+/* Refined reference styling: raised white porcelain, silver-blue bevels and
+   saturated sapphire controls. Scoped so other claim journeys are unchanged. */
+.operations-completed-layout {
+  border-color:#e0e9f1;
+  border-radius:22px;
+  box-shadow:inset 0 2px 0 #fff,0 9px 20px rgba(38,69,106,.14),0 2px 4px rgba(38,69,106,.08);
+}
+.operations-completed-layout .operations-completed-sidebar {
+  border-color:#e1eaf2;
+  border-radius:18px;
+  box-shadow:inset 0 2px 1px #fff,0 5px 12px rgba(43,79,116,.11);
+}
+.operations-completed-layout .operations-claim-motion-step {
+  background:linear-gradient(180deg,#fff 0%,#fff 42%,#edf4f9 100%);
+  border-color:#d2dce7;
+  box-shadow:inset 0 2px 1px #fff,inset 0 -2px 2px #e4edf5,0 3px 7px rgba(36,75,119,.14);
+}
+.operations-completed-layout .operations-claim-motion-active,
+.operations-completed-layout .operations-claim-motion-step-button[data-completed-selected="true"] {
+  background:linear-gradient(180deg,#f2fbff 0%,#cceeff 40%,#7ac9f8 100%);
+  border-color:#4babe2;
+  box-shadow:inset 0 2px 2px #fff,inset 0 -3px 3px rgba(0,92,164,.16),0 4px 8px rgba(0,92,164,.22);
+}
+.operations-completed-layout .operations-claim-motion-panel > :is(form,section,div.mt-3),
+.operations-completed-layout [data-completed-stage-details="true"] {
+  border-color:#d5e1ec;
+  border-radius:18px;
+  box-shadow:inset 0 2px 1px #fff,0 5px 12px rgba(39,79,120,.12);
+}
+.operations-completed-layout .operations-claim-motion-panel :is(button,[role="button"]) {
+  border-radius:11px;
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.8),inset 0 -2px 2px rgba(16,63,117,.12),0 3px 7px rgba(24,66,116,.19);
+}
+.operations-completed-layout .operations-claim-motion-panel :is(button,[role="button"]):not(:disabled):hover {
+  filter:brightness(1.045);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -2px 2px rgba(16,63,117,.15),0 5px 10px rgba(24,66,116,.23);
+}
+
+
+/* Purple-to-cyan raised glass action, matching the supplied Proceed reference.
+   Applied to completed Operations stage submit actions; cancel remains secondary. */
+.operations-completed-layout .operations-claim-motion-panel button[type="submit"]:not(:disabled) {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:40px;
+  border:2px solid #6045d7;
+  border-radius:15px;
+  padding:8px 20px;
+  color:#fff;
+  font-weight:700;
+  text-shadow:0 1px 2px rgba(35,20,106,.42);
+  background:linear-gradient(115deg,#7939e4 0%,#7552f0 42%,#5571ee 73%,#28a7ec 100%);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.65),inset 0 -4px 3px rgba(24,51,177,.36),0 5px 10px rgba(73,55,156,.23);
+}
+.operations-completed-layout .operations-claim-motion-panel button[type="submit"]:not(:disabled)::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:3px 7px 42% 7px;
+  border-radius:12px 12px 40% 40%;
+  background:linear-gradient(180deg,rgba(255,255,255,.49),rgba(255,255,255,.07));
+  pointer-events:none;
+}
+.operations-completed-layout .operations-claim-motion-panel button[type="submit"]:not(:disabled):hover {
+  filter:brightness(1.08);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.72),inset 0 -4px 3px rgba(24,51,177,.36),0 7px 13px rgba(73,55,156,.29);
+}
+.operations-completed-layout .operations-claim-motion-panel button[type="submit"]:not(:disabled):active {
+  transform:translateY(2px);
+  box-shadow:inset 0 3px 5px rgba(35,20,106,.3),0 2px 4px rgba(73,55,156,.2);
+}
