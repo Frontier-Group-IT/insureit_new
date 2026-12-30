@@ -101,6 +101,33 @@ export function CustomerLoginForm() {
       return;
     }
 
+    // The server verified and rotated the refresh credential. Update the
+    // browser SDK as well, so its next refresh does not reuse the spent token.
+    let rotated: { session?: { access_token?: string; refresh_token?: string } };
+    try {
+      rotated = (await response.json()) as typeof rotated;
+    } catch {
+      rotated = {};
+    }
+    if (!rotated.session?.access_token || !rotated.session.refresh_token) {
+      await fetch("/api/customer/auth/session", { method: "DELETE" });
+      await supabase.auth.signOut();
+      setMessage("The secure Customer Web session response was incomplete. Please log in again.");
+      setBusy(false);
+      return;
+    }
+    const { error: sessionSyncError } = await supabase.auth.setSession({
+      access_token: rotated.session.access_token,
+      refresh_token: rotated.session.refresh_token,
+    });
+    if (sessionSyncError) {
+      await fetch("/api/customer/auth/session", { method: "DELETE" });
+      await supabase.auth.signOut();
+      setMessage("Could not synchronize the secure Customer Web session. Please log in again.");
+      setBusy(false);
+      return;
+    }
+
     window.location.replace("/customer/home");
   }
 

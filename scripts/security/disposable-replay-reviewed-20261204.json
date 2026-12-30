@@ -1,0 +1,42 @@
+{
+  "environment": "disposable-ci-only",
+  "overrides": [
+    {
+      "file": "202608210001_policy_ocr_training_labels.sql",
+      "sha256": "b11b34f4da78eb5cfb1897f27db59b5e5ccc3e6823e3ce717714fc54f8ae3c66",
+      "testVersion": "20260821120000",
+      "reviewed": true
+    },
+    {
+      "file": "20260915143000_partner_activity_policy_event_timestamp.sql",
+      "sha256": "6aa0e0cc421aebcf0c73f647d7137b5afe5dd60c7966b37e7e48faed6cc2e86e",
+      "testVersion": "20260915143001",
+      "reviewed": true
+    },
+    {
+      "file": "20260918134500_partner_customer_activity.sql",
+      "sha256": "2615ba3f0d8ad6c5f3b1b9fe53c8619b50792876e5b46cbe4ea41e778602d0f8",
+      "testVersion": "20260918134501",
+      "reviewed": true
+    }
+  ],
+  "omissions": [],
+  "blockOmissions": [
+    {
+      "file": "20261031123000_partner_branch_completed_policy_reconciliation.sql",
+      "sha256": "5e301d6fb5f324099edef566fea02d1dcbed8641f6628908170b395d95cc381c",
+      "blockSha256": "45b4a3463dfdd9a777413436990adb7643ed1aff94e31a6ca987c6ed78b456ef",
+      "reviewed": true,
+      "category": "production-data-repair",
+      "reason": "Eight production partner-branch links cannot exist in a sterile local database"
+    },
+    {
+      "file": "20261203091000_ai_parsed_policy_number_duplicate_routing.sql",
+      "sha256": "92a25cd0ab597c8f3681cc07486497af246b1c6daf78de87cf8e2d432d84c782",
+      "blockSha256": "e558952bb1c1040a16e31b7b5b734781c05a705c3fa2475e6c2c04b127bf6930",
+      "reviewed": true,
+      "category": "production-data-repair",
+      "reason": "Production-specific two-intake incident recovery is not applicable to sterile synthetic database"
+    }
+  ]
+}

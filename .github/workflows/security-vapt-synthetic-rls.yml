@@ -1,0 +1,57 @@
+name: INSUREIT VAPT synthetic RLS semantics (not production parity)
+
+on:
+  push:
+    branches:
+      - security/vapt-replay-605-hash-pinned-20261204
+    paths:
+      - 'scripts/security/vapt-synthetic-rls-semantics.sql'
+      - 'scripts/security/vapt-synthetic-storage-policy-or.sql'
+      - '.github/workflows/security-vapt-synthetic-rls.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-rls:
+    if: github.repository == 'Frontier-Group-IT/insureit_new' && github.ref == 'refs/heads/security/vapt-replay-605-hash-pinned-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable_only
+          POSTGRES_DB: synthetic_vapt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d synthetic_vapt"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assert no production database bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_PROJECT_REF:-}"
+          test -z "${DATABASE_URL:-}"
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+          test -z "${POSTGRES_URL:-}"
+      - name: Run isolated PostgreSQL authorization-semantic tests
+        shell: bash
+        env:
+          PGPASSWORD: disposable_only
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d synthetic_vapt \
+            -f scripts/security/vapt-synthetic-rls-semantics.sql
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d synthetic_vapt \
+            -f scripts/security/vapt-synthetic-storage-policy-or.sql
+          echo "TEST MODEL ONLY: production security parity is still NO-GO."
