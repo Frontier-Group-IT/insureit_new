@@ -1,0 +1,30 @@
+/* Operations claim Multi Document card — white 3D water-gloss reference. */
+.operations-multi-document-card {
+  border:1px solid #b7d5e9;
+  border-radius:13px;
+  background:linear-gradient(180deg,#fff 0%,#fff 55%,#eaf7ff 100%);
+  box-shadow:inset 0 2px 1px #fff,inset 0 -2px 2px rgba(70,139,186,.16),0 3px 7px rgba(30,91,135,.17);
+}
+.operations-multi-document-trigger {
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  transition:filter .15s ease;
+}
+.operations-multi-document-trigger:not(:disabled):hover { filter:brightness(1.04); }
+.operations-multi-document-icon {
+  border:1px solid #80bce8;
+  border-radius:10px;
+  color:#075cba;
+  background:linear-gradient(150deg,#f5fdff,#bce7ff 56%,#81bff1);
+  box-shadow:inset 0 2px 1px #fff,inset 0 -2px 2px rgba(17,88,166,.24),0 2px 5px rgba(19,96,170,.2);
+}
+.operations-multi-document-plus {
+  border:2px solid #188ac9;
+  border-radius:999px;
+  color:white;
+  background:linear-gradient(180deg,#57d7fb 0%,#078ec8 39%,#0055a7 100%);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.75),inset 0 -3px 3px rgba(0,49,111,.4),0 3px 7px rgba(13,92,148,.26);
+}
+.operations-multi-document-trigger:focus-visible { outline:2px solid #1766c6; outline-offset:3px; }
+@media(prefers-reduced-motion:reduce){.operations-multi-document-trigger{transition:none;}}

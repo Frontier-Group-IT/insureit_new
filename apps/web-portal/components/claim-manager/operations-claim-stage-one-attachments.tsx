@@ -1,4 +1,6 @@
 "use client";
+import "./operations-multi-document-gloss.css";
+
 
 import { useEffect, useRef, useState, useTransition, type ReactNode, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
@@ -234,7 +236,7 @@ export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 
   return (
     <div className="mt-3 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
       <ClaimStageErrorDialog message={bulkMessage && !bulkMessage.ok ? bulkMessage.text : voiceMessage && !voiceMessage.ok ? voiceMessage.text : null} onClose={() => { if (bulkMessage && !bulkMessage.ok) setBulkMessage(null); else setVoiceMessage(null); }} />
-      <section aria-label="Upload multiple claim documents" className="min-w-0 h-full rounded-xl border border-[#E2EAF4] bg-white p-2.5">
+      <section aria-label="Upload multiple claim documents" className="operations-multi-document-card min-w-0 h-full p-2.5">
         <input ref={bulkPicker} type="file" multiple accept={acceptedDocuments} className="sr-only" aria-label="Select multiple claim documents" onChange={e => {
           const files = Array.from(e.currentTarget.files || []); e.currentTarget.value = "";
           if (!files.length) return;
@@ -243,11 +245,11 @@ export function OperationsClaimStageOneAttachments({ claimId, savedVoiceCount = 
           submitFiles(files, false);
         }} />
         <button type="button" disabled={busy || bulkUploading} aria-label="Upload multiple documents" onClick={() => bulkPicker.current?.click()}
-          className="flex min-h-[36px] w-full items-center gap-2 rounded-md bg-white text-left transition hover:bg-[#F8FAFD] disabled:opacity-60">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#E5F0FF] text-[#1952A1]"><Files className="h-5 w-5" /></span>
+          className="operations-multi-document-trigger flex min-h-[42px] w-full items-center gap-2 text-left disabled:opacity-60">
+          <span className="operations-multi-document-icon grid h-10 w-10 shrink-0 place-items-center"><Files className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1"><strong className="block text-[12px] text-[#102A52]">Multi Document</strong>
             <small className="text-[10px] text-[#7787A2]">{bulkUploading ? "Uploading files…" : "Select up to 10 files to upload immediately."}</small></span>
-          {bulkUploading ? <span className="text-[11px] font-semibold text-[#1952A1]">Uploading…</span> : <Plus className="h-5 w-5 text-[#1952A1]" />}
+          {bulkUploading ? <span className="text-[11px] font-semibold text-[#1952A1]">Uploading…</span> : <span className="operations-multi-document-plus grid h-8 w-8 shrink-0 place-items-center"><Plus className="h-5 w-5" /></span>}
         </button>
         {selectedBulk.length ? <div className="mt-2 rounded-lg border border-[#D9E3F0] bg-white p-3">
           <div className="mb-2 flex justify-between text-xs font-semibold text-[#17365D]"><span>{bulkUploading ? "Uploading" : "Failed to upload"} {selectedBulk.length} file{selectedBulk.length === 1 ? "" : "s"}</span><span>{(selectedBulk.reduce((sum,file)=>sum+file.size,0)/1048576).toFixed(1)} MB total</span></div>
