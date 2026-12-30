@@ -1,5 +1,6 @@
-import "./claim-portfolio-gloss.css";
 "use client";
+import "./claim-portfolio-gloss.css";
+
 import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
 import { useFullscreenPageSize } from "@/lib/use-fullscreen-page-size";
