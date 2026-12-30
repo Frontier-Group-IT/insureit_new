@@ -1,0 +1,47 @@
+name: Verify Agent C five-layout native extraction and admission alignment
+
+on:
+  pull_request:
+    paths:
+      - 'infra/n8n-local/extensions/agent-c-*'
+      - 'infra/n8n-local/tests/agent-c-*'
+      - '.github/workflows/verify-agent-c-layouts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-source-parser-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute committed candidate Node tests
+        run: |
+          node --test infra/n8n-local/tests/agent-c-source-candidate.test.mjs
+          node --test infra/n8n-local/tests/agent-c-five-layout-native-source.test.mjs
+          node --test infra/n8n-local/tests/agent-c-canonical-source-enrichment.test.mjs
+          node --test infra/n8n-local/tests/agent-c-inactive-n8n-preview.test.mjs
+          node --test infra/n8n-local/tests/agent-c-web-review-candidate.test.mjs
+          node --test infra/n8n-local/tests/agent-c-non-motor-manual-contract.test.mjs
+          node --test infra/n8n-local/tests/agent-c-agent-d-nonmotor-evidence.test.mjs
+          node --test infra/n8n-local/tests/agent-c-agent-d-motor-preflight.test.mjs
+          node --test infra/n8n-local/tests/agent-c-original-pdf-binary.test.mjs
+          node --test infra/n8n-local/tests/agent-c-original-binary-to-agent-d.test.mjs
+          node --test infra/n8n-local/tests/agent-c-inactive-protected-handoff.test.mjs
+          node --test infra/n8n-local/tests/agent-c-protected-original-to-d-certifier.test.mjs
+          node --test infra/n8n-local/tests/agent-c-protected-current-storage-bridge.test.mjs
+  admission-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prove five insurer/product admission boundaries before n8n integration
+        run: node --test infra/n8n-local/tests/agent-c-coordinator-admission-contract.test.mjs
