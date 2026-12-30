@@ -1,0 +1,48 @@
+\set ON_ERROR_STOP on
+begin;
+update public.policy_intake_documents set is_current=false;
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'source drift admitted';end if;end$$;
+rollback;
+begin;
+update public.policy_intake_onboarding_drafts set revision=2;
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'stale revision admitted';end if;end$$;
+rollback;
+begin;
+insert into public.policies values('IFFCOTEST001');
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'registered duplicate admitted';end if;end$$;
+rollback;
+begin;
+insert into public.vehicles values('SYNTHCHASSIS123');
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'existing owner admitted';end if;end$$;
+rollback;
+begin;
+update public.policy_intake_requests set assigned_to_profile_id='55555555-5555-4555-8555-555555555555';
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'reviewer takeover admitted';end if;end$$;
+rollback;
+begin;
+update public.policy_intake_onboarding_drafts set draft_payload=jsonb_set(draft_payload,'{rtoName}','"Invented city"');
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'invented RTO admitted';end if;end$$;
+rollback;
+begin;
+update public.policy_intake_onboarding_drafts set draft_payload=jsonb_set(draft_payload,'{od}','"INVALID"');
+set local role service_role;
+do $$begin if public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1) is not null then raise exception 'bad money admitted';end if;end$$;
+rollback;
+set role service_role;
+do $$declare a uuid;b uuid;begin
+ a:=public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1);
+ if a is distinct from '11111111-1111-4111-8111-111111111111'::uuid then raise exception 'positive authorization failed';end if;
+ b:=public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1);
+ if b is not null then raise exception 'second claim admitted';end if;
+ if (select count(*) from public.policy_intake_ai_iffco_797e39_recovery)<>1 then raise exception 'more than one claim';end if;
+ if (select state from public.policy_intake_ai_auto_booking_attempts)<>'review_required' then raise exception 'original terminal claim modified';end if;
+ if (select count(*) from public.policies)<>0 then raise exception 'unapproved policy booked';end if;
+end$$;
+reset role;
+\echo 'PASS: IFFCO real PostgreSQL positive and 7 negative recovery claim guards, original history unchanged'

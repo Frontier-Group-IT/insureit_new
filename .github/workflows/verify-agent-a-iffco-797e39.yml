@@ -1,0 +1,46 @@
+name: Agent A IFFCO 797E39 isolated PostgreSQL recovery
+on:
+  pull_request:
+    paths:
+      - 'infra/policy-learning/candidates/agent-a-iffco-797e39-*'
+      - 'infra/policy-learning/tests/agent-a-iffco-797e39-*'
+      - '.github/workflows/verify-agent-a-iffco-797e39.yml'
+      - 'apps/web-portal/lib/agent-a-iffco-797e39-source-preflight.mjs'
+      - 'apps/web-portal/scripts/agent-a-iffco-797e39-source-preflight.test.mjs'
+  workflow_dispatch:
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: agent_a_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Test full current-PDF, insured, identity, RTO and CPA-split source preflight
+        run: node --test apps/web-portal/scripts/agent-a-iffco-797e39-source-preflight.test.mjs
+      - name: Run disposable real PostgreSQL authorization suite
+        env:
+          PGPASSWORD: test_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_fixture -f infra/policy-learning/tests/agent-a-iffco-797e39-fixture.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_fixture -f infra/policy-learning/candidates/agent-a-iffco-797e39-claim.sql
+          # Two live PostgreSQL connections: hold the Intake row lock in one,
+          # then assert the isolated claim/repair in the other SKIP LOCKED fails.
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_fixture -c "BEGIN; SELECT id FROM public.policy_intake_requests WHERE intake_number IN ('PIR-261202-797E39','PIR-261201-8D0360') FOR UPDATE; SELECT pg_sleep(5); ROLLBACK;" >/tmp/agent-a-lock-holder.log &
+          locker=$!
+          sleep 1
+          probe="$(psql -v ON_ERROR_STOP=1 -At -h 127.0.0.1 -U postgres -d agent_a_fixture -c "SET ROLE service_role; SELECT coalesce(public.claim_ai_iffco_797e39_recovery_v1('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',repeat('a',64),repeat('b',64),1)::text,'DENIED');" | tail -n 1)"
+          test "$probe" = "DENIED"
+          wait "$locker"
+          echo 'PASS: two-session row lock / concurrent authorization denied'
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agent_a_fixture -f infra/policy-learning/tests/agent-a-iffco-797e39-pg-regression.sql
