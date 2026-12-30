@@ -1,5 +1,6 @@
 "use client";
 import "./claim-portfolio-gloss.css";
+import "@/components/claim-manager/claim-portfolio-proceed.css";
 
 import { RegisterEmptyState } from "@/components/shared/register-empty-state";
 
