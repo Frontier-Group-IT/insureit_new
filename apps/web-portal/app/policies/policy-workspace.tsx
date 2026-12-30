@@ -273,7 +273,7 @@ function PolicyPeriodFilter({
 export function PolicyWorkspace({ rows, sourceOptions = [], isRelationshipManager = false }: { rows: PolicyRow[]; sourceOptions?: SourceOption[]; isRelationshipManager?: boolean }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewKey>("all");
-  const [timeScope, setTimeScope] = useState<TimeScope>("mtd");
+  // RMs need their full assigned portfolio by default; an explicit MTD choice remains available.\n  const [timeScope, setTimeScope] = useState<TimeScope>(isRelationshipManager ? "all" : "mtd");
   const [business, setBusiness] = useState<BusinessFilter>("all");
   const [source, setSource] = useState("all");
   const [rm, setRm] = useState("all");
