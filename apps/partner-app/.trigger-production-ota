@@ -1,12 +1,12 @@
 Partner production OTA trigger
-release=partner-original-and-endorsement-policy-layout
+release=partner-expanded-customer-vehicle-manufacturer-logo
 source=verified-merged-main
-source_pr=5790
-source_merge=4590fcbde9baeab19207bd8375a85ca9728d8545
-reason=release-approved-historical-policy-layout-after-partner-and-web-ci-passed
+source_pr=5875
+source_merge=ec3d4548c9364481e2610934a473fee7afa75e4f
+reason=approved-release-after-production-gate-rejected-documentation-only-paths
 channel=production
 runtime=0.2.0
-requested=2026-12-10
+requested=2026-12-12
 backend_changes=none
 no_native_build=true
 no_apk=true
