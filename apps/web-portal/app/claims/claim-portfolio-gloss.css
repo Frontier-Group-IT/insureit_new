@@ -38,3 +38,17 @@
 .claim-portfolio-add:hover { filter:brightness(1.08); }
 .claim-portfolio-add:active { transform:translateY(1px); }
 @media(prefers-reduced-motion:reduce){.claim-portfolio-add{transition:none;}}
+
+
+/* White table with horizontal-only separators and whole-row hover response. */
+.claim-portfolio-row { background:#fff; transition:background-color 180ms ease,box-shadow 180ms ease; }
+.claim-portfolio-row > td { border-right:0 !important; border-bottom:1px solid #e1e8f0; background:transparent; transition:background-color 180ms ease; }
+.claim-portfolio-row:hover,.claim-portfolio-row:focus-within {
+  background:#e0f2ff;
+  box-shadow:inset 4px 0 0 #0797e4,inset 0 1px 0 #b5dcfa,inset 0 -1px 0 #b5dcfa;
+}
+.claim-portfolio-row:hover > td,.claim-portfolio-row:focus-within > td { background:transparent; }
+.claim-portfolio-pagination { background:#fff; }
+.claim-page-arrow { font-size:23px; line-height:1; box-shadow:inset 0 1px 1px #fff,0 1px 4px rgba(25,71,110,.13); }
+.claim-page-arrow:not(:disabled):hover { background:#eaf7ff; border-color:#178dbe; color:#07599b; }
+@media(prefers-reduced-motion:reduce){.claim-portfolio-row,.claim-portfolio-row > td{transition:none;}}
