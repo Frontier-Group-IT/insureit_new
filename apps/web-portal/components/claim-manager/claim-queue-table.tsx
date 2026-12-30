@@ -1,3 +1,4 @@
+import "./claim-portfolio-proceed.css";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -120,7 +121,7 @@ function ClaimQueueRow({ claim, serial }: { claim: QueueClaimRow; serial: number
       <Cell className="text-center text-[10.5px] font-medium">{claim.claim_no}</Cell>
       <Cell className="text-center text-[10.5px] font-medium">{claim.insurer_claim_no ?? "-"}</Cell>
       <Cell><ProcessCell label={process?.label ?? claim.current_status} keyName={process?.key ?? "default"} /></Cell>
-      <td className="px-1.5 py-1 text-center"><Link href={`/claims/${claim.id}`} prefetch={false} className="inline-flex h-6 items-center justify-center rounded-md bg-[#003A83] px-2.5 text-[10.5px] font-medium text-white shadow-[0_2px_6px_rgba(0,58,131,0.16)] transition hover:bg-[#071D49]">Proceed</Link></td>
+      <td className="px-1.5 py-1 text-center"><Link href={`/claims/${claim.id}`} prefetch={false} className="claim-portfolio-proceed inline-flex min-h-9 items-center justify-center px-4 text-[11px] font-bold text-white">Proceed</Link></td>
     </tr>
   );
 }
