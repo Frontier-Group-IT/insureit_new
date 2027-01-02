@@ -40,13 +40,15 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
     throw new Error("iffco_pa_wrong_document");
   }
   const policyNumber = capture(firstPageText, /Policy\s*#\s*:\s*([A-Z0-9-]+)/i, "policy_number");
-  const insuredName = capture(firstPageText, /Insured\x27s Name:[ \t]*([A-Z][A-Z ]+?)(?=[ \t]{3,}(?:Tax Invoice|Policy|$)|\r?\n)/im, "insured_name");
+  const insuredName = capture(firstPageText, /Insured's Name:[ \\t]*([A-Z][A-Z ]+?)(?=[ \\t]{3,}|\\r?\\n)/im, "insured_name");
   const issueDate = iso(capture(firstPageText, /Issuance\/Invoice Date\s*:?\s*(\d{2}\/\d{2}\/\d{4})/i, "issue_date"));
   const startDate = iso(capture(firstPageText, /Period of Insurance From[^\r\n]*?(\d{2}\/\d{2}\/\d{4})/i, "start_date"));
   const endDate = iso(capture(firstPageText, /To:\s*Midnight on\s*(\d{2}\/\d{2}\/\d{4})/i, "end_date"));
   const intermediaryCode = capture(firstPageText, /Intermediary No\.\s*([A-Z0-9]+)/i, "intermediary");
   const plan = capture(firstPageText, /Coverage Details\s*-\s*Plan\s*([A-Z0-9]+)/i, "plan");
-  const premiumRow = /Cover Premium \(Rs\)[^\r\n]*\r?\n\s*(\d+\.\d{2})\s+(\d+\.\d{2})\s+(\d+\.\d{2})/i.exec(firstPageText);\n  if (!premiumRow) throw new Error("iffco_pa_missing_premium");\n  const amounts = premiumRow.slice(1, 4).map(Number);
+  const premiumRow = /Cover Premium \(Rs\)[^\r\n]*\r?\n\s*(\d+\.\d{2})\s+(\d+\.\d{2})\s+(\d+\.\d{2})/i.exec(firstPageText);
+  if (!premiumRow) throw new Error("iffco_pa_missing_premium");
+  const amounts = premiumRow.slice(1, 4).map(Number);
   /* The portal stores only the principal Death capital sum insured. */
   const sumInsured = Number(capture(firstPageText, /DEATH\s+(\d{4,})/i, "sum_insured"));
   if (startDate > endDate || issueDate > startDate || amounts.some(n => !Number.isFinite(n) || n < 0) ||
