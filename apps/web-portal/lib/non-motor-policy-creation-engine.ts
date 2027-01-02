@@ -23,6 +23,8 @@ export type NonMotorPolicyPayload = {
   dateApprovalId?: string | null;
   source: { issuanceDate: string; intermediaryType: string; intermediaryCode: string; leadSource: string; rmName: string };
   customerId?: string;
+  /** Only the verified PA automation should set this; manual onboarding remains unchanged. */
+  forceNewCustomer?: boolean;
   customer: { customerType: "Individual" | "Organisation"; insuredName: string; contactName?: string; phone: string; email?: string; address?: string };
   policy: { policyNumber: string; insurerId: string; productName: string; category: string; status: string; startDate: string; endDate: string; sumInsured: string; odPremium: string; tpPremium: string; netPremium: string; gstAmount: string; grossPremium: string; deductible?: string };
   commercial?: NonMotorCommercialPayload;
@@ -199,9 +201,9 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
       if (phoneError) return { ok:false, error:"Customer validation is temporarily unavailable. Please try again." };
 
       const exactIdentityMatches = (phoneMatches ?? []).filter((row) => customerIdentityName(row) === normalizedName);
-      if (exactIdentityMatches.length === 1) {
+      if (!payload.forceNewCustomer && exactIdentityMatches.length === 1) {
         customerId = exactIdentityMatches[0].id;
-      } else if (exactIdentityMatches.length > 1) {
+      } else if (!payload.forceNewCustomer && exactIdentityMatches.length > 1) {
         return { ok:false, error:"More than one existing customer has the same name and mobile number. Select the correct existing customer from Customer / Organisation." };
       } else {
         const isOrganisation = payload.customer.customerType === "Organisation";
