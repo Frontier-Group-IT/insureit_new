@@ -20,9 +20,11 @@ export type PaBookingPreflight =
 
 export async function preflightIffcoPaAutoBooking(input: {
   intakeId: string; documentId: string; fingerprint: string; policyNumber: string;
+  operatorProfileId: string;
 }): Promise<PaBookingPreflight> {
   const fail = (reason: string): PaBookingPreflight => ({ ok: false, reason });
   if (!UUID.test(input.intakeId) || !UUID.test(input.documentId) ||
+      !UUID.test(input.operatorProfileId) ||
       !SHA256.test(input.fingerprint)) return fail("invalid_claim_identity");
   const policyNumber = input.policyNumber.trim().toUpperCase().replace(/\s+/g, "");
   if (!/^54P[0-9]{5,}$/.test(policyNumber)) return fail("unverified_pa_policy_number");
@@ -42,7 +44,8 @@ export async function preflightIffcoPaAutoBooking(input: {
   if (intakeError || documentError || queueError || !intake || !document || !queue)
     return fail("source_evidence_unavailable");
   if (intake.policy_type !== "non_motor" || intake.final_policy_id ||
-      intake.processing_lane !== "automation" || intake.status !== "processing")
+      intake.processing_lane !== "automation" ||
+      !["ready_for_review", "in_review", "needs_attention"].includes(intake.status))
     return fail("intake_not_auto_bookable");
   if (!document.is_current || !document.storage_bucket || !document.storage_path ||
       document.storage_bucket !== intake.storage_bucket || document.storage_path !== intake.storage_path)
@@ -82,12 +85,16 @@ export async function preflightIffcoPaAutoBooking(input: {
   if (existingError) return fail("policy_duplicate_lookup_failed");
   if (existing?.length) return fail("duplicate_policy_number");
   const { data: prior, error: priorError } = await admin.from("policy_intake_ai_auto_booking_attempts")
-    .select("intake_id,state").eq("intake_id", input.intakeId).limit(2);
+    .select("intake_id,state,operator_profile_id,document_id,extraction_fingerprint")
+    .eq("intake_id", input.intakeId).limit(2);
   if (priorError) return fail("booking_ledger_unavailable");
-  // The ledger is one-attempt-per-intake. Even a claimed or review-required
-  // attempt must not be silently replayed by the PA lane.
-  if (prior?.length)
-    return fail("prior_booking_requires_reconciliation");
+  // Preflight must be tied to the single durable claim made by the worker.
+  // No unclaimed, terminal or different-operator booking may proceed.
+  if (prior?.length !== 1 || prior[0].state !== "claimed" ||
+      prior[0].operator_profile_id !== input.operatorProfileId ||
+      prior[0].document_id !== input.documentId ||
+      prior[0].extraction_fingerprint !== input.fingerprint)
+    return fail("active_booking_claim_mismatch");
   return { ok: true, intakeId: input.intakeId, documentId: input.documentId,
     fingerprint: input.fingerprint, policyNumber, mobile,
     source: { intermediaryCode, leadSource, leadSourceType,
