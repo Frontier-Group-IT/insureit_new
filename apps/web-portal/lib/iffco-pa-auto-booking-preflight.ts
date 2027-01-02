@@ -42,7 +42,7 @@ export async function preflightIffcoPaAutoBooking(input: {
   if (intakeError || documentError || queueError || !intake || !document || !queue)
     return fail("source_evidence_unavailable");
   if (intake.policy_type !== "non_motor" || intake.final_policy_id ||
-      intake.processing_lane !== "ai_auto" || intake.status !== "processing")
+      intake.processing_lane !== "automation" || intake.status !== "processing")
     return fail("intake_not_auto_bookable");
   if (!document.is_current || !document.storage_bucket || !document.storage_path)
     return fail("source_pdf_not_current");
