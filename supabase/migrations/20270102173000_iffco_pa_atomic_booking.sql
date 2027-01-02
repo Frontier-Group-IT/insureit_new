@@ -40,7 +40,7 @@ begin
    and q.state='verified' and q.parser_id='iffco_tokio_individual_pa_native_pdf'
    and q.extraction_fingerprint=p_fingerprint and cardinality(q.exception_codes)=0)
  then raise exception 'pa_extraction_not_verified'; end if;
- v_policy_number:=upper(regexp_replace(trim(p_payload->>'policyNumber'),'\\s+','','g'));
+ v_policy_number:=upper(regexp_replace(trim(p_payload->>'policyNumber'),'[[:space:]]+','','g'));
  v_name:=nullif(trim(p_payload->>'insuredName'),'');
  v_phone:=right(regexp_replace(coalesce(i.customer_mobile,''),'[^0-9]','','g'),10);
  v_net:=(p_payload->>'netPremium')::numeric;
@@ -51,13 +51,24 @@ begin
    or v_phone !~ '^[6-9][0-9]{9}$' or v_net<0 or v_gst<0
    or v_gross<=0 or v_sum<=0 or abs(v_net+v_gst-v_gross)>0.01
  then raise exception 'pa_verified_fields_invalid'; end if;
- if exists(select 1 from public.policies where policy_no_normalized=v_policy_number)
+ -- Serializes same-policy concurrent requests even when no normalized unique index exists.
+ perform pg_advisory_xact_lock(hashtextextended(v_policy_number,0));
+ if exists(select 1 from public.policies where policy_no_normalized=v_policy_number or upper(regexp_replace(policy_no,'[[:space:]]+','','g'))=v_policy_number)
  then raise exception 'pa_duplicate_policy'; end if;
+ -- SECURITY HOLD: this payload has not yet been cryptographically bound to
+ -- source-verified PDF field values. Reject ALL bookings until a trusted
+ -- parser-to-payload adapter and its regression tests are implemented.
+ raise exception 'pa_verified_payload_binding_not_implemented';
  -- The caller must supply fields verified against the original PDF.
- if nullif(p_payload->>'insurerId','') is null
+ if nullif(p_payload->>'issuanceDate','') is null
+   or nullif(p_payload->>'startDate','') is null
+   or nullif(p_payload->>'endDate','') is null
+   or nullif(p_payload->>'insurerId','') is null
    or nullif(p_payload->>'productName','') is null
    or (p_payload->>'startDate')::date>(p_payload->>'endDate')::date
  then raise exception 'pa_policy_fields_invalid'; end if;
+ if lower(coalesce(i.lead_source_type,'')) not in ('posp','misp','partner')
+ then raise exception 'pa_intermediary_type_invalid'; end if;
  v_intermediary:=nullif(trim(i.lead_source_code),'');
  v_source:=nullif(trim(i.lead_source_name),'');
  if v_intermediary is null or v_source is null
