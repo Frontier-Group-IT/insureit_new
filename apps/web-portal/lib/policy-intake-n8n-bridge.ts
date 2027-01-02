@@ -1,4 +1,5 @@
 import "server-only";
+import { PA_PARSER_ID, validateIffcoPaSource, type IffcoPaSourceProof } from "@/lib/iffco-pa-source-contract.mjs";
 import { verifyTataAigSigningDateEvidence } from "@/lib/policy-issuance-signature-evidence";
 import { validateN8nPolicyIntakeResponse, type N8nOcrBridgeInput, type N8nOcrBridgeResponse } from "@/lib/policy-intake-n8n-validation";
 export { validateN8nPolicyIntakeResponse } from "@/lib/policy-intake-n8n-validation";
@@ -116,6 +117,34 @@ export async function requestN8nPolicyIntakeBySignedSource(
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
   }
+}
+
+
+/** PA source review is deliberately separate from the Motor premium contract.
+ * The caller supplies a server-minted current-document URL, never user input.
+ * No policy, booking ledger or OCR fields are written by this function. */
+export async function requestIffcoPaSourceBySignedSource(input: N8nSignedSourceInput):Promise<IffcoPaSourceProof|null> {
+  if (![input.intakeId,input.documentId,input.requestId].every(id=>UUID.test(id)))
+    throw Error("n8n_request_identifier_invalid");
+  const signed=new URL(input.signedUrl);
+  if(signed.origin!==TRUSTED_STORAGE_ORIGIN||!signed.pathname.startsWith(SIGNED_OBJECT_PREFIX+input.intakeId+"/")
+    ||signed.pathname.includes("..")||signed.username||signed.password||signed.hash||!signed.searchParams.get("token"))
+    throw Error("n8n_signed_source_invalid");
+  const {url,secret}=n8nConfiguration();
+  const sourceBytes=readEvidencePdf(signed);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),60_000);
+  try {
+    const response=await fetch(url,{method:"POST",headers:{"content-type":"application/json","x-insureit-policy-intake-secret":secret},
+      body:JSON.stringify({intake_id:input.intakeId,document_id:input.documentId,request_id:input.requestId,signed_pdf_url:signed.toString()}),
+      cache:"no-store",redirect:"error",signal:controller.signal});
+    assertN8nHttpSuccess(response);
+    const payload:unknown=await response.json();
+    if(!payload||typeof payload!=="object"||!("parser_id" in payload)||payload.parser_id!==PA_PARSER_ID)return null;
+    const bytes=await sourceBytes;
+    if(!bytes)throw Error("iffco_pa_current_pdf_unavailable");
+    return validateIffcoPaSource(payload,input,bytes);
+  } finally {clearTimeout(timer);}
 }
 
 function n8nConfiguration(): { url: URL; secret: string } {

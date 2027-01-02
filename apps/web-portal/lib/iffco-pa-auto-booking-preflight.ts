@@ -2,6 +2,7 @@ import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { resolvePolicyIntermediarySource } from "@/lib/policy-intermediary-source";
+import { resolveRmName } from "@/lib/policy-intake-rm-source";
 
 /**
  * Read-only gate for the dedicated IFFCO Tokio PA automatic-booking lane.
@@ -69,17 +70,14 @@ export async function preflightIffcoPaAutoBooking(input: {
   if (!verifiedSource.ok ||
       verifiedSource.source.leadSource.toLowerCase() !== leadSource.toLowerCase())
     return fail("intermediary_master_mismatch");
-  const { data: intermediary, error: intermediaryError } = await admin.from("intermediaries")
-    .select("associate_profile_id").eq("intermediary_code", intermediaryCode)
-    .eq("account_status","active").limit(2);
-  if (intermediaryError || intermediary?.length !== 1 ||
-      !intermediary[0].associate_profile_id) return fail("rm_assignment_unresolved");
-  const { data: rm, error: rmError } = await admin.from("profiles")
-    .select("full_name,is_active").eq("id",intermediary[0].associate_profile_id)
-    .maybeSingle();
-  if (rmError || !rm?.is_active || !rm.full_name?.trim())
-    return fail("rm_master_unavailable");
-  const rmName = rm.full_name.trim();
+  // Use the same active Sales employee/partner master resolution as the
+  // canonical intake handoff; associate_profile_id is not authoritative.
+  const sourceType = leadSourceType.toLowerCase();
+  if (sourceType !== "posp" && sourceType !== "misp" && sourceType !== "partner")
+    return fail("intermediary_type_unsupported");
+  const rm = await resolveRmName(admin, intermediaryCode, sourceType);
+  if (!rm.ok) return fail("rm_master_unavailable");
+  const rmName = rm.rmName;
   const { data: existing, error: existingError } = await admin.from("policies")
     .select("id").eq("policy_no_normalized", policyNumber).limit(1);
   if (existingError) return fail("policy_duplicate_lookup_failed");
