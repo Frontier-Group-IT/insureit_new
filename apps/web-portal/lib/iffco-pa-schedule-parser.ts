@@ -3,6 +3,8 @@
  * Input MUST be text extracted from page one of the actual PDF, not
  * user-supplied policy fields. This is an offline parser, NOT a trusted
  * booking authorization or a replacement for the intake fingerprint.
+ * Intermediary selection is authoritative ONLY from policy_intake_requests,
+ * never from the insurer PDF.
  */
 export type IffcoPaSchedule = {
   policyNumber: string;
@@ -10,7 +12,6 @@ export type IffcoPaSchedule = {
   issueDate: string;
   startDate: string;
   endDate: string;
-  intermediaryCode: string;
   plan: string;
   coverPremium: number;
   taxablePremium: number;
@@ -44,7 +45,6 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
   const issueDate = iso(capture(firstPageText, /Issuance\/Invoice Date\s*:?\s*(\d{2}\/\d{2}\/\d{4})/i, "issue_date"));
   const startDate = iso(capture(firstPageText, /Period of Insurance From[^\r\n]*?(\d{2}\/\d{2}\/\d{4})/i, "start_date"));
   const endDate = iso(capture(firstPageText, /To:\s*Midnight on\s*(\d{2}\/\d{2}\/\d{4})/i, "end_date"));
-  const intermediaryCode = capture(firstPageText, /Intermediary No\.\s*([A-Z0-9]+)/i, "intermediary");
   const plan = capture(firstPageText, /Coverage Details\s*-\s*Plan\s*([A-Z0-9]+)/i, "plan");
   const premiumRow = /Cover Premium \(Rs\)[^\r\n]*\r?\n\s*(\d+\.\d{2})\s+(\d+\.\d{2})\s+(\d+\.\d{2})/i.exec(firstPageText);
   if (!premiumRow) throw new Error("iffco_pa_missing_premium");
@@ -56,6 +56,6 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
     throw new Error("iffco_pa_invalid_schedule");
   }
   return { policyNumber, insuredName, issueDate, startDate, endDate,
-    intermediaryCode, plan, coverPremium: amounts[0], taxablePremium: amounts[1],
+    plan, coverPremium: amounts[0], taxablePremium: amounts[1],
     grossPremium: amounts[2], sumInsured };
 }
