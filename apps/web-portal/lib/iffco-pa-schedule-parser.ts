@@ -15,7 +15,8 @@ export type IffcoPaSchedule = {
   coverPremium: number;
   taxablePremium: number;
   grossPremium: number;
-  benefits: { death: number; ptd: number; ppd: number; ttd: number };
+  /** Existing Non-Motor model: one sum insured, not separate benefit columns. */
+  sumInsured: number;
 };
 
 function capture(text: string, pattern: RegExp, field: string): string {
@@ -33,7 +34,7 @@ function iso(date: string): string {
   return result;
 }
 export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
-  if (!/IFFCO.TOKIO GENERAL INSURANCE/i.test(firstPageText) ||
+  if (!/IFFCO[\s-]*TOKIO\s+GENERAL INSURANCE/i.test(firstPageText) ||
       !/INDIVIDUAL PERSONAL ACCIDENT POLICY/i.test(firstPageText) ||
       !/Coverage Details\s*-\s*Plan/i.test(firstPageText)) {
     throw new Error("iffco_pa_wrong_document");
@@ -46,7 +47,8 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
   const intermediaryCode = capture(firstPageText, /Intermediary No\.\s*([A-Z0-9]+)/i, "intermediary");
   const plan = capture(firstPageText, /Coverage Details\s*-\s*Plan\s*([A-Z0-9]+)/i, "plan");
   const amounts = capture(firstPageText, /Cover Premium \(Rs\)[\s\S]*?\n\s*(\d+\.\d{2}\s+\d+\.\d{2}\s+\d+\.\d{2})/i, "premium").split(/\s+/).map(Number);
-  const benefits: IffcoPaSchedule["benefits"] = {
+  /* The portal stores only the principal Death capital sum insured. */
+  const benefits = {
     death: Number(capture(firstPageText, /DEATH\s+(\d{4,})/i, "death")),
     ptd: Number(capture(firstPageText, /PTD\s+(\d{4,})/i, "ptd")),
     ppd: Number(capture(firstPageText, /PPD\s+(\d{4,})/i, "ppd")),
@@ -58,5 +60,5 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
   }
   return { policyNumber, insuredName, issueDate, startDate, endDate,
     intermediaryCode, plan, coverPremium: amounts[0], taxablePremium: amounts[1],
-    grossPremium: amounts[2], benefits };
+    grossPremium: amounts[2], sumInsured: benefits.death };
 }
