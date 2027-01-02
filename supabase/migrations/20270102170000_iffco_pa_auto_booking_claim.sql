@@ -14,6 +14,9 @@ begin
     select 1 from public.profiles p where p.id=p_operator_profile_id
       and p.is_active=true and p.role in ('it_super_user','super_admin')
   ) then raise exception 'pa_operator_not_authorized'; end if;
+  -- Lock selected intake rows to prevent competing claim workers from
+  -- choosing the same intake concurrently. The attempt PK remains the
+  -- durable second line of defense.
   return query
   with selected as (
     select q.intake_id,q.document_id,q.extraction_fingerprint
@@ -26,13 +29,14 @@ begin
       and i.assigned_to_profile_id is null and i.final_policy_id is null
       and i.status in ('ready_for_review','in_review','needs_attention')
       and q.state='verified' and q.parser_id='iffco_tokio_individual_pa_native_pdf'
-      and cardinality(q.exception_codes)=0
+      and coalesce(cardinality(q.exception_codes),-1)=0
       and q.extraction_fingerprint ~ '^[0-9a-fA-F]{64}$'
       and not exists (
         select 1 from public.policy_intake_ai_auto_booking_attempts a
         where a.intake_id=i.id
       )
     order by i.created_at,i.id limit p_limit
+    for update of i skip locked
   ), inserted as (
     insert into public.policy_intake_ai_auto_booking_attempts
       (intake_id,operator_profile_id,document_id,extraction_fingerprint)
