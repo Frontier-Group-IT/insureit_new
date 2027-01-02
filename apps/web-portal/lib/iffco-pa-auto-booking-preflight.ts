@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { resolvePolicyIntermediarySource } from "@/lib/policy-intermediary-source";
 
 /**
  * Read-only gate for the dedicated IFFCO Tokio PA automatic-booking lane.
@@ -14,7 +15,7 @@ const PARSER = "iffco_tokio_individual_pa_native_pdf";
 export type PaBookingPreflight =
   | { ok: false; reason: string }
   | { ok: true; intakeId: string; documentId: string; fingerprint: string;
-      source: { intermediaryCode: string; leadSource: string; leadSourceType: string; leadSourceId: string | null };
+      source: { intermediaryCode: string; leadSource: string; leadSourceType: string; leadSourceId: string | null; rmName: string };
       mobile: string; riskLocation: string; policyNumber: string };
 
 export async function preflightIffcoPaAutoBooking(input: {
@@ -56,6 +57,25 @@ export async function preflightIffcoPaAutoBooking(input: {
   const leadSourceType = String(intake.lead_source_type ?? "").trim();
   if (!intermediaryCode || !leadSource || !leadSourceType)
     return fail("intermediary_source_unresolved");
+  const intermediaryType = ({posp:"POSP",misp:"MISP",partner:"SIBL / Partner"} as Record<string,string>)[leadSourceType.toLowerCase()];
+  if (!intermediaryType) return fail("intermediary_type_unsupported");
+  const verifiedSource = await resolvePolicyIntermediarySource({
+    intermediaryType, intermediaryCode, leadSource,
+  });
+  if (!verifiedSource.ok ||
+      verifiedSource.source.leadSource.toLowerCase() !== leadSource.toLowerCase())
+    return fail("intermediary_master_mismatch");
+  const { data: intermediary, error: intermediaryError } = await admin.from("intermediaries")
+    .select("associate_profile_id").eq("intermediary_code", intermediaryCode)
+    .eq("account_status","active").limit(2);
+  if (intermediaryError || intermediary?.length !== 1 ||
+      !intermediary[0].associate_profile_id) return fail("rm_assignment_unresolved");
+  const { data: rm, error: rmError } = await admin.from("profiles")
+    .select("full_name,is_active").eq("id",intermediary[0].associate_profile_id)
+    .maybeSingle();
+  if (rmError || !rm?.is_active || !rm.full_name?.trim())
+    return fail("rm_master_unavailable");
+  const rmName = rm.full_name.trim();
   const { data: existing, error: existingError } = await admin.from("policies")
     .select("id").eq("policy_no_normalized", policyNumber).limit(1);
   if (existingError) return fail("policy_duplicate_lookup_failed");
@@ -68,6 +88,6 @@ export async function preflightIffcoPaAutoBooking(input: {
   return { ok: true, intakeId: input.intakeId, documentId: input.documentId,
     fingerprint: input.fingerprint, policyNumber, mobile,
     source: { intermediaryCode, leadSource, leadSourceType,
-      leadSourceId: intake.lead_source_id ?? null },
+      leadSourceId: intake.lead_source_id ?? null, rmName },
     riskLocation: /frontier\s+trucks/i.test(leadSource) ? "Jabalpur" : "" };
 }
