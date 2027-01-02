@@ -32,7 +32,7 @@ export async function preflightIffcoPaAutoBooking(input: {
   const [{ data: intake, error: intakeError }, { data: document, error: documentError },
     { data: queue, error: queueError }] = await Promise.all([
     admin.from("policy_intake_requests")
-      .select("id,policy_type,status,processing_lane,final_policy_id,customer_mobile,lead_source_code,lead_source_name,lead_source_type,lead_source_id,storage_bucket,storage_path")
+      .select("id,policy_type,status,processing_lane,final_policy_id,assigned_to_profile_id,customer_mobile,lead_source_code,lead_source_name,lead_source_type,lead_source_id,storage_bucket,storage_path")
       .eq("id", input.intakeId).maybeSingle(),
     admin.from("policy_intake_documents")
       .select("id,intake_id,is_current,storage_bucket,storage_path")
@@ -43,7 +43,7 @@ export async function preflightIffcoPaAutoBooking(input: {
   ]);
   if (intakeError || documentError || queueError || !intake || !document || !queue)
     return fail("source_evidence_unavailable");
-  if (intake.policy_type !== "non_motor" || intake.final_policy_id ||
+  if (intake.policy_type !== "non_motor" || intake.final_policy_id || intake.assigned_to_profile_id ||
       intake.processing_lane !== "automation" ||
       !["ready_for_review", "in_review", "needs_attention"].includes(intake.status))
     return fail("intake_not_auto_bookable");
@@ -84,6 +84,13 @@ export async function preflightIffcoPaAutoBooking(input: {
     .select("id").eq("policy_no_normalized", policyNumber).limit(1);
   if (existingError) return fail("policy_duplicate_lookup_failed");
   if (existing?.length) return fail("duplicate_policy_number");
+  // Legacy policies may not have a populated normalized number. Match
+  // canonicalized original numbers too, rather than relying on one column.
+  const { data: originalMatches, error: originalError } = await admin
+    .from("policies").select("id")
+    .ilike("policy_no", policyNumber).limit(1);
+  if (originalError) return fail("policy_duplicate_lookup_failed");
+  if (originalMatches?.length) return fail("duplicate_policy_number");
   const { data: prior, error: priorError } = await admin.from("policy_intake_ai_auto_booking_attempts")
     .select("intake_id,state,operator_profile_id,document_id,extraction_fingerprint")
     .eq("intake_id", input.intakeId).limit(2);
