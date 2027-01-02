@@ -40,6 +40,9 @@ begin
    and q.state='verified' and q.parser_id='iffco_tokio_individual_pa_native_pdf'
    and q.extraction_fingerprint=p_fingerprint and cardinality(q.exception_codes)=0)
  then raise exception 'pa_extraction_not_verified'; end if;
+ -- No payload field is trusted yet. Fail before numeric casts, customer writes
+ -- or any policy mutation until the source-verified PDF field binding exists.
+ raise exception 'pa_verified_payload_binding_not_implemented';
  v_policy_number:=upper(regexp_replace(trim(p_payload->>'policyNumber'),'[[:space:]]+','','g'));
  v_name:=nullif(trim(p_payload->>'insuredName'),'');
  v_phone:=right(regexp_replace(coalesce(i.customer_mobile,''),'[^0-9]','','g'),10);
@@ -55,10 +58,6 @@ begin
  perform pg_advisory_xact_lock(hashtextextended(v_policy_number,0));
  if exists(select 1 from public.policies where policy_no_normalized=v_policy_number or upper(regexp_replace(policy_no,'[[:space:]]+','','g'))=v_policy_number)
  then raise exception 'pa_duplicate_policy'; end if;
- -- SECURITY HOLD: this payload has not yet been cryptographically bound to
- -- source-verified PDF field values. Reject ALL bookings until a trusted
- -- parser-to-payload adapter and its regression tests are implemented.
- raise exception 'pa_verified_payload_binding_not_implemented';
  -- The caller must supply fields verified against the original PDF.
  if nullif(p_payload->>'issuanceDate','') is null
    or nullif(p_payload->>'startDate','') is null
