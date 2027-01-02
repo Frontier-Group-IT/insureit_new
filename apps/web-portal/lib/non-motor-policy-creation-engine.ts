@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { resolvePolicyIntermediarySource } from "@/lib/policy-intermediary-source";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { isAutomaticPolicyBooking } from "@/lib/ai-policy-auto-booking-context";
 import { consumePolicyDateApproval, recordPreviousMonthPolicyUpload, linkConsumedPolicyDateApproval } from "@/lib/policy-date-approval-server";
 
 export type NonMotorCommercialBasis = "NET_PREMIUM_PERCENT" | "FIXED_AMOUNT";
@@ -57,6 +58,12 @@ function customerIdentityName(row: CustomerIdentityRow) { return cleanCustomerNa
 export type VerifiedNonMotorCreator={id:string;role:string};
 export type StandaloneNonMotorDocument={type:"policy_copy"|"proposal_form"|"kyc"|"other_document";file:File};
 export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPolicyPayload, profile: VerifiedNonMotorCreator, documents:StandaloneNonMotorDocument[]=[]): Promise<NonMotorPolicyResult> {
+  // The public form must never be able to force duplicate-customer creation.
+  // Only the authenticated, capability-checked cron booking context may opt in.
+  if (payload.forceNewCustomer && !isAutomaticPolicyBooking())
+    return {ok:false,error:"New-customer automation requires a verified booking worker."};
+  if (payload.forceNewCustomer && (payload.customerId || payload.policy.category !== "Personal Accident"))
+    return {ok:false,error:"New-customer automation is restricted to Personal Accident with no selected customer."};
   const admin = createSupabaseAdminClient();
   // Intake document links are accepted only for this reviewer, this policy
   // type and its saved source. A client-supplied intake ID is never sufficient.
