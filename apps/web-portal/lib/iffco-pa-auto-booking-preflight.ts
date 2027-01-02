@@ -30,7 +30,7 @@ export async function preflightIffcoPaAutoBooking(input: {
   const [{ data: intake, error: intakeError }, { data: document, error: documentError },
     { data: queue, error: queueError }] = await Promise.all([
     admin.from("policy_intake_requests")
-      .select("id,policy_type,status,processing_lane,final_policy_id,customer_mobile,lead_source_code,lead_source_name,lead_source_type,lead_source_id")
+      .select("id,policy_type,status,processing_lane,final_policy_id,customer_mobile,lead_source_code,lead_source_name,lead_source_type,lead_source_id,storage_bucket,storage_path")
       .eq("id", input.intakeId).maybeSingle(),
     admin.from("policy_intake_documents")
       .select("id,intake_id,is_current,storage_bucket,storage_path")
@@ -44,7 +44,8 @@ export async function preflightIffcoPaAutoBooking(input: {
   if (intake.policy_type !== "non_motor" || intake.final_policy_id ||
       intake.processing_lane !== "automation" || intake.status !== "processing")
     return fail("intake_not_auto_bookable");
-  if (!document.is_current || !document.storage_bucket || !document.storage_path)
+  if (!document.is_current || !document.storage_bucket || !document.storage_path ||
+      document.storage_bucket !== intake.storage_bucket || document.storage_path !== intake.storage_path)
     return fail("source_pdf_not_current");
   if (queue.state !== "verified" || queue.parser_id !== PARSER ||
       queue.extraction_fingerprint !== input.fingerprint ||
