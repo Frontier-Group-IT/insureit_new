@@ -1,5 +1,7 @@
 import "server-only";
-import {createHash} from "node:crypto";
+import {createHash, randomUUID} from "node:crypto";
+import { requestIffcoPaSourceBySignedSource } from "@/lib/policy-intake-n8n-bridge";
+import { createCurrentIntakePdfSignedSource } from "@/lib/policy-intake-n8n-signed-source";
 
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { isN8nWorkbenchPrimary, previewSemiAutoN8nExtraction } from "@/lib/policy-intake-semi-auto-n8n";
@@ -337,6 +339,40 @@ async function processClaim(item: Claimed, parserRevision: string) {
     }
   }
 
+  // Opt-in PA source review only; never enter the Motor conversion path.
+  // Leave the booking hold until the atomic finalizer and release are verified.
+  if(intake.policy_type==="non_motor"&&process.env.INSUREIT_AI_IFFCO_PA_SOURCE_REVIEW_ENABLED==="true"){
+    stage="n8n_extract";
+    if(intake.assigned_to_profile_id){
+      await finishClaim(item,{state:"exception",exception_codes:["booking_review_required"],field_keys:[],
+        parser_id:null,checks_passed:0,extraction_fingerprint:null,last_error_code:"pa_assigned_review",
+        processed_at:new Date().toISOString(),retry_after:retryAfter(1440)});
+      return;
+    }
+    const source=await createCurrentIntakePdfSignedSource(item.intake_id,item.document_id);
+    const proof=await requestIffcoPaSourceBySignedSource({intakeId:item.intake_id,documentId:source.documentId,
+      requestId:randomUUID(),signedUrl:source.signedUrl});
+    if(proof){
+      // Recheck current document before recording source evidence; finishClaim
+      // separately enforces the original lease/document compare-and-set.
+      await createCurrentIntakePdfSignedSource(item.intake_id,item.document_id,source.storagePath);
+      const duplicate=await loadPolicyIntakeDuplicateMatches(admin,[{
+        id:intake.id,intake_number:intake.intake_number,status:intake.status,created_at:intake.created_at,
+        ocr_fields:[{key:"policy_number",label:"Policy number",value:proof.fields.policy_number,confidence:null,page:1,evidence:"Native PDF policy schedule"}],
+      }]);
+      if(!duplicate.ok)throw Error("Canonical duplicate lookup unavailable");
+      const match=duplicate.matches.get(intake.id);
+      const completed=await finishClaim(item,{
+        state:match?"duplicate":"exception",exception_codes:[match?"duplicate_policy":"booking_review_required"],
+        field_keys:Object.keys(proof.fields),parser_id:proof.parserId,checks_passed:proof.checksPassed,
+        extraction_fingerprint:proof.fingerprint,last_error_code:match?null:"pa_atomic_booking_pending",
+        processed_at:new Date().toISOString(),retry_after:retryAfter(1440),
+      });
+      if(completed&&match)await recordAiQueueDuplicateEvidence(item,match);
+      return;
+    }
+    // Other non-motor products remain unsupported; no Motor fallback.
+  }
   // Only Motor PDFs proceed to the strict independent n8n bridge.
   // The subsequent assessment recognizes trained ICICI and Tata AIG formats;
   // Non-Motor documents remain outside this workflow.

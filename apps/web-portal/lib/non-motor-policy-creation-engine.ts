@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { canAccessPolicyCommercials } from "@/lib/policy-commercial-access";
 import { resolvePolicyIntermediarySource } from "@/lib/policy-intermediary-source";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { isAutomaticPolicyBooking } from "@/lib/ai-policy-auto-booking-context";
 import { consumePolicyDateApproval, recordPreviousMonthPolicyUpload, linkConsumedPolicyDateApproval } from "@/lib/policy-date-approval-server";
 
 export type NonMotorCommercialBasis = "NET_PREMIUM_PERCENT" | "FIXED_AMOUNT";
@@ -23,6 +24,8 @@ export type NonMotorPolicyPayload = {
   dateApprovalId?: string | null;
   source: { issuanceDate: string; intermediaryType: string; intermediaryCode: string; leadSource: string; rmName: string };
   customerId?: string;
+  /** Only the verified PA automation should set this; manual onboarding remains unchanged. */
+  forceNewCustomer?: boolean;
   customer: { customerType: "Individual" | "Organisation"; insuredName: string; contactName?: string; phone: string; email?: string; address?: string };
   policy: { policyNumber: string; insurerId: string; productName: string; category: string; status: string; startDate: string; endDate: string; sumInsured: string; odPremium: string; tpPremium: string; netPremium: string; gstAmount: string; grossPremium: string; deductible?: string };
   commercial?: NonMotorCommercialPayload;
@@ -55,6 +58,12 @@ function customerIdentityName(row: CustomerIdentityRow) { return cleanCustomerNa
 export type VerifiedNonMotorCreator={id:string;role:string};
 export type StandaloneNonMotorDocument={type:"policy_copy"|"proposal_form"|"kyc"|"other_document";file:File};
 export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPolicyPayload, profile: VerifiedNonMotorCreator, documents:StandaloneNonMotorDocument[]=[]): Promise<NonMotorPolicyResult> {
+  // The public form must never be able to force duplicate-customer creation.
+  // Only the authenticated, capability-checked cron booking context may opt in.
+  if (payload.forceNewCustomer && !isAutomaticPolicyBooking())
+    return {ok:false,error:"New-customer automation requires a verified booking worker."};
+  if (payload.forceNewCustomer && (payload.customerId || payload.policy.category !== "Personal Accident"))
+    return {ok:false,error:"New-customer automation is restricted to Personal Accident with no selected customer."};
   const admin = createSupabaseAdminClient();
   // Intake document links are accepted only for this reviewer, this policy
   // type and its saved source. A client-supplied intake ID is never sufficient.
@@ -199,9 +208,9 @@ export async function createNonMotorPolicyForVerifiedActor(payload: NonMotorPoli
       if (phoneError) return { ok:false, error:"Customer validation is temporarily unavailable. Please try again." };
 
       const exactIdentityMatches = (phoneMatches ?? []).filter((row) => customerIdentityName(row) === normalizedName);
-      if (exactIdentityMatches.length === 1) {
+      if (!payload.forceNewCustomer && exactIdentityMatches.length === 1) {
         customerId = exactIdentityMatches[0].id;
-      } else if (exactIdentityMatches.length > 1) {
+      } else if (!payload.forceNewCustomer && exactIdentityMatches.length > 1) {
         return { ok:false, error:"More than one existing customer has the same name and mobile number. Select the correct existing customer from Customer / Organisation." };
       } else {
         const isOrganisation = payload.customer.customerType === "Organisation";
