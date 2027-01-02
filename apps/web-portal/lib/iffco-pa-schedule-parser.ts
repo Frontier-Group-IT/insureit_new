@@ -40,7 +40,7 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
     throw new Error("iffco_pa_wrong_document");
   }
   const policyNumber = capture(firstPageText, /Policy\s*#\s*:\s*([A-Z0-9-]+)/i, "policy_number");
-  const insuredName = capture(firstPageText, /Insured's Name:\s*([^\r\n]+)/i, "insured_name");
+  const insuredName = capture(firstPageText, /Insured\x27s Name:[ \t]*([A-Z][A-Z ]+?)(?=[ \t]{3,}(?:Tax Invoice|Policy|$)|\r?\n)/im, "insured_name");
   const issueDate = iso(capture(firstPageText, /Issuance\/Invoice Date\s*:?\s*(\d{2}\/\d{2}\/\d{4})/i, "issue_date"));
   const startDate = iso(capture(firstPageText, /Period of Insurance From[^\r\n]*?(\d{2}\/\d{2}\/\d{4})/i, "start_date"));
   const endDate = iso(capture(firstPageText, /To:\s*Midnight on\s*(\d{2}\/\d{2}\/\d{4})/i, "end_date"));
@@ -48,17 +48,12 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
   const plan = capture(firstPageText, /Coverage Details\s*-\s*Plan\s*([A-Z0-9]+)/i, "plan");
   const amounts = capture(firstPageText, /Cover Premium \(Rs\)[\s\S]*?\n\s*(\d+\.\d{2}\s+\d+\.\d{2}\s+\d+\.\d{2})/i, "premium").split(/\s+/).map(Number);
   /* The portal stores only the principal Death capital sum insured. */
-  const benefits = {
-    death: Number(capture(firstPageText, /DEATH\s+(\d{4,})/i, "death")),
-    ptd: Number(capture(firstPageText, /PTD\s+(\d{4,})/i, "ptd")),
-    ppd: Number(capture(firstPageText, /PPD\s+(\d{4,})/i, "ppd")),
-    ttd: Number(capture(firstPageText, /TTD\s+(\d{4,})/i, "ttd")),
-  };
+  const sumInsured = Number(capture(firstPageText, /DEATH\s+(\d{4,})/i, "sum_insured"));
   if (startDate > endDate || issueDate > startDate || amounts.some(n => !Number.isFinite(n) || n < 0) ||
-      Object.values(benefits).some(n => !Number.isFinite(n) || n <= 0)) {
+      (!Number.isFinite(sumInsured) || sumInsured <= 0)) {
     throw new Error("iffco_pa_invalid_schedule");
   }
   return { policyNumber, insuredName, issueDate, startDate, endDate,
     intermediaryCode, plan, coverPremium: amounts[0], taxablePremium: amounts[1],
-    grossPremium: amounts[2], sumInsured: benefits.death };
+    grossPremium: amounts[2], sumInsured };
 }
