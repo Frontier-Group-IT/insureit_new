@@ -46,7 +46,7 @@ export function parseIffcoPaSchedule(firstPageText: string): IffcoPaSchedule {
   const endDate = iso(capture(firstPageText, /To:\s*Midnight on\s*(\d{2}\/\d{2}\/\d{4})/i, "end_date"));
   const intermediaryCode = capture(firstPageText, /Intermediary No\.\s*([A-Z0-9]+)/i, "intermediary");
   const plan = capture(firstPageText, /Coverage Details\s*-\s*Plan\s*([A-Z0-9]+)/i, "plan");
-  const amounts = capture(firstPageText, /Cover Premium \(Rs\)[\s\S]*?\n\s*(\d+\.\d{2}\s+\d+\.\d{2}\s+\d+\.\d{2})/i, "premium").split(/\s+/).map(Number);
+  const premiumRow = /Cover Premium \(Rs\)[^\r\n]*\r?\n\s*(\d+\.\d{2})\s+(\d+\.\d{2})\s+(\d+\.\d{2})/i.exec(firstPageText);\n  if (!premiumRow) throw new Error("iffco_pa_missing_premium");\n  const amounts = premiumRow.slice(1, 4).map(Number);
   /* The portal stores only the principal Death capital sum insured. */
   const sumInsured = Number(capture(firstPageText, /DEATH\s+(\d{4,})/i, "sum_insured"));
   if (startDate > endDate || issueDate > startDate || amounts.some(n => !Number.isFinite(n) || n < 0) ||
