@@ -84,7 +84,9 @@ export async function preflightIffcoPaAutoBooking(input: {
   const { data: prior, error: priorError } = await admin.from("policy_intake_ai_auto_booking_attempts")
     .select("intake_id,state").eq("intake_id", input.intakeId).limit(2);
   if (priorError) return fail("booking_ledger_unavailable");
-  if (prior?.some(row => row.state === "booked" || row.state === "uncertain"))
+  // The ledger is one-attempt-per-intake. Even a claimed or review-required
+  // attempt must not be silently replayed by the PA lane.
+  if (prior?.length)
     return fail("prior_booking_requires_reconciliation");
   return { ok: true, intakeId: input.intakeId, documentId: input.documentId,
     fingerprint: input.fingerprint, policyNumber, mobile,
